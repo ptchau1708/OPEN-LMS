@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Grade, ItemType, OnThiService, OnThiSetInput, OnThiStyle } from '@openedu/contracts';
+import type { Grade, ItemType, OnThiAssignmentInput, OnThiService, OnThiSetInput, OnThiStyle } from '@openedu/contracts';
 import { useDataSource } from '../react';
 import { getOnThiService } from './service';
 
@@ -15,6 +15,10 @@ export const onThiKeys = {
   board: (id?: string) => ['onthi', 'board', id] as const,
   result: (id?: string) => ['onthi', 'result', id] as const,
   types: (style: OnThiStyle) => ['onthi', 'types', style] as const,
+  assignments: (f?: { style?: OnThiStyle; grade?: Grade }) => ['onthi', 'assignments', f ?? {}] as const,
+  assignReport: (id?: string) => ['onthi', 'assign-report', id] as const,
+  studentAttempts: (id?: string, studentId?: string) => ['onthi', 'student-attempts', id, studentId] as const,
+  mine: ['onthi', 'mine'] as const,
 };
 
 /* Thầy/cô */
@@ -37,10 +41,46 @@ export function useOnThiReport(id?: string) {
   return useQuery({ queryKey: onThiKeys.report(id), queryFn: () => s.report(id as string), enabled: !!id, refetchInterval: 30_000 });
 }
 
-/* Học sinh */
-export function useOnThiCards(style: OnThiStyle) {
+/* Thầy/cô — giao bài */
+export function useOnThiAssignments(filter?: { style?: OnThiStyle; grade?: Grade }) {
   const s = useOnThiService();
-  return useQuery({ queryKey: onThiKeys.cards(style), queryFn: () => s.myCards(style) });
+  return useQuery({ queryKey: onThiKeys.assignments(filter), queryFn: () => s.listAssignments(filter) });
+}
+export function useSaveOnThiAssignment() {
+  const s = useOnThiService();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (x: OnThiAssignmentInput) => s.saveAssignment(x), onSuccess: () => qc.invalidateQueries({ queryKey: onThiKeys.all }) });
+}
+export function useDeleteOnThiAssignment() {
+  const s = useOnThiService();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: string) => s.deleteAssignment(id), onSuccess: () => qc.invalidateQueries({ queryKey: onThiKeys.all }) });
+}
+export function useOnThiAssignReport(id?: string) {
+  const s = useOnThiService();
+  return useQuery({ queryKey: onThiKeys.assignReport(id), queryFn: () => s.assignmentReport(id as string), enabled: !!id, refetchInterval: 30_000 });
+}
+export function useGrantOnThiAttempts() {
+  const s = useOnThiService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (x: { assignmentId: string; studentId: string; add?: number }) => s.grantAttempts(x.assignmentId, x.studentId, x.add ?? 1),
+    onSuccess: (_d, x) => qc.invalidateQueries({ queryKey: onThiKeys.assignReport(x.assignmentId) }),
+  });
+}
+export function useOnThiStudentAttempts(assignmentId?: string, studentId?: string) {
+  const s = useOnThiService();
+  return useQuery({ queryKey: onThiKeys.studentAttempts(assignmentId, studentId), queryFn: () => s.studentAttempts(assignmentId as string, studentId as string), enabled: !!assignmentId && !!studentId });
+}
+
+/* Học sinh */
+export function useMyOnThiAssignments(enabled = true) {
+  const s = useOnThiService();
+  return useQuery({ queryKey: onThiKeys.mine, queryFn: () => s.myAssignments(), enabled });
+}
+export function useOnThiCards(style: OnThiStyle, enabled = true) {
+  const s = useOnThiService();
+  return useQuery({ queryKey: onThiKeys.cards(style), queryFn: () => s.myCards(style), enabled });
 }
 export function useOnThiBoard(id?: string, enabled = true) {
   const s = useOnThiService();

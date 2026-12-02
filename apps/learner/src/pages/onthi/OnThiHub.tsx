@@ -6,6 +6,7 @@ import { Icon, sfx } from '@openedu/ui';
 import { TopBack } from '../../components/Common';
 import { StyleArt } from './Art';
 import { STYLE_BLURB, STYLE_PATH, styleTitle } from './shared';
+import AssignedCards from './AssignedCards';
 import './onthi.css';
 
 export default function OnThiHub() {
@@ -17,6 +18,7 @@ export default function OnThiHub() {
         <StyleCard style="tn" />
         <StyleCard style="vio" />
       </div>
+      <AssignedCards />
     </div>
   );
 }

@@ -40,6 +40,7 @@ const ExamPrint = lazy(() => import('./pages/exam/ExamPrint'));
 const ExamResults = lazy(() => import('./pages/exam/ExamResults'));
 const OnThiHome = lazy(() => import('./pages/onthi/OnThiHome'));
 const OnThiDetail = lazy(() => import('./pages/onthi/OnThiDetail'));
+const OnThiAssignDetail = lazy(() => import('./pages/onthi/AssignDetail'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
 const GradeMap = lazy(() => import('./pages/admin/GradeMap'));
 const ParentHub = lazy(() => import('./pages/parents/ParentHub'));
@@ -94,6 +95,7 @@ export function App() {
         <Route path="dau-truong/giai/:id" element={<Suspense fallback={<Loading />}><CupDetail user={user} /></Suspense>} />
         <Route path="dau-truong/giay-khen" element={<Suspense fallback={<Loading />}><Certificates user={user} /></Suspense>} />
         <Route path="on-thi" element={<Suspense fallback={<Loading />}><OnThiHome user={user} /></Suspense>} />
+        <Route path="on-thi/giao/:id" element={<Suspense fallback={<Loading />}><OnThiAssignDetail user={user} /></Suspense>} />
         <Route path="on-thi/:id" element={<Suspense fallback={<Loading />}><OnThiDetail user={user} /></Suspense>} />
         <Route path="thao-luan" element={<Suspense fallback={<Loading />}><DiscussList user={user} /></Suspense>} />
         <Route path="thao-luan/:id" element={<Suspense fallback={<Loading />}><DiscussBoard user={user} /></Suspense>} />

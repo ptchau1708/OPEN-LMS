@@ -86,6 +86,7 @@ export interface OnThiSet {
   showBoard: boolean;
   /** Xem lại bài: hiện đáp án đúng và giải thích. */
   revealAnswers: boolean;
+  /** 'published': cả khối thấy ở danh sách tự luyện; 'draft': chỉ em được giao mới làm được. */
   status: 'draft' | 'published';
   /** Số em đã nộp bài (chỉ có trong danh sách của thầy/cô). */
   done?: number;
@@ -136,6 +137,7 @@ export interface OnThiSavedAnswer {
 export interface OnThiSession {
   attemptId: string;
   setId: string;
+  assignmentId?: string;
   style: OnThiStyle;
   title: string;
   minutes: number;
@@ -163,6 +165,8 @@ export interface OnThiItemResult {
 export interface OnThiResult {
   attemptId: string;
   setId: string;
+  /** Lần làm thuộc bài được giao (nếu có). */
+  assignmentId?: string;
   style: OnThiStyle;
   title: string;
   score: number;
@@ -223,15 +227,132 @@ export interface OnThiReport {
   items: { itemId: string; type: ItemType; tried: number; correct: number }[];
 }
 
+/* =============================================================================
+ * Giao bài ôn thi — vòng ôn liên tục: giao một chuỗi bài luyện (vòng 1, 2, …) cho lớp hoặc từng em;
+ * em hoàn thành vòng trước (đạt mức đạt, hoặc chỉ cần nộp — tuỳ thầy/cô) mới mở vòng sau.
+ * ========================================================================== */
+/** Đối tượng giao: một lớp; `studentIds` rỗng = cả lớp (kể cả em vào lớp sau). */
+export interface OnThiTarget {
+  classId: string;
+  studentIds: string[];
+}
+
+/** Điều kiện mở vòng sau: 'pass' đạt mức đạt của vòng trước; 'submit' chỉ cần nộp bài. */
+export type OnThiUnlock = 'pass' | 'submit';
+
+export interface OnThiAssignment {
+  id: string;
+  title: string;
+  style: OnThiStyle;
+  grade: Grade;
+  /** Các vòng theo thứ tự (id bài luyện). */
+  setIds: string[];
+  targets: OnThiTarget[];
+  openAt: string;
+  dueAt?: string | null;
+  /** Số lần làm tối đa MỖI vòng; 0 = không giới hạn. */
+  maxAttempts: number;
+  unlock: OnThiUnlock;
+  /** Sau hạn: 'allow' vẫn làm (ghi trễ hạn), 'lock' khóa bài. */
+  latePolicy: 'allow' | 'lock';
+  notifyParents: boolean;
+  /** Lượt làm thêm thầy/cô cho từng em (id HS → số lượt), cộng vào maxAttempts của mọi vòng. */
+  extra?: Record<string, number>;
+  createdBy?: string;
+  createdByName?: string;
+  createdAt?: string;
+  /** Tóm tắt (danh sách của thầy/cô): số em được giao, số em hoàn thành. */
+  students?: number;
+  completed?: number;
+}
+
+export type OnThiAssignmentInput = Omit<OnThiAssignment, 'id' | 'extra' | 'createdBy' | 'createdByName' | 'createdAt' | 'students' | 'completed'> & { id?: string };
+
+/** Một vòng trong bài được giao, nhìn từ phía một em. */
+export interface OnThiRoundState {
+  setId: string;
+  title: string;
+  questions: number;
+  minutes: number;
+  points: number;
+  maxScore: number;
+  passScore: number;
+  /** Số lần đã nộp trong bài giao này. */
+  attempts: number;
+  /** null = không giới hạn. */
+  attemptsLeft: number | null;
+  best?: OnThiBest;
+  done: boolean;
+  /** Em bắt đầu (hoặc làm tiếp) được vòng này chưa. */
+  open: boolean;
+  inProgress?: { attemptId: string; deadlineAt: string };
+}
+
+/** 'upcoming' chưa mở · 'open' đang làm · 'done' xong mọi vòng · 'late' quá hạn (vẫn làm được) · 'closed' quá hạn, đã khóa. */
+export type OnThiAssignState = 'upcoming' | 'open' | 'done' | 'late' | 'closed';
+
+export interface OnThiProgress {
+  rounds: OnThiRoundState[];
+  done: number;
+  total: number;
+  state: OnThiAssignState;
+}
+
+/** Bài được giao của em (không kèm danh sách đối tượng giao). */
+export interface OnThiMyAssignment extends OnThiProgress {
+  assignment: Pick<OnThiAssignment, 'id' | 'title' | 'style' | 'grade' | 'openAt' | 'dueAt' | 'maxAttempts' | 'unlock' | 'latePolicy' | 'createdByName'>;
+}
+
+export interface OnThiAssignReportRow extends OnThiProgress {
+  studentId: string;
+  name: string;
+  classId?: string;
+  className?: string;
+  /** Lượt làm thêm đã cho. */
+  extra: number;
+}
+
+export interface OnThiAssignReport {
+  assignment: OnThiAssignment;
+  students: OnThiAssignReportRow[];
+}
+
+/** Một lần nộp bài (để thầy/cô xem lại bài làm). */
+export interface OnThiAttemptRow {
+  attemptId: string;
+  setId: string;
+  setTitle: string;
+  score: number;
+  maxScore: number;
+  passed: boolean;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  durationMs: number;
+  submittedAt: string;
+}
+
 export interface OnThiService {
   /* Thầy/cô */
   listSets(filter?: { style?: OnThiStyle; grade?: Grade }): Promise<OnThiSet[]>;
   saveSet(input: OnThiSetInput): Promise<OnThiSet>;
   deleteSet(id: string): Promise<void>;
   report(setId: string): Promise<OnThiReport>;
+  /* Thầy/cô — giao bài */
+  listAssignments(filter?: { style?: OnThiStyle; grade?: Grade }): Promise<OnThiAssignment[]>;
+  saveAssignment(input: OnThiAssignmentInput): Promise<OnThiAssignment>;
+  deleteAssignment(id: string): Promise<void>;
+  assignmentReport(id: string): Promise<OnThiAssignReport>;
+  /** Cho em làm thêm `add` lượt (mỗi vòng). */
+  grantAttempts(assignmentId: string, studentId: string, add?: number): Promise<void>;
+  /** Các lần nộp của một em trong bài giao (thầy/cô, hoặc chính em). */
+  studentAttempts(assignmentId: string, studentId: string): Promise<OnThiAttemptRow[]>;
   /* Học sinh */
   myCards(style: OnThiStyle): Promise<OnThiCard[]>;
-  start(setId: string): Promise<OnThiSession>;
+  /** Bài được giao cho em (đã mở, hoặc hết hạn trong 14 ngày qua). */
+  myAssignments(): Promise<OnThiMyAssignment[]>;
+  /** Bắt đầu / làm tiếp; có `assignmentId` thì làm theo bài được giao (vòng, số lần, hạn). */
+  start(setId: string, assignmentId?: string): Promise<OnThiSession>;
   saveAnswer(attemptId: string, itemId: string, answer: OnThiSavedAnswer): Promise<void>;
   submit(attemptId: string): Promise<OnThiResult>;
   result(attemptId: string): Promise<OnThiResult>;

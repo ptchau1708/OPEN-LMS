@@ -8,7 +8,11 @@ import type {
   OnThiBest,
   OnThiBoardRow,
   OnThiCard,
+  OnThiAssignment,
+  OnThiAssignState,
   OnThiItemResult,
+  OnThiProgress,
+  OnThiRoundState,
   OnThiSet,
   OnThiStyle,
   ScoreResult,
@@ -139,4 +143,72 @@ export function validateSet(s: Pick<OnThiSet, 'title' | 'itemIds' | 'minutes' | 
 export function fmtDuration(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/* ------------------------------------------------------------------ giao bài: vòng ôn liên tục */
+
+/** Lịch sử của một em ở một vòng (chỉ tính các lần làm thuộc bài giao này). */
+export interface RoundHistory {
+  submitted: number;
+  best?: OnThiBest;
+  inProgress?: { attemptId: string; deadlineAt: string };
+}
+
+/**
+ * Tiến độ của một em trong bài được giao. Vòng 1 luôn mở; vòng k mở khi vòng k−1 "xong":
+ * `unlock = 'pass'` → điểm tốt nhất đạt mức đạt; `'submit'` → đã nộp ít nhất một lần.
+ * Mỗi vòng tối đa `maxAttempts + extra` lần (0 = không giới hạn). Quá hạn mà `latePolicy = 'lock'` thì khóa
+ * (lần đang làm dở vẫn làm tiếp được tới hết giờ của lần đó). Bản SQL tương đương: v2._onthi_asg_state.
+ */
+export function assignProgress(x: {
+  asg: Pick<OnThiAssignment, 'openAt' | 'dueAt' | 'maxAttempts' | 'unlock' | 'latePolicy'>;
+  sets: OnThiSet[];
+  history: (setId: string) => RoundHistory;
+  extra?: number;
+  now: number;
+}): OnThiProgress {
+  const { asg } = x;
+  const before = x.now < Date.parse(asg.openAt);
+  const overdue = !!asg.dueAt && x.now > Date.parse(asg.dueAt);
+  const locked = before || (overdue && asg.latePolicy === 'lock');
+  const cap = asg.maxAttempts > 0 ? asg.maxAttempts + Math.max(0, x.extra ?? 0) : null;
+  let prevDone = true;
+  const rounds: OnThiRoundState[] = x.sets.map((s) => {
+    const h = x.history(s.id);
+    const done = asg.unlock === 'pass' ? !!h.best?.passed : h.submitted > 0;
+    const left = cap === null ? null : Math.max(0, cap - h.submitted);
+    const open = !!h.inProgress || (prevDone && !locked && (left === null || left > 0));
+    const st: OnThiRoundState = {
+      setId: s.id, title: s.title, questions: s.itemIds.length, minutes: s.minutes, points: s.points,
+      maxScore: r2(s.itemIds.length * s.points), passScore: s.passScore, attempts: h.submitted, attemptsLeft: left,
+      ...(h.best ? { best: h.best } : {}), done, open, ...(h.inProgress ? { inProgress: h.inProgress } : {}),
+    };
+    prevDone = prevDone && done;
+    return st;
+  });
+  const done = rounds.filter((r) => r.done).length;
+  const total = rounds.length;
+  const state: OnThiAssignState = before ? 'upcoming' : total > 0 && done === total ? 'done' : overdue ? (asg.latePolicy === 'lock' ? 'closed' : 'late') : 'open';
+  return { rounds, done, total, state };
+}
+
+/** Em có thuộc đối tượng được giao không. */
+export function isTargeted(asg: Pick<OnThiAssignment, 'targets'>, studentId: string, classId: string | undefined): boolean {
+  return asg.targets.some((t) => t.classId === classId && (t.studentIds.length === 0 || t.studentIds.includes(studentId)));
+}
+
+/** Kiểm tra bài giao trước khi lưu; trả về câu báo lỗi đầu tiên (hoặc null). */
+export function validateAssignment(a: Pick<OnThiAssignment, 'title' | 'setIds' | 'targets' | 'openAt' | 'dueAt' | 'maxAttempts'>): string | null {
+  if (!a.title.trim()) return 'Bài giao cần có tên.';
+  if (a.title.trim().length > 120) return 'Tên bài giao tối đa 120 kí tự.';
+  if (!a.setIds.length) return 'Chọn ít nhất một bài luyện (vòng 1).';
+  if (a.setIds.length > 20) return 'Tối đa 20 vòng.';
+  if (new Set(a.setIds).size !== a.setIds.length) return 'Một bài luyện chỉ dùng cho một vòng.';
+  if (!a.targets.length) return 'Chọn lớp hoặc học sinh được giao.';
+  if (new Set(a.targets.map((t) => t.classId)).size !== a.targets.length) return 'Mỗi lớp chỉ chọn một lần.';
+  if (Number.isNaN(Date.parse(a.openAt))) return 'Thời điểm mở chưa hợp lệ.';
+  if (a.dueAt && Number.isNaN(Date.parse(a.dueAt))) return 'Hạn nộp chưa hợp lệ.';
+  if (a.dueAt && Date.parse(a.dueAt) <= Date.parse(a.openAt)) return 'Hạn nộp phải sau thời điểm mở.';
+  if (!(Number.isInteger(a.maxAttempts) && a.maxAttempts >= 0 && a.maxAttempts <= 20)) return 'Số lần làm mỗi vòng từ 0 (không giới hạn) đến 20.';
+  return null;
 }

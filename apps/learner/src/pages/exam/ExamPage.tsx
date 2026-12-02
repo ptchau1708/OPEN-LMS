@@ -12,6 +12,7 @@ import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, sfx } from '
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { errText, resolveSettings, useMe } from '../../lib/util';
+import { useAutoSubmit } from '../../lib/autoSubmit';
 import './exam.css';
 
 type Phase = 'loading' | 'intro' | 'taking' | 'done' | 'error';
@@ -153,8 +154,8 @@ export default function ExamPage() {
     return () => window.clearInterval(t);
   }, [phase, s, svc, sessionId]);
 
-  const submit = useCallback(async () => {
-    if (!s || submitting) return;
+  const submit = useCallback(async (): Promise<boolean> => {
+    if (!s || submitting) return false;
     setSubmitting(true);
     leaveQuestion();
     if (cur && resp[cur.id] !== undefined) touch(cur.id);
@@ -169,8 +170,10 @@ export default function ExamPage() {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
       void qc.invalidateQueries({ queryKey: examKeys.mine(me.id) });
       sfx.correct();
+      return true;
     } catch (e) {
-      setNudge(errText(e, 'Chưa nộp được bài. Em kiểm tra mạng rồi bấm Nộp bài lần nữa nhé.'));
+      setNudge(errText(e, 'Chưa nộp được bài. Em bấm Nộp bài lần nữa nhé.'));
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -178,10 +181,10 @@ export default function ExamPage() {
   }, [s, submitting, cur, resp, svc, leaveQuestion, qc, me.id]);
   const warned = useRef<Record<number, boolean>>({});
   useEffect(() => {
-    if (phase !== 'taking' || !s) return;
-    if (left <= 0) { void submit(); return; }
+    if (phase !== 'taking' || !s || left <= 0) return;
     for (const m of [5, 1]) if (left <= m * 60_000 && !warned.current[m] && s.exam.durationMin > m) { warned.current[m] = true; setNudge(`Còn ${m} phút nữa. Em xem lại các câu đánh dấu nhé!`); }
-  }, [left, phase, s, submit]);
+  }, [left, phase, s]);
+  useAutoSubmit(phase === 'taking' && !!s && left <= 0, submit);
 
   /* ---------- chống gian lận nhẹ ---------- */
   useEffect(() => {

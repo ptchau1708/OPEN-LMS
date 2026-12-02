@@ -26,6 +26,7 @@ import { generatePaper, slotCandidates } from './matrix';
 import { buildExamReport } from './report';
 import { studentResultView } from './scoring';
 import { arrangeForStudent, arrangeIds } from './shuffle';
+import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
 
 type Row = Record<string, unknown>;
 const DAY = 86_400_000;
@@ -222,7 +223,7 @@ export class SupabaseExamService implements ExamService {
   async submitExam(attemptId: string): Promise<ExamStudentResult> {
     const sb = await this.db();
     const { data, error } = await sb.functions.invoke('grade', { body: { action: 'exam-finalize', attemptId } });
-    if (error) throw err(error, 'Chưa nộp được bài. Em kiểm tra mạng rồi bấm Nộp bài lần nữa nhé.');
+    if (error) throw await fnError(error, SUBMIT_TEXT);
     return fromResultJson(data as Row)!;
   }
   async getMyResult(examId: string): Promise<ExamStudentResult | null> {

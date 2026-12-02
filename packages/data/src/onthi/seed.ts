@@ -1,5 +1,5 @@
 /** Bài luyện mẫu (chế độ demo) cho khối 5: 2 bài kiểu Trạng Nguyên (Tiếng Việt), 2 bài kiểu VioEdu (Toán). */
-import { defaultMinutes, defaultPassScore, type AnyResponse, type Item, type OnThiSet, type OnThiStyle } from '@openedu/contracts';
+import { defaultMinutes, defaultPassScore, type AnyResponse, type Item, type OnThiAssignment, type OnThiSet, type OnThiStyle } from '@openedu/contracts';
 import { ONTHI_TOAN5_ITEMS, ONTHI_TV5_ITEMS, TOAN45_ITEMS } from '../seed';
 
 const ids = (xs: Item[]) => xs.map((i) => i.id);
@@ -73,3 +73,26 @@ export const SEED_RUNS: [string, string, number, number, number, number[]][] = [
   ['u-phuc5a3', 'ot-set-vio-1', 1, 8.9, 900, [1]],
   ['u-trang5a4', 'ot-set-vio-1', 4, 6.0, 300, []],
 ];
+
+/**
+ * Bài giao mẫu (vòng ôn liên tục):
+ * - Trạng Nguyên Tuần 1: cả lớp 5A, vòng 1 → vòng 2, phải ĐẠT vòng trước, 3 lần mỗi vòng, hạn 5 ngày nữa, báo phụ huynh.
+ * - VioEdu: giao riêng Minh Khang và Bảo Ngân, chỉ cần NỘP vòng trước, không giới hạn lần, không hạn.
+ * Bài làm mẫu (SEED_RUNS) của em được giao tự gắn vào bài giao chứa bài luyện đó.
+ */
+export function seedAssignments(now: Date): OnThiAssignment[] {
+  const at = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
+  const base = { grade: 5 as const, createdBy: 'u-thayquang', createdByName: 'Thầy Quang', extra: {} };
+  return [
+    {
+      ...base, id: 'ot-asg-1', title: 'Ôn thi Trạng Nguyên – Tuần 1', style: 'tn', setIds: ['ot-set-tn-1', 'ot-set-tn-2'],
+      targets: [{ classId: 'c-5a', studentIds: [] }], openAt: at(-3), dueAt: at(5), maxAttempts: 3, unlock: 'pass', latePolicy: 'allow',
+      notifyParents: true, createdAt: at(-3),
+    },
+    {
+      ...base, id: 'ot-asg-2', title: 'Luyện Đấu trường Toán (nhóm bồi dưỡng)', style: 'vio', setIds: ['ot-set-vio-1', 'ot-set-vio-2'],
+      targets: [{ classId: 'c-5a', studentIds: ['u-khang5a1', 'u-ngan5a2'] }], openAt: at(-2), dueAt: null, maxAttempts: 0, unlock: 'submit',
+      latePolicy: 'allow', notifyParents: false, createdAt: at(-2),
+    },
+  ];
+}

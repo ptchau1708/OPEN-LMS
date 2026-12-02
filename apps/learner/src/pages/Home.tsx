@@ -15,6 +15,7 @@ const DownloadAssigned = lazy(() => import('../offline/DownloadButtons').then((m
 import { workPath } from '../lib/work';
 /** Phase 6: thẻ bài kiểm tra (tải lười). */
 const ExamCards = lazy(() => import('./exam/ExamCards'));
+const OnThiAssignedCards = lazy(() => import('./onthi/AssignedCards'));
 
 const KIND_ICON: Record<Task['kind'], IconName> = { lesson: 'book', practice: 'pencil', arena: 'tower', package: 'puzzle' };
 
@@ -107,6 +108,7 @@ export default function Home() {
           </>
         )}
         <Suspense fallback={null}><ExamCards /></Suspense>
+        {me.role === 'student' && <Suspense fallback={null}><OnThiAssignedCards activeOnly /></Suspense>}
         {writing.length > 0 && (
           <>
             <h2 className="ln-h2 ln-section-h ln-work-h">Bài viết{writeLeft > 0 && <span className="ln-count">{writeLeft} bài cần làm</span>}</h2>

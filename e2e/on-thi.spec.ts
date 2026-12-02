@@ -14,7 +14,7 @@ test.describe('Ôn thi — học sinh', () => {
     const w = watchErrors(page);
     await learnerLogin(page, 'Minh Khang');
     await page.getByTestId('home-onthi').click();
-    await expect(page.getByRole('heading', { name: 'Ôn thi' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ôn thi', exact: true })).toBeVisible();
     await expect(page.getByTestId('onthi-hub-tn')).toContainText('2 bài luyện');
     await shot(page, 'hs-on-thi-cong');
     await page.getByTestId('onthi-hub-tn').click();
@@ -124,6 +124,56 @@ test.describe('Ôn thi — học sinh', () => {
   });
 });
 
+test.describe('Ôn thi — bài được giao (vòng ôn liên tục)', () => {
+  test('HS: thẻ ở trang Hôm nay, vòng 2 khóa tới khi đạt vòng 1, làm vòng 1 rồi mở vòng 2', async ({ page }) => {
+    const w = watchErrors(page);
+    await learnerLogin(page, 'Minh Khang');
+    const card = page.getByTestId('onthi-asg-card').filter({ hasText: 'Ôn thi Trạng Nguyên – Tuần 1' });
+    await expect(card).toContainText('Vòng 1/2');
+    await card.click();
+    await expect(page.getByTestId('onthi-giao-title')).toHaveText('Ôn thi Trạng Nguyên – Tuần 1');
+    const rounds = page.getByTestId('onthi-round');
+    await expect(rounds).toHaveCount(2);
+    await expect(rounds.nth(1)).toContainText('Đạt vòng 1 để mở');
+    await expect(rounds.nth(1).getByRole('button', { name: 'Bắt đầu vòng 2' })).toBeDisabled();
+    await expect(rounds.nth(0)).toContainText('còn 3 lượt');
+    await shot(page, 'hs-on-thi-giao-vong');
+
+    await rounds.nth(0).getByRole('button', { name: 'Bắt đầu vòng 1' }).click();
+    await expect(page.getByRole('heading', { name: /Vòng 1 · Tiếng Việt 5 – Bài luyện 1/ })).toBeVisible();
+    await page.locator('#ot-typing').fill('Trạng nguyên');
+    await page.getByTestId('onthi-start').click();
+    await expect(page.getByRole('timer')).toBeVisible();
+    await page.getByRole('radio', { name: 'chăm chỉ' }).click();
+    await page.getByTestId('onthi-submit-open').click();
+    await page.getByTestId('onthi-submit').click();
+    await expect(page.getByTestId('onthi-score')).toBeVisible();
+    await page.getByTestId('onthi-back-giao').click();
+    await expect(rounds.nth(0)).toContainText('còn 2 lượt');
+    await expect(rounds.nth(0)).toContainText('Chưa đạt');
+    await expect(rounds.nth(0).getByRole('button', { name: 'Làm lại vòng 1' })).toBeEnabled();
+    await expect(rounds.nth(1).getByRole('button', { name: 'Bắt đầu vòng 2' })).toBeDisabled();
+    w.expectClean();
+  });
+
+  test('HS: đạt vòng 1 thì vòng 2 mở', async ({ page }) => {
+    await learnerLogin(page, 'Bảo Ngân');
+    await spaGo(page, '/on-thi');
+    await page.getByTestId('onthi-asg-card').filter({ hasText: 'Ôn thi Trạng Nguyên – Tuần 1' }).click();
+    const rounds = page.getByTestId('onthi-round');
+    await expect(rounds.nth(0)).toContainText('Vòng 1 · Xong');
+    await expect(rounds.nth(1).getByRole('button', { name: 'Bắt đầu vòng 2' })).toBeEnabled();
+    await shot(page, 'hs-on-thi-giao-vong-2-mo');
+  });
+
+  test('HS: bài giao riêng chỉ em được giao mới thấy', async ({ page }) => {
+    await learnerLogin(page, 'Hồng Phúc');
+    await spaGo(page, '/on-thi');
+    await expect(page.getByTestId('onthi-asg-card')).toHaveCount(1);
+    await expect(page.getByTestId('onthi-asg-card')).toContainText('Ôn thi Trạng Nguyên – Tuần 1');
+  });
+});
+
 test.describe('Ôn thi — trang Chơi', () => {
   test('lối vào từ trang Chơi', async ({ page }) => {
     await learnerLogin(page, 'Minh Khang');
@@ -176,6 +226,52 @@ test.describe('Ôn thi — giáo viên', () => {
     await page.getByTestId('ot-edit-pass').fill('50');
     await page.getByTestId('ot-save').click();
     await expect(page.getByText(/mức đạt 50\/80/)).toBeVisible();
+    w.expectClean();
+  });
+
+  test('giao bài ôn cho từng em, xem tiến độ từng vòng, cho làm thêm, xem bài, xuất Excel', async ({ page }) => {
+    const w = watchErrors(page);
+    await teacherLogin(page, 'thayquang');
+    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await page.getByRole('button', { name: 'Bài đã giao' }).click();
+    await expect(page.getByTestId('ot-asgs').locator('tbody tr')).toHaveCount(1);
+    await expect(page.getByTestId('ot-asgs')).toContainText('Ôn thi Trạng Nguyên – Tuần 1');
+    await shot(page, 'gv-on-thi-bai-da-giao');
+    await page.getByTestId('ot-asgs').getByRole('button', { name: 'Tiến độ' }).click();
+    const prog = page.getByTestId('ot-asg-progress');
+    await expect(prog.locator('tbody tr')).toHaveCount(4);
+    const phuc = prog.getByRole('row', { name: /Hồng Phúc/ });
+    await expect(phuc).toContainText('chưa đạt');
+    await phuc.getByTestId('ot-asg-grant').click();
+    await expect(phuc.getByTestId('ot-asg-grant')).toContainText('(+1)');
+    await shot(page, 'gv-on-thi-tien-do');
+    await prog.getByRole('row', { name: /Bảo Ngân/ }).getByTestId('ot-asg-view').click();
+    const review = page.getByTestId('ot-asg-review');
+    await expect(review.locator(':scope > li')).toHaveCount(8);
+    await expect(review.locator(':scope > li.is-ok')).toHaveCount(7);
+    await review.locator(':scope > li.is-ok').first().getByRole('button').click();
+    await expect(review.locator(':scope > li.is-ok').first()).toContainText('Đúng');
+    await shot(page, 'gv-on-thi-xem-bai');
+    await page.keyboard.press('Escape');
+    const dl = page.waitForEvent('download');
+    await page.getByTestId('ot-asg-xlsx').click();
+    expect((await dl).suggestedFilename()).toMatch(/\.xlsx$/);
+
+    // Giao mới: 2 vòng, riêng 2 em, chỉ cần nộp vòng trước.
+    await page.getByRole('button', { name: 'Danh sách' }).click();
+    await page.getByTestId('ot-assign-open').click();
+    await page.getByTestId('ot-asg-title').fill('Ôn riêng nhóm bồi dưỡng');
+    await page.getByTestId('ot-asg-addround').selectOption({ label: 'Tiếng Việt 5 – Bài luyện 1 (8 câu)' });
+    await page.getByTestId('ot-asg-addround').selectOption({ label: 'Tiếng Việt 5 – Bài luyện 2 (8 câu)' });
+    await expect(page.getByTestId('ot-asg-rounds').locator('li')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Chọn từng em' }).click();
+    await page.getByTestId('ot-asg-students').getByRole('button', { name: 'Minh Khang' }).click();
+    await page.getByTestId('ot-asg-students').getByRole('button', { name: 'Thu Trang' }).click();
+    await page.getByRole('button', { name: 'Nộp vòng trước' }).click();
+    await shot(page, 'gv-on-thi-giao-bai');
+    await page.getByTestId('ot-asg-save').click();
+    await expect(page.getByRole('heading', { name: 'Ôn riêng nhóm bồi dưỡng' })).toBeVisible();
+    await expect(page.getByTestId('ot-asg-progress').locator('tbody tr')).toHaveCount(2);
     w.expectClean();
   });
 });

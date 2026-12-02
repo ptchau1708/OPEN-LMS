@@ -11,10 +11,16 @@ import {
   type DataSource,
   type Item,
   type ItemType,
+  type OnThiAssignment,
+  type OnThiAssignmentInput,
+  type OnThiAssignReport,
+  type OnThiAttemptRow,
   type OnThiBest,
   type OnThiBoard,
   type OnThiCard,
   type OnThiItemResult,
+  type OnThiMyAssignment,
+  type OnThiProgress,
   type OnThiReport,
   type OnThiResult,
   type OnThiSavedAnswer,
@@ -28,15 +34,20 @@ import {
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
-import { compareOnThi, buildCards, orderSets, rankRows, summarize, validateSet } from './scoring';
+import { assignProgress, compareOnThi, buildCards, isTargeted, orderSets, rankRows, summarize, validateAssignment, validateSet, type RoundHistory } from './scoring';
+import { demoNotify } from '../notify/demo';
 
-const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts' } as const;
-const SEED_V = 1;
+const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts', asg: 'onthi.assignments' } as const;
+const SEED_V = 2;
+const DAY = 86_400_000;
+const STATE_ORDER: Record<OnThiProgress['state'], number> = { open: 0, late: 1, upcoming: 2, done: 3, closed: 4 };
 
 interface Attempt {
   id: string;
   setId: string;
   studentId: string;
+  /** Lần làm thuộc bài được giao. */
+  assignmentId?: string;
   startedAt: string;
   deadlineAt: string;
   submittedAt: string | null;
@@ -106,8 +117,16 @@ export class DemoOnThiService implements OnThiService {
         score: sum.score, maxScore: sum.maxScore, correct: sum.correct, wrong: sum.wrong, skipped: sum.skipped, durationMs, items: sum.items,
       });
     }
+    const { seedAssignments } = await import('./seed');
+    const asgs = seedAssignments(now);
+    const classOf = new Map((await this.ds.listClasses()).flatMap((c) => c.studentIds.map((id) => [id, c.id] as const)));
+    for (const a of attempts) {
+      const g = asgs.find((x) => x.setIds.includes(a.setId) && isTargeted(x, a.studentId, classOf.get(a.studentId)) && Date.parse(x.openAt) <= Date.parse(a.startedAt));
+      if (g) a.assignmentId = g.id;
+    }
     writeJson(s, K.sets, sets);
     writeJson(s, K.attempts, attempts);
+    writeJson(s, K.asg, asgs);
     writeJson(s, K.meta, { v: SEED_V, base });
   }
 
@@ -161,7 +180,68 @@ export class DemoOnThiService implements OnThiService {
       durationMs: Math.max(0, end - Date.parse(a.startedAt)), items: sum.items,
     };
     this.putAttempt(s, done);
+    if (done.assignmentId) await this.notifyRound(s, done, set);
     return done;
+  }
+
+  /* ---------------- giao bài: tiện ích ---------------- */
+  private asgs(s: KVStorage): OnThiAssignment[] {
+    return readJson<OnThiAssignment[]>(s, K.asg, []);
+  }
+  private history(s: KVStorage, asgId: string, studentId: string, set: OnThiSet): RoundHistory {
+    const list = this.attempts(s).filter((a) => a.assignmentId === asgId && a.studentId === studentId && a.setId === set.id);
+    const sub = list.filter((a) => a.status === 'submitted');
+    const best = this.best(sub, set);
+    const ip = list.find((a) => a.status === 'in-progress');
+    return { submitted: sub.length, ...(best ? { best } : {}), ...(ip ? { inProgress: { attemptId: ip.id, deadlineAt: ip.deadlineAt } } : {}) };
+  }
+  private progress(s: KVStorage, asg: OnThiAssignment, studentId: string, now: Date): OnThiProgress {
+    const all = new Map(this.sets(s).map((x) => [x.id, x]));
+    const sets = asg.setIds.map((id) => all.get(id)).filter((x): x is OnThiSet => !!x);
+    return assignProgress({ asg, sets, history: (id) => this.history(s, asg.id, studentId, all.get(id)!), extra: asg.extra?.[studentId] ?? 0, now: now.getTime() });
+  }
+  /** Học sinh được giao (kèm lớp). */
+  private async targetStudents(asg: Pick<OnThiAssignment, 'targets'>): Promise<{ p: Profile; classId: string; className: string }[]> {
+    const classes = await this.ds.listClasses();
+    const out: { p: Profile; classId: string; className: string }[] = [];
+    for (const t of asg.targets) {
+      const c = classes.find((x) => x.id === t.classId);
+      if (!c) continue;
+      for (const p of await this.ds.listStudents(c.id)) {
+        if (t.studentIds.length === 0 || t.studentIds.includes(p.id)) out.push({ p, classId: c.id, className: c.name });
+      }
+    }
+    return out;
+  }
+  private async guardiansOf(s: KVStorage, studentIds: string[]): Promise<string[]> {
+    const map = readJson<Record<string, string[]>>(s, 'guardians', {});
+    return Object.entries(map).filter(([, kids]) => kids.some((k) => studentIds.includes(k))).map(([pid]) => pid);
+  }
+  /** Báo phụ huynh kết quả một vòng (bài giao có bật báo phụ huynh). */
+  private async notifyRound(s: KVStorage, a: Attempt, set: OnThiSet): Promise<void> {
+    const asg = this.asgs(s).find((x) => x.id === a.assignmentId);
+    if (!asg?.notifyParents) return;
+    const parents = await this.guardiansOf(s, [a.studentId]);
+    if (!parents.length) return;
+    const who = (await this.targetStudents(asg)).find((x) => x.p.id === a.studentId)?.p.name ?? 'Con';
+    const k = asg.setIds.indexOf(a.setId) + 1;
+    const passed = (a.score ?? 0) >= set.passScore;
+    demoNotify.add(parents, {
+      kind: 'ph-on-thi', title: `${who} đã làm vòng ${k}: ${asg.title}`,
+      body: `${set.title} — ${a.score ?? 0}/${a.maxScore ?? 0} điểm, ${passed ? 'đạt' : 'chưa đạt'}.`,
+      link: '/phu-huynh', ref: { studentId: a.studentId, assignmentId: asg.id },
+    });
+  }
+  /** Thầy/cô xem / sửa được bài giao: người giao, quản trị, hoặc dạy một lớp được giao. */
+  private async canSee(me: Profile, asg: OnThiAssignment): Promise<boolean> {
+    if (me.role === 'admin' || asg.createdBy === me.id) return true;
+    const mine = new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    return asg.targets.some((t) => mine.has(t.classId));
+  }
+  private async asgSummary(s: KVStorage, asg: OnThiAssignment, now: Date): Promise<OnThiAssignment> {
+    const people = await this.targetStudents(asg);
+    const completed = people.filter(({ p }) => this.progress(s, asg, p.id, now).state === 'done').length;
+    return { ...clone(asg), students: people.length, completed };
   }
   private async gradeStudents(grade: number): Promise<Profile[]> {
     const classes = (await this.ds.listClasses()).filter((c) => c.grade === grade);
@@ -204,6 +284,8 @@ export class DemoOnThiService implements OnThiService {
     const old = this.sets(s).find((x) => x.id === id);
     if (!old) return;
     if (old.createdBy && old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô tạo bài này mới xoá được.');
+    const used = this.asgs(s).find((a) => a.setIds.includes(id));
+    if (used) throw friendly(`Bài luyện đang là một vòng của bài giao "${used.title}". Thầy/cô xoá bài giao đó trước nhé.`);
     writeJson(s, K.sets, this.sets(s).filter((x) => x.id !== id));
     writeJson(s, K.attempts, this.attempts(s).filter((a) => a.setId !== id));
   }
@@ -235,7 +317,130 @@ export class DemoOnThiService implements OnThiService {
     return { set: clone(set), students: rows, items: [...tally.values()] };
   }
 
+  /* ---------------- thầy/cô: giao bài ---------------- */
+  async listAssignments(filter: { style?: OnThiStyle; grade?: number } = {}): Promise<OnThiAssignment[]> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    await this.finalizeOverdue(s, now);
+    const out: OnThiAssignment[] = [];
+    for (const a of this.asgs(s)) {
+      if ((filter.style && a.style !== filter.style) || (filter.grade && a.grade !== filter.grade)) continue;
+      if (!(await this.canSee(me, a))) continue;
+      out.push(await this.asgSummary(s, a, now));
+    }
+    return out.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  }
+  async saveAssignment(input: OnThiAssignmentInput): Promise<OnThiAssignment> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    const bad = validateAssignment(input);
+    if (bad) throw friendly(bad);
+    const sets = this.sets(s);
+    for (const id of input.setIds) {
+      const st = sets.find((x) => x.id === id);
+      if (!st) throw friendly('Có bài luyện không còn nữa.');
+      if (st.grade !== input.grade || st.style !== input.style) throw friendly(`Bài "${st.title}" không cùng kiểu, cùng khối với bài giao.`);
+    }
+    const classes = await this.ds.listClasses();
+    for (const t of input.targets) {
+      const c = classes.find((x) => x.id === t.classId);
+      if (!c || c.grade !== input.grade) throw friendly(`Chỉ giao cho lớp ${input.grade}.`);
+      if (me.role !== 'admin' && c.teacherId !== me.id) throw friendly(`Thầy/cô chưa dạy lớp ${c.name}.`);
+      if (t.studentIds.some((id) => !c.studentIds.includes(id))) throw friendly(`Có học sinh không thuộc lớp ${c.name}.`);
+    }
+    const list = this.asgs(s);
+    const old = input.id ? list.find((x) => x.id === input.id) : undefined;
+    if (input.id && !old) throw friendly('Không tìm thấy bài giao này.');
+    if (old && old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô giao bài này mới sửa được.');
+    const { students: _s, completed: _c, ...clean } = input as OnThiAssignmentInput & { students?: number; completed?: number };
+    void _s; void _c;
+    const out: OnThiAssignment = {
+      ...clean, id: old?.id ?? uid('otg'), title: input.title.trim(), dueAt: input.dueAt || null, extra: old?.extra ?? {},
+      createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? now.toISOString(),
+    };
+    writeJson(s, K.asg, [...list.filter((x) => x.id !== out.id), out]);
+    if (!old) {
+      const kids = (await this.targetStudents(out)).map((x) => x.p.id);
+      const due = out.dueAt ? ` Hạn: ${new Date(out.dueAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}.` : '';
+      if (kids.length) demoNotify.add(kids, { kind: 'hs-bai-moi', title: `Bài ôn thi mới: ${out.title}`, body: `${out.setIds.length} vòng.${due}`, link: `/on-thi/giao/${out.id}`, ref: { assignmentId: out.id } });
+      if (out.notifyParents) {
+        const parents = await this.guardiansOf(s, kids);
+        if (parents.length) demoNotify.add(parents, { kind: 'ph-on-thi', title: `Con có bài ôn thi mới: ${out.title}`, body: `${out.setIds.length} vòng.${due}`, link: '/phu-huynh', ref: { assignmentId: out.id } });
+      }
+    }
+    return this.asgSummary(s, out, now);
+  }
+  async deleteAssignment(id: string): Promise<void> {
+    const me = await this.staff();
+    const { s } = await this.kv();
+    const old = this.asgs(s).find((x) => x.id === id);
+    if (!old) return;
+    if (old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô giao bài này mới xoá được.');
+    writeJson(s, K.asg, this.asgs(s).filter((x) => x.id !== id));
+    // Bài làm vẫn giữ (tính vào luyện tự do), chỉ bỏ gắn với bài giao.
+    writeJson(s, K.attempts, this.attempts(s).map((a) => (a.assignmentId === id ? { ...a, assignmentId: undefined } : a)));
+  }
+  async assignmentReport(id: string): Promise<OnThiAssignReport> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    await this.finalizeOverdue(s, now);
+    const asg = this.asgs(s).find((x) => x.id === id);
+    if (!asg || !(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài giao này.');
+    const people = await this.targetStudents(asg);
+    const mine = me.role === 'admin' || asg.createdBy === me.id ? null : new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    const rows = people.filter((x) => !mine || mine.has(x.classId)).map(({ p, classId, className }) => ({
+      studentId: p.id, name: p.name, classId, className, extra: asg.extra?.[p.id] ?? 0, ...this.progress(s, asg, p.id, now),
+    }));
+    return { assignment: await this.asgSummary(s, asg, now), students: rows };
+  }
+  async grantAttempts(assignmentId: string, studentId: string, add = 1): Promise<void> {
+    const me = await this.staff();
+    const { s } = await this.kv();
+    const list = this.asgs(s);
+    const asg = list.find((x) => x.id === assignmentId);
+    if (!asg || !(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài giao này.');
+    if (!(await this.targetStudents(asg)).some((x) => x.p.id === studentId)) throw friendly('Em này không thuộc bài giao.');
+    const n = Math.max(0, Math.min(20, (asg.extra?.[studentId] ?? 0) + Math.round(add)));
+    writeJson(s, K.asg, list.map((x) => (x.id === assignmentId ? { ...x, extra: { ...(x.extra ?? {}), [studentId]: n } } : x)));
+  }
+  async studentAttempts(assignmentId: string, studentId: string): Promise<OnThiAttemptRow[]> {
+    const me = await this.me();
+    const { s, now } = await this.kv();
+    await this.finalizeOverdue(s, now);
+    const asg = this.asgs(s).find((x) => x.id === assignmentId);
+    if (!asg) throw friendly('Không tìm thấy bài giao này.');
+    if (me.id !== studentId && !(isStaff(me) && (await this.canSee(me, asg)))) throw friendly('Không xem được bài của bạn khác.');
+    const sets = new Map(this.sets(s).map((x) => [x.id, x]));
+    return this.attempts(s)
+      .filter((a) => a.assignmentId === assignmentId && a.studentId === studentId && a.status === 'submitted')
+      .sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''))
+      .map((a) => {
+        const st = sets.get(a.setId);
+        return {
+          attemptId: a.id, setId: a.setId, setTitle: st?.title ?? '', score: a.score ?? 0, maxScore: a.maxScore ?? 0, passed: !!st && (a.score ?? 0) >= st.passScore,
+          correct: a.correct ?? 0, wrong: a.wrong ?? 0, skipped: a.skipped ?? 0, durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '',
+        };
+      });
+  }
+
   /* ---------------- học sinh ---------------- */
+  async myAssignments(): Promise<OnThiMyAssignment[]> {
+    const me = await this.student();
+    const { s, now } = await this.kv();
+    await this.finalizeOverdue(s, now);
+    const out: OnThiMyAssignment[] = [];
+    for (const a of this.asgs(s)) {
+      if (a.grade !== me.grade || !isTargeted(a, me.id, me.classId)) continue;
+      if (a.dueAt && now.getTime() - Date.parse(a.dueAt) > 14 * DAY) continue;
+      const pr = this.progress(s, a, me.id, now);
+      if (pr.state === 'done' && !a.dueAt && now.getTime() - Date.parse(a.createdAt ?? a.openAt) > 30 * DAY) continue;
+      out.push({
+        assignment: { id: a.id, title: a.title, style: a.style, grade: a.grade, openAt: a.openAt, dueAt: a.dueAt ?? null, maxAttempts: a.maxAttempts, unlock: a.unlock, latePolicy: a.latePolicy, ...(a.createdByName ? { createdByName: a.createdByName } : {}) },
+        ...pr,
+      });
+    }
+    return out.sort((x, y) => STATE_ORDER[x.state] - STATE_ORDER[y.state] || (x.assignment.dueAt ?? '9').localeCompare(y.assignment.dueAt ?? '9') || x.assignment.openAt.localeCompare(y.assignment.openAt));
+  }
   private visibleSets(s: KVStorage, me: Profile, style?: OnThiStyle): OnThiSet[] {
     return this.sets(s).filter((x) => x.status === 'published' && x.grade === me.grade && (!style || x.style === style));
   }
@@ -256,25 +461,53 @@ export class DemoOnThiService implements OnThiService {
       },
     );
   }
-  async start(setId: string): Promise<OnThiSession> {
+  async start(setId: string, assignmentId?: string): Promise<OnThiSession> {
     const me = await this.student();
     const { s, now } = await this.kv();
     await this.finalizeOverdue(s, now);
-    const set = this.visibleSets(s, me).find((x) => x.id === setId);
-    if (!set) throw friendly('Không tìm thấy bài luyện này.');
-    const card = (await this.myCards(set.style)).find((c) => c.setId === setId);
     let a = this.attempts(s).find((x) => x.setId === setId && x.studentId === me.id && x.status === 'in-progress');
-    if (!a) {
-      if (card?.locked) throw friendly(`Em cần đạt bài "${card.lockedBy}" trước nhé.`);
-      a = {
-        id: uid('oa'), setId, studentId: me.id, startedAt: now.toISOString(),
-        deadlineAt: new Date(now.getTime() + set.minutes * 60_000).toISOString(), submittedAt: null, status: 'in-progress', answers: {},
-      };
-      this.putAttempt(s, a);
+    let set: OnThiSet | undefined;
+    if (assignmentId) {
+      const asg = this.asgs(s).find((x) => x.id === assignmentId);
+      if (!asg || asg.grade !== me.grade || !isTargeted(asg, me.id, me.classId) || !asg.setIds.includes(setId)) throw friendly('Không tìm thấy bài được giao này.');
+      set = this.sets(s).find((x) => x.id === setId);
+      if (!set) throw friendly('Không tìm thấy bài luyện này.');
+      if (!a || a.assignmentId !== assignmentId) {
+        const pr = this.progress(s, asg, me.id, now);
+        const k = asg.setIds.indexOf(setId);
+        const round = pr.rounds.find((r) => r.setId === setId);
+        if (!round?.open) {
+          if (pr.state === 'upcoming') throw friendly('Bài này chưa mở.');
+          if (pr.state === 'closed') throw friendly('Đã hết hạn làm bài này.');
+          const need = pr.rounds.findIndex((r, i) => i < k && !r.done);
+          if (need >= 0) throw friendly(`Em cần hoàn thành vòng ${need + 1} trước nhé.`);
+          throw friendly('Em đã hết lượt làm vòng này. Em nhờ thầy/cô cho làm thêm nhé.');
+        }
+        if (a && !a.assignmentId) { a = { ...a, assignmentId }; this.putAttempt(s, a); }
+      }
+      if (!a) {
+        a = {
+          id: uid('oa'), setId, studentId: me.id, assignmentId, startedAt: now.toISOString(),
+          deadlineAt: new Date(now.getTime() + set.minutes * 60_000).toISOString(), submittedAt: null, status: 'in-progress', answers: {},
+        };
+        this.putAttempt(s, a);
+      }
+    } else {
+      set = this.visibleSets(s, me).find((x) => x.id === setId) ?? (a ? this.sets(s).find((x) => x.id === setId) : undefined);
+      if (!set) throw friendly('Không tìm thấy bài luyện này.');
+      const card = (await this.myCards(set.style)).find((c) => c.setId === setId);
+      if (!a) {
+        if (card?.locked) throw friendly(`Em cần đạt bài "${card.lockedBy}" trước nhé.`);
+        a = {
+          id: uid('oa'), setId, studentId: me.id, startedAt: now.toISOString(),
+          deadlineAt: new Date(now.getTime() + set.minutes * 60_000).toISOString(), submittedAt: null, status: 'in-progress', answers: {},
+        };
+        this.putAttempt(s, a);
+      }
     }
     const items = (await this.ds.getItems(set.itemIds)).map(strip);
     return {
-      attemptId: a.id, setId, style: set.style, title: set.title, minutes: set.minutes, points: set.points,
+      attemptId: a.id, setId, ...(a.assignmentId ? { assignmentId: a.assignmentId } : {}), style: set.style, title: set.title, minutes: set.minutes, points: set.points,
       maxScore: Math.round(set.itemIds.length * set.points * 100) / 100, passScore: set.passScore,
       startedAt: a.startedAt, deadlineAt: a.deadlineAt, serverNow: now.toISOString(), items, answers: clone(a.answers),
     };
@@ -312,7 +545,7 @@ export class DemoOnThiService implements OnThiService {
     const items = set.revealAnswers ? await this.ds.getItems(set.itemIds) : [];
     const score = a.score ?? 0;
     return {
-      attemptId: a.id, setId: set.id, style: set.style, title: set.title, score, maxScore: a.maxScore ?? 0, passScore: set.passScore,
+      attemptId: a.id, setId: set.id, ...(a.assignmentId ? { assignmentId: a.assignmentId } : {}), style: set.style, title: set.title, score, maxScore: a.maxScore ?? 0, passScore: set.passScore,
       passed: score >= set.passScore, correct: a.correct ?? 0, wrong: a.wrong ?? 0, skipped: a.skipped ?? 0, durationMs: a.durationMs ?? 0,
       submittedAt: a.submittedAt ?? '', items: clone(a.items ?? []),
       responses: Object.fromEntries(Object.entries(a.answers).map(([k, v]) => [k, v.response])),

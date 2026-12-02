@@ -192,6 +192,7 @@ export const NOTIFY_KINDS: NotifyKindInfo[] = [
   { kind: 'ph-han-bai', label: 'Con sắp hết hạn bài', who: 'ph' },
   { kind: 'ph-ban-tin', label: 'Bản tin tuần', who: 'ph' },
   { kind: 'ph-cup', label: 'Con nhận cúp Đấu trường', who: 'ph' },
+  { kind: 'ph-on-thi', label: 'Bài ôn thi của con (bài mới, kết quả từng vòng)', who: 'ph' },
   { kind: 'hs-bai-moi', label: 'Bài mới được giao', who: 'hs' },
   { kind: 'hs-han-bai', label: 'Sắp hết hạn bài', who: 'hs' },
   { kind: 'hs-bai-cham', label: 'Bài được thầy/cô chấm / trả lại', who: 'hs' },

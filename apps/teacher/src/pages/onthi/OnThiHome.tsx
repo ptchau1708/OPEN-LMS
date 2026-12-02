@@ -1,15 +1,19 @@
 /**
- * Ôn thi (app GV): bài luyện cho CẢ KHỐI theo dạng câu của sân chơi Trạng Nguyên / Đấu trường VioEdu (docs/ON_THI.md).
- * Tạo bài từ tệp Word theo mẫu (mỗi tệp một bài), xem danh sách, mở kết quả.
+ * Ôn thi (app GV): bài luyện theo dạng câu của sân chơi Trạng Nguyên / Đấu trường VioEdu (docs/ON_THI.md).
+ * Tạo bài từ tệp Word theo mẫu (mỗi tệp một bài); bài "hiện cho cả khối" để HS tự luyện;
+ * "Giao bài ôn": chuỗi vòng cho lớp / từng em, vòng sau mở khi xong vòng trước.
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ONTHI_STYLES, SUBJECTS, type Grade, type OnThiStyle, type Profile } from '@openedu/contracts';
-import { useDeleteOnThiSet, useOnThiSets } from '@openedu/data';
+import { ONTHI_STYLES, SUBJECTS, type Grade, type OnThiAssignment, type OnThiStyle, type Profile } from '@openedu/contracts';
+import { useDeleteOnThiSet, useOnThiAssignments, useOnThiSets } from '@openedu/data';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
 import { GRADES, useFocusGrade } from '../../lib/focusGrade';
 import { downloadBytes, loadImportLib } from '../itembank/lib';
 import { WordImportDialog } from './WordImport';
+import { AssignDialog } from './AssignDialog';
+import { useClasses } from '../../lib/focusGrade';
+import { fmtDateTime } from '../../lib/format';
 import './onthi.css';
 
 export const STYLE_LABEL: Record<OnThiStyle, string> = { tn: 'Trạng Nguyên', vio: 'Đấu trường VIOEDU' };
@@ -27,6 +31,8 @@ export default function OnThiHome({ user }: { user: Profile }) {
   const [grade, setGrade] = useState<Grade>(focus);
   const [importing, setImporting] = useState(false);
   const [askDel, setAskDel] = useState<string | null>(null);
+  const [view, setView] = useState<'sets' | 'asg'>('sets');
+  const [assign, setAssign] = useState<{ preset?: string } | null>(null);
   const q = useOnThiSets({ style, grade });
   const del = useDeleteOnThiSet();
   const list = q.data ?? [];
@@ -37,13 +43,16 @@ export default function OnThiHome({ user }: { user: Profile }) {
         sub="Bài luyện cho cả khối với các dạng câu giống sân chơi Trạng Nguyên và Đấu trường VioEdu. Học sinh làm ở mục Ôn thi trong app học sinh."
         actions={<>
           <Btn icon="upload" onClick={() => void downloadOnThiTemplate(style)} data-testid="ot-template">Tải tệp Word mẫu</Btn>
-          <Btn kind="primary" icon="plus" onClick={() => setImporting(true)} data-testid="ot-import-open">Tạo bài từ tệp Word</Btn>
+          <Btn icon="plus" onClick={() => setImporting(true)} data-testid="ot-import-open">Tạo bài từ tệp Word</Btn>
+          <Btn kind="primary" icon="send" onClick={() => setAssign({})} disabled={!list.length} data-testid="ot-assign-open">Giao bài ôn</Btn>
         </>}
       />
       <div className="ot-filters">
         <Seg label="Kiểu bài luyện" value={style} onChange={setStyle} options={[{ value: 'tn', label: 'Ôn thi Trạng Nguyên' }, { value: 'vio', label: 'Ôn thi Đấu trường VIOEDU' }]} />
         <Seg label="Khối" value={grade} onChange={(g) => setGrade(g as Grade)} options={GRADES.map((g) => ({ value: g, label: `Khối ${g}` }))} />
+        <Seg label="Xem" value={view} onChange={setView} options={[{ value: 'sets', label: 'Bài luyện' }, { value: 'asg', label: 'Bài đã giao' }]} />
       </div>
+      {view === 'asg' ? <AssignList style={style} grade={grade} onNew={() => setAssign({})} canNew={list.length > 0} /> : <>
       <p className="tc-muted tc-small ot-rule">
         {style === 'tn'
           ? `Kiểu Trạng Nguyên: mỗi câu ${ONTHI_STYLES.tn.points} điểm, câu nhiều ý phải đúng hết mới được điểm; học sinh nhảy câu bằng bảng câu; mức đạt mặc định 80% (30 câu: 240/300).`
@@ -74,13 +83,14 @@ export default function OnThiHome({ user }: { user: Profile }) {
                       <td className="tc-small">{fmt(s.passScore)}/{fmt(s.itemIds.length * s.points)}</td>
                       <td>{s.done ?? '—'}</td>
                       <td>
-                        <span className={`tc-chip ${s.status === 'published' ? 'tc-chip--ok' : 'tc-chip--warn'}`}>{s.status === 'published' ? 'Đang mở' : 'Nháp'}</span>
+                        <span className={`tc-chip ${s.status === 'published' ? 'tc-chip--ok' : ''}`} title={s.status === 'published' ? 'Học sinh cả khối thấy ở mục Ôn thi' : 'Học sinh chỉ thấy khi được giao'}>{s.status === 'published' ? 'Cả khối tự luyện' : 'Chỉ dùng để giao'}</span>
                         {s.lockOrder ? <span className="tc-chip ot-ml" title="Phải đạt bài trước mới mở">Khóa thứ tự</span> : null}
                         {!s.showBoard ? <span className="tc-chip ot-ml">Ẩn xếp hạng</span> : null}
                       </td>
                       <td className="ot-right">
                         <span className="tc-row ot-endrow">
                           <Btn size="sm" kind="primary" onClick={() => nav(`/on-thi/${s.id}`)}>Kết quả</Btn>
+                          <Btn size="sm" icon="send" onClick={() => setAssign({ preset: s.id })} aria-label={`Giao bài ${s.title}`}>Giao</Btn>
                           {mine ? <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài ${s.title}`} title="Xoá bài" onClick={() => setAskDel(s.id)} /> : null}
                         </span>
                         {askDel === s.id ? <ConfirmBar text={`Xoá bài “${s.title}”? Bài làm của học sinh cũng bị xoá. Câu hỏi vẫn còn trong ngân hàng.`} busy={del.isPending} onCancel={() => setAskDel(null)} onConfirm={() => del.mutate(s.id, { onSuccess: () => setAskDel(null) })} /> : null}
@@ -93,8 +103,54 @@ export default function OnThiHome({ user }: { user: Profile }) {
           </div>
         )}
       </section>
+      </>}
+      <AssignDialog open={!!assign} onClose={() => setAssign(null)} user={user} style={style} grade={grade} preset={assign?.preset}
+        onSaved={(a) => { setAssign(null); nav(`/on-thi/giao/${a.id}`); }} />
       <WordImportDialog open={importing} onClose={() => setImporting(false)} style={style} grade={grade} nextPosition={list.length + 1}
         onCreated={(id) => { setImporting(false); nav(`/on-thi/${id}`); }} />
     </div>
+  );
+}
+
+
+/** Danh sách bài ôn đã giao (theo kiểu + khối). */
+function AssignList({ style, grade, onNew, canNew }: { style: OnThiStyle; grade: Grade; onNew: () => void; canNew: boolean }) {
+  const nav = useNavigate();
+  const q = useOnThiAssignments({ style, grade });
+  const classes = useClasses();
+  const cname = (id: string) => classes.data?.find((c) => c.id === id)?.name ?? id;
+  const who = (a: OnThiAssignment) => a.targets.map((t) => (t.studentIds.length ? `${cname(t.classId)}: ${t.studentIds.length} em` : `${cname(t.classId)} (cả lớp)`)).join(' · ');
+  const list = q.data ?? [];
+  return (
+    <section className="tc-card tc-card--flush">
+      {q.isLoading ? <Loading /> : q.error ? <ErrorNote error={q.error} onRetry={() => void q.refetch()} /> : !list.length ? (
+        <Empty icon="send" title={`Chưa giao bài ôn ${STYLE_LABEL[style]} nào cho khối ${grade}`}>
+          <p>Giao một chuỗi bài luyện (vòng 1, vòng 2, …) cho cả lớp hoặc từng em. Em hoàn thành vòng trước mới mở vòng sau.</p>
+          {canNew ? <Btn kind="primary" icon="send" onClick={onNew}>Giao bài ôn</Btn> : <p className="tc-muted">Tạo bài luyện trước rồi giao.</p>}
+        </Empty>
+      ) : (
+        <div className="tc-tablewrap">
+          <table className="tc-table" data-testid="ot-asgs">
+            <thead><tr><th>Bài giao</th><th>Vòng</th><th>Giao cho</th><th>Mở · hạn</th><th>Xong mọi vòng</th><th /></tr></thead>
+            <tbody>
+              {list.map((a) => {
+                const pct = a.students ? Math.round(((a.completed ?? 0) / a.students) * 100) : 0;
+                const over = a.dueAt && Date.parse(a.dueAt) < Date.now();
+                return (
+                  <tr key={a.id}>
+                    <td><b>{a.title}</b><div className="tc-muted tc-small">{a.unlock === 'pass' ? 'Đạt vòng trước mới mở vòng sau' : 'Nộp vòng trước là mở vòng sau'}{a.createdByName ? ` · ${a.createdByName}` : ''}</div></td>
+                    <td>{a.setIds.length}</td>
+                    <td className="tc-small">{who(a)}</td>
+                    <td className="tc-small">{fmtDateTime(a.openAt)}{a.dueAt ? <><br /><span className={over ? 'tc-warn' : ''}>Hạn {fmtDateTime(a.dueAt)}</span></> : <><br />Không hạn</>}</td>
+                    <td className="ot-barcol"><span className="ot-bar"><i style={{ width: `${pct}%` }} /><b>{a.completed ?? 0}/{a.students ?? 0} em</b></span></td>
+                    <td className="ot-right"><Btn size="sm" kind="primary" onClick={() => nav(`/on-thi/giao/${a.id}`)}>Tiến độ</Btn></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

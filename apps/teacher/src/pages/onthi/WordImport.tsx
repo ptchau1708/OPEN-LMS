@@ -16,7 +16,7 @@ import { typeLabel } from '../../lib/format';
 import { errText, loadImportLib, readFileBytes, type ImportLib } from '../itembank/lib';
 import { STYLE_LABEL, downloadOnThiTemplate } from './OnThiHome';
 
-interface Form { title: string; minutes: number; points: number; passScore: number; lockOrder: boolean; showBoard: boolean; revealAnswers: boolean }
+interface Form { title: string; minutes: number; points: number; passScore: number; lockOrder: boolean; showBoard: boolean; revealAnswers: boolean; published: boolean }
 
 export function WordImportDialog({ open, onClose, style: style0, grade: grade0, nextPosition, onCreated }: {
   open: boolean; onClose: () => void; style: OnThiStyle; grade: Grade; nextPosition: number; onCreated: (setId: string) => void;
@@ -71,7 +71,7 @@ export function WordImportDialog({ open, onClose, style: style0, grade: grade0, 
       setForm({
         title: f.name.replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || `Bài luyện ${nextPosition}`,
         minutes: defaultMinutes(style, okN), points, passScore: defaultPassScore(style, okN, points),
-        lockOrder: false, showBoard: true, revealAnswers: true,
+        lockOrder: false, showBoard: true, revealAnswers: true, published: true,
       });
     } catch (e) {
       setErr(errText(e));
@@ -107,7 +107,7 @@ export function WordImportDialog({ open, onClose, style: style0, grade: grade0, 
       const set = await svc.saveSet({
         style, title: form.title.trim(), grade: g, subject: subj, itemIds: ids, minutes: form.minutes, points: form.points,
         passScore: Math.min(max, Math.max(0, form.passScore)), lockOrder: form.lockOrder, position: nextPosition,
-        showBoard: form.showBoard, revealAnswers: form.revealAnswers, status: 'published',
+        showBoard: form.showBoard, revealAnswers: form.revealAnswers, status: form.published ? 'published' : 'draft',
       });
       void qc.invalidateQueries({ queryKey: onThiKeys.all });
       void qc.invalidateQueries({ queryKey: ['items'] });
@@ -184,6 +184,7 @@ export function WordImportDialog({ open, onClose, style: style0, grade: grade0, 
                     <Field label="Điểm mỗi câu"><input className="tc-input" type="number" min={0.5} max={100} step={0.5} value={form.points} onChange={(e) => { const p = Math.max(0.5, Number(e.target.value) || 1); setForm({ ...form, points: p, passScore: defaultPassScore(style, ready.length, p) }); }} /></Field>
                     <Field label={`Mức đạt (tối đa ${max})`}><input className="tc-input" type="number" min={0} max={max} value={form.passScore} onChange={(e) => setForm({ ...form, passScore: Math.max(0, Math.min(max, Number(e.target.value) || 0)) })} data-testid="ot-pass" /></Field>
                   </div>
+                  <label className="tc-check"><input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} /> Hiện cho cả khối tự luyện (bỏ chọn: chỉ dùng để giao bài cho lớp / từng em)</label>
                   <label className="tc-check"><input type="checkbox" checked={form.lockOrder} onChange={(e) => setForm({ ...form, lockOrder: e.target.checked })} /> Khóa theo thứ tự: học sinh phải đạt bài trước mới mở bài này</label>
                   <label className="tc-check"><input type="checkbox" checked={form.showBoard} onChange={(e) => setForm({ ...form, showBoard: e.target.checked })} /> Hiện bảng xếp hạng (10 bạn đầu và vị trí của em)</label>
                   <label className="tc-check"><input type="checkbox" checked={form.revealAnswers} onChange={(e) => setForm({ ...form, revealAnswers: e.target.checked })} /> Cho xem đáp án và giải thích khi xem lại bài</label>

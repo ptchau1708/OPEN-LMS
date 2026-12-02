@@ -1,14 +1,20 @@
 /**
- * Ôn thi trên Supabase: mọi thao tác qua RPC onthi_* (migration 20261129000001_v2_on_thi.sql); nộp bài + chấm ở
+ * Ôn thi trên Supabase: mọi thao tác qua RPC onthi_* (migration 20261129000001_v2_on_thi.sql, giao bài: 20261130000001_v2_on_thi_giao.sql); nộp bài + chấm ở
  * Edge Function `grade` (action 'onthi-finalize'). Máy HS không nhận đáp án trước khi nộp.
  */
 import type {
   DataSource,
   Item,
   ItemType,
+  OnThiAssignment,
+  OnThiAssignmentInput,
+  OnThiAssignReport,
+  OnThiAttemptRow,
   OnThiBest,
   OnThiBoard,
   OnThiCard,
+  OnThiMyAssignment,
+  OnThiProgress,
   OnThiReport,
   OnThiResult,
   OnThiSavedAnswer,
@@ -21,6 +27,7 @@ import type {
 import { ONTHI_GRACE_MS, ONTHI_PRACTICE_SIZE } from '@openedu/contracts';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
+import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => Number(v ?? 0) || 0;
@@ -58,7 +65,39 @@ export function fromResultJson(r: Row): OnThiResult {
     })),
     responses: (r.responses ?? {}) as OnThiResult['responses'],
     ...(r.keys ? { keys: r.keys as Record<string, unknown> } : {}),
-    best: num(r.best ?? r.score), newBest: !!r.newBest,
+    best: num(r.best ?? r.score), newBest: !!r.newBest, ...(r.assignmentId ? { assignmentId: String(r.assignmentId) } : {}),
+  };
+}
+
+export function fromAssignmentJson(r: Row): OnThiAssignment {
+  return {
+    id: String(r.id), title: String(r.title ?? ''), style: r.style as OnThiStyle, grade: num(r.grade) as OnThiAssignment['grade'],
+    setIds: ((r.setIds ?? []) as unknown[]).map(String),
+    targets: ((r.targets ?? []) as Row[]).map((t) => ({ classId: String(t.classId), studentIds: ((t.studentIds ?? []) as unknown[]).map(String) })),
+    openAt: String(r.openAt ?? ''), dueAt: r.dueAt ? String(r.dueAt) : null, maxAttempts: num(r.maxAttempts),
+    unlock: r.unlock === 'submit' ? 'submit' : 'pass', latePolicy: r.latePolicy === 'lock' ? 'lock' : 'allow', notifyParents: r.notifyParents !== false,
+    extra: Object.fromEntries(Object.entries((r.extra ?? {}) as Row).map(([k, v]) => [k, num(v)])),
+    ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),
+    ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}),
+    ...(r.students !== undefined ? { students: num(r.students) } : {}), ...(r.completed !== undefined ? { completed: num(r.completed) } : {}),
+  };
+}
+
+export function fromProgressJson(r: Row): OnThiProgress {
+  const state = String(r.state ?? 'open') as OnThiProgress['state'];
+  return {
+    rounds: ((r.rounds ?? []) as Row[]).map((x) => {
+      const best = fromBest(x.best);
+      const ip = x.inProgress as Row | null | undefined;
+      return {
+        setId: String(x.setId), title: String(x.title ?? ''), questions: num(x.questions), minutes: num(x.minutes), points: num(x.points),
+        maxScore: num(x.maxScore), passScore: num(x.passScore), attempts: num(x.attempts),
+        attemptsLeft: x.attemptsLeft === null || x.attemptsLeft === undefined ? null : num(x.attemptsLeft),
+        ...(best ? { best } : {}), done: !!x.done, open: !!x.open,
+        ...(ip ? { inProgress: { attemptId: String(ip.attemptId), deadlineAt: String(ip.deadlineAt) } } : {}),
+      };
+    }),
+    done: num(r.done), total: num(r.total), state,
   };
 }
 
@@ -76,7 +115,7 @@ export class SupabaseOnThiService implements OnThiService {
   private async finalize(attemptId: string): Promise<OnThiResult> {
     const sb = await this.db();
     const { data, error } = await sb.functions.invoke('grade', { body: { action: 'onthi-finalize', attemptId } });
-    if (error) throw err(error, 'Chưa nộp được bài. Em kiểm tra mạng rồi bấm Nộp bài lần nữa nhé.');
+    if (error) throw await fnError(error, SUBMIT_TEXT);
     return fromResultJson(data as Row);
   }
 
@@ -106,7 +145,61 @@ export class SupabaseOnThiService implements OnThiService {
     };
   }
 
+  /* ---------------- thầy/cô: giao bài ---------------- */
+  async listAssignments(filter: { style?: OnThiStyle; grade?: number } = {}): Promise<OnThiAssignment[]> {
+    const list = await this.rpc<Row[]>('onthi_assign_list', { p_style: filter.style ?? null, p_grade: filter.grade ?? null }, 'Chưa tải được bài đã giao.');
+    return (list ?? []).map(fromAssignmentJson);
+  }
+  async saveAssignment(input: OnThiAssignmentInput): Promise<OnThiAssignment> {
+    return fromAssignmentJson(await this.rpc<Row>('onthi_assign_save', { p: input }, 'Chưa giao được bài.'));
+  }
+  async deleteAssignment(id: string): Promise<void> {
+    await this.rpc('onthi_assign_delete', { p_id: id }, 'Chưa xoá được bài giao.');
+  }
+  async assignmentReport(id: string): Promise<OnThiAssignReport> {
+    const j = await this.rpc<Row>('onthi_assign_report', { p_id: id }, 'Chưa tải được tiến độ.');
+    return {
+      assignment: fromAssignmentJson(j.assignment as Row),
+      students: ((j.students ?? []) as Row[]).map((r) => ({
+        studentId: String(r.studentId), name: String(r.name ?? ''), ...(r.classId ? { classId: String(r.classId) } : {}),
+        ...(r.className ? { className: String(r.className) } : {}), extra: num(r.extra), ...fromProgressJson(r),
+      })),
+    };
+  }
+  async grantAttempts(assignmentId: string, studentId: string, add = 1): Promise<void> {
+    await this.rpc('onthi_assign_grant', { p_id: assignmentId, p_student: studentId, p_add: add }, 'Chưa cho làm thêm được.');
+  }
+  async studentAttempts(assignmentId: string, studentId: string): Promise<OnThiAttemptRow[]> {
+    const list = await this.rpc<Row[]>('onthi_assign_attempts', { p_id: assignmentId, p_student: studentId }, 'Chưa tải được bài làm.');
+    return (list ?? []).map((r) => ({
+      attemptId: String(r.attemptId), setId: String(r.setId), setTitle: String(r.setTitle ?? ''), score: num(r.score), maxScore: num(r.maxScore),
+      passed: !!r.passed, correct: num(r.correct), wrong: num(r.wrong), skipped: num(r.skipped), durationMs: num(r.durationMs), submittedAt: String(r.submittedAt ?? ''),
+    }));
+  }
+
   /* ---------------- học sinh ---------------- */
+  async myAssignments(): Promise<OnThiMyAssignment[]> {
+    let list = await this.rpc<Row[]>('onthi_my_assignments', {}, 'Chưa tải được bài được giao.');
+    // Lần đang làm đã quá giờ → nộp hộ rồi tải lại (như myCards).
+    const stale = (list ?? []).flatMap((x) => ((x.rounds ?? []) as Row[]).map((r) => r.inProgress as Row | null | undefined))
+      .filter((p): p is Row => !!p && Date.parse(String(p.deadlineAt)) + ONTHI_GRACE_MS < Date.now());
+    if (stale.length) {
+      await Promise.all(stale.map((p) => this.finalize(String(p.attemptId)).catch(() => undefined)));
+      list = await this.rpc<Row[]>('onthi_my_assignments', {}, 'Chưa tải được bài được giao.');
+    }
+    return (list ?? []).map((x) => {
+      const a = (x.assignment ?? {}) as Row;
+      return {
+        assignment: {
+          id: String(a.id), title: String(a.title ?? ''), style: a.style as OnThiStyle, grade: num(a.grade) as OnThiAssignment['grade'],
+          openAt: String(a.openAt ?? ''), dueAt: a.dueAt ? String(a.dueAt) : null, maxAttempts: num(a.maxAttempts),
+          unlock: a.unlock === 'submit' ? 'submit' : 'pass', latePolicy: a.latePolicy === 'lock' ? 'lock' : 'allow',
+          ...(a.createdByName ? { createdByName: String(a.createdByName) } : {}),
+        },
+        ...fromProgressJson(x),
+      };
+    });
+  }
   async myCards(style: OnThiStyle): Promise<OnThiCard[]> {
     let list = await this.rpc<Row[]>('onthi_my_cards', { p_style: style }, 'Chưa tải được bài luyện.');
     // Lần đang làm đã quá giờ → nộp hộ (server chấm) rồi tải lại.
@@ -126,14 +219,15 @@ export class SupabaseOnThiService implements OnThiService {
       };
     });
   }
-  async start(setId: string): Promise<OnThiSession> {
-    let j = await this.rpc<Row>('onthi_start', { p_set: setId }, 'Chưa mở được bài luyện.');
+  async start(setId: string, assignmentId?: string): Promise<OnThiSession> {
+    const args = assignmentId ? { p_set: setId, p_assignment: assignmentId } : { p_set: setId };
+    let j = await this.rpc<Row>('onthi_start', args, 'Chưa mở được bài luyện.');
     if (j.overdueAttemptId) {
       await this.finalize(String(j.overdueAttemptId));
-      j = await this.rpc<Row>('onthi_start', { p_set: setId }, 'Chưa mở được bài luyện.');
+      j = await this.rpc<Row>('onthi_start', args, 'Chưa mở được bài luyện.');
     }
     return {
-      attemptId: String(j.attemptId), setId: String(j.setId), style: j.style as OnThiStyle, title: String(j.title ?? ''), minutes: num(j.minutes),
+      attemptId: String(j.attemptId), setId: String(j.setId), ...(j.assignmentId ? { assignmentId: String(j.assignmentId) } : {}), style: j.style as OnThiStyle, title: String(j.title ?? ''), minutes: num(j.minutes),
       points: num(j.points), maxScore: num(j.maxScore), passScore: num(j.passScore), startedAt: String(j.startedAt), deadlineAt: String(j.deadlineAt),
       serverNow: String(j.serverNow), items: ((j.items ?? []) as Row[]).map(fromItem), answers: (j.answers ?? {}) as Record<string, OnThiSavedAnswer>,
     };

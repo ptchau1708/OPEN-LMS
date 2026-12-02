@@ -36,6 +36,7 @@ const OnThiStyle = lazy(() => import('./pages/onthi/OnThiStyle'));
 const OnThiRoom = lazy(() => import('./pages/onthi/OnThiRoom'));
 const OnThiResult = lazy(() => import('./pages/onthi/OnThiResult'));
 const OnThiPractice = lazy(() => import('./pages/onthi/OnThiPractice'));
+const OnThiAssigned = lazy(() => import('./pages/onthi/OnThiAssigned'));
 const Downloads = lazy(() => import('./pages/Downloads'));
 const OfflineHost = lazy(() => import('./offline/OfflineHost'));
 const Shop = lazy(() => import('./pages/rewards/Shop'));
@@ -88,6 +89,7 @@ export function App() {
             <Route path="bai-viet/:taskId" element={<WorkPage />} />
             <Route path="kiem-tra/:examId" element={<ExamPage />} />
             <Route path="on-thi" element={<OnThiHub />} />
+            <Route path="on-thi/giao/:id" element={<OnThiAssigned />} />
             <Route path="on-thi/:style" element={<OnThiStyle />} />
             <Route path="on-thi/:style/bai/:setId" element={<OnThiRoom />} />
             <Route path="on-thi/:style/ket-qua/:attemptId" element={<OnThiResult />} />

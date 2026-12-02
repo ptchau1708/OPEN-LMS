@@ -37,7 +37,7 @@ export default function OnThiDetail({ user }: { user: Profile }) {
       />
       {askDel ? <ConfirmBar text={`Xoá bài “${s.title}”? Bài làm của học sinh cũng bị xoá.`} busy={del.isPending} onCancel={() => setAskDel(false)} onConfirm={() => del.mutate(s.id, { onSuccess: () => nav('/on-thi') })} /> : null}
       <ErrorNote error={del.error} />
-      {s.status === 'draft' ? <p className="tc-alert tc-alert--warn">Bài đang ở dạng nháp: học sinh chưa thấy bài này.</p> : null}
+      {s.status === 'draft' ? <p className="tc-alert tc-alert--warn">Bài chỉ dùng để giao: học sinh chỉ thấy khi được giao một bài ôn có vòng này.</p> : null}
       <Results r={r} />
       <ItemStats r={r} />
       {edit ? <EditDialog set={s} onClose={() => setEdit(false)} /> : null}
@@ -161,7 +161,7 @@ function EditDialog({ set, onClose }: { set: OnThiSet; onClose: () => void }) {
           <Field label="Điểm mỗi câu"><input className="tc-input" type="number" min={0.5} max={100} step={0.5} value={f.points} onChange={(e) => setF({ ...f, points: Math.max(0.5, Number(e.target.value) || 1) })} /></Field>
           <Field label={`Mức đạt (tối đa ${fmt(max)})`}><input className="tc-input" type="number" min={0} max={max} value={f.passScore} onChange={(e) => setF({ ...f, passScore: Math.max(0, Math.min(max, Number(e.target.value) || 0)) })} data-testid="ot-edit-pass" /></Field>
         </div>
-        <label className="tc-check"><input type="checkbox" checked={f.status === 'published'} onChange={(e) => setF({ ...f, status: e.target.checked ? 'published' : 'draft' })} /> Mở cho học sinh (bỏ chọn: lưu nháp)</label>
+        <label className="tc-check"><input type="checkbox" checked={f.status === 'published'} onChange={(e) => setF({ ...f, status: e.target.checked ? 'published' : 'draft' })} /> Hiện cho cả khối tự luyện (bỏ chọn: chỉ dùng để giao bài)</label>
         <label className="tc-check"><input type="checkbox" checked={f.lockOrder} onChange={(e) => setF({ ...f, lockOrder: e.target.checked })} /> Khóa theo thứ tự: phải đạt bài trước mới mở bài này</label>
         <label className="tc-check"><input type="checkbox" checked={f.showBoard} onChange={(e) => setF({ ...f, showBoard: e.target.checked })} /> Hiện bảng xếp hạng cho học sinh</label>
         <label className="tc-check"><input type="checkbox" checked={f.revealAnswers} onChange={(e) => setF({ ...f, revealAnswers: e.target.checked })} /> Cho xem đáp án và giải thích khi xem lại bài</label>

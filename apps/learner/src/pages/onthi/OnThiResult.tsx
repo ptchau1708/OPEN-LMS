@@ -26,7 +26,8 @@ function ResultBody({ style, r }: { style: OnThiStyle; r: OnThiResult }) {
   const me = useMe();
   const nav = useNavigate();
   const base = `/on-thi/${STYLE_PATH[style]}`;
-  const card = (useOnThiCards(style).data ?? []).find((c) => c.setId === r.setId);
+  const card = (useOnThiCards(style, !r.assignmentId).data ?? []).find((c) => c.setId === r.setId);
+  const giao = r.assignmentId ? `/on-thi/giao/${r.assignmentId}` : null;
   const ids = useMemo(() => r.items.map((x) => x.itemId), [r.items]);
   const itemsQ = useItemsByIds(ids);
   const [open, setOpen] = useState<string | null>(null);
@@ -50,7 +51,7 @@ function ResultBody({ style, r }: { style: OnThiStyle; r: OnThiResult }) {
 
   return (
     <div className={`ln-page ln-ot ln-ot--${style}`}>
-      <TopBack title={styleTitle(style)} to={base} />
+      <TopBack title={styleTitle(style)} to={giao ?? base} />
       <Confetti show={r.passed} />
       <section className="ln-ot-score" aria-label="Kết quả">
         <MascotBubble mascot={me.avatarMascot} mood={mood}>{msg}</MascotBubble>
@@ -62,8 +63,14 @@ function ResultBody({ style, r }: { style: OnThiStyle; r: OnThiResult }) {
         </p>
         <p className="ln-ot-score__counts"><span>Đúng <b>{r.correct}</b></span><span>Sai <b>{r.wrong}</b></span><span>Bỏ qua <b>{r.skipped}</b></span></p>
         <div className="ln-ex-introact">
-          <Button size="lg" icon={<Icon name="retry" size={24} />} onClick={() => { sfx.tap(); nav(`${base}/bai/${r.setId}`); }}>Làm lại</Button>
-          <Button size="lg" variant="secondary" onClick={() => nav(base)}>Về danh sách bài</Button>
+          {giao ? (
+            <Button size="lg" icon={<Icon name="next" size={24} />} onClick={() => { sfx.tap(); nav(giao); }} data-testid="onthi-back-giao">Về bài được giao</Button>
+          ) : (
+            <>
+              <Button size="lg" icon={<Icon name="retry" size={24} />} onClick={() => { sfx.tap(); nav(`${base}/bai/${r.setId}`); }}>Làm lại</Button>
+              <Button size="lg" variant="secondary" onClick={() => nav(base)}>Về danh sách bài</Button>
+            </>
+          )}
         </div>
       </section>
 

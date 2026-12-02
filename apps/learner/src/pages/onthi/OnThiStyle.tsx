@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components
 import { useMe } from '../../lib/util';
 import { StyleArt } from './Art';
 import { BoardList } from './Board';
+import AssignedCards from './AssignedCards';
 import { STYLE_BLURB, STYLE_PATH, TYPE_ICON, fmtScore, styleFromPath, styleTitle, typeLabel } from './shared';
 import './onthi.css';
 
@@ -40,9 +41,11 @@ function StyleBody({ style }: { style: OnThiStyle }) {
         </div>
       </header>
 
-      <h2 className="ln-h2 ln-ot-h">Bài luyện</h2>
+      <AssignedCards style={style} heading="Bài được giao" />
+
+      <h2 className="ln-h2 ln-ot-h">Bài luyện tự do</h2>
       {list.length === 0 ? (
-        <EmptyState title="Chưa có bài luyện" text="Thầy/cô chưa mở bài luyện nào cho khối của em. Em quay lại sau nhé!" />
+        <EmptyState title="Chưa có bài luyện tự do" text="Thầy/cô chưa mở bài luyện nào cho cả khối. Em quay lại sau nhé!" />
       ) : (
         <div className="ln-ot-sets">
           {list.map((c, i) => (

@@ -34,3 +34,36 @@
 .ot-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--p-accent); opacity: 0.85; }
 .ot-bar b { position: relative; display: block; font-size: 12px; line-height: 18px; padding-left: 8px; color: var(--p-ink); }
 tr.ot-worst td { background: var(--tc-warn-soft); }
+
+/* ---------- giao bài ôn ---------- */
+.ot-asg { display: grid; gap: 14px; }
+.ot-rounds { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.ot-rounds li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 8px 6px 10px; border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-surface); }
+.ot-rounds__no { font-weight: 800; color: var(--p-accent); }
+.ot-rounds__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ot-classes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ot-classbtn { display: grid; justify-items: start; gap: 1px; padding: 6px 14px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ot-classbtn small { font-weight: 500; color: var(--p-muted); font-size: 12px; }
+.ot-classbtn.is-on { border-color: var(--p-accent); background: var(--p-accent-soft); }
+.ot-classbtn.is-on small { color: var(--p-accent); }
+.ot-classbtn.is-cur { box-shadow: 0 0 0 2px var(--p-accent); }
+.ot-pick { display: grid; gap: 6px; padding: 10px; border-radius: 10px; background: var(--tc-surface-2); }
+.ot-notify { align-self: end; padding-bottom: 8px; }
+.ot-prog th, .ot-prog td { white-space: nowrap; }
+.ot-thsub { max-width: 160px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.ot-cell.is-done { background: color-mix(in srgb, var(--tc-ok, #15803d) 8%, transparent); }
+.ot-cell.is-locked { color: var(--p-muted); }
+.ot-ok { font-size: 12px; font-weight: 700; color: var(--tc-ok, #15803d); }
+.ot-no { font-size: 12px; font-weight: 700; color: var(--tc-warn); }
+.ot-work { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; align-items: start; }
+.ot-work__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 64vh; overflow: auto; }
+.ot-work__list button { width: 100%; display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-surface); color: var(--p-ink); font: inherit; cursor: pointer; }
+.ot-work__list button.is-on { border-color: var(--p-accent); background: var(--p-accent-soft); }
+.ot-work__list small { color: var(--p-muted); font-size: 12px; }
+.ot-review { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 64vh; overflow: auto; }
+.ot-review > li { border: 1px solid var(--p-line); border-radius: 8px; border-left-width: 4px; }
+.ot-review > li.is-ok { border-left-color: var(--tc-ok, #15803d); }
+.ot-review > li.is-no { border-left-color: var(--tc-warn); }
+.ot-review__head { width: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
+.ot-review__kid { padding: 10px; border-top: 1px solid var(--p-line); }
+@media (max-width: 900px) { .ot-work { grid-template-columns: minmax(0, 1fr); } }

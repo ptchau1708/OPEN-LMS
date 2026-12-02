@@ -5,14 +5,15 @@
  * Tự lưu từng câu; hết giờ tự nộp; nộp xong sang trang kết quả.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { AnyResponse, Item, OnThiSession, OnThiStyle } from '@openedu/contracts';
-import { onThiKeys, useOnThiCards, useOnThiService } from '@openedu/data';
+import { onThiKeys, useMyOnThiAssignments, useOnThiCards, useOnThiService } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { errText, resolveSettings, useMe } from '../../lib/util';
+import { useAutoSubmit } from '../../lib/autoSubmit';
 import { StyleArt } from './Art';
 import { STYLE_PATH, fmtClock, fmtScore, styleFromPath, styleTitle, typeLabel } from './shared';
 import '../exam/exam.css';
@@ -27,20 +28,50 @@ const answered = (it: Item | undefined, r: AnyResponse | undefined) => {
 
 export default function OnThiRoom() {
   const { style: sp, setId = '' } = useParams();
+  const [qs] = useSearchParams();
   const style = styleFromPath(sp);
   if (!style) return <div className="ln-page"><TopBack title="Ôn thi" to="/on-thi" /><EmptyState title="Không có trang này" /></div>;
-  return <Room style={style} setId={setId} />;
+  return <Room style={style} setId={setId} giao={qs.get('giao') ?? undefined} />;
 }
 
-function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
+/** Thông tin bài trước khi mở (từ thẻ bài luyện, hoặc từ vòng của bài được giao). */
+interface Brief { title: string; questions: number; minutes: number; points: number; passScore: number; maxScore: number; blocked?: string; inProgress: boolean; round?: number }
+
+function useBrief(style: OnThiStyle, setId: string, giao?: string): { pending: boolean; error?: unknown; brief?: Brief } {
+  const cards = useOnThiCards(style, !giao);
+  const mine = useMyOnThiAssignments(!!giao);
+  if (giao) {
+    if (mine.isPending) return { pending: true };
+    if (mine.isError) return { pending: false, error: mine.error };
+    const a = (mine.data ?? []).find((x) => x.assignment.id === giao);
+    const k = a ? a.rounds.findIndex((r) => r.setId === setId) : -1;
+    const r = a && k >= 0 ? a.rounds[k] : undefined;
+    if (!a || !r) return { pending: false };
+    const need = a.rounds.findIndex((x, i) => i < k && !x.done);
+    const blocked = r.open ? undefined
+      : a.state === 'upcoming' ? 'Bài này chưa mở.'
+        : a.state === 'closed' ? 'Đã hết hạn làm bài này.'
+          : need >= 0 ? `Em cần hoàn thành vòng ${need + 1} trước nhé.`
+            : 'Em đã hết lượt làm vòng này. Em nhờ thầy/cô cho làm thêm nhé.';
+    return { pending: false, brief: { title: r.title, questions: r.questions, minutes: r.minutes, points: r.points, passScore: r.passScore, maxScore: r.maxScore, blocked, inProgress: !!r.inProgress, round: k + 1 } };
+  }
+  if (cards.isPending) return { pending: true };
+  if (cards.isError) return { pending: false, error: cards.error };
+  const c = (cards.data ?? []).find((x) => x.setId === setId);
+  if (!c) return { pending: false };
+  return { pending: false, brief: { title: c.title, questions: c.questions, minutes: c.minutes, points: c.points, passScore: c.passScore, maxScore: c.maxScore, blocked: c.locked ? `Em cần đạt bài "${c.lockedBy}" trước nhé.` : undefined, inProgress: !!c.inProgress } };
+}
+
+function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?: string }) {
   const me = useMe();
   const settings = resolveSettings(me);
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useOnThiService();
-  const cards = useOnThiCards(style);
-  const card = (cards.data ?? []).find((c) => c.setId === setId);
+  const info = useBrief(style, setId, giao);
+  const card = info.brief;
   const base = `/on-thi/${STYLE_PATH[style]}`;
+  const back = giao ? `/on-thi/giao/${giao}` : base;
 
   const [phase, setPhase] = useState<Phase>('loading');
   const [err, setErr] = useState('');
@@ -61,7 +92,7 @@ function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
   const load = useCallback(async () => {
     setPhase('loading');
     try {
-      const sess = await svc.start(setId);
+      const sess = await svc.start(setId, giao);
       skew.current = Date.parse(sess.serverNow) - Date.now();
       const r: Record<string, AnyResponse> = {};
       for (const [id, a] of Object.entries(sess.answers)) {
@@ -77,24 +108,24 @@ function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
       }
       enteredAt.current = Date.now();
       setPhase('taking');
-      void qc.invalidateQueries({ queryKey: onThiKeys.cards(style) });
+      void qc.invalidateQueries({ queryKey: giao ? onThiKeys.mine : onThiKeys.cards(style) });
     } catch (e) {
       setErr(errText(e));
       setPhase('error');
     }
-  }, [svc, setId, qc, style]);
+  }, [svc, setId, giao, qc, style]);
 
   // Lần đầu: có bài đang làm dở → vào thẳng; chưa có → màn quy định.
   const decided = useRef(false);
   useEffect(() => {
-    if (decided.current || cards.isPending) return;
+    if (decided.current || info.pending) return;
     decided.current = true;
-    if (cards.isError) { setErr(errText(cards.error)); setPhase('error'); return; }
-    if (!card) { setErr('Không tìm thấy bài luyện này.'); setPhase('error'); return; }
-    if (card.locked) { setErr(`Em cần đạt bài "${card.lockedBy}" trước nhé.`); setPhase('error'); return; }
+    if (info.error) { setErr(errText(info.error)); setPhase('error'); return; }
+    if (!card) { setErr(giao ? 'Không tìm thấy bài được giao này.' : 'Không tìm thấy bài luyện này.'); setPhase('error'); return; }
+    if (card.blocked && !card.inProgress) { setErr(card.blocked); setPhase('error'); return; }
     if (card.inProgress) void load();
     else setPhase('intro');
-  }, [cards.isPending, cards.isError, cards.error, card, load]);
+  }, [info.pending, info.error, card, giao, load]);
 
   const items = s?.items ?? [];
   const cur = items[idx];
@@ -147,8 +178,8 @@ function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
     return () => window.clearInterval(t);
   }, [phase]);
 
-  const submit = useCallback(async () => {
-    if (!s || submitting) return;
+  const submit = useCallback(async (): Promise<boolean> => {
+    if (!s || submitting) return false;
     setSubmitting(true);
     leaveQuestion();
     try {
@@ -158,9 +189,11 @@ function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
       qc.setQueryData(onThiKeys.result(r.attemptId), r);
       sfx.correct();
       nav(`${base}/ket-qua/${r.attemptId}`, { replace: true });
+      return true;
     } catch (e) {
       setConfirm(false);
-      setNudge(errText(e, 'Chưa nộp được bài. Em kiểm tra mạng rồi bấm Nộp bài lần nữa nhé.'));
+      setNudge(errText(e, 'Chưa nộp được bài. Em bấm Nộp bài lần nữa nhé.'));
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -168,10 +201,10 @@ function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
   }, [s, submitting, svc, leaveQuestion, qc, nav, base]);
   const warned = useRef<Record<number, boolean>>({});
   useEffect(() => {
-    if (phase !== 'taking' || !s) return;
-    if (left <= 0) { void submit(); return; }
+    if (phase !== 'taking' || !s || left <= 0) return;
     for (const m of [5, 1]) if (left <= m * 60_000 && !warned.current[m] && s.minutes > m) { warned.current[m] = true; setNudge(`Còn ${m} phút nữa. Em kiểm tra lại các câu chưa làm nhé!`); }
-  }, [left, phase, s, submit]);
+  }, [left, phase, s]);
+  useAutoSubmit(phase === 'taking' && !!s && left <= 0, submit);
 
   /* ---------- Caps Lock ---------- */
   useEffect(() => {
@@ -187,9 +220,9 @@ function Room({ style, setId }: { style: OnThiStyle; setId: string }) {
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading') return <LoadingScreen label="Đang mở bài luyện" />;
-  if (phase === 'error') return <ErrorState message={err} onRetry={() => nav(base)} extra={null} />;
-  if (phase === 'intro' && card) return <Intro style={style} title={card.title} questions={card.questions} minutes={card.minutes} points={card.points} passScore={card.passScore} maxScore={card.maxScore} onStart={() => { sfx.tap(); void load(); }} back={base} />;
-  if (!s || !cur) return <ErrorState message="Bài luyện chưa có câu hỏi." onRetry={() => nav(base)} />;
+  if (phase === 'error') return <ErrorState message={err} onRetry={() => nav(back)} extra={null} />;
+  if (phase === 'intro' && card) return <Intro style={style} title={card.round ? `Vòng ${card.round} · ${card.title}` : card.title} questions={card.questions} minutes={card.minutes} points={card.points} passScore={card.passScore} maxScore={card.maxScore} onStart={() => { sfx.tap(); void load(); }} back={back} />;
+  if (!s || !cur) return <ErrorState message="Bài luyện chưa có câu hỏi." onRetry={() => nav(back)} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;
   const low = left < 60_000 * Math.min(5, Math.max(1, s.minutes / 6));

@@ -172,3 +172,62 @@
 @media (prefers-reduced-motion: reduce) {
   .ln-ot-hubcard, .ln-ot-pace__time, .ln-ot-pace__mark, .ln-ot-review__chev { transition: none; }
 }
+
+/* ---------- bài được giao: đường các vòng ---------- */
+.ln-ot-band__kicker { margin: 0 0 2px; font-size: var(--k-fs-small); font-weight: 700; opacity: 0.88; }
+.ln-ot-giao__status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 14px 0 16px; }
+.ln-ot-giao__prog { flex: 1; min-width: 200px; display: grid; gap: 6px; font-size: var(--k-fs-small); color: var(--k-sub); }
+.ln-ot-giao__prog b { color: var(--k-ink); font-size: 18px; }
+.ln-ot-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: var(--k-fs-small); background: var(--k-bg); color: var(--k-ink); }
+.ln-ot-chip.is-ok { background: var(--k-ok-soft); color: var(--k-ok-dark); }
+.ln-ot-chip.is-warn { background: var(--k-sun-soft); color: #8a5300; }
+.ln-ot-chip.is-late { background: #fde4dc; color: #a3361b; }
+.ln-ot-try { padding: 1px 10px; border-radius: 999px; background: var(--k-sun-soft); color: #8a5300; font-weight: 800; }
+
+.ln-ot-path { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 18px; }
+.ln-ot-step { position: relative; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: start; }
+/* Đoạn đường nối xuống vòng sau: liền màu xanh khi vòng này đã xong, nét đứt khi chưa. */
+.ln-ot-step:not(:last-child)::after {
+  content: ""; position: absolute; left: 27px; top: 60px; bottom: -18px; width: 0;
+  border-left: 6px dashed var(--k-line);
+}
+.ln-ot-step.is-done:not(:last-child)::after { border-left-style: solid; border-left-color: var(--k-ok); }
+.ln-ot-step__node {
+  position: relative; z-index: 1; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--f-kid-display); font-weight: 800; font-size: 26px; color: #fff; background: var(--ot-a);
+  box-shadow: 0 0 0 4px var(--ot-soft), 0 0 0 7px var(--ot-b);
+}
+.ln-ot-step.is-done .ln-ot-step__node { background: var(--k-ok); box-shadow: 0 0 0 4px var(--k-ok-soft); }
+.ln-ot-step.is-locked .ln-ot-step__node { background: #c5cfdc; color: #fff; box-shadow: 0 0 0 4px #eef2f7; }
+.ln-ot-step__card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px;
+  border-radius: var(--k-radius); background: var(--k-card); border: 2px solid var(--k-line); box-shadow: var(--k-shadow);
+}
+.ln-ot-step.is-next .ln-ot-step__card { border-color: var(--ot-a); box-shadow: 0 0 0 4px var(--ot-soft), var(--k-shadow); }
+.ln-ot-step.is-locked .ln-ot-step__card { background: #f4f7fb; box-shadow: none; }
+.ln-ot-step__round { margin: 0; color: var(--ot-a); font-weight: 800; font-size: var(--k-fs-small); }
+.ln-ot-step.is-done .ln-ot-step__round { color: var(--k-ok-dark); }
+.ln-ot-step.is-locked .ln-ot-step__round { color: var(--k-sub); }
+.ln-ot-step__title { margin: 2px 0 0; font-family: var(--f-kid-display); font-size: calc(19px * var(--k-scale)); line-height: 1.2; }
+.ln-ot-step__meta { margin: 4px 0 0; color: var(--k-sub); font-size: var(--k-fs-small); }
+.ln-ot-step__note { margin: 6px 0 0; font-size: var(--k-fs-small); line-height: 1.6; }
+.ln-ot-step__left { color: var(--k-sub); }
+.ln-ot-step__why { margin: 6px 0 0; color: var(--k-sub); font-size: var(--k-fs-small); font-weight: 700; }
+.ln-ot-step__why svg { vertical-align: -3px; }
+.ln-ot-step__act { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+@media (max-width: 600px) {
+  .ln-ot-step { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+  .ln-ot-step__node { width: 48px; height: 48px; font-size: 21px; }
+  .ln-ot-step:not(:last-child)::after { left: 21px; top: 48px; }
+  .ln-ot-step__card { grid-template-columns: 1fr; }
+  .ln-ot-step__act { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+
+/* ---------- thẻ "Bài ôn thi được giao" (trang Hôm nay, trang kiểu thi) ---------- */
+.ln-ot-asg { display: grid; gap: 10px; }
+.ln-ot-asgcard { display: flex; align-items: center; gap: 12px; }
+.ln-ot-asgcard__tile { flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, var(--ot-a), var(--ot-a2)); color: #fff; }
+.ln-ot-asgcard__dots { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.ln-ot-asgcard__dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--k-line); }
+.ln-ot-asgcard__dots i.is-done { background: var(--k-ok); }
+.ln-ot-asgcard__dots i.is-open { background: var(--ot-a); }
