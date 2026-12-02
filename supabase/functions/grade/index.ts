@@ -19,6 +19,7 @@
  *
  * Bài kiểm tra (Phase 6) — Vào: { action: 'exam-finalize', attemptId } → grade/exam.ts (chấm + nộp, điểm thang 10, sự kiện 'exam').
  * Ôn thi — Vào: { action: 'onthi-finalize', attemptId } → grade/onthi.ts (chấm + nộp bài luyện, xem docs/ON_THI.md).
+ * Gói câu hỏi — Vào: { action: 'qpack-finalize', attemptId } → grade/qpack.ts (chấm + nộp, thang 10, xem docs/GOI_CAU_HOI.md).
  * Chế độ bộ ôn tập — Vào: { action: 'remediation', setId, itemIds: string[], rootSkill? }
  *   Server tự đếm đúng/sai từ câu trả lời GẦN NHẤT (≤ 3 giờ) của từng item, ghi learning_events
  *   (completed/remediation), tính lại skill_mastery. Ra: { setId, skillCode, passed, correct, total, mastery, message }.
@@ -39,6 +40,7 @@ import { adminClient, fromPgError, requireCaller } from '../_shared/supabase.ts'
 import { knownSkillCodes, refreshMastery } from '../_shared/mastery-store.ts';
 import { handleExamFinalize } from './exam.ts';
 import { handleOnThiFinalize } from './onthi.ts';
+import { handleQPackFinalize } from './qpack.ts';
 import { checkAnsweredAt, validClientEventId } from '../_shared/offline.ts';
 import type { SkillMastery } from '../_shared/scoring/contracts.ts';
 import {
@@ -162,6 +164,7 @@ serveJson(async (req) => {
   if (body.action === 'remediation') return handleRemediation(adminClient(), caller.id, body);
   if (body.action === 'exam-finalize') return handleExamFinalize(adminClient(), caller, body);
   if (body.action === 'onthi-finalize') return handleOnThiFinalize(adminClient(), caller, body);
+  if (body.action === 'qpack-finalize') return handleQPackFinalize(adminClient(), caller, body);
 
   const itemId = requireString(body.itemId, 'itemId');
   if (!('response' in body) || body.response === undefined || body.response === null) {

@@ -1,27 +1,49 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
-import type { Assignment, Grade, LatePolicy, Profile } from '@openedu/contracts';
-import { roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, useStudents, useUpdateAssignment } from '@openedu/data';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, type Assignment, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
+import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, useQPackReport, useQPacks, useStudents, useUpdateAssignment } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
 import { Avatar, Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { cx, fmtDateTime, toLocalInput } from '../lib/format';
 import { ShareClassroomButton } from './bridge/ShareClassroom';
 import { AssignmentDetail, LateField, RetryDialog, roundLabel, StudentChip, useAssignmentReports } from './assign/report';
+import { QPackSettingsFields, qpackSettingsText } from './qpack/packs';
+
+type Kind = 'lesson' | 'package' | 'qpack';
+const KIND_LABEL: Record<Assignment['targetType'], string> = { lesson: 'Bài giảng', package: 'Gói HTML5', qpack: 'Gói câu hỏi', practice: 'Luyện tập' };
+
+/** Chip từng em trên thẻ bài giao gói câu hỏi: điểm cao nhất / đang làm / chưa làm. */
+function QPackChips({ a, who }: { a: Assignment; who: Profile[] }) {
+  const r = useQPackReport(a.id);
+  if (!r.data) return <div className="tc-chips">{who.map((s) => <span key={s.id} className="tc-chip tc-chip--student">{s.name}</span>)}</div>;
+  return (
+    <div className="tc-chips" data-testid="qp-chips">
+      {r.data.students.map((s) => (
+        <span key={s.studentId} className={cx('tc-chip tc-chip--student', s.best !== undefined ? (s.best >= 5 ? 'tc-chip--ok' : 'tc-chip--warn') : s.inProgress ? 'tc-chip--warn' : '')} title={`${s.name}: ${s.attempts} lần làm`}>
+          {s.name} · {s.best !== undefined ? `${fmtScore10(s.best)} điểm${s.attempts > 1 ? ` (${s.attempts} lần)` : ''}` : s.inProgress ? 'đang làm' : 'chưa làm'}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function Assign({ user }: { user: Profile }) {
   const classes = useClasses(user.role === 'admin' ? undefined : user.id);
   const lessons = useLessons(user.role === 'admin' ? {} : { ownerId: user.id });
   const pkgs = usePackages();
+  const qpacks = useQPacks();
+  const nav = useNavigate();
   const [classId, setClassId] = useState('');
   useEffect(() => { if (!classId && classes.data?.[0]) setClassId(classes.data[0].id); }, [classes.data, classId]);
   const students = useStudents(classId || undefined);
   const list = useAssignments({ classId: classId || undefined });
   const create = useCreateAssignment();
 
-  const [kind, setKind] = useState<'lesson' | 'package'>('lesson');
-  // ?bai=<id>: đến từ Ngân hàng câu hỏi → “Giao cho học sinh” (bài luyện tập vừa tạo).
+  // ?bai=<id>: giao một bài giảng. ?goi=<id>: đến từ Ngân hàng câu hỏi → giao gói câu hỏi.
   const [params] = useSearchParams();
-  const [targetId, setTargetId] = useState(() => params.get('bai') ?? '');
+  const [kind, setKind] = useState<Kind>(() => (params.get('goi') ? 'qpack' : 'lesson'));
+  const [targetId, setTargetId] = useState(() => params.get('goi') ?? params.get('bai') ?? '');
+  const [qs, setQs] = useState<QPackSettings>(QPACK_DEFAULT_SETTINGS);
   const [title, setTitle] = useState('');
   const [all, setAll] = useState(true);
   const [picked, setPicked] = useState<string[]>([]);
@@ -34,10 +56,16 @@ export default function Assign({ user }: { user: Profile }) {
   const [editing, setEditing] = useState<Assignment | null>(null);
   const [delId, setDelId] = useState<string | null>(null);
   const del = useDeleteAssignment();
-  const reports = useAssignmentReports(list.data ?? [], students.data ?? [], lessons.data ?? []);
+  const reports = useAssignmentReports((list.data ?? []).filter((a) => a.targetType !== 'qpack'), students.data ?? [], lessons.data ?? []);
   const focus = useFocusGrade().grade;
   const clsGrade = classes.data?.find((c) => c.id === classId)?.grade;
-  const targets = kind === 'lesson' ? byFocus(lessons.data ?? [], (clsGrade ?? focus) as Grade, (l) => l.grade).map((l) => ({ id: l.id, title: l.title, sub: `Lớp ${l.grade} · ${l.slides.length} slide${l.status === 'draft' ? ' · nháp' : ''}` })) : (pkgs.data ?? []).map((p) => ({ id: p.id, title: p.title, sub: p.kind.toUpperCase() }));
+  const targets = kind === 'lesson' ? byFocus(lessons.data ?? [], (clsGrade ?? focus) as Grade, (l) => l.grade).map((l) => ({ id: l.id, title: l.title, sub: `Lớp ${l.grade} · ${l.slides.length} slide${l.status === 'draft' ? ' · nháp' : ''}` }))
+    : kind === 'qpack' ? byFocus(qpacks.data ?? [], (clsGrade ?? focus) as Grade, (p) => p.grade).map((p) => ({ id: p.id, title: p.title, sub: `Lớp ${p.grade} · ${p.itemIds.length} câu` }))
+      : (pkgs.data ?? []).map((p) => ({ id: p.id, title: p.title, sub: p.kind.toUpperCase() }));
+  const pack = kind === 'qpack' ? qpacks.data?.find((p) => p.id === targetId) : undefined;
+  // Chọn gói → thời gian gợi ý theo số câu.
+  useEffect(() => { if (pack) setQs((s) => (s.timeLimitMin > 0 ? { ...s, timeLimitMin: qpackDefaultMinutes(pack.itemIds.length) } : s)); }, [pack]);
+  const qsBad = kind === 'qpack' ? qpackSettingsError(qs) : null;
   const lessonById = useMemo(() => Object.fromEntries((lessons.data ?? []).map((l) => [l.id, l])), [lessons.data]);
 
   const submit = () => {
@@ -45,7 +73,7 @@ export default function Assign({ user }: { user: Profile }) {
     const t = targets.find((x) => x.id === targetId);
     if (!t || !classId) return;
     create.mutate(
-      { targetType: kind, targetId, title: title.trim() || t.title, classId, studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), createdBy: user.id, latePolicy: late },
+      { targetType: kind, targetId, title: title.trim() || t.title, classId, studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), createdBy: user.id, latePolicy: late, ...(kind === 'qpack' ? { qpack: qs } : {}) },
       { onSuccess: (a) => { setOk(`Đã giao “${a.title}”.`); setTargetId(''); setTitle(''); } },
     );
   };
@@ -53,15 +81,18 @@ export default function Assign({ user }: { user: Profile }) {
 
   return (
     <div className="tc-page">
-      <PageHead title="Giao bài" sub="Giao bài giảng, bài luyện tập từ Ngân hàng câu hỏi hoặc gói HTML5 cho cả lớp hay từng em, có hạn nộp." />
+      <PageHead title="Giao bài" sub="Giao bài giảng, gói câu hỏi (từ Ngân hàng câu hỏi) hoặc gói HTML5 cho cả lớp hay từng em, có hạn nộp." />
       <div className="tc-assign">
         <section className="tc-card tc-stack">
           <h2>Giao bài mới</h2>
-          <div className="tc-field"><span className="tc-field__label">1. Nội dung</span><Seg label="Loại" value={kind} onChange={(k) => { setKind(k); setTargetId(''); }} options={[{ value: 'lesson', label: 'Bài giảng' }, { value: 'package', label: 'Gói HTML5' }]} /></div>
+          <div className="tc-field"><span className="tc-field__label">1. Nội dung</span><Seg label="Loại" value={kind} onChange={(k) => { setKind(k); setTargetId(''); }} options={[{ value: 'lesson', label: 'Bài giảng' }, { value: 'qpack', label: 'Gói câu hỏi' }, { value: 'package', label: 'Gói HTML5' }]} /></div>
           <select className="tc-input" value={targetId} onChange={(e) => setTargetId(e.target.value)} aria-label="Chọn nội dung">
-            <option value="">— Chọn {kind === 'lesson' ? 'bài giảng' : 'gói'} —</option>
+            <option value="">— Chọn {kind === 'lesson' ? 'bài giảng' : kind === 'qpack' ? 'gói câu hỏi' : 'gói'} —</option>
             {targets.map((t) => <option key={t.id} value={t.id}>{t.title} ({t.sub})</option>)}
           </select>
+          {kind === 'qpack' && qpacks.data && !qpacks.data.length ? <p className="tc-small tc-muted">Chưa có gói câu hỏi nào. Vào <Link to="/ngan-hang?xem=goi">Ngân hàng câu hỏi</Link> tải câu lên (bật “Lưu thành một gói”) hoặc chọn câu rồi tạo gói.</p> : null}
+          {pack ? <p className="tc-small tc-muted" data-testid="qp-picked">{pack.itemIds.length} câu · mạch: {pack.topics.join(', ')} · <Link to="/ngan-hang?xem=goi">xem / sửa gói</Link></p> : null}
+          {kind === 'qpack' ? <QPackSettingsFields value={qs} onChange={setQs} questions={pack?.itemIds.length} /> : null}
           {selectedLesson?.status === 'draft' ? <p className="tc-small tc-warn">Bài này còn là nháp — HS vẫn mở được, nhưng nên xuất bản trước khi giao.</p> : null}
           <Field label="Tên hiển thị cho HS"><input className="tc-input" value={title} placeholder={targets.find((t) => t.id === targetId)?.title ?? ''} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="2. Lớp">
@@ -89,7 +120,8 @@ export default function Assign({ user }: { user: Profile }) {
           <LateField value={late} onChange={setLate} />
           <ErrorNote error={create.error} />
           {ok ? <div className="tc-alert tc-alert--ok"><span>{ok}</span></div> : null}
-          <Btn kind="primary" size="lg" onClick={submit} disabled={!targetId || !classId || (!all && !picked.length) || create.isPending}>Giao bài</Btn>
+          {qsBad ? <p className="tc-small tc-warn">{qsBad}</p> : null}
+          <Btn kind="primary" size="lg" onClick={submit} disabled={!targetId || !classId || (!all && !picked.length) || create.isPending || !!qsBad} data-testid="assign-go">Giao bài</Btn>
         </section>
 
         <section className="tc-stack">
@@ -101,24 +133,28 @@ export default function Assign({ user }: { user: Profile }) {
             return (
               <article key={a.id} className="tc-card tc-assigncard">
                 <header className="tc-row tc-wrap">
-                  <span className="tc-chip">{a.targetType === 'lesson' ? 'Bài giảng' : a.targetType === 'package' ? 'Gói HTML5' : 'Luyện tập'}</span>
+                  <span className="tc-chip">{KIND_LABEL[a.targetType]}</span>
                   <strong>{a.title}</strong>
                   {(a.round ?? 1) > 1 ? <span className="tc-chip tc-chip--ok">{roundLabel(a)}</span> : null}
                   {a.latePolicy === 'lock' ? <span className="tc-chip" title="Quá hạn thì khóa bài">Khóa khi quá hạn</span> : null}
                   <span className="tc-ebar__spacer" />
-                  {a.targetType !== 'practice' ? <ShareClassroomButton kind={a.targetType === 'package' ? 'package' : 'lesson'} id={a.targetId} title={a.title} compact /> : null}
+                  {a.targetType === 'lesson' || a.targetType === 'package' ? <ShareClassroomButton kind={a.targetType === 'package' ? 'package' : 'lesson'} id={a.targetId} title={a.title} compact /> : null}
                   <span className={cx('tc-small', overdue ? 'tc-warn' : 'tc-muted')}>Mở {fmtDateTime(a.openAt)}{a.dueAt ? ` · Hạn ${fmtDateTime(a.dueAt)}${overdue ? ' (đã quá hạn)' : ''}` : ''}</span>
                 </header>
                 <div className="tc-row tc-wrap">
-                  <p className="tc-muted tc-small">{a.studentIds.length ? `${a.studentIds.length} học sinh được chọn` : 'Cả lớp'}{reports.reports[a.id] ? ` · hoàn thành ${reports.reports[a.id]!.summary.completed}/${reports.reports[a.id]!.summary.assigned}${reports.reports[a.id]!.summary.avgPercent != null ? ` · điểm TB ${reports.reports[a.id]!.summary.avgPercent}%` : ''}` : ''}</p>
+                  <p className="tc-muted tc-small">{a.studentIds.length ? `${a.studentIds.length} học sinh được chọn` : 'Cả lớp'}{a.targetType === 'qpack' && a.qpack ? ` · ${qpackSettingsText(a.qpack)}` : ''}{reports.reports[a.id] ? ` · hoàn thành ${reports.reports[a.id]!.summary.completed}/${reports.reports[a.id]!.summary.assigned}${reports.reports[a.id]!.summary.avgPercent != null ? ` · điểm TB ${reports.reports[a.id]!.summary.avgPercent}%` : ''}` : ''}</p>
                   <span className="tc-ebar__spacer" />
-                  <Btn size="sm" icon="eye" onClick={() => setDetail(a)} data-testid="assign-report">Báo cáo</Btn>
-                  <Btn size="sm" icon="plus" onClick={() => setRetry(a)} data-testid="assign-retry">Giao lại</Btn>
+                  {a.targetType === 'qpack' ? (
+                    <Btn size="sm" icon="eye" onClick={() => nav(`/giao-bai/goi/${encodeURIComponent(a.id)}`)} data-testid="qp-track">Theo dõi</Btn>
+                  ) : <>
+                    <Btn size="sm" icon="eye" onClick={() => setDetail(a)} data-testid="assign-report">Báo cáo</Btn>
+                    <Btn size="sm" icon="plus" onClick={() => setRetry(a)} data-testid="assign-retry">Giao lại</Btn>
+                  </>}
                   <Btn size="sm" icon="pencil" onClick={() => setEditing(a)} data-testid="assign-edit">Sửa</Btn>
                   <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đã giao ${a.title}`} onClick={() => setDelId(a.id)} data-testid="assign-delete" />
                 </div>
                 {delId === a.id ? <ConfirmBar text={`Xoá bài đã giao “${a.title}”? Học sinh sẽ không thấy bài này nữa (kết quả đã làm vẫn giữ trong hồ sơ).`} busy={del.isPending} onCancel={() => setDelId(null)} onConfirm={() => del.mutate(a.id, { onSuccess: () => { setDelId(null); setOk(`Đã xoá “${a.title}”.`); } })} /> : null}
-                <div className="tc-chips">{reports.reports[a.id] ? reports.reports[a.id]!.students.map((s) => <StudentChip key={s.studentId} s={s} profile={who.find((p) => p.id === s.studentId)} />) : who.map((s) => <span key={s.id} className="tc-chip tc-chip--student">{s.name}</span>)}</div>
+                {a.targetType === 'qpack' ? <QPackChips a={a} who={who} /> : <div className="tc-chips">{reports.reports[a.id] ? reports.reports[a.id]!.students.map((s) => <StudentChip key={s.studentId} s={s} profile={who.find((p) => p.id === s.studentId)} />) : who.map((s) => <span key={s.id} className="tc-chip tc-chip--student">{s.name}</span>)}</div>}
               </article>
             );
           })}
@@ -131,7 +167,7 @@ export default function Assign({ user }: { user: Profile }) {
   );
 }
 
-/** Sửa bài đã giao: tên, đối tượng, giờ mở, hạn nộp, nộp muộn. Nội dung (bài giảng / gói) giữ nguyên — muốn đổi thì giao bài mới. */
+/** Sửa bài đã giao: tên, đối tượng, giờ mở, hạn nộp, nộp muộn (+ cài đặt gói câu hỏi). Nội dung giữ nguyên — muốn đổi thì giao bài mới. */
 function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment; students: Profile[]; onClose: () => void; onSaved: (a: Assignment) => void }) {
   const save = useUpdateAssignment();
   const [title, setTitle] = useState(a.title);
@@ -140,9 +176,11 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
   const [openAt, setOpenAt] = useState(() => toLocalInput(new Date(a.openAt)));
   const [dueAt, setDueAt] = useState(() => (a.dueAt ? toLocalInput(new Date(a.dueAt)) : ''));
   const [late, setLate] = useState<LatePolicy>(a.latePolicy ?? 'allow');
-  const bad = !title.trim() || (!all && !picked.length) || (!!dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime());
+  const [qs, setQs] = useState<QPackSettings>({ ...QPACK_DEFAULT_SETTINGS, ...(a.qpack ?? {}) });
+  const isPack = a.targetType === 'qpack';
+  const bad = !title.trim() || (!all && !picked.length) || (!!dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime()) || (isPack && !!qpackSettingsError(qs));
   const submit = () => {
-    const next: Assignment = { ...a, title: title.trim(), studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), latePolicy: late };
+    const next: Assignment = { ...a, title: title.trim(), studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), latePolicy: late, ...(isPack ? { qpack: qs } : {}) };
     if (dueAt) next.dueAt = new Date(dueAt).toISOString(); else delete next.dueAt;
     save.mutate(next, { onSuccess: onSaved });
   };
@@ -171,6 +209,7 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
           <Field label="Hạn nộp (để trống = không hạn)"><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Hạn nộp" /></Field>
         </div>
         <LateField value={late} onChange={setLate} />
+        {isPack ? <QPackSettingsFields value={qs} onChange={setQs} /> : null}
         {dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime() ? <p className="tc-small tc-warn">Hạn nộp phải sau giờ mở.</p> : null}
         <ErrorNote error={save.error} />
       </div>

@@ -41,6 +41,7 @@ const ExamResults = lazy(() => import('./pages/exam/ExamResults'));
 const OnThiHome = lazy(() => import('./pages/onthi/OnThiHome'));
 const OnThiDetail = lazy(() => import('./pages/onthi/OnThiDetail'));
 const OnThiAssignDetail = lazy(() => import('./pages/onthi/AssignDetail'));
+const QPackAssignTrack = lazy(() => import('./pages/qpack/AssignTrack'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
 const GradeMap = lazy(() => import('./pages/admin/GradeMap'));
 const ParentHub = lazy(() => import('./pages/parents/ParentHub'));
@@ -84,6 +85,7 @@ export function App() {
         <Route path="bai-giang/:id" element={<Suspense fallback={<Loading label="Đang mở trình soạn…" />}><LessonEditor user={user} /></Suspense>} />
         <Route path="ngan-hang" element={<Suspense fallback={<Loading />}><ItemBank /></Suspense>} />
         <Route path="giao-bai" element={<Suspense fallback={<Loading />}><Assign user={user} /></Suspense>} />
+        <Route path="giao-bai/goi/:id" element={<Suspense fallback={<Loading />}><QPackAssignTrack user={user} /></Suspense>} />
         <Route path="lop" element={<Suspense fallback={<Loading />}><Classes user={user} /></Suspense>} />
         <Route path="kien-thuc" element={<Suspense fallback={<Loading />}><KnowledgeRedirect user={user} /></Suspense>} />
         <Route path="ki-nang" element={<Suspense fallback={<Loading />}><SkillCatalog user={user} /></Suspense>} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { fitSubjectToGrade, skillShort, SUBJECTS, type Grade, type ItemBase, type ItemType, type SubjectId } from '@openedu/contracts';
+import { fitSubjectToGrade, skillShort, SUBJECTS, type Grade, type ItemBase, type ItemType, type QPack, type SubjectId } from '@openedu/contracts';
 import { useDataSource, useItems } from '@openedu/data';
 import type { DraftItem } from '@openedu/data/import';
 import { Btn, Dialog, ErrorNote, Field, Loading, Seg } from '../../components/common';
@@ -24,7 +24,15 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 interface Defaults { subject: SubjectId; grade: Grade }
 
 /** "Thêm câu hỏi nhanh": 5 cách nhập, cùng đổ về một màn hình soát. */
-export function QuickAddDialog({ open, onClose, initial, onSaved }: { open: boolean; onClose: () => void; initial?: Partial<Defaults>; onSaved?: (n: number) => void }) {
+export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }: {
+  open: boolean;
+  onClose: () => void;
+  initial?: Partial<Defaults>;
+  /** n câu đã lưu; pack: gói vừa lưu (khi bật "Lưu thành một gói câu hỏi"). */
+  onSaved?: (n: number, pack?: QPack) => void;
+  /** Bấm "Giao gói này cho học sinh" sau khi lưu. */
+  onAssignPack?: (pack: QPack) => void;
+}) {
   const [lib, setLib] = useState<ImportLib | null>(null);
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [tab, setTab] = useState<Tab>('paste');
@@ -47,7 +55,7 @@ export function QuickAddDialog({ open, onClose, initial, onSaved }: { open: bool
   const close = (): void => { setReview(null); setNotice([]); onClose(); };
   const toReview = (drafts: DraftItem[], notes: string[] = []): void => { setNotice(notes); setReview(drafts); };
 
-  if (review && lib) return <ReviewScreen lib={lib} drafts={review} notes={notice} onBack={() => setReview(null)} onClose={close} onSaved={onSaved} />;
+  if (review && lib) return <ReviewScreen lib={lib} drafts={review} notes={notice} onBack={() => setReview(null)} onClose={close} onSaved={onSaved} onAssignPack={onAssignPack} />;
 
   return (
     <Dialog open onClose={close} title="Thêm câu hỏi nhanh" full>
@@ -214,7 +222,7 @@ function PastePane({ lib, def, onDrafts }: PaneProps) {
           <li>Đáp án: <code>Đáp án: B</code> <code>ĐA: B</code> <code>Chọn B</code>, dấu <code>*</code> hoặc <code>(đúng)</code>, bảng <code>1.B 2.C 3.A</code></li>
           <li>Câu không có lựa chọn → Điền đáp án (<code>Đáp số: 24 cm</code>)</li>
           <li>"Đúng ghi Đ, sai ghi S" → mỗi ý một câu Đúng – Sai</li>
-          <li><code>Gợi ý:</code> và <code>Giải thích:</code></li>
+          <li><code>Gợi ý:</code> / <code>Hướng dẫn:</code> (gợi ý cách làm, không ghi đáp án) và <code>Lời giải:</code> / <code>Giải thích:</code> (lời giải chi tiết, viết nhiều dòng được)</li>
           <li>Môn, lớp ở đầu đề: tiêu đề <code>ĐỀ … MÔN TOÁN – LỚP 3</code>, <code>Toán 3</code> hoặc dòng <code>Môn: …</code> <code>Lớp: 5</code></li>
           <li>Kĩ năng: dòng <code>Mã kĩ năng: …</code> ở đầu đề (cả đề) hoặc dưới từng câu — ghi mã hoặc đúng tên kĩ năng (<a href="/ki-nang" target="_blank" rel="noreferrer">xem danh mục</a>)</li>
           <li>Dòng <code>Môn:</code> <code>Lớp:</code> <code>Mức độ:</code> dưới một câu → riêng câu đó</li>

@@ -22,6 +22,7 @@ export * from './exam';
 export * from './arena';
 export * from './parentHub';
 export * from './onthi';
+export * from './qpack';
 
 /** Tạo id ngắn, đủ duy nhất cho client (demo). */
 export function uid(prefix = ''): string {

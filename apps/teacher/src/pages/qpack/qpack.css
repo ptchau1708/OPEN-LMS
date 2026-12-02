@@ -1,0 +1,60 @@
+/* Gói câu hỏi (app GV) */
+.qp-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.qp-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.qp-topic {
+  font: inherit; font-size: 13.5px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-ink);
+}
+.qp-topic.is-on { border-color: var(--p-accent); background: var(--p-accent-soft); font-weight: 600; }
+.qp-topic:disabled { opacity: .45; cursor: not-allowed; }
+.qp-topic:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.qp-x { border: 0; background: none; font: inherit; cursor: pointer; padding: 0 2px; color: var(--p-muted); }
+.qp-num { width: 84px; }
+.qp-foot { margin-right: auto; max-width: 60ch; }
+
+.qp-dialog { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.qp-dialog__items { display: grid; gap: 10px; min-width: 0; }
+.qp-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 62vh; overflow: auto; }
+.qp-items > li { border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-surface); }
+.qp-items > li.is-open { border-color: var(--p-accent); }
+.qp-items__row { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; }
+.qp-items__no { min-width: 1.6em; color: var(--p-muted); font-variant-numeric: tabular-nums; }
+.qp-items__text { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; color: var(--p-ink); cursor: pointer; padding: 4px 0; }
+.qp-items__flags { display: flex; gap: 4px; }
+.qp-items__flags .tc-chip { font-size: 11.5px; padding: 1px 7px; }
+.qp-items__preview { padding: 8px 10px 12px; display: grid; gap: 10px; border-top: 1px solid var(--p-line); }
+.qp-he { margin: 0; }
+.qp-pre { white-space: pre-line; }
+
+.qp-list { margin: 0; }
+.qp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; }
+.qp-row + .qp-row { border-top: 1px solid var(--p-line); }
+.qp-row__main { flex: 1; min-width: 240px; display: grid; gap: 4px; }
+.qp-row__chips { gap: 4px; }
+.qp-row__acts { gap: 6px; }
+.qp-empty-act { justify-content: center; margin-top: 10px; }
+
+.qp-settings { padding: 12px 14px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-bg); }
+
+/* Ngân hàng: thẻ Câu hỏi / Gói câu hỏi + dấu gợi ý / lời giải ở từng câu */
+.qb-tabs { margin-bottom: 2px; }
+.qb-flags { display: inline-flex; gap: 4px; margin-left: 6px; }
+.qb-flag { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; border: 1px solid var(--p-line); color: var(--p-muted); }
+.qb-flag.is-warn { border-color: var(--tc-warn, #b45309); color: var(--tc-warn, #b45309); }
+
+/* Trang theo dõi bài giao gói câu hỏi */
+.qp-bar { position: relative; height: 8px; border-radius: 999px; background: var(--p-line); overflow: hidden; min-width: 80px; }
+.qp-bar > i { position: absolute; inset: 0 auto 0 0; background: var(--tc-ok, #15803d); }
+.qp-bar.is-low > i { background: var(--tc-warn, #b45309); }
+.qp-qstats { list-style: none; margin: 0; padding: 0; }
+.qp-qstats > li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 140px 64px; gap: 10px; align-items: center; padding: 8px 16px; }
+.qp-qstats > li + li { border-top: 1px solid var(--p-line); }
+.qp-qstats button { text-align: left; border: 0; background: none; font: inherit; color: var(--p-ink); cursor: pointer; padding: 0; }
+.qp-qstats__open { grid-column: 1 / -1; display: grid; gap: 10px; }
+.qp-review-he { margin: 8px 12px 12px; padding: 8px 10px; border-radius: 8px; background: var(--p-bg); }
+
+@media (max-width: 860px) {
+  .qp-dialog { grid-template-columns: 1fr; }
+  .qp-qstats > li { grid-template-columns: 2.4em minmax(0, 1fr) 64px; }
+  .qp-qstats > li .qp-bar { display: none; }
+}

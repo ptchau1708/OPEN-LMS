@@ -234,6 +234,7 @@
 .ae-ed-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ae-ed-label { font-size: 12.5px; font-weight: 600; color: var(--p-muted); }
 .ae-ed-help { margin: 0; font-size: 12.5px; color: var(--p-muted); }
+.ae-ed-warn { color: var(--p-danger, #b42318); font-weight: 600; }
 .ae-ed-help code, .ae-ed-code {
   font-family: var(--f-mono);
   font-size: 12px;

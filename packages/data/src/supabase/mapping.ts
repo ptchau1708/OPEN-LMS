@@ -239,6 +239,7 @@ export function fromAssignment(r: Row): Assignment {
     latePolicy: (optStr(r, 'latePolicy') as Assignment['latePolicy']) ?? undefined,
     parentId: optStr(r, 'parentId'),
     round: typeof r.round === 'number' ? r.round : undefined,
+    qpack: r.settings && typeof r.settings === 'object' && str(r, 'targetType') === 'qpack' ? (r.settings as Assignment['qpack']) : undefined,
   });
 }
 export function toAssignmentRow(a: Omit<Assignment, 'id'> & { id?: string }): Row {
@@ -256,6 +257,8 @@ export function toAssignmentRow(a: Omit<Assignment, 'id'> & { id?: string }): Ro
   if (a.latePolicy && a.latePolicy !== 'allow') row.late_policy = a.latePolicy;
   if (a.parentId) row.parent_id = a.parentId;
   if (a.round && a.round > 1) row.round = a.round;
+  // Cột settings (SQL 28): chỉ gửi với gói câu hỏi.
+  if (a.qpack) row.settings = a.qpack;
   if (a.id) row.id = a.id;
   return row;
 }

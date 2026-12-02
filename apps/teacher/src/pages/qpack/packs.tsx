@@ -1,0 +1,317 @@
+/**
+ * Gói câu hỏi (app GV) — docs/GOI_CAU_HOI.md.
+ *   PackFields      tên gói (chủ đề / bài / nhóm bài), môn, lớp, 1–3 mạch kiến thức (từ dữ liệu mạch kiến thức), ghi chú
+ *   PackDialog      tạo gói từ các câu đã chọn / sửa gói (thứ tự câu, bỏ câu, thêm câu từ ngân hàng)
+ *   PackList        danh sách gói ở Ngân hàng câu hỏi: Giao · Sửa · Xoá
+ *   QPackSettingsFields  cài đặt khi giao: thời gian, số lần, gợi ý, xem đáp án
+ * Câu trong gói vẫn là câu của ngân hàng: dùng riêng cho bài giảng, trò chơi, đấu trường… như trước.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import {
+  hintLeak,
+  qpackDefaultMinutes,
+  qpackError,
+  QPACK_MAX_TOPICS,
+  QPACK_REVEAL_HELP,
+  QPACK_REVEAL_LABEL,
+  SUBJECTS,
+  subjectInGrade,
+  subjectOptionsFor,
+  type Grade,
+  type Item,
+  type QPack,
+  type QPackReveal,
+  type QPackSettings,
+  type SubjectId,
+} from '@openedu/contracts';
+import { qpackSuggestTopics, qpackTopicsFor, useDeleteQPack, useItemsByIds, useQPacks, useSaveQPack } from '@openedu/data';
+import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, GroupField, Loading, Seg } from '../../components/common';
+import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
+import { cx, relTime, shorten } from '../../lib/format';
+import './qpack.css';
+
+export interface PackDraft {
+  title: string;
+  subject: SubjectId;
+  grade: Grade;
+  topics: string[];
+  note: string;
+}
+
+/** Môn / lớp nhiều câu nhất; mạch gợi ý theo kĩ năng của câu. */
+export function packDraftFor(items: Item[], title = ''): PackDraft {
+  const top = <K extends 'subject' | 'grade'>(k: K, dflt: Item[K]): Item[K] => {
+    const c = new Map<Item[K], number>();
+    items.forEach((it) => c.set(it[k], (c.get(it[k]) ?? 0) + 1));
+    return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? dflt;
+  };
+  const subject = top('subject', 'toan' as SubjectId);
+  const grade = top('grade', 5 as Grade);
+  const avail = new Set(qpackTopicsFor(subject, grade));
+  const topics = qpackSuggestTopics(items.filter((it) => it.subject === subject && it.grade === grade), QPACK_MAX_TOPICS).filter((t) => avail.has(t));
+  return { title: title || `${topics[0] ?? SUBJECTS[subject]?.name ?? 'Ôn tập'} — ôn tập`, subject, grade, topics, note: '' };
+}
+
+/** Thống kê gợi ý / lời giải của các câu trong gói. */
+function HelpStats({ items }: { items: Item[] }) {
+  const hint = items.filter((it) => it.hint?.trim()).length;
+  const expl = items.filter((it) => it.explanation?.trim()).length;
+  const leaks = items.filter((it) => hintLeak(it)).length;
+  return (
+    <p className="tc-small qp-stats" data-testid="qp-help-stats">
+      <span className="tc-chip">{items.length} câu</span>
+      <span className={cx('tc-chip', hint === items.length ? 'tc-chip--ok' : '')}>Có hướng dẫn / gợi ý: {hint}/{items.length}</span>
+      <span className={cx('tc-chip', expl === items.length ? 'tc-chip--ok' : 'tc-chip--warn')}>Có lời giải chi tiết: {expl}/{items.length}</span>
+      {leaks ? <span className="tc-chip tc-chip--warn" title="Gợi ý của các câu này có vẻ ghi luôn đáp án">Gợi ý lộ đáp án: {leaks}</span> : null}
+    </p>
+  );
+}
+
+export function PackFields({ value, onChange, items, idPrefix = 'qp' }: { value: PackDraft; onChange: (v: PackDraft) => void; items?: Item[]; idPrefix?: string }) {
+  const avail = useMemo(() => qpackTopicsFor(value.subject, value.grade), [value.subject, value.grade]);
+  const suggested = useMemo(() => new Set(items ? qpackSuggestTopics(items, QPACK_MAX_TOPICS) : []), [items]);
+  const [free, setFree] = useState('');
+  const toggle = (t: string) => onChange({ ...value, topics: value.topics.includes(t) ? value.topics.filter((x) => x !== t) : [...value.topics, t].slice(0, QPACK_MAX_TOPICS) });
+  const full = value.topics.length >= QPACK_MAX_TOPICS;
+  return (
+    <div className="tc-stack qp-fields">
+      <Field label="Tên gói (chủ đề / bài / nhóm bài)">
+        <input className="tc-input" value={value.title} maxLength={150} placeholder="Vd: Bài 12. Số thập phân — ôn tập" onChange={(e) => onChange({ ...value, title: e.target.value })} data-testid={`${idPrefix}-title`} />
+      </Field>
+      <div className="tc-grid2 tc-grid2--tight">
+        <Field label="Môn">
+          <select className="tc-input" value={value.subject} onChange={(e) => onChange({ ...value, subject: e.target.value as SubjectId, topics: [] })}>
+            {subjectOptionsFor(value.grade, [value.subject]).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Lớp">
+          <select className="tc-input" value={value.grade} onChange={(e) => { const g = Number(e.target.value) as Grade; onChange({ ...value, grade: g, topics: [], ...(subjectInGrade(value.subject, g) ? {} : { subject: 'toan' as SubjectId }) }); }}>
+            {[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}
+          </select>
+        </Field>
+      </div>
+      <GroupField label={`Mạch kiến thức (chọn 1–${QPACK_MAX_TOPICS})`} help={avail.length ? 'Lấy từ danh mục mạch kiến thức của môn, lớp. ★ = gợi ý theo kĩ năng của các câu.' : 'Môn, lớp này chưa có danh mục mạch kiến thức — gõ tên chủ đề.'}>
+        {avail.length ? (
+          <div className="qp-topics" data-testid={`${idPrefix}-topics`}>
+            {avail.map((t) => {
+              const on = value.topics.includes(t);
+              return (
+                <button key={t} type="button" className={cx('qp-topic', on && 'is-on')} aria-pressed={on} disabled={!on && full} onClick={() => toggle(t)}>
+                  {suggested.has(t) ? <span aria-hidden="true">★ </span> : null}{t}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="tc-row tc-wrap">
+            {value.topics.map((t) => <span key={t} className="tc-chip">{t} <button type="button" className="qp-x" aria-label={`Bỏ ${t}`} onClick={() => toggle(t)}>×</button></span>)}
+            {!full ? <>
+              <input className="tc-input tc-input--sm" value={free} placeholder="Tên chủ đề" aria-label="Tên chủ đề" onChange={(e) => setFree(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && free.trim()) { e.preventDefault(); toggle(free.trim()); setFree(''); } }} />
+              <Btn size="sm" disabled={!free.trim()} onClick={() => { toggle(free.trim()); setFree(''); }}>Thêm</Btn>
+            </> : null}
+          </div>
+        )}
+      </GroupField>
+      <Field label="Ghi chú (chỉ thầy/cô thấy)">
+        <input className="tc-input" value={value.note} maxLength={2000} placeholder="Vd: dùng cho tuần 12, ôn trước kiểm tra giữa kì" onChange={(e) => onChange({ ...value, note: e.target.value })} />
+      </Field>
+      {items?.length ? <HelpStats items={items} /> : null}
+    </div>
+  );
+}
+
+/** Tạo gói từ câu đã chọn hoặc sửa gói có sẵn. onSaved(gói, 'assign') → sang trang Giao bài. */
+export function PackDialog({ items: initial, pack, onClose, onSaved }: {
+  items?: Item[];
+  pack?: QPack;
+  onClose: () => void;
+  onSaved: (p: QPack, then: 'stay' | 'assign') => void;
+}) {
+  const save = useSaveQPack();
+  const loaded = useItemsByIds(pack && !initial ? pack.itemIds : []);
+  const [ids, setIds] = useState<string[]>(() => pack?.itemIds ?? (initial ?? []).map((it) => it.id));
+  const [extra, setExtra] = useState<Record<string, Item>>({});
+  const byId: Record<string, Item> = useMemo(() => ({ ...(loaded.data ?? {}), ...Object.fromEntries((initial ?? []).map((it) => [it.id, it])), ...extra }), [loaded.data, initial, extra]);
+  const items = ids.map((id) => byId[id]).filter((x): x is Item => !!x);
+  const [draft, setDraft] = useState<PackDraft | null>(() => (pack ? { title: pack.title, subject: pack.subject, grade: pack.grade, topics: [...pack.topics], note: pack.note ?? '' } : initial?.length ? packDraftFor(initial) : null));
+  const [pick, setPick] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => { if (!draft && items.length) setDraft(packDraftFor(items)); }, [draft, items]);
+  const move = (i: number, d: -1 | 1) => setIds((xs) => { const n = [...xs]; const j = i + d; if (j < 0 || j >= n.length) return xs; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
+  const bad = draft ? qpackError({ ...draft, itemIds: ids }) : 'Đang tải…';
+  const go = (then: 'stay' | 'assign') => draft && save.mutate(
+    { ...(pack ? { id: pack.id } : {}), title: draft.title.trim(), subject: draft.subject, grade: draft.grade, topics: draft.topics, itemIds: ids, ...(draft.note.trim() ? { note: draft.note.trim() } : {}) },
+    { onSuccess: (p) => onSaved(p, then) },
+  );
+  const mixed = items.filter((it) => draft && (it.subject !== draft.subject || it.grade !== draft.grade)).length;
+  return (
+    <Dialog open full title={pack ? `Sửa gói “${pack.title}”` : `Tạo gói câu hỏi (${ids.length} câu)`} onClose={onClose} footer={<>
+      <span className="tc-small tc-muted qp-foot">{bad && draft ? bad : pack?.assigned ? `Gói đang được giao ${pack.assigned} lần — sửa câu thì lần làm MỚI dùng danh sách mới.` : 'Câu trong gói vẫn nằm trong ngân hàng, dùng riêng cho việc khác như trước.'}</span>
+      <Btn onClick={onClose}>Hủy</Btn>
+      <Btn disabled={!!bad || save.isPending} onClick={() => go('stay')} data-testid="qp-save">{save.isPending ? 'Đang lưu…' : 'Lưu gói'}</Btn>
+      <Btn kind="primary" icon="check" disabled={!!bad || save.isPending} onClick={() => go('assign')} data-testid="qp-save-assign">Lưu và giao cho học sinh</Btn>
+    </>}>
+      {!draft ? <Loading /> : (
+        <div className="qp-dialog">
+          <div className="qp-dialog__form">
+            <PackFields value={draft} onChange={setDraft} items={items} />
+            {mixed ? <p className="tc-small tc-warn">Có {mixed} câu khác môn / lớp của gói — vẫn giữ trong gói được.</p> : null}
+            <ErrorNote error={save.error} />
+          </div>
+          <div className="qp-dialog__items">
+            <div className="tc-row">
+              <strong>Câu trong gói ({ids.length})</strong>
+              <span className="tc-ebar__spacer" />
+              <Btn size="sm" icon="plus" onClick={() => setPick(true)} data-testid="qp-add-item">Thêm câu từ ngân hàng</Btn>
+            </div>
+            {pack && loaded.isLoading ? <Loading /> : !ids.length ? <Empty icon="puzzle" title="Gói chưa có câu nào">Thêm câu từ ngân hàng.</Empty> : (
+              <ol className="qp-items" data-testid="qp-items">
+                {ids.map((id, i) => {
+                  const it = byId[id];
+                  return (
+                    <li key={id} className={cx(preview === id && 'is-open')}>
+                      <div className="qp-items__row">
+                        <b className="qp-items__no">{i + 1}</b>
+                        {it ? <TypeBadge type={it.type} /> : null}
+                        <button type="button" className="qp-items__text" onClick={() => setPreview(preview === id ? null : id)} aria-expanded={preview === id}>
+                          {it ? shorten(it.prompt.text, 110) : <span className="tc-muted">Câu không còn trong ngân hàng ({id})</span>}
+                        </button>
+                        {it ? <span className="qp-items__flags">{it.hint?.trim() ? <span className="tc-chip" title={it.hint}>Gợi ý</span> : null}{it.explanation?.trim() ? <span className="tc-chip" title={it.explanation}>Lời giải</span> : null}</span> : null}
+                        <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} lên`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
+                        <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} xuống`} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>↓</Btn>
+                        <Btn size="sm" kind="ghost" icon="close" aria-label={`Bỏ câu ${i + 1} khỏi gói`} onClick={() => setIds((xs) => xs.filter((x) => x !== id))} />
+                      </div>
+                      {preview === id && it ? (
+                        <div className="qp-items__preview">
+                          <ItemPreview item={it} compact />
+                          <HintExplain item={it} />
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        </div>
+      )}
+      <ItemPickerDialog open={pick} onClose={() => setPick(false)} grade={draft?.grade} subject={draft?.subject} onPick={(it) => { setPick(false); setExtra((x) => ({ ...x, [it.id]: it })); setIds((xs) => (xs.includes(it.id) ? xs : [...xs, it.id])); }} />
+    </Dialog>
+  );
+}
+
+/** Gợi ý + lời giải của một câu (xem ở GV). */
+export function HintExplain({ item }: { item: Item }) {
+  const leak = hintLeak(item);
+  return (
+    <dl className="tc-dl qp-he">
+      <dt>Hướng dẫn / gợi ý cách làm</dt>
+      <dd className="qp-pre">{item.hint?.trim() || <span className="tc-muted">Chưa có</span>}{leak ? <span className="tc-warn tc-small"> — có thể lộ đáp án (“{leak}”)</span> : null}</dd>
+      <dt>Đáp án / lời giải chi tiết</dt>
+      <dd className="qp-pre">{item.explanation?.trim() || <span className="tc-muted">Chưa có</span>}</dd>
+    </dl>
+  );
+}
+
+/** Danh sách gói ở Ngân hàng câu hỏi. */
+export function PackList({ subject, grade, onEdit, onAssign, onNew }: { subject?: SubjectId; grade?: Grade; onEdit: (p: QPack) => void; onAssign: (p: QPack) => void; onNew: () => void }) {
+  const q = useQPacks({ ...(subject ? { subject } : {}), ...(grade ? { grade } : {}) });
+  const del = useDeleteQPack();
+  const [ask, setAsk] = useState<string | null>(null);
+  if (q.isLoading) return <Loading />;
+  if (q.error) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
+  if (!q.data?.length) {
+    return (
+      <Empty icon="book" title="Chưa có gói câu hỏi">
+        Tải câu hỏi lên bằng <strong>Thêm nhanh nhiều câu</strong> (bật “Lưu thành một gói”), hoặc tích chọn câu ở thẻ Câu hỏi rồi bấm <strong>Tạo gói / giao cho học sinh</strong>.
+        <div className="tc-row qp-empty-act"><Btn icon="plus" onClick={onNew}>Tạo gói từ ngân hàng</Btn></div>
+      </Empty>
+    );
+  }
+  return (
+    <>
+      <ErrorNote error={del.error} />
+      <ul className="tc-list tc-card tc-card--flush qp-list" data-testid="qp-list">
+        {q.data.map((p) => (
+          <li key={p.id} className="qp-row" data-testid="qp-row">
+            <div className="qp-row__main">
+              <strong>{p.title}</strong>
+              <span className="tc-row tc-wrap qp-row__chips">
+                {p.topics.map((t) => <span key={t} className="tc-chip">{t}</span>)}
+              </span>
+              <span className="tc-small tc-muted">
+                {SUBJECTS[p.subject]?.name} · Lớp {p.grade} · {p.itemIds.length} câu{p.assigned ? ` · đã giao ${p.assigned} lần` : ' · chưa giao'}
+                {p.createdByName ? ` · ${p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
+              </span>
+            </div>
+            <span className="tc-row qp-row__acts">
+              <Btn size="sm" kind="primary" icon="check" onClick={() => onAssign(p)} data-testid="qp-assign">Giao</Btn>
+              <Btn size="sm" icon="pencil" onClick={() => onEdit(p)} data-testid="qp-edit">Sửa</Btn>
+              <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá gói ${p.title}`} disabled={!!p.assigned} title={p.assigned ? 'Gói đang được giao — xoá bài giao trước' : 'Xoá gói (câu hỏi vẫn còn trong ngân hàng)'} onClick={() => setAsk(p.id)} />
+            </span>
+            {ask === p.id ? (
+              <div className="tc-w100">
+                <ConfirmBar text={`Xoá gói “${p.title}”? Các câu hỏi vẫn còn trong ngân hàng.`} confirmLabel="Xoá gói" busy={del.isPending} onCancel={() => setAsk(null)} onConfirm={() => del.mutate(p.id, { onSuccess: () => setAsk(null) })} />
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/* ---------------- cài đặt giao bài ---------------- */
+type AttemptsMode = 'one' | 'five' | 'many' | 'custom';
+const modeOf = (n: number): AttemptsMode => (n === 1 ? 'one' : n === 5 ? 'five' : n === 0 ? 'many' : 'custom');
+
+/** Mô tả ngắn: "15 phút · 3 lần · có gợi ý · đáp án: trước lần làm cuối". */
+export function qpackSettingsText(s: QPackSettings): string {
+  return [
+    s.timeLimitMin > 0 ? `${s.timeLimitMin} phút mỗi lần` : 'không giới hạn thời gian',
+    s.maxAttempts > 0 ? `${s.maxAttempts} lần làm` : 'làm không giới hạn',
+    s.showHints ? 'có gợi ý' : 'không gợi ý',
+    `đáp án: ${QPACK_REVEAL_LABEL[s.reveal].toLowerCase()}`,
+  ].join(' · ');
+}
+
+export function QPackSettingsFields({ value, onChange, questions }: { value: QPackSettings; onChange: (s: QPackSettings) => void; questions?: number }) {
+  const [mode, setMode] = useState<AttemptsMode>(() => modeOf(value.maxAttempts));
+  const setAttempts = (m: AttemptsMode) => {
+    setMode(m);
+    const n = m === 'one' ? 1 : m === 'five' ? 5 : m === 'many' ? 0 : value.maxAttempts > 1 && value.maxAttempts !== 5 ? value.maxAttempts : 3;
+    onChange({ ...value, maxAttempts: n, ...(n === 1 && value.reveal === 'before-last' ? { reveal: 'after-all' as const } : {}) });
+  };
+  const noLimit = value.timeLimitMin === 0;
+  const revealHelp = value.reveal === 'before-last' && value.maxAttempts === 0 ? 'Làm không giới hạn: em xem được sau mỗi lần nộp.' : QPACK_REVEAL_HELP[value.reveal];
+  return (
+    <div className="tc-stack qp-settings" data-testid="qp-settings">
+      <GroupField label="Thời gian làm bài (cho cả bài, mỗi lần làm)" help={questions ? `Gợi ý cho ${questions} câu: ${qpackDefaultMinutes(questions)} phút. Hết giờ máy tự nộp.` : 'Hết giờ máy tự nộp.'}>
+        <div className="tc-row tc-wrap">
+          <input className="tc-input qp-num" type="number" min={1} max={180} disabled={noLimit} value={noLimit ? '' : value.timeLimitMin} aria-label="Số phút mỗi lần làm"
+            onChange={(e) => onChange({ ...value, timeLimitMin: Math.max(1, Math.min(180, Math.round(Number(e.target.value) || 1))) })} data-testid="qp-minutes" />
+          <span className="tc-small">phút</span>
+          <label className="tc-switch tc-small"><input type="checkbox" checked={noLimit} onChange={(e) => onChange({ ...value, timeLimitMin: e.target.checked ? 0 : qpackDefaultMinutes(questions ?? 10) })} /> Không giới hạn thời gian</label>
+        </div>
+      </GroupField>
+      <GroupField label="Số lần làm">
+        <div className="tc-row tc-wrap">
+          <Seg label="Chọn số lần làm" value={mode} onChange={setAttempts} options={[{ value: 'one', label: '1 lần' }, { value: 'five', label: '5 lần' }, { value: 'many', label: 'Nhiều lần (không giới hạn)' }, { value: 'custom', label: 'Tùy chọn' }]} />
+          {mode === 'custom' ? <>
+            <input className="tc-input qp-num" type="number" min={2} max={50} value={value.maxAttempts} aria-label="Số lần làm tùy chọn"
+              onChange={(e) => onChange({ ...value, maxAttempts: Math.max(2, Math.min(50, Math.round(Number(e.target.value) || 2))) })} data-testid="qp-attempts" />
+            <span className="tc-small">lần</span>
+          </> : null}
+        </div>
+      </GroupField>
+      <label className="tc-switch"><input type="checkbox" checked={value.showHints} onChange={(e) => onChange({ ...value, showHints: e.target.checked })} data-testid="qp-hints" /> Cho xem gợi ý cách làm khi làm bài</label>
+      <Field label="Cho xem đáp án + lời giải chi tiết" help={revealHelp}>
+        <select className="tc-input" value={value.reveal} onChange={(e) => onChange({ ...value, reveal: e.target.value as QPackReveal })} data-testid="qp-reveal">
+          {(Object.keys(QPACK_REVEAL_LABEL) as QPackReveal[]).map((r) => (
+            <option key={r} value={r} disabled={r === 'before-last' && value.maxAttempts === 1}>{QPACK_REVEAL_LABEL[r]}{r === 'before-last' && value.maxAttempts === 1 ? ' (cần từ 2 lần làm)' : ''}</option>
+          ))}
+        </select>
+      </Field>
+    </div>
+  );
+}

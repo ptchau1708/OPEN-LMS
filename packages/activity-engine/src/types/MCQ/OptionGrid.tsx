@@ -51,9 +51,10 @@ export function OptionGrid({
 }: OptionGridProps) {
   const shown = useDisplayOrder(options, seed, shuffle);
   const n = shown.length;
-  const want = columns ?? (mode === 'bigscreen' && n <= 4 && n > 2 && shown.every((o) => !!o.image) ? 4 : 2);
-  const cols = Math.max(1, Math.min(want, n || 1));
   const visual = n > 0 && shown.every((o) => !!o.image);
+  // 4 cột chỉ cho thẻ hình hoặc màn hình lớn: thẻ chữ 4 cột trong khung hẹp (phòng làm bài, xem lại) bị ngắt chữ từng kí tự.
+  const want = columns === 4 && !visual && mode !== 'bigscreen' ? 2 : columns ?? (mode === 'bigscreen' && n <= 4 && n > 2 && visual ? 4 : 2);
+  const cols = Math.max(1, Math.min(want, n || 1));
   const locked = disabled || reveal || !interactive;
 
   const pick = (c: Choice) => {

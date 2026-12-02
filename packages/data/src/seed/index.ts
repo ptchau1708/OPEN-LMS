@@ -29,7 +29,7 @@ export { PLANS_4A, correctResponse as syntheticCorrectResponse } from './synthet
 export { SEED_RUBRICS, WORK_TASK_IDS } from './work';
 
 /** Tăng khi đổi nội dung mẫu: máy đã lưu bản cũ sẽ được tạo lại. */
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 
 /** Đặt trong baseUrl; DemoDataSource thay bằng VITE_CONTENT_ORIGIN lúc đọc. */
 export const CONTENT_ORIGIN_TOKEN = '{{CONTENT_ORIGIN}}';
@@ -116,6 +116,11 @@ export function buildSeed(now: Date = new Date()): SeedData {
     { id: 'as-1b-tv', targetType: 'lesson', targetId: LESSON_IDS.tiengViet, title: 'Vần ang, anh', classId: 'c-1b', studentIds: [], openAt: open, dueAt: due(2), createdBy: 'u-cohoa' },
     { id: 'as-1b-tnxh', targetType: 'lesson', targetId: LESSON_IDS.tnxh, title: 'Con vật sống ở đâu?', classId: 'c-1b', studentIds: [], openAt: open, dueAt: due(4), createdBy: 'u-cohoa' },
     { id: 'as-4a-phan-so', targetType: 'lesson', targetId: LESSON_IDS.phanSo4, title: 'Phân số', classId: 'c-4a', studentIds: [], openAt: at(now, 5, 7, 30), dueAt: due(3), createdBy: 'u-cothu' },
+    // Gói câu hỏi (qpack/seed.ts): 3 lần làm, xem đáp án trước lần cuối.
+    {
+      id: 'as-5a-qpack', targetType: 'qpack', targetId: 'qp-toan5-stp', title: 'Ôn tập số thập phân', classId: 'c-5a', studentIds: [], openAt: at(now, 3, 7, 30),
+      dueAt: due(4), createdBy: 'u-thayquang', qpack: { timeLimitMin: 15, maxAttempts: 3, showHints: true, reveal: 'before-last' },
+    },
   ];
 
   /* ---- lịch sử phần thưởng ---- */

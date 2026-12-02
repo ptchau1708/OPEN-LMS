@@ -6,7 +6,7 @@
  *  - lựa chọn: "A.", "A)", "a/", "(A)"; nhiều lựa chọn trên một dòng ("A. 5   B. 6   C. 7   D. 8"), kể cả nằm cùng dòng với đề
  *  - đáp án: dòng "Đáp án: B", "ĐA: B", "Chọn B", "Đáp số: 25 cm"; dấu * / (đúng) / ✓ ở lựa chọn;
  *    bảng đáp án cuối đề ("1.B 2.C 3.A", "1-B, 2-C", hai dòng "Câu 1 2 3" / "Đáp án B C A", hoặc sau tiêu đề "ĐÁP ÁN")
- *  - "Gợi ý:", "Giải thích:" / "Lời giải:"
+ *  - "Gợi ý:" / "Hướng dẫn:" (gợi ý cách làm), "Giải thích:" / "Lời giải:" (lời giải chi tiết) — nhiều dòng được
  *  - Đúng – Sai: "Đúng ghi Đ, sai ghi S" + các ý a) b) c) → mỗi ý một câu chọn Đúng / Sai
  *  - câu không có lựa chọn → Điền đáp án (có đáp án nếu đề ghi, không thì "thiếu đáp án")
  *  - khối không hiểu được → giữ nguyên chữ, đánh dấu "cần xem lại"
@@ -242,8 +242,8 @@ function splitRun(rest: string, marked: boolean, first: string, startIdx: number
 /* ------------------------------------------------------------------ */
 const ANSWER_LINE = /^(?:đáp\s*án(?:\s+đúng)?(?:\s+là)?|đ\.?\s*a|đ\/a|trả lời|kết quả|đáp\s*số|đ\.?\s*s|answer|key)\s*[:\-–=]\s*(.*)$/i;
 const CHOOSE_LINE = /^(?:chọn|khoanh(?:\s+vào)?|đáp án(?:\s+đúng)?(?:\s+là)?)\s*:?\s*(\(?[A-Ha-h]\)?(?:\s*(?:[,;&+]|và)?\s*\(?[A-Ha-h]\)?)*)\s*\.?$/i;
-const HINT_LINE = /^(?:gợi ý|hướng dẫn)\s*[:\-–]\s*(.+)$/i;
-const EXPL_LINE = /^(?:giải thích|lời giải|bài giải|giải|vì)\s*[:\-–]\s*(.*)$/i;
+const HINT_LINE = /^(?:gợi ý|hướng dẫn|hướng dẫn giải|cách làm)\s*[:\-–]\s*(.*)$/i;
+const EXPL_LINE = /^(?:giải thích|lời giải chi tiết|lời giải|bài giải|đáp án chi tiết|giải|vì)\s*[:\-–]\s*(.*)$/i;
 
 /** Đáp án GV ghi → chỉ số lựa chọn. null = không hiểu. */
 export function resolveChoiceAnswer(raw: string, options: string[]): number[] | null {
@@ -393,17 +393,19 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
       continue;
     }
     const hi = line.match(HINT_LINE);
-    if (hi && promptLines.length > 0) {
-      hint = hi[1].trim();
+    if (hi && promptLines.length > 0 && (hi[1].trim() || phase !== 'prompt')) {
+      // "Gợi ý:" / "Hướng dẫn:" — nội dung cùng dòng hoặc ở các dòng ngay sau (giữ xuống dòng).
+      hint = onlyDots(hi[1]) ? '' : hi[1].trim();
       phase = 'after';
-      lastField = 'hint';
+      lastField = hi[1].trim() && onlyDots(hi[1]) ? null : 'hint';
       continue;
     }
     const ex = line.match(EXPL_LINE);
     if (ex && promptLines.length > 0 && (phase !== 'prompt' || !/^vì/i.test(line))) {
-      if (!onlyDots(ex[1])) expl = ex[1].trim();
+      // "Lời giải:" — nội dung cùng dòng hoặc nhiều dòng ngay sau (lời giải chi tiết từng bước, giữ xuống dòng).
+      expl = onlyDots(ex[1]) ? '' : ex[1].trim();
       phase = 'after';
-      lastField = onlyDots(ex[1]) ? null : 'expl';
+      lastField = ex[1].trim() && onlyDots(ex[1]) ? null : 'expl';
       continue;
     }
     if (phase !== 'after') {
@@ -444,8 +446,8 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
         o.text = `${o.text} ${line.replace(ANY_MARK, '')}`.trim();
         o.raw = `${o.raw} ${line.replace(ANY_MARK, '')}`.trim();
       }
-    } else if (lastField === 'expl') expl = `${expl} ${line}`.trim();
-    else if (lastField === 'hint') hint = `${hint} ${line}`.trim();
+    } else if (lastField === 'expl') expl = expl ? `${expl}\n${line}` : line;
+    else if (lastField === 'hint') hint = hint ? `${hint}\n${line}` : line;
   }
 
   const { text: prompt, difficulty } = cleanPrompt(promptLines);

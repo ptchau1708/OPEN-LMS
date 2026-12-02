@@ -1,3 +1,4 @@
+import type { QPackSettings } from './qpack';
 import type { Grade } from './items';
 import type { MascotId } from './mascots';
 import type { SubjectId } from './subjects';
@@ -45,7 +46,7 @@ export interface ClassInfo {
 /** Nhiệm vụ trên trang "Hôm nay". */
 export interface Task {
   id: string;
-  kind: 'lesson' | 'practice' | 'arena' | 'package';
+  kind: 'lesson' | 'practice' | 'arena' | 'package' | 'qpack';
   title: string;
   subject: SubjectId;
   /** Mô tả ngắn: "bài giảng 8 slide", "còn 3 lượt". */
@@ -67,7 +68,7 @@ export type LatePolicy = 'allow' | 'lock';
 
 export interface Assignment {
   id: string;
-  targetType: 'lesson' | 'practice' | 'package';
+  targetType: 'lesson' | 'practice' | 'package' | 'qpack';
   targetId: string;
   title: string;
   classId: string;
@@ -82,6 +83,8 @@ export interface Assignment {
   parentId?: string;
   /** Lượt thứ mấy (1 = lần đầu). */
   round?: number;
+  /** Cài đặt khi giao gói câu hỏi (targetType 'qpack'). */
+  qpack?: QPackSettings;
 }
 
 export interface Wallet {

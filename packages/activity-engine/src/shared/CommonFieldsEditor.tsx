@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Choice, Grade, Item, ItemBase } from '@openedu/contracts';
-import { subjectGroupsFor, subjectLabelFor } from '@openedu/contracts';
+import { hintLeak, subjectGroupsFor, subjectLabelFor } from '@openedu/contracts';
 import { Media } from '@openedu/ui';
 import { blankIds } from './text';
 import '../styles.css';
@@ -316,6 +316,7 @@ function clean<T extends object>(o: T): T {
 /** Đề bài, câu đọc to, ngôn ngữ, ảnh, lớp, môn, mức độ, gợi ý, giải thích, sao thưởng. */
 export function CommonFieldsEditor({ item, onChange }: { item: Item; onChange: (item: Item) => void }) {
   const listen = item.type === 'LISTEN_CHOOSE';
+  const leak = hintLeak(item);
   const up = (patch: Partial<ItemBase>) => onChange(clean({ ...item, ...patch }) as Item);
   const upPrompt = (patch: Partial<Item['prompt']>) =>
     onChange({ ...item, prompt: { ...clean({ ...item.prompt, ...patch }), text: item.prompt.text } } as Item);
@@ -380,11 +381,14 @@ export function CommonFieldsEditor({ item, onChange }: { item: Item; onChange: (
       </div>
 
       <div className="ae-ed-grid ae-ed-grid--2">
-        <EdField label="Gợi ý (hiện khi em chưa đúng)">
-          <textarea className="ae-ed-textarea" rows={2} value={item.hint ?? ''} placeholder="Nhắc nhẹ cách làm, không nói đáp án" onChange={(e) => up({ hint: e.target.value })} />
+        <EdField
+          label="Hướng dẫn / gợi ý cách làm"
+          help={leak ? <span className="ae-ed-warn" role="status">Gợi ý có thể đang lộ đáp án (“{leak}”). Chỉ nhắc cách làm thôi nhé.</span> : 'Chỉ gợi ý cách làm, KHÔNG ghi đáp án. Học sinh xem khi bài cho xem gợi ý.'}
+        >
+          <textarea className="ae-ed-textarea" rows={3} value={item.hint ?? ''} placeholder="Vd: Chu vi hình chữ nhật = (dài + rộng) × 2" aria-label="Hướng dẫn / gợi ý cách làm" onChange={(e) => up({ hint: e.target.value })} />
         </EdField>
-        <EdField label="Lời giải thích (hiện sau khi nộp)">
-          <textarea className="ae-ed-textarea" rows={2} value={item.explanation ?? ''} placeholder="Vì sao đáp án đúng" onChange={(e) => up({ explanation: e.target.value })} />
+        <EdField label="Đáp án / lời giải chi tiết" help="Hiện sau khi nộp, khi bài giao cho xem đáp án. Xuống dòng cho từng bước.">
+          <textarea className="ae-ed-textarea" rows={4} value={item.explanation ?? ''} placeholder={'Vd: Nửa chu vi: 8 + 5 = 13 (cm)\nChu vi: 13 × 2 = 26 (cm)'} aria-label="Đáp án / lời giải chi tiết" onChange={(e) => up({ explanation: e.target.value })} />
         </EdField>
       </div>
     </EdSection>

@@ -1,0 +1,111 @@
+/**
+ * Kết quả một lần làm gói câu hỏi (app HS): điểm thang 10, đúng / sai / bỏ, xem lại từng câu.
+ * Đáp án + lời giải chi tiết chỉ hiện khi bài giao cho xem (theo cài đặt của thầy/cô).
+ */
+import { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import type { Item, QPackResult, QPackState } from '@openedu/contracts';
+import { fmtScore10, useItemsByIds, useQPackResult, useQPackState } from '@openedu/data';
+import { ActivityView } from '@openedu/activity-engine';
+import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
+import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { resolveSettings, useMe } from '../../lib/util';
+import { fmtTime, typeLabel } from '../onthi/shared';
+import { revealLine } from './QPackPage';
+import '../onthi/onthi.css';
+import './qpack.css';
+
+export default function QPackResultPage() {
+  const { id = '', attemptId = '' } = useParams();
+  const q = useQPackResult(attemptId);
+  const st = useQPackState(id);
+  if (q.isPending) return <LoadingScreen label="Đang chấm bài" />;
+  if (q.isError || !q.data) return <ErrorState message={(q.error as Error | null)?.message ?? 'Chưa tải được kết quả.'} onRetry={() => void q.refetch()} />;
+  return <Body r={q.data} s={st.data} />;
+}
+
+function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
+  const me = useMe();
+  const nav = useNavigate();
+  const back = `/goi-cau-hoi/${encodeURIComponent(r.assignmentId)}`;
+  const ids = useMemo(() => r.items.map((x) => x.itemId), [r.items]);
+  const itemsQ = useItemsByIds(ids);
+  const [open, setOpen] = useState<string | null>(null);
+  const [onlyWrong, setOnlyWrong] = useState(!r.canReveal);
+  const good = r.score >= 8;
+  const msg = r.score >= 10 ? 'Tuyệt vời! Em làm đúng hết rồi!'
+    : good ? 'Em làm tốt lắm! Xem lại câu chưa đúng nhé.'
+      : r.score >= 5 ? 'Em đã cố gắng! Xem lại các câu chưa đúng rồi làm lại nhé.'
+        : 'Mình cùng xem lại bài nhé. Em làm lại sẽ tốt hơn!';
+  const list = r.items.filter((x) => !onlyWrong || !x.correct);
+  const canAgain = !!s?.canStart;
+
+  return (
+    <div className="ln-page ln-ot ln-qp">
+      <TopBack title={r.title} to={back} />
+      <Confetti show={r.score >= 10} />
+      <section className="ln-ot-score" aria-label="Kết quả">
+        <MascotBubble mascot={me.avatarMascot} mood={good ? 'happy' : 'think'}>{msg}</MascotBubble>
+        <div className="ln-ot-score__big" data-testid="qp-score"><b>{fmtScore10(r.score)}</b><span>/10 điểm</span></div>
+        <p className="ln-ot-score__tags">
+          <span>Lần {r.attemptNo}</span>
+          {r.best > 0 ? <span className="is-star"><Icon name="trophy" size={18} /> Cao nhất {fmtScore10(r.best)}</span> : null}
+          <span><Icon name="clock" size={18} /> {fmtTime(r.durationMs)}</span>
+        </p>
+        <p className="ln-ot-score__counts"><span>Đúng <b>{r.correct}</b></span><span>Chưa đúng <b>{r.wrong}</b></span><span>Bỏ trống <b>{r.skipped}</b></span></p>
+        {s ? <p className="ln-qp-reveal" data-testid="qp-result-reveal"><Icon name="eye" size={20} /> {revealLine(s)}</p> : null}
+        <div className="ln-ex-introact">
+          {canAgain ? (
+            <Button size="lg" icon={<Icon name="retry" size={24} />} onClick={() => { sfx.tap(); nav(`${back}/lam`); }} data-testid="qp-again">
+              {s?.inProgress ? 'Làm tiếp' : `Làm lại${s?.attemptsLeft !== null && s?.attemptsLeft !== undefined ? ` (còn ${s.attemptsLeft} lượt)` : ''}`}
+            </Button>
+          ) : null}
+          <Button size="lg" variant="secondary" onClick={() => nav(back)} data-testid="qp-back">Về bài được giao</Button>
+        </div>
+      </section>
+
+      <h2 className="ln-h2 ln-ot-h">Xem lại bài{r.canReveal ? ' — có đáp án và lời giải' : ''}</h2>
+      <label className="ln-ot-check"><input type="checkbox" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} /> Chỉ hiện câu chưa đúng và câu bỏ trống</label>
+      {list.length === 0 ? <p className="k-muted">Em làm đúng hết rồi!</p> : null}
+      <ol className="ln-ot-review" data-testid="qp-review">
+        {list.map((x) => {
+          const no = r.items.indexOf(x) + 1;
+          const it = itemsQ.data?.[x.itemId];
+          const isOpen = open === x.itemId;
+          const state = x.correct ? 'Đúng' : !x.answered ? 'Bỏ trống' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
+          return (
+            <li key={x.itemId} className={`ln-ot-review__row ${x.correct ? 'is-ok' : x.answered ? 'is-try' : 'is-skip'}`}>
+              <button type="button" className="ln-ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
+                <span className="ln-ot-review__no">Câu {no}</span>
+                <span className="ln-ot-review__type">{typeLabel(x.type)}</span>
+                <span className="ln-ot-review__state">{state}{x.points ? ` · ${fmtScore10(x.earned)}/${fmtScore10(x.points)}` : ''}</span>
+                <Icon name="chevron" size={20} className="ln-ot-review__chev" />
+              </button>
+              {isOpen ? (it ? <ReviewItem item={it} r={r} showHint={!!s?.settings.showHints} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function ReviewItem({ item, r, showHint }: { item: Item; r: QPackResult; showHint: boolean }) {
+  const me = useMe();
+  const settings = resolveSettings(me);
+  // Chỉ dùng đáp án / lời giải do server trả về khi được xem; bỏ mọi đáp án có sẵn ở câu.
+  const { key: _k, explanation: _e, ...rest } = item as Item & { key?: unknown };
+  void _k; void _e;
+  const key = r.canReveal ? r.keys?.[item.id] : undefined;
+  const shown = (key !== undefined && key !== null ? { ...rest, key } : rest) as Item;
+  const expl = r.canReveal ? r.explanations?.[item.id] : undefined;
+  const hint = showHint ? item.hint?.trim() : '';
+  return (
+    <div className="ln-ot-review__body">
+      <ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} />
+      {hint ? <p className="ln-qp-hint"><Icon name="hint" size={18} /> <span><b>Gợi ý cách làm:</b> {hint}</span></p> : null}
+      {expl ? <div className="ln-qp-expl" data-testid="qp-expl"><b>Lời giải chi tiết</b><p>{expl}</p></div> : null}
+      {!r.canReveal ? <p className="k-muted">Chưa đến lúc xem đáp án của bài này.</p> : null}
+    </div>
+  );
+}

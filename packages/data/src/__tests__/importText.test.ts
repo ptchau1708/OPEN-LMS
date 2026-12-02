@@ -126,6 +126,22 @@ describe('parseQuestionText — trắc nghiệm', () => {
     expect(d.item.explanation).toContain('12 × 3 = 36');
   });
 
+  it('17b. hướng dẫn cách làm + lời giải chi tiết nhiều dòng (giữ xuống dòng)', () => {
+    const [d] = parse([
+      'Câu 2: Một hình chữ nhật dài 8 cm, rộng 5 cm. Chu vi là bao nhiêu xăng-ti-mét?',
+      'Đáp án: 26',
+      'Hướng dẫn:',
+      'Chu vi = (dài + rộng) × 2.',
+      'Lời giải chi tiết:',
+      'Nửa chu vi: 8 + 5 = 13 (cm)',
+      'Chu vi: 13 × 2 = 26 (cm)',
+      'Mức độ: Kết nối',
+    ].join('\n'));
+    expect(d.item.hint).toBe('Chu vi = (dài + rộng) × 2.');
+    expect(d.item.explanation).toBe('Nửa chu vi: 8 + 5 = 13 (cm)\nChu vi: 13 × 2 = 26 (cm)');
+    expect(d.item.difficulty).toBe('ket-noi');
+  });
+
   it('18. kí hiệu ✓ từ tệp Word (chữ đậm) là đáp án đúng', () => {
     const [d] = parse('Câu 1: Từ nào là danh từ?\nA. chạy\n✓B. bàn\nC. đẹp');
     expect(opts(d.item)).toEqual(['chạy', 'bàn', 'đẹp']);

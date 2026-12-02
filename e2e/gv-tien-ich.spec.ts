@@ -61,7 +61,7 @@ test('Lớp học: lên đến 10 tổ, chọn nhiều học sinh xếp vào t�
   await expect(bar).toHaveCount(0);
 });
 
-test('Ngân hàng câu hỏi: chọn nhiều câu → giao cho học sinh → sang Giao bài với bài luyện tập vừa tạo', async ({ page }) => {
+test('Ngân hàng câu hỏi: chọn nhiều câu → tạo gói câu hỏi → sang Giao bài với gói vừa tạo', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'colan');
   await spaGo(page, '/ngan-hang');
@@ -71,9 +71,13 @@ test('Ngân hàng câu hỏi: chọn nhiều câu → giao cho học sinh → sa
   await rows.nth(1).check();
   await rows.nth(2).check();
   await page.getByTestId('qb-assign').click();
-  await page.getByTestId('qb-assign-go').click();
-  await page.waitForURL(/\/giao-bai\?bai=/);
-  await expect(page.getByLabel('Chọn nội dung')).not.toHaveValue('');
-  await expect(page.getByLabel('Chọn nội dung').locator('option:checked')).toContainText('3 slide');
+  await expect(page.getByTestId('qp-items').locator('li')).toHaveCount(3);
+  const topics = page.getByTestId('qp-topics');
+  if (await topics.locator('button[aria-pressed="true"]').count() === 0) await topics.locator('button:not([disabled])').first().click();
+  await page.getByTestId('qp-title').fill('Ôn nhanh 3 câu');
+  await page.getByTestId('qp-save-assign').click();
+  await page.waitForURL(/\/giao-bai\?goi=/);
+  await expect(page.getByLabel('Chọn nội dung').locator('option:checked')).toContainText('3 câu');
+  await expect(page.getByTestId('qp-settings')).toBeVisible();
   w.expectClean();
 });

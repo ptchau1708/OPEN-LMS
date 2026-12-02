@@ -10,6 +10,7 @@ import {
   SKILL_BY_CODE,
   type Assignment,
   type AwardResult,
+  type QPackTaskInfo,
   type ClassHeatmap,
   type GapGroup,
   type HintInput,
@@ -569,7 +570,7 @@ export class DemoDataSource implements DataSource {
     const i = list.findIndex((x) => x.id === a.id);
     if (i < 0) throw new Error('Không tìm thấy bài đã giao.');
     const old = list[i]!;
-    const next: Assignment = { ...old, title: a.title, studentIds: a.studentIds ?? [], openAt: a.openAt, ...(a.latePolicy ? { latePolicy: a.latePolicy } : {}) };
+    const next: Assignment = { ...old, title: a.title, studentIds: a.studentIds ?? [], openAt: a.openAt, ...(a.latePolicy ? { latePolicy: a.latePolicy } : {}), ...(a.qpack ? { qpack: a.qpack } : {}) };
     if (a.dueAt) next.dueAt = a.dueAt; else delete next.dueAt;
     list[i] = next;
     this.put(K.assignments, list);
@@ -609,7 +610,21 @@ export class DemoDataSource implements DataSource {
     const today = dayKey(now);
     const arenaPlaysToday = this.rewards().filter((r) => r.userId === userId && r.sourceType === 'arena' && dayKey(r.at) === today).length;
     const remediation = user.role === 'student' ? this.planFor(userId, now) : [];
-    return buildTodayTasks({ user, assignments: this.get<Assignment[]>(K.assignments, []), lessons, packages, progress, openedLessonIds: opened, arenaPlaysToday, remediation, now });
+    const assignments = this.get<Assignment[]>(K.assignments, []);
+    const qIds = assignments.filter((a) => a.targetType === 'qpack').map((a) => a.id);
+    const qpacks = qIds.length && user.role === 'student' ? await this.qpackInfo(userId, qIds) : {};
+    return buildTodayTasks({ user, assignments, lessons, packages, qpacks, progress, openedLessonIds: opened, arenaPlaysToday, remediation, now });
+  }
+
+  /** Gói câu hỏi cho trang Hôm nay: nạp kho gói (lần đầu) qua dịch vụ rồi đọc thông tin rút gọn. */
+  private async qpackInfo(userId: string, ids: string[]): Promise<Record<string, QPackTaskInfo>> {
+    try {
+      const [{ DemoQPackService }, { qpackTaskInfoFrom }] = await Promise.all([import('../qpack/demo'), import('../qpack/store')]);
+      await new DemoQPackService(this).prime();
+      return qpackTaskInfoFrom(this.storage, userId, ids);
+    } catch {
+      return {};
+    }
   }
 
   async getProgress(userId: string, lessonId: string): Promise<LessonProgress | null> {

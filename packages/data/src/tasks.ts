@@ -1,5 +1,5 @@
 /** Dựng danh sách nhiệm vụ "Hôm nay" (thuần — dùng cho demo và Supabase). */
-import type { Assignment, ContentPackage, Lesson, LessonProgress, Profile, RemediationSet, SubjectId, Task } from '@openedu/contracts';
+import type { Assignment, ContentPackage, Lesson, LessonProgress, Profile, QPackTaskInfo, RemediationSet, SubjectId, Task } from '@openedu/contracts';
 
 /** Số lượt Leo tháp mỗi ngày. */
 export const ARENA_DAILY_PLAYS = 5;
@@ -12,6 +12,8 @@ export interface TodayTaskInput {
   assignments: Assignment[];
   lessons: Record<string, Lesson | undefined>;
   packages?: Record<string, ContentPackage | undefined>;
+  /** Gói câu hỏi theo id BÀI GIAO (qpack taskInfo). */
+  qpacks?: Record<string, QPackTaskInfo | undefined>;
   progress: Record<string, LessonProgress | undefined>;
   /** Bài đã mở ít nhất một lần (có sự kiện started/viewed). */
   openedLessonIds: Set<string>;
@@ -99,6 +101,26 @@ export function buildTodayTasks(input: TodayTaskInput): Task[] {
         subtitle: 'Bài học tương tác',
         progress: 0,
         isNew: !input.openedLessonIds.has(a.targetId),
+        targetId: a.targetId,
+        dueAt: a.dueAt,
+        ...extra,
+      });
+    } else if (a.targetType === 'qpack') {
+      const q = input.qpacks?.[a.id];
+      const set = a.qpack;
+      const bits = [q ? `${q.questions} câu` : 'Gói câu hỏi'];
+      if (set?.timeLimitMin) bits.push(`${set.timeLimitMin} phút`);
+      if (q?.best !== undefined) bits.push(`điểm cao nhất ${String(q.best).replace('.', ',')}`);
+      if (q && q.attemptsLeft !== null) bits.push(q.attemptsLeft > 0 ? `còn ${q.attemptsLeft} lượt` : 'hết lượt');
+      tasks.push({
+        id: `task-${a.id}`,
+        kind: 'qpack',
+        title: a.title || 'Gói câu hỏi',
+        subject: q?.subject ?? ('khac' as SubjectId),
+        subtitle: bits.join(' · '),
+        // Đã nộp ít nhất một lần coi như xong việc hôm nay (vẫn làm lại được để nâng điểm).
+        progress: q && q.attempts > 0 ? 1 : 0,
+        isNew: !q || q.attempts === 0,
         targetId: a.targetId,
         dueAt: a.dueAt,
         ...extra,

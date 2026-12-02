@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { type Grade, type Item, type ItemBase, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
-import { useDataSource, useItems } from '@openedu/data';
+import { hintLeak, qpackError, type Grade, type Item, type ItemBase, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
+import { useDataSource, useItems, useSaveQPack } from '@openedu/data';
+import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
 import { ItemPreview, ItemStudio, TypeBadge } from '../../components/items';
 import { cx } from '../../lib/format';
@@ -30,8 +31,22 @@ const AI_ANSWER_TAG = 'dap-an-ai';
 const SOURCE_TEXT: Record<string, string> = { text: 'văn bản dán', xlsx: 'tệp Excel', docx: 'tệp Word', ai: 'AI', manual: 'gõ nhanh' };
 
 /** Màn hình soát chung cho mọi cách thêm nhanh: kiểm tra, sửa, gắn thẻ, lưu nhiều câu một lần. */
-export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: { lib: ImportLib; drafts: Draft[]; notes?: string[]; onClose: () => void; onBack: () => void; onSaved?: (n: number) => void }) {
+export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onAssignPack }: {
+  lib: ImportLib;
+  drafts: Draft[];
+  notes?: string[];
+  onClose: () => void;
+  onBack: () => void;
+  onSaved?: (n: number, pack?: QPack) => void;
+  onAssignPack?: (p: QPack) => void;
+}) {
   const ds = useDataSource();
+  const savePack = useSaveQPack();
+  // Lưu các câu thành MỘT gói câu hỏi (tên chủ đề / bài, 1–3 mạch) để giao cho HS ôn luyện. Câu vẫn nằm trong ngân hàng.
+  // Bật sẵn khi các câu cùng môn, cùng lớp (một bộ câu theo chủ đề); nhập lẫn nhiều môn / lớp thì để thầy/cô tự bật.
+  const [asPack, setAsPack] = useState(() => drafts.length > 1 && new Set(drafts.map((d) => `${d.item.subject}:${d.item.grade}`)).size === 1);
+  const [packDraft, setPackDraft] = useState<PackDraft>(() => packDraftFor(drafts.map((d) => d.item)));
+  const [pack, setPack] = useState<QPack | null>(null);
   const qc = useQueryClient();
   const bank = useItems();
   const [rows, setRows] = useState<Row[]>(() => drafts.map((d) => ({ d, selected: true })));
@@ -85,9 +100,11 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: {
     }));
   };
 
+  const packBad = asPack ? qpackError({ ...packDraft, itemIds: ['x'] }) : null;
   const save = async (): Promise<void> => {
     const list = rows.filter(canSave);
-    if (!list.length) return;
+    if (!list.length || packBad) return;
+    const savedId = new Map(rows.filter((r) => r.saved).map((r) => [r.d.rowId, r.d.item.id] as const));
     setProgress({ done: 0, total: list.length, failed: 0 });
     let i = 0;
     let done = 0;
@@ -99,6 +116,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: {
         if (!it.tags?.length) delete it.tags;
         try {
           const saved = await ds.saveItem(it);
+          savedId.set(r.d.rowId, saved.id);
           setRows((rs) => rs.map((x) => (x.d.rowId === r.d.rowId ? { ...x, saved: true, selected: false, error: undefined, d: { ...x.d, item: saved } } : x)));
         } catch (e) {
           failed++;
@@ -111,7 +129,18 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: {
     await Promise.all([worker(), worker(), worker()]);
     void qc.invalidateQueries({ queryKey: ['items'] });
     void qc.invalidateQueries({ queryKey: ['itemsByIds'] });
-    onSaved?.(done - failed);
+    let p: QPack | undefined;
+    const ids = rows.map((r) => savedId.get(r.d.rowId)).filter((x): x is string => !!x);
+    if (asPack && ids.length) {
+      try {
+        p = await savePack.mutateAsync({
+          ...(pack ? { id: pack.id } : {}), title: packDraft.title.trim(), subject: packDraft.subject, grade: packDraft.grade, topics: packDraft.topics,
+          itemIds: [...new Set(ids)].slice(0, 100), ...(packDraft.note.trim() ? { note: packDraft.note.trim() } : {}),
+        });
+        setPack(p);
+      } catch { /* lỗi hiện ở savePack.error */ }
+    }
+    onSaved?.(done - failed, p);
   };
 
   const allSaved = rows.length > 0 && rows.every((r) => r.saved);
@@ -133,12 +162,17 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: {
               </span>
             ) : blocked > 0 ? `${blocked} câu đã chọn chưa lưu được (thiếu đáp án / cần xem lại${skipDup ? ' / trùng' : ''}).` : 'Chỉ câu "Sẵn sàng" mới lưu được.'}
           </span>
-          {allSaved ? <Btn kind="primary" onClick={onClose}>Xong — xem trong ngân hàng</Btn> : (
+          {allSaved ? (
+            pack && onAssignPack ? <>
+              <Btn onClick={onClose}>Xong</Btn>
+              <Btn kind="primary" icon="check" onClick={() => onAssignPack(pack)} data-testid="qb-pack-assign">Giao gói “{pack.title}” cho học sinh</Btn>
+            </> : <Btn kind="primary" onClick={onClose}>Xong — xem trong ngân hàng</Btn>
+          ) : (
             <>
               <Btn onClick={onBack} disabled={busy || savedCount > 0}>Quay lại</Btn>
               <Btn onClick={onClose} disabled={busy}>{savedCount ? 'Đóng' : 'Hủy'}</Btn>
-              <Btn kind="primary" icon="check" onClick={() => void save()} disabled={busy || toSave.length === 0} data-testid="qb-save">
-                {busy ? 'Đang lưu…' : `Lưu ${toSave.length} câu vào ngân hàng`}
+              <Btn kind="primary" icon="check" onClick={() => void save()} disabled={busy || toSave.length === 0 || !!packBad} data-testid="qb-save" title={packBad ?? undefined}>
+                {busy ? 'Đang lưu…' : asPack ? `Lưu ${toSave.length} câu + gói câu hỏi` : `Lưu ${toSave.length} câu vào ngân hàng`}
               </Btn>
             </>
           )}
@@ -158,6 +192,21 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: {
             <span className="tc-ebar__spacer" />
             <label className="tc-switch"><input type="checkbox" checked={skipDup} onChange={(e) => setSkipDup(e.target.checked)} /> Bỏ qua câu trùng</label>
           </div>
+
+          <section className={cx('tc-card tc-card--flat tc-qb-pack', asPack && 'is-on')} aria-label="Gói câu hỏi" data-testid="qb-pack">
+            <label className="tc-switch">
+              <input type="checkbox" checked={asPack} onChange={(e) => setAsPack(e.target.checked)} data-testid="qb-pack-on" />
+              <strong>Lưu thành một gói câu hỏi</strong> <span className="tc-small tc-muted">— để giao cho học sinh ôn luyện; từng câu vẫn nằm trong ngân hàng, dùng riêng cho việc khác.</span>
+            </label>
+            {asPack ? (
+              <>
+                {pack ? <p className="tc-small tc-alert tc-alert--ok" role="status"><span>Đã lưu gói “{pack.title}” ({pack.itemIds.length} câu). Lưu thêm câu thì gói tự cập nhật.</span></p> : null}
+                <PackFields value={packDraft} onChange={setPackDraft} items={rows.map((r) => r.d.item)} idPrefix="qb-pack" />
+                {packBad ? <p className="tc-small tc-warn" role="status">{packBad}</p> : null}
+                {savePack.error ? <p className="tc-small tc-warn" role="alert">Chưa lưu được gói: {errText(savePack.error)}</p> : null}
+              </>
+            ) : null}
+          </section>
 
           <div className="tc-qb-bulk tc-card tc-card--flat">
             <span className="tc-small"><strong>Đặt cho {selectedPending.length} câu đã chọn:</strong></span>
@@ -211,6 +260,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved }: {
                     {r.saved ? <p className="tc-qb-row__saved">{r.d.item.prompt.text}</p> : (
                       <>
                         <InlineEditor item={r.d.item} lib={lib} onChange={(it) => setItem(r.d.rowId, it)} />
+                        <HelpEditor item={r.d.item} onChange={(it) => setItem(r.d.rowId, it)} />
                         <div className="tc-qb-row__meta">
                           <select className="tc-input tc-input--sm" aria-label="Môn" value={r.d.item.subject} onChange={(e) => setItem(r.d.rowId, { ...r.d.item, subject: e.target.value as SubjectId, skills: [] } as Item)}>
                             <SubjectOptions grade={r.d.item.grade} present={[r.d.item.subject]} />
@@ -270,6 +320,32 @@ function DetailEditor({ item, onClose, onDone }: { item: Item; onClose: () => vo
     <Dialog open onClose={onClose} title="Sửa chi tiết câu hỏi" full footer={<><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" onClick={() => onDone(draft)}>Xong</Btn></>}>
       <ItemStudio item={draft} onChange={setDraft} />
     </Dialog>
+  );
+}
+
+/** Hướng dẫn / gợi ý cách làm (không đáp án) + đáp án / lời giải chi tiết của một câu, sửa ngay trong bảng soát. */
+function HelpEditor({ item, onChange }: { item: Item; onChange: (it: Item) => void }) {
+  const has = [item.hint?.trim() ? 'có gợi ý' : '', item.explanation?.trim() ? 'có lời giải' : ''].filter(Boolean).join(', ');
+  const leak = hintLeak(item);
+  const set = (k: 'hint' | 'explanation', v: string): void => {
+    const next = { ...item } as Item;
+    if (v.trim()) next[k] = v; else delete next[k];
+    onChange(next);
+  };
+  return (
+    <details className="tc-qb-help2">
+      <summary className="tc-small">Hướng dẫn & lời giải <span className={cx('tc-muted', leak && 'tc-warn')}>({leak ? 'gợi ý có thể lộ đáp án' : has || 'chưa có'})</span></summary>
+      <div className="tc-qb-help2__grid">
+        <label className="tc-field">
+          <span className="tc-field__label">Hướng dẫn / gợi ý cách làm (không ghi đáp án)</span>
+          <textarea className="tc-input" rows={2} value={item.hint ?? ''} placeholder="Vd: Chu vi = (dài + rộng) × 2" onChange={(e) => set('hint', e.target.value)} />
+        </label>
+        <label className="tc-field">
+          <span className="tc-field__label">Đáp án / lời giải chi tiết</span>
+          <textarea className="tc-input" rows={3} value={item.explanation ?? ''} placeholder="Viết từng bước, mỗi bước một dòng" onChange={(e) => set('explanation', e.target.value)} />
+        </label>
+      </div>
+    </details>
   );
 }
 

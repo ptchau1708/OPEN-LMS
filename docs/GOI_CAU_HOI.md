@@ -1,0 +1,76 @@
+# Gói câu hỏi — tải lên, giao cho học sinh ôn luyện
+
+Gói câu hỏi = **một tên** (chủ đề / bài / nhóm bài) + **1–3 mạch kiến thức** (lấy từ danh mục mạch kiến thức của môn, lớp)
++ **một nhóm câu** của Ngân hàng câu hỏi. Câu trong gói vẫn là câu của ngân hàng: dùng riêng cho bài giảng, trò chơi trực tiếp,
+Đấu trường, Ôn thi… như trước (gói chỉ giữ danh sách id câu, không chép câu).
+
+## Thầy/cô
+
+### Tạo gói
+1. **Tải câu lên thành gói** — Ngân hàng câu hỏi → *Thêm nhanh nhiều câu* (dán đề, Word, Excel, quét ảnh, AI, gõ nhanh) →
+   màn hình soát. Ô **“Lưu thành một gói câu hỏi”** bật sẵn khi các câu cùng môn, cùng lớp (nhập lẫn nhiều môn / lớp thì tự bật).
+   Đặt tên gói, chọn 1–3 mạch (★ = gợi ý theo kĩ năng của câu) → *Lưu n câu + gói câu hỏi* → *Giao gói … cho học sinh*.
+   Lưu thêm câu trong cùng màn hình soát thì gói tự cập nhật.
+2. **Gom câu có sẵn** — thẻ *Câu hỏi*: tích chọn câu → *Tạo gói / giao cho học sinh* → đặt tên, mạch, sắp thứ tự câu,
+   bỏ câu, thêm câu từ ngân hàng → *Lưu gói* hoặc *Lưu và giao cho học sinh*.
+3. Thẻ **Gói câu hỏi** (`/ngan-hang?xem=goi`): danh sách gói theo bộ lọc môn / lớp — *Giao*, *Sửa*, *Xoá*
+   (gói đang được giao không xoá được; xoá gói không xoá câu).
+
+### Hướng dẫn / gợi ý và lời giải của từng câu
+- **Hướng dẫn / gợi ý cách làm** (`item.hint`): chỉ nhắc cách làm, **không ghi đáp án**. Máy dò gợi ý lộ đáp án
+  (`hintLeak`: chữ đáp án đúng của câu chọn / điền, hoặc “đáp án là …”) và nhắc ở ô soạn, màn hình soát, danh sách câu.
+- **Đáp án / lời giải chi tiết** (`item.explanation`): viết từng bước, xuống dòng được.
+- Nhập nhanh: dòng `Gợi ý:` / `Hướng dẫn:` / `Cách làm:` và `Lời giải:` / `Lời giải chi tiết:` / `Giải thích:` / `Bài giải:`
+  — nội dung cùng dòng hoặc **nhiều dòng ngay sau** (giữ xuống dòng). Excel: cột *Gợi ý*, *Giải thích*.
+- Sửa ngay ở màn hình soát (mục *Hướng dẫn & lời giải* dưới mỗi câu) hoặc khi soạn câu.
+
+### Giao gói (trang Giao bài → *Gói câu hỏi*)
+| Cài đặt | Giá trị | Mặc định |
+|---|---|---|
+| Thời gian làm bài (cho cả bài, mỗi lần làm) | 1–180 phút hoặc không giới hạn; hết giờ máy tự nộp | 20 (gợi ý theo số câu) |
+| Số lần làm | 1 lần · 5 lần · nhiều lần (không giới hạn) · tùy chọn 2–50 | 5 |
+| Cho xem gợi ý cách làm | có / không | có |
+| Cho xem đáp án + lời giải | không cho xem · sau mỗi lần nộp · **trước lần làm cuối** · khi đã hết lượt hoặc hết hạn | trước lần làm cuối |
+
+Cùng các mục chung: lớp, cả lớp / từng em, mở lúc, hạn nộp, quá hạn (vẫn làm / khóa). Sửa cài đặt sau khi giao: nút *Sửa* trên thẻ bài.
+
+**Trước lần làm cuối**: khi em chỉ còn 1 lượt (tính cả lượt thầy/cô cho thêm) thì xem được đáp án + lời giải, rồi làm lần cuối.
+Bài chỉ 1 lượt: không chọn được (dùng “khi đã hết lượt”). Không giới hạn lượt: như “sau mỗi lần nộp”. Quá hạn: luôn xem được
+(trừ “không cho xem”).
+
+### Theo dõi (`/giao-bai/goi/:id`, nút *Theo dõi*)
+Từng em: số lần (đã làm / được làm, +lượt thêm), điểm cao nhất, lần gần nhất, trạng thái; *Xem bài* (từng lần, từng câu kèm đáp án,
+gợi ý, lời giải); *Cho làm thêm* (+1 lượt). Từng câu: tỉ lệ đúng (lần làm tốt nhất của mỗi em), bấm để xem câu + lời giải.
+*Xuất Excel*: trang “Từng em” và “Từng câu”. Thẻ bài trên trang Giao bài hiện điểm cao nhất từng em.
+
+## Học sinh
+- Trang Hôm nay có nhiệm vụ “n câu · m phút · điểm cao nhất · còn k lượt”; thông báo *Bài mới* mở thẳng bài.
+- `/goi-cau-hoi/:id`: tên, mạch, cách làm bài (số câu, thời gian, số lượt, gợi ý, hạn), câu nói về lúc được xem đáp án,
+  nút *Bắt đầu / Làm tiếp / Làm lại*, *Xem đáp án và lời giải* (khi được xem), các lần đã làm.
+- Phòng làm bài (`/lam`): **làm hết rồi nộp** — đồng hồ cho cả bài (hoặc đếm thời gian đã làm), bảng câu để nhảy qua lại,
+  nút **Gợi ý** (khi bài cho xem), tự lưu từng câu, hết giờ tự nộp (thử lại giãn dần khi mất mạng).
+- Kết quả (`/ket-qua/:attemptId`): điểm **thang 10**, đúng / chưa đúng / bỏ trống, điểm cao nhất; xem lại từng câu —
+  đáp án + **lời giải chi tiết** chỉ khi được xem.
+
+## Chấm điểm
+Thang 10: mỗi câu có chấm được `10 / số câu chấm được` điểm, **có điểm từng phần** (ghép cặp, nhiều ý…: theo tỉ lệ đúng).
+Câu không chấm (vẽ, ghi âm, bình chọn) không tính điểm; làm rồi coi như đúng. Câu chưa làm xong là bỏ trống. Làm tròn 1 chữ số.
+Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/functions/grade/qpack.ts` (server) — sửa thì sửa cả hai.
+
+## Kĩ thuật
+- Kiểu dữ liệu: `packages/contracts/src/qpack.ts` (`QPack`, `QPackSettings`, `qpackCanReveal`, `qpackAllowed`, `hintLeak`…).
+- Dịch vụ: `packages/data/src/qpack/` — `DemoQPackService` (localStorage, khóa `qpack.*`) và `SupabaseQPackService` (RPC `qpack_*`).
+  Bài giao nằm trong `assignments` chung: `targetType: 'qpack'`, `targetId` = id gói, cài đặt ở `qpack` (cột `settings`).
+- SQL 28 (`supabase/migrations/20261202000001_v2_qpack.sql`): bảng `qpacks`, `qpack_attempts`, `qpack_answers`, `qpack_grants`
+  (RLS bật, HS/GV không đọc thẳng — chỉ qua RPC security definer); trigger kiểm gói có thật + chuẩn hoá cài đặt;
+  thông báo giao bài mở `/goi-cau-hoi/<id bài giao>`. Kiểm thử: `supabase/tests/database/qpack.test.sql` (56).
+- Nộp bài: Edge Function `grade` `{ action: 'qpack-finalize', attemptId }` chấm bằng service role rồi ghi `qpack_record_results`
+  (chỉ service role). Câu gửi cho HS không có đáp án, không có lời giải; gợi ý chỉ khi bài cho xem.
+- Giao diện: GV `apps/teacher/src/pages/qpack/` (`packs.tsx`, `AssignTrack.tsx`), màn hình soát `itembank/Review.tsx`;
+  HS `apps/learner/src/pages/qpack/` (`QPackPage`, `QPackRoom`, `QPackResult`).
+- Kiểm thử: `packages/data/src/__tests__/qpack.test.ts`, `importText.test.ts` (17b), `e2e/goi-cau-hoi.spec.ts`.
+
+## Triển khai
+1. Supabase → SQL Editor: chạy `28_goi-cau-hoi.sql`.
+2. `trien-khai-ham.bat` (Edge Function `grade` có thêm `qpack-finalize`).
+3. Đẩy mã lên GitHub (`day-len-github.bat`) → Vercel tự dựng lại hai app; mở app bấm Ctrl+Shift+R.

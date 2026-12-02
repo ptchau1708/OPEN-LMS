@@ -78,3 +78,13 @@
 }
 .tc-qb-detected { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--tc-ok-soft, #e8f7ef); color: var(--tc-ok, #1d7a4c); }
 .tc-qb-notes { margin-bottom: 8px; }
+
+/* Soát câu: lưu thành gói câu hỏi + hướng dẫn / lời giải từng câu */
+.tc-qb-pack { display: grid; gap: 10px; }
+.tc-qb-pack.is-on { border-color: var(--p-accent); }
+.tc-qb-pack .qp-fields { gap: 8px; }
+.tc-qb-help2 { margin-top: 6px; }
+.tc-qb-help2 > summary { cursor: pointer; width: fit-content; }
+.tc-qb-help2__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.tc-qb-help2__grid textarea { resize: vertical; }
+@media (max-width: 760px) { .tc-qb-help2__grid { grid-template-columns: 1fr; } }

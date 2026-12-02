@@ -38,6 +38,7 @@ import {
   type MascotId,
   type Passport,
   type Profile,
+  type QPackTaskInfo,
   type RewardEntry,
   type ScoreResult,
   type StudentSettings,
@@ -525,6 +526,7 @@ export class SupabaseDataSource implements DataSource {
     const sb = await this.db();
     const row: Row = { title: a.title, student_ids: a.studentIds ?? [], open_at: a.openAt, due_at: a.dueAt ?? null };
     if (a.latePolicy) row.late_policy = a.latePolicy;
+    if (a.qpack) row.settings = a.qpack;
     let res = await sb.from('assignments').update(row).eq('id', a.id).select('*').maybeSingle();
     // CSDL chưa có cột late_policy (chưa chạy SQL 13): sửa phần còn lại.
     if (res.error && /late_policy/.test(res.error.message ?? '')) {
@@ -589,7 +591,22 @@ export class SupabaseDataSource implements DataSource {
     const today = dayKey(new Date());
     const arenaPlaysToday = ((arenaRes.data ?? []) as Row[]).filter((r) => dayKey(String(r.at)) === today).length;
     const remediation = user.role === 'student' ? await this.getRemediationSets(userId).catch(() => [] as RemediationSet[]) : [];
-    return buildTodayTasks({ user, assignments, lessons, packages, progress, openedLessonIds: opened, arenaPlaysToday, remediation });
+    // Gói câu hỏi (SQL 28): số câu, số lần đã làm, điểm cao nhất. CSDL chưa nâng cấp → bỏ qua.
+    const qIds = assignments.filter((a) => a.targetType === 'qpack').map((a) => a.id);
+    let qpacks: Record<string, QPackTaskInfo> = {};
+    if (qIds.length && user.role === 'student') {
+      const { data: q, error: qe } = await sb.rpc('qpack_task_info', { p_ids: qIds });
+      if (!qe && q && typeof q === 'object') {
+        for (const [k, v] of Object.entries(q as Record<string, Row>)) {
+          qpacks[k] = {
+            subject: v.subject as QPackTaskInfo['subject'], questions: Number(v.questions) || 0, attempts: Number(v.attempts) || 0,
+            attemptsLeft: v.attemptsLeft === null || v.attemptsLeft === undefined ? null : Number(v.attemptsLeft) || 0,
+            ...(v.best !== null && v.best !== undefined ? { best: Number(v.best) || 0 } : {}),
+          };
+        }
+      } else qpacks = {};
+    }
+    return buildTodayTasks({ user, assignments, lessons, packages, qpacks, progress, openedLessonIds: opened, arenaPlaysToday, remediation });
   }
 
   async getProgress(userId: string, lessonId: string): Promise<LessonProgress | null> {
