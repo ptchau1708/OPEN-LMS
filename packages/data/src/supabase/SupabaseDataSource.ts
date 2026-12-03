@@ -1069,6 +1069,10 @@ export class SupabaseDataSource implements DataSource {
 
   async deleteWorkTask(id: string): Promise<void> {
     const sb = await this.db();
+    // Xoá ảnh bài làm trước (còn bài thì GV mới có quyền xoá tệp) — tránh để lại tệp "mồ côi" tốn dung lượng.
+    const { data: rows } = await sb.from('submissions').select('images').eq('task_id', id);
+    const paths = ((rows ?? []) as Row[]).flatMap(imagePaths);
+    for (let i = 0; i < paths.length; i += 100) await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100));
     const { error } = await sb.from('work_tasks').delete().eq('id', id);
     if (error) fail(error, 'Chưa xoá được bài làm');
   }

@@ -48,6 +48,7 @@ export const NAV: NavItem[] = [
   { to: '/phu-huynh', label: 'Phụ huynh', icon: 'parent', color: C.pink, match: /^\/phu-huynh/, badge: 'parents', keywords: 'phu huynh tin nhan thong bao lien ket' },
   { to: '/bai-viet', label: 'Bài viết', icon: 'pencil', color: C.orange, section: 'Đánh giá', match: /^\/bai-viet/, keywords: 'tap lam van viet doan' },
   { to: '/cham-bai', label: 'Chấm bài', icon: 'eye', color: C.amber, match: /^\/cham-bai/, badge: 'review', keywords: 'duyet bai cham ai' },
+  { to: '/bai-nop', label: 'Bài nộp & lưu trữ', icon: 'upload', color: C.slate, match: /^\/bai-nop/, keywords: 'tai bai lam ca lop xoa bai nop bang cham dung luong luu tru zip' },
   { to: '/de-kiem-tra', label: 'Đề kiểm tra', icon: 'check', color: C.red, match: /^\/de-kiem-tra/, keywords: 'kiem tra ma tran ra de' },
   { to: '/rubric', label: 'Tiêu chí chấm', icon: 'settings', color: C.slate, keywords: 'rubric thang diem' },
   { to: '/tt27', label: 'Nhận xét TT27', icon: 'passport', color: C.green, keywords: 'thong tu 27 danh gia nhan xet hoc ba' },
@@ -58,6 +59,7 @@ export const NAV: NavItem[] = [
   { to: '/xuat-nhap', label: 'Xuất / nhập dữ liệu', icon: 'upload', color: C.slate, keywords: 'excel vnedu classroom xuat nhap' },
   { to: '/quan-tri/lop', label: 'Quản lí lớp', icon: 'team', color: C.indigo, admin: true, section: 'Quản trị', keywords: 'quan tri tao lop' },
   { to: '/quan-tri/tai-khoan', label: 'Tài khoản', icon: 'user', color: C.indigo, admin: true, keywords: 'quan tri tai khoan mat khau' },
+  { to: '/quan-tri/luu-tru', label: 'Lưu trữ', icon: 'map', color: C.slate, admin: true, keywords: 'quan tri luu tru dung luong anh bai nop' },
   { to: '/quan-tri/cai-dat', label: 'Năm học & kì', icon: 'settings', color: C.slate, admin: true, keywords: 'nam hoc hoc ki' },
   { to: '/quan-tri/ung-dung', label: 'Ứng dụng kết nối', icon: 'puzzle', color: C.violet, admin: true, keywords: 'lti ung dung ngoai' },
 ];

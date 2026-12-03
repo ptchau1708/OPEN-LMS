@@ -28,6 +28,7 @@ const Students = lazy(() => import('./pages/Students'));
 const WorkTasks = lazy(() => import('./pages/assess/WorkTasks'));
 const BatchUpload = lazy(() => import('./pages/assess/BatchUpload'));
 const ReviewQueue = lazy(() => import('./pages/assess/Review'));
+const Submissions = lazy(() => import('./pages/assess/Submissions'));
 const ReviewScreen = lazy(() => import('./pages/assess/Review').then((m) => ({ default: m.ReviewScreen })));
 const Rubrics = lazy(() => import('./pages/assess/Rubrics'));
 const Tt27 = lazy(() => import('./pages/assess/Tt27'));
@@ -52,6 +53,7 @@ const AdminClasses = lazy(() => import('./pages/admin/Admin').then((m) => ({ def
 const AdminUsers = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminUsers })));
 const AdminSettings = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminSettings })));
 const ConnectApps = lazy(() => import('./pages/admin/ConnectApps'));
+const AdminStorage = lazy(() => import('./pages/admin/Storage'));
 const BridgePage = lazy(() => import('./pages/bridge/BridgePage'));
 const ClassPages = lazy(() => import('./pages/pages/ClassPages'));
 const TeacherLtiAuth = lazy(() => import('./pages/pages/LtiAuth'));
@@ -109,6 +111,7 @@ export function App() {
         <Route path="bai-viet/:taskId/chup" element={<Suspense fallback={<Loading />}><BatchUpload /></Suspense>} />
         <Route path="cham-bai" element={<Suspense fallback={<Loading />}><ReviewQueue user={user} /></Suspense>} />
         <Route path="cham-bai/:submissionId" element={<Suspense fallback={<Loading />}><ReviewScreen user={user} /></Suspense>} />
+        <Route path="bai-nop" element={<Suspense fallback={<Loading />}><Submissions user={user} /></Suspense>} />
         <Route path="rubric" element={<Suspense fallback={<Loading />}><Rubrics user={user} /></Suspense>} />
         <Route path="tt27" element={<Suspense fallback={<Loading />}><Tt27 user={user} /></Suspense>} />
         <Route path="thi-dua" element={<Suspense fallback={<Loading />}><BehaviorPage user={user} /></Suspense>} />
@@ -132,6 +135,7 @@ export function App() {
         <Route path="xuat-nhap" element={<Suspense fallback={<Loading />}><BridgePage user={user} /></Suspense>} />
         <Route path="quan-tri/lop" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminClasses /></Suspense> : <Navigate to="/" replace />} />
         <Route path="quan-tri/tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminUsers /></Suspense> : <Navigate to="/" replace />} />
+        <Route path="quan-tri/luu-tru" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminStorage /></Suspense> : <Navigate to="/" replace />} />
         <Route path="quan-tri/cai-dat" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminSettings /></Suspense> : <Navigate to="/" replace />} />
         <Route path="quan-tri/ung-dung" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><ConnectApps /></Suspense> : <Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

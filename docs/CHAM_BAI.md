@@ -14,3 +14,23 @@
 
 Mã: `packages/data/src/assess/rules.ts` (`teacherGrade`), `supabase/functions/ai-grade/index.ts` (`manual: true`),
 `apps/teacher/src/pages/assess/Review.tsx` (`ManualPanel`). Kiểm thử: `__tests__/teacherGrade.test.ts`, `e2e/tu-cham.spec.ts`.
+
+## Tiêu chí chấm: tải từ tệp, "không tính điểm"
+
+- **Tải từ tệp** — Tiêu chí chấm → *Tải lên từ tệp* (nhiều bộ một lần, xem / sửa từng bộ trước khi lưu), hoặc trong cửa sổ
+  soạn tiêu chí → *Điền từ tệp* (điền bộ đầu tiên). Có **mẫu Word** (`mau-tieu-chi-cham-word.docx`) và **mẫu Excel**
+  (`mau-tieu-chi-cham-excel.xlsx`), mỗi mẫu 2 bộ ví dụ.
+  - Word / văn bản: `Tên bộ tiêu chí: …`, `Môn:`, `Lớp:`, `Thang điểm: 10` (hoặc `Không tính điểm`), mỗi tiêu chí
+    `Tiêu chí 1: Tên (3 điểm)`, `Mô tả: …`, `- Hoàn thành tốt: …`, `- Hoàn thành: …`, `- Chưa hoàn thành: …`, `Kĩ năng: mã`;
+    cuối bộ `Bài mẫu:` (nhiều dòng) và `Dặn AI: …`.
+  - Excel: một dòng một tiêu chí; dòng có *Tên bộ tiêu chí* bắt đầu bộ mới. Cột: Môn, Lớp, Thang điểm, Tiêu chí, Mô tả,
+    Điểm tối đa, ba cột Mức, Mã kĩ năng, Bài mẫu, Dặn riêng cho AI chấm.
+  - Mã: `packages/data/src/import/rubric.ts`, `apps/teacher/src/pages/assess/RubricFile.tsx`. Kiểm thử: `__tests__/rubricImport.test.ts`.
+- **Thang điểm "Không tính điểm"** (`Rubric.scoring = 'muc'`, cột `v2.rubrics.scoring` — SQL 30): chỉ đánh giá mức
+  Hoàn thành tốt / Hoàn thành / Chưa hoàn thành (hợp tiểu học, TT27). Ô điểm ẩn ở mọi nơi: soạn tiêu chí, hàng chờ chấm,
+  bản AI, tự chấm (chọn mức cả bài và — tuỳ chọn — mức từng tiêu chí), hồ sơ học sinh, bảng chấm Excel. Máy vẫn giữ điểm
+  nội bộ (thang 10) để tính mức từ các tiêu chí. HS / phụ huynh vốn chỉ thấy mức.
+
+## Bài nộp & lưu trữ, bảng chấm
+
+Xem docs/LUU_TRU.md.

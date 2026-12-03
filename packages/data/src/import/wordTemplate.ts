@@ -8,7 +8,8 @@ import { xmlEscape } from './xlsx';
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-type Para = { text: string; kind?: 'title' | 'h' | 'q' | 'note' | 'body' };
+export type DocxPara = { text: string; kind?: 'title' | 'h' | 'q' | 'note' | 'body' };
+type Para = DocxPara;
 
 /** Ví dụ mỗi dạng một câu (đề tiểu học, CT GDPT 2018). Dùng cả cho kiểm thử: đọc lại phải ra đúng dạng. */
 export const WORD_TEMPLATE_EXAMPLES: { label: string; lines: string[] }[] = [
@@ -316,6 +317,11 @@ export function buildDocHieuTemplateDocx(): Uint8Array {
   const out: Para[] = [...DOCHIEU_GUIDE, { kind: 'h', text: 'BÀI ĐỌC VÀ CÂU HỎI (ví dụ — sửa thành bài của thầy/cô)' }];
   for (const t of DOCHIEU_TEMPLATE_LINES) out.push({ kind: /^(Câu \d+:|Bài đọc:|Tên gói:)/.test(t) ? 'q' : 'body', text: t });
   return docxOf(out);
+}
+
+/** Tệp .docx đơn giản (mỗi phần tử một đoạn; tiêu đề / mục / dòng đậm / ghi chú nghiêng). */
+export function buildSimpleDocx(paras: DocxPara[]): Uint8Array {
+  return docxOf(paras);
 }
 
 function docxOf(paras: Para[]): Uint8Array {

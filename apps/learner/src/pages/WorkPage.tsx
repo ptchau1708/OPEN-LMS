@@ -215,6 +215,7 @@ function SubmittedWork({ sub }: { sub: SubmissionDetail }) {
   return (
     <div className="ln-wmine">
       {sub.images.length > 0 && <div className="ln-wmine__imgs">{sub.images.map((im, i) => <img key={i} src={im.url} alt={`Trang ${i + 1} bài của em`} loading="lazy" />)}</div>}
+      {sub.filesClearedAt && !sub.images.length ? <p className="k-muted">Ảnh bài làm đã được thầy/cô cất đi. Kết quả và lời nhận xét vẫn còn đây.</p> : null}
       {sub.text && <p className="ln-wmine__text">{sub.text}</p>}
     </div>
   );

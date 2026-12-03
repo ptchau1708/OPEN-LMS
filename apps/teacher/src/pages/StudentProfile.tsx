@@ -222,7 +222,7 @@ function WorkSection({ p }: { p: StudentProfileData }) {
                 {e.thumbnail ? <img src={e.thumbnail} alt="" /> : <Icon name="pencil" size={20} />}
               </Link>
               <div className="tc-worklist__main">
-                <div className="tc-row tc-wrap"><LevelBadge level={e.level} /><strong>{e.title}</strong><span className="tc-small tc-muted">{SUBJECTS[e.subject]?.name} · {fmtScore(e.total)}/{e.max} · {fmtDate(e.at)}</span>{e.edited ? <span className="tc-chip">GV đã sửa</span> : null}{e.mock ? <MockBadge /> : null}</div>
+                <div className="tc-row tc-wrap"><LevelBadge level={e.level} /><strong>{e.title}</strong><span className="tc-small tc-muted">{SUBJECTS[e.subject]?.name} · {e.noScore ? 'không tính điểm' : `${fmtScore(e.total)}/${e.max}`} · {fmtDate(e.at)}</span>{e.edited ? <span className="tc-chip">GV đã sửa</span> : null}{e.mock ? <MockBadge /> : null}</div>
                 <p className="tc-small">{e.comment}</p>
                 {e.teacherComment ? <p className="tc-small tc-muted tc-noprint">Ghi chú GV: {e.teacherComment}</p> : null}
               </div>

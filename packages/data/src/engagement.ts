@@ -169,6 +169,7 @@ export function workEntryOf(d: SubmissionDetail): StudentWorkEntry | null {
     skills: d.grade.skills.filter((s) => s.evidence !== 'chua-ro').map((s) => s.code),
     edited: d.review?.decision === 'edited',
     ...(d.grade.mock ? { mock: true } : {}),
+    ...(d.rubric?.scoring === 'muc' ? { noScore: true } : {}),
   };
 }
 

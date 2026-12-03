@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { GRADE_FLAG_LABEL, MISCONCEPTIONS, SKILL_BY_CODE, TT27_LEVEL_LABEL, type GradeFinal, type Profile, type Rubric, type SubmissionDetail, type Tt27Level } from '@openedu/contracts';
+import { GRADE_FLAG_LABEL, MISCONCEPTIONS, SKILL_BY_CODE, TT27_LEVEL_LABEL, isNoScore, type GradeFinal, type Profile, type Rubric, type SubmissionDetail, type Tt27Level } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
-import { clamp, fmtScore, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
+import { clamp, fmtScore, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Avatar, Btn, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
 import { ClassPicker, LevelBadge, MockBadge, QUEUE_TABS, StatusChip, useClassPick, useHotkeys, useRoster } from '../../lib/assess';
 import { BankChips, CommentBankDialog, useCommentBank } from '../../lib/commentBank';
@@ -31,6 +31,8 @@ export default function ReviewQueue({ user }: { user: Profile }) {
   const tasks = useWorkTasks(classId ? { classId } : undefined);
   const { subs, tab, list, counts } = useQueue(classId, tabId, taskId);
   const { roster } = useRoster(cls);
+  const rubrics = useRubrics();
+  const noScoreTask = useMemo(() => new Set((tasks.data ?? []).filter((t) => isNoScore(rubrics.data?.find((r) => r.id === t.rubricId))).map((t) => t.id)), [tasks.data, rubrics.data]);
   const grade = useRequestAiGrade();
   const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
   const setParam = (k: string, v: string) => setSp((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
@@ -53,6 +55,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
           <option value="">Tất cả bài</option>
           {(tasks.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
         </select>
+        <Link className="tc-btn" to={`/bai-nop?lop=${classId}${taskId ? `&bai=${taskId}` : ''}`} data-testid="go-bai-nop" title="Tải bài làm cả lớp, tải lên bảng chấm, xoá bài nộp cho nhẹ dung lượng">Bài nộp &amp; lưu trữ</Link>
       </>} />
       <div className="tc-tabs" role="tablist" aria-label="Trạng thái bài nộp">
         {QUEUE_TABS.map((t) => (
@@ -94,7 +97,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
                     {s.status === 'error' && s.error ? <span className="tc-small tc-warn">{s.error}</span> : null}
                     <StatusChip status={s.status} />
                   </span>
-                  <span className="tc-queue__score">{g ? <><LevelBadge level={g.level} /><b>{fmtScore(g.total)}</b><small className="tc-muted">/{g.max}</small></> : <LevelBadge />}</span>
+                  <span className="tc-queue__score">{g ? noScoreTask.has(s.taskId) ? <><LevelBadge level={g.level} /><small className="tc-muted">{TT27_LEVEL_LABEL[g.level]}</small></> : <><LevelBadge level={g.level} /><b>{fmtScore(g.total)}</b><small className="tc-muted">/{g.max}</small></> : <LevelBadge />}</span>
                 </Link>
               </li>
             );
@@ -135,6 +138,7 @@ function ImageViewer({ sub, transcript }: { sub: SubmissionDetail; transcript: s
           ) : null}
         </>
       ) : null}
+      {sub.filesClearedAt && !sub.images.length ? <p className="tc-small tc-muted" data-testid="files-cleared">Ảnh bài làm đã được xoá {relTime(sub.filesClearedAt)} cho nhẹ dung lượng — mức, điểm, nhận xét vẫn giữ.</p> : null}
       {sub.text ? <div className="tc-typed"><h3 className="tc-h3">Bài đánh máy</h3><pre>{sub.text}</pre></div> : null}
     </section>
   );
@@ -148,6 +152,18 @@ function Stepper({ value, max, onChange, label }: { value: number; max: number; 
       <input type="number" inputMode="decimal" aria-label={`${label}: điểm`} min={0} max={max} step={0.5} value={value} onChange={(e) => set(Number(e.target.value) || 0)} />
       <button type="button" aria-label="Thêm 0,5 điểm" disabled={value >= max} onClick={() => set(value + 0.5)}>+</button>
       <small>/ {fmtScore(max)}</small>
+    </span>
+  );
+}
+
+/** Không tính điểm: chọn mức T/H/C cho một tiêu chí (máy đổi ra điểm nội bộ). */
+function CritLevel({ value, max, onChange, label }: { value: number; max: number; onChange: (v: number) => void; label: string }) {
+  const cur = levelFor(value, max);
+  return (
+    <span className="tc-critlvl" role="radiogroup" aria-label={label}>
+      {LEVELS.map((l) => (
+        <button key={l} type="button" role="radio" aria-checked={cur === l} title={TT27_LEVEL_LABEL[l]} className={cx('tc-critlvl__b', `is-${l}`, cur === l && 'is-active')} onClick={() => onChange(suggestTotal(l, max))}>{l}</button>
+      ))}
     </span>
   );
 }
@@ -181,14 +197,16 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
   const approve = () => act(dirty ? 'edited' : 'approved');
   useHotkeys({ a: () => { if (!review.isPending && !redo) approve(); } });
   const approved = d.status === 'approved';
+  const noScore = isNoScore(rubric);
+  const pickLevel = (l: Tt27Level) => setF((x) => ({ ...x, level: l, total: suggestTotal(l, x.max) }));
 
   return (
     <section className="tc-card tc-gradepanel" aria-label="Chấm điểm">
       <header className="tc-gradepanel__total">
         <LevelBadge level={f.level} size="lg" />
         <div>
-          <strong className="tc-gradepanel__score">{fmtScore(f.total)}<small>/{f.max}</small></strong>
-          <span className="tc-small">{TT27_LEVEL_LABEL[f.level]}{dirty ? <em className="tc-warn"> · đã sửa</em> : d.review?.decision === 'edited' ? <em className="tc-muted"> · GV đã sửa</em> : null}</span>
+          {noScore ? <strong className="tc-gradepanel__score">{TT27_LEVEL_LABEL[f.level]}</strong> : <strong className="tc-gradepanel__score">{fmtScore(f.total)}<small>/{f.max}</small></strong>}
+          <span className="tc-small">{noScore ? 'Không tính điểm' : TT27_LEVEL_LABEL[f.level]}{dirty ? <em className="tc-warn"> · đã sửa</em> : d.review?.decision === 'edited' ? <em className="tc-muted"> · GV đã sửa</em> : null}</span>
         </div>
         <span className="tc-ebar__spacer" />
         <span className="tc-row tc-wrap" style={{ justifyContent: 'flex-end' }}>
@@ -201,6 +219,15 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
       {g.flags.length ? (
         <div className="tc-alert tc-alert--warn" role="note"><Icon name="hint" size={18} /><span><b>Thầy/cô xem kĩ:</b> {g.flags.map((x) => GRADE_FLAG_LABEL[x]).join(' · ')}</span></div>
       ) : null}
+      {noScore ? (
+        <div role="radiogroup" aria-label="Mức đạt được" className="tc-manual__levels">
+          {LEVELS.map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={f.level === l} className={cx('tc-manual__level', `is-${l}`, f.level === l && 'is-active')} onClick={() => pickLevel(l)}>
+              <b>{l}</b><small>{TT27_LEVEL_LABEL[l]}</small>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <ol className="tc-critlist">
         {f.criteria.map((c, i) => {
@@ -211,9 +238,9 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
             <li key={c.criterionId}>
               <div className="tc-critlist__head">
                 <strong>{rc?.name ?? c.criterionId}</strong>
-                <Stepper label={rc?.name ?? c.criterionId} value={c.points} max={max} onChange={(v) => setPts(i, v)} />
+                {noScore ? <CritLevel label={rc?.name ?? c.criterionId} value={c.points} max={max} onChange={(v) => setPts(i, v)} /> : <Stepper label={rc?.name ?? c.criterionId} value={c.points} max={max} onChange={(v) => setPts(i, v)} />}
               </div>
-              {ai && ai.points !== c.points ? <small className="tc-muted">AI cho {fmtScore(ai.points)}</small> : null}
+              {ai && ai.points !== c.points ? <small className="tc-muted">AI {noScore ? `chọn mức ${TT27_LEVEL_LABEL[levelFor(ai.points, max)]}` : `cho ${fmtScore(ai.points)}`}</small> : null}
               <textarea className="tc-input tc-input--sm tc-w100" rows={2} aria-label={`Nhận xét tiêu chí ${rc?.name ?? ''}`} value={c.comment} onChange={(e) => setF((x) => ({ ...x, criteria: x.criteria.map((y, j) => (j === i ? { ...y, comment: e.target.value } : y)) }))} />
               {ai?.evidence ? <blockquote className="tc-aievidence">“{ai.evidence}”</blockquote> : null}
             </li>
@@ -268,6 +295,7 @@ const LEVELS: Tt27Level[] = ['T', 'H', 'C'];
 /** GV tự chấm, không cần AI: chọn mức T/H/C, (tuỳ chọn) nhập điểm, điểm từng tiêu chí, nhận xét → lưu & duyệt. */
 export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: SubmissionDetail; user: Profile; onDone: (next: boolean) => void; onCancel?: () => void; onAi?: () => void }) {
   const rubric = d.rubric;
+  const noScore = isNoScore(rubric);
   const max = rubric && rubric.maxScore > 0 ? rubric.maxScore : (d.final?.max ?? 10);
   const prev = d.final ?? (d.grade ? { level: d.grade.level, total: d.grade.total, feedbackStudent: d.grade.feedbackStudent, feedbackParent: d.grade.feedbackParent, feedbackTeacher: d.grade.feedbackTeacher, criteria: d.grade.criteria } : undefined);
   const [level, setLevel] = useState<Tt27Level | null>(prev?.level ?? null);
@@ -337,22 +365,26 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
         ))}
       </div>
 
-      <div className="tc-row tc-wrap">
-        <Field label={`Điểm (thang ${fmtScore(max)})`}>
-          <input className="tc-input tc-manual__score" type="text" inputMode="decimal" aria-label="Điểm" disabled={byCrit} value={byCrit && critTotal !== null ? String(critTotal) : total} onChange={(e) => onTotal(e.target.value)} placeholder="Bỏ trống = theo mức" />
-        </Field>
-        {score !== null ? <span className="tc-small tc-muted">Sẽ lưu: <b>{fmtScore(score)}</b>/{fmtScore(max)}{shownLevel ? ` · ${TT27_LEVEL_LABEL[shownLevel]}` : ''}</span> : null}
-      </div>
+      {noScore ? (
+        <p className="tc-small tc-muted" data-testid="manual-noscore">Bộ tiêu chí <b>không tính điểm</b> — chỉ chọn mức{shownLevel ? <>: sẽ lưu <b>{TT27_LEVEL_LABEL[shownLevel]}</b></> : null}.</p>
+      ) : (
+        <div className="tc-row tc-wrap">
+          <Field label={`Điểm (thang ${fmtScore(max)})`}>
+            <input className="tc-input tc-manual__score" type="text" inputMode="decimal" aria-label="Điểm" disabled={byCrit} value={byCrit && critTotal !== null ? String(critTotal) : total} onChange={(e) => onTotal(e.target.value)} placeholder="Bỏ trống = theo mức" />
+          </Field>
+          {score !== null ? <span className="tc-small tc-muted">Sẽ lưu: <b>{fmtScore(score)}</b>/{fmtScore(max)}{shownLevel ? ` · ${TT27_LEVEL_LABEL[shownLevel]}` : ''}</span> : null}
+        </div>
+      )}
 
       {rubric?.criteria.length ? (
         <details className="tc-manual__crit" open={byCrit} onToggle={(e) => setByCrit((e.currentTarget as HTMLDetailsElement).open)}>
-          <summary>Chấm theo từng tiêu chí (tuỳ chọn)</summary>
+          <summary>{noScore ? 'Đánh giá mức từng tiêu chí (tuỳ chọn)' : 'Chấm theo từng tiêu chí (tuỳ chọn)'}</summary>
           <ol className="tc-critlist">
             {rubric.criteria.map((c) => (
               <li key={c.id}>
                 <div className="tc-critlist__head">
                   <strong>{c.name}</strong>
-                  <Stepper label={c.name} value={crit[c.id] ?? 0} max={c.points} onChange={(v) => setPts(c.id, v)} />
+                  {noScore ? <CritLevel label={c.name} value={crit[c.id] ?? 0} max={c.points} onChange={(v) => setPts(c.id, v)} /> : <Stepper label={c.name} value={crit[c.id] ?? 0} max={c.points} onChange={(v) => setPts(c.id, v)} />}
                 </div>
                 {c.description ? <small className="tc-muted">{c.description}</small> : null}
               </li>
@@ -381,7 +413,7 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
           <Btn icon="back" disabled={review.isPending} onClick={() => setRedo(true)}>Trả lại cho HS</Btn>
         </div>
       )}
-      {!ready ? <p className="tc-small tc-muted">Chọn mức T/H/C hoặc nhập điểm để lưu.</p> : null}
+      {!ready ? <p className="tc-small tc-muted">{noScore ? 'Chọn mức T/H/C để lưu.' : 'Chọn mức T/H/C hoặc nhập điểm để lưu.'}</p> : null}
     </section>
   );
 }

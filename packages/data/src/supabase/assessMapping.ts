@@ -31,6 +31,7 @@ export function fromRubric(r: Row): Rubric {
     subject: String(r.subject ?? 'khac') as Rubric['subject'],
     grade: Number(r.grade) as Rubric['grade'],
     maxScore: Number(pick(r, 'maxScore')) || 10,
+    ...(r.scoring === 'muc' ? { scoring: 'muc' as const } : {}),
     criteria: arr(r.criteria) as Rubric['criteria'],
     ...(pick<string>(r, 'modelAnswer') ? { modelAnswer: pick<string>(r, 'modelAnswer') } : {}),
     skills: arr<string>(r.skills),
@@ -47,6 +48,8 @@ export function toRubricRow(r: Rubric): Row {
     subject: r.subject,
     grade: r.grade,
     max_score: r.maxScore > 0 ? r.maxScore : 10,
+    // Cột scoring có từ SQL 30; bộ tính điểm không gửi cột này (chưa chạy SQL 30 vẫn lưu được).
+    ...(r.scoring ? { scoring: r.scoring } : {}),
     criteria: r.criteria,
     model_answer: r.modelAnswer ?? null,
     skills: r.skills ?? [],
@@ -108,6 +111,7 @@ export function fromSubmission(r: Row, urls: Record<string, string> = {}): Submi
     ...(pick<string>(r, 'submitterId') ? { submitterId: pick<string>(r, 'submitterId') } : {}),
     status: (r.status as Submission['status']) ?? 'submitted',
     ...(r.error ? { error: String(r.error) } : {}),
+    ...(pick<string>(r, 'filesClearedAt') ? { filesClearedAt: pick<string>(r, 'filesClearedAt') } : {}),
     createdAt: String(pick(r, 'createdAt') ?? ''),
     ...(pick<string>(r, 'updatedAt') ? { updatedAt: pick<string>(r, 'updatedAt') } : {}),
   };

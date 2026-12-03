@@ -141,10 +141,11 @@ export default function WorkTasks({ user }: { user: Profile }) {
                     return <div key={col.label} className={n && col.tone ? `is-${col.tone}` : ''}><strong>{n}</strong><span>{col.label}</span></div>;
                   })}
                 </div>
-                {confirm === t.id ? <ConfirmBar text="Xóa bài này và mọi bài nộp?" busy={del.isPending} onCancel={() => setConfirm(null)} onConfirm={() => del.mutate(t.id, { onSettled: () => setConfirm(null) })} /> : (
+                {confirm === t.id ? <ConfirmBar text="Xóa bài này và mọi bài nộp (cả ảnh bài làm)?" busy={del.isPending} onCancel={() => setConfirm(null)} onConfirm={() => del.mutate(t.id, { onSettled: () => setConfirm(null) })} /> : (
                   <div className="tc-row tc-wrap tc-taskcard__actions">
                     {t.allowPhoto ? <Link className="tc-btn tc-btn--primary" to={`/bai-viet/${t.id}/chup?lop=${classId}`}>Chụp bài giấy</Link> : null}
                     <Link className="tc-btn" to={`/cham-bai?lop=${classId}&bai=${t.id}&tab=${QUEUE_TABS[0].id}`}>Xem bài nộp</Link>
+                    <Link className="tc-btn" to={`/bai-nop?lop=${classId}&bai=${t.id}`} title="Tải bài làm cả lớp kèm bảng chấm, tải lên bảng chấm, xoá ảnh cho nhẹ dung lượng">Tải bài làm / bảng chấm</Link>
                     <Btn icon="pencil" onClick={() => setEdit(t)}>Sửa</Btn>
                     <ShareClassroomButton kind="work" id={t.id} title={t.title} compact />
                     <span className="tc-ebar__spacer" />

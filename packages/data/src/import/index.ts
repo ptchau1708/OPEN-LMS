@@ -14,3 +14,5 @@ export { buildDocHieuTemplateDocx, buildOnThiTemplateDocx, buildPackTemplateDocx
 
 // Thông tin bổ sung của học sinh: mẫu Excel + đọc tệp (tải lười cùng mã nhập liệu).
 export { buildNotesTemplate, parseNotesSheet, type NotesSheet, type NotesSheetRow } from '../notes/excel';
+export { buildRubricTemplateDocx, buildRubricTemplateXlsx, importRubricFile, isNoScoreText, levelsFromTexts, parseRubricRows, parseRubricText, rubricTemplateLines, RUBRIC_TEMPLATE_EXAMPLES, RUBRIC_XLSX_COLUMNS, type RubricDraft, type RubricImportDefaults, type RubricImportResult } from './rubric';
+export { buildGradeSheet, buildZip, feedbackText, gradeSheetRows, GRADE_SHEET_NAME, parseGradeSheet, parseLevel, planGradeSheet, safeFileName, STATUS_SHORT, type GradeSheetAction, type GradeSheetPlan, type GradeSheetRow, type ParsedGradeRow, type ZipEntry } from '../luutru/sheet';
