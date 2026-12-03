@@ -33,6 +33,7 @@ export const NAV: NavItem[] = [
   { to: '/', label: 'Tổng quan', icon: 'home', color: C.sky, end: true, keywords: 'trang chu viec hom nay dashboard' },
   { to: '/bai-giang', label: 'Bài giảng', icon: 'book', color: C.indigo, match: /^\/bai-giang/, keywords: 'soan bai slide' },
   { to: '/ngan-hang', label: 'Ngân hàng câu hỏi', icon: 'puzzle', color: C.violet, keywords: 'cau hoi de item' },
+  { to: '/doc-hieu', label: 'Đọc hiểu', icon: 'scroll', color: C.orange, keywords: 'doc hieu bai doc tieng viet van ban tho' },
   { to: '/giao-bai', label: 'Giao bài', icon: 'check', color: C.green, keywords: 'bai tap ve nha han nop' },
   { to: '/bao-cao-bai-giao', label: 'Báo cáo bài giao', icon: 'map', color: C.teal, keywords: 'tien do bai giao' },
   { to: '/lop', label: 'Lớp học', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so' },

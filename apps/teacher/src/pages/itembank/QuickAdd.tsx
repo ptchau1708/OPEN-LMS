@@ -24,7 +24,9 @@ const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 interface Defaults { subject: SubjectId; grade: Grade }
 
 /** "Thêm câu hỏi nhanh": 5 cách nhập, cùng đổ về một màn hình soát. */
-export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }: {
+export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack, mode = 'bank' }: {
+  /** 'dochieu': mục Đọc hiểu — tải bài đọc + câu hỏi (Word / dán), mặc định Tiếng Việt, có mẫu Word đọc hiểu. */
+  mode?: 'bank' | 'dochieu';
   open: boolean;
   onClose: () => void;
   initial?: Partial<Defaults>;
@@ -35,9 +37,11 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }
 }) {
   const [lib, setLib] = useState<ImportLib | null>(null);
   const [loadErr, setLoadErr] = useState<unknown>(null);
-  const [tab, setTab] = useState<Tab>('paste');
+  const [tab, setTab] = useState<Tab>(mode === 'dochieu' ? 'file' : 'paste');
+  const tabs = mode === 'dochieu' ? TABS.filter((t) => t.id === 'file' || t.id === 'paste') : TABS;
   const focus = useFocusGrade().grade;
-  const [def, setDef] = useState<Defaults>({ subject: initial?.subject ?? 'toan', grade: initial?.grade ?? focus });
+  const subj0: SubjectId = initial?.subject ?? (mode === 'dochieu' ? 'tieng-viet' : 'toan');
+  const [def, setDef] = useState<Defaults>({ subject: subj0, grade: initial?.grade ?? focus });
   const [review, setReview] = useState<DraftItem[] | null>(null);
   const [notice, setNotice] = useState<string[]>([]);
 
@@ -46,19 +50,24 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }
     loadImportLib().then(setLib, setLoadErr);
   }, [open, lib]);
   useEffect(() => {
-    if (open) setDef({ subject: initial?.subject ?? 'toan', grade: initial?.grade ?? focus });
+    if (open) setDef({ subject: subj0, grade: initial?.grade ?? focus });
     // chỉ đặt lại khi mở hộp thoại
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   if (!open) return null;
 
   const close = (): void => { setReview(null); setNotice([]); onClose(); };
-  const toReview = (drafts: DraftItem[], notes: string[] = []): void => { setNotice(notes); setReview(drafts); };
+  const toReview = (drafts: DraftItem[], notes: string[] = []): void => {
+    const loose = mode === 'dochieu' ? drafts.filter((d) => !d.passage).length : 0;
+    const np = new Set(drafts.map((d) => d.passage?.key).filter(Boolean)).size;
+    setNotice([...notes, ...(np ? [`Có ${np} bài đọc — học sinh phải đọc hết bài rồi mới làm câu hỏi.`] : []), ...(loose ? [`${loose} câu không thuộc bài đọc nào — sẽ lưu vào Ngân hàng câu hỏi chung.`] : [])]);
+    setReview(drafts);
+  };
 
   if (review && lib) return <ReviewScreen lib={lib} drafts={review} notes={notice} onBack={() => setReview(null)} onClose={close} onSaved={onSaved} onAssignPack={onAssignPack} />;
 
   return (
-    <Dialog open onClose={close} title="Thêm câu hỏi nhanh" full>
+    <Dialog open onClose={close} title={mode === 'dochieu' ? 'Tải bài đọc và câu hỏi đọc hiểu' : 'Thêm câu hỏi nhanh'} full>
       {!lib ? (loadErr ? <ErrorNote error={loadErr} onRetry={() => { setLoadErr(null); loadImportLib().then(setLib, setLoadErr); }} /> : <Loading />) : (
         <div className="tc-qb">
           <div className="tc-qb-defaults">
@@ -70,7 +79,7 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }
             <span className="tc-muted tc-small">— dùng khi tệp / văn bản không ghi môn, lớp. Sửa từng câu được ở bước soát.</span>
           </div>
           <div className="tc-tabs tc-qb-tabs" role="tablist" aria-label="Cách thêm câu hỏi">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
                 {t.label}<small className={cx('tc-qb-tabhint', t.hint === 'Cần AI' && 'is-ai')}>{t.hint}</small>
               </button>
@@ -78,8 +87,8 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }
           </div>
           {notice.length ? <div className="tc-alert tc-alert--info">{notice.join(' ')}</div> : null}
           <div className="tc-qb-pane">
-            {tab === 'file' ? <FilePane lib={lib} def={def} onDrafts={toReview} /> : null}
-            {tab === 'paste' ? <PastePane lib={lib} def={def} onDrafts={toReview} /> : null}
+            {tab === 'file' ? <FilePane lib={lib} def={def} onDrafts={toReview} mode={mode} /> : null}
+            {tab === 'paste' ? <PastePane lib={lib} def={def} onDrafts={toReview} mode={mode} /> : null}
             {tab === 'scan' ? <ScanPane lib={lib} def={def} onDrafts={toReview} goTab={setTab} /> : null}
             {tab === 'ai' ? <AiPane lib={lib} def={def} onDrafts={toReview} goTab={setTab} /> : null}
             {tab === 'grid' ? <GridPane lib={lib} def={def} onDrafts={toReview} /> : null}
@@ -90,7 +99,17 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }
   );
 }
 
-type PaneProps = { lib: ImportLib; def: Defaults; onDrafts: (d: DraftItem[], notes?: string[]) => void };
+type PaneProps = { lib: ImportLib; def: Defaults; onDrafts: (d: DraftItem[], notes?: string[]) => void; mode?: 'bank' | 'dochieu' };
+
+const INSTRUCTION = /^(?:đọc\s+(?:thầm\s+)?(?:bài|đoạn|văn bản|câu chuyện|bài thơ)[^]*?(?:sau|dưới đây|trên)[^]*|[a-c]\.\s*đọc\s*hiểu.*|đọc\s*hiểu\s*:?)$/i;
+/** Đoạn văn trước Câu 1 → bài đọc cho các câu chưa có bài đọc (bỏ dòng lời dặn "Đọc bài sau và trả lời…"; dòng đầu ngắn là tên bài). */
+function withPreamblePassage(lib: ImportLib, preamble: string, drafts: DraftItem[]): DraftItem[] {
+  const lines = preamble.split('\n').map((l) => l.trim()).filter((l) => l && !INSTRUCTION.test(l));
+  const first = lines[0] ?? '';
+  const isTitle = lines.length > 1 && first.length <= 80 && !/[.!?…:;,]$/.test(first);
+  const p = lib.passageFromText(isTitle ? lines.slice(1).join('\n') : lines.join('\n'), isTitle ? first : 'Bài đọc', `bd-pre-${Date.now()}`);
+  return drafts.map((d) => (d.passage ? d : { ...d, passage: p }));
+}
 
 type Detected = ReturnType<ImportLib['parseQuestionText']>['detected'];
 /** "Nhận ra từ đề: môn …, lớp …, kĩ năng …" — môn, lớp, kĩ năng đọc được ở đầu đề. */
@@ -106,7 +125,7 @@ function detectedText(d: Detected): string {
 }
 
 /* ---------------- A1 + A2: tệp Excel / Word ---------------- */
-function FilePane({ lib, def, onDrafts }: PaneProps) {
+function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
   const bank = useItems();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
@@ -131,7 +150,12 @@ function FilePane({ lib, def, onDrafts }: PaneProps) {
         if (t.marked) notes.push(`${t.marked} lựa chọn tô đậm / gạch chân / tô màu được hiểu là đáp án đúng.`);
         if (t.autoNumbered) notes.push('Tệp dùng đánh số tự động của Word — số câu hoặc chữ A, B, C có thể không đọc được; thầy/cô soát kĩ nhé.');
         if (t.hasImages) notes.push('Hình ảnh trong tệp không được nhập.');
-        onDrafts(r.drafts, notes);
+        let drafts = r.drafts;
+        if (r.preamble && !drafts.some((d) => d.passage)) {
+          drafts = withPreamblePassage(lib, r.preamble, drafts);
+          notes.push('Đoạn văn trước Câu 1 được dùng làm BÀI ĐỌC — sửa hoặc bỏ ở bước soát.');
+        }
+        onDrafts(drafts, notes);
       } else if (name.endsWith('.xls') || name.endsWith('.doc')) {
         throw new Error(`Tệp ${name.endsWith('.xls') ? '.xls' : '.doc'} là định dạng cũ. Thầy/cô mở tệp rồi chọn "Lưu thành" ${name.endsWith('.xls') ? '.xlsx' : '.docx'} nhé.`);
       } else if (name.endsWith('.pdf') || f.type.startsWith('image/')) {
@@ -153,11 +177,21 @@ function FilePane({ lib, def, onDrafts }: PaneProps) {
           onDrop={(e) => { e.preventDefault(); void handle(e.dataTransfer.files[0]); }}
         >
           <strong>{busy ? 'Đang đọc tệp…' : 'Chọn hoặc kéo thả tệp vào đây'}</strong>
-          <span className="tc-muted tc-small">Excel .xlsx (theo mẫu) hoặc Word .docx (đề kiểm tra dạng chữ, hoặc theo mẫu Word đủ các dạng)</span>
+          <span className="tc-muted tc-small">{mode === 'dochieu' ? 'Word .docx theo mẫu đọc hiểu, hoặc đề đọc hiểu dạng chữ (bài đọc trước, câu hỏi sau)' : 'Excel .xlsx (theo mẫu) hoặc Word .docx (đề kiểm tra dạng chữ, hoặc theo mẫu Word đủ các dạng)'}</span>
           <input ref={input} type="file" accept=".xlsx,.docx,.xls,.doc" data-testid="qb-file" onChange={(e) => void handle(e.target.files?.[0])} disabled={busy} />
         </label>
         <ErrorNote error={err} />
       </div>
+      {mode === 'dochieu' ? (
+        <div className="tc-stack tc-qb-help">
+          <h3>Mẫu Word đọc hiểu</h3>
+          <p className="tc-small">Mỗi bài đọc: dòng <b>"Bài đọc: &lt;tên bài&gt;"</b>, dòng <b>"Thể loại: Văn xuôi | Thơ | Văn bản thông tin"</b>, nội dung (văn xuôi mỗi đoạn một dòng; thơ mỗi câu một dòng, các khổ cách dòng trống), dòng nguồn <b>"(Theo …)"</b>, <b>"Chú giải:"</b> rồi "- từ: nghĩa".</p>
+          <p className="tc-small">Sau đó là các câu hỏi <b>"Câu 1:"</b>… có Đáp án, <b>Hướng dẫn</b>, <b>Lời giải</b>; kết thúc bằng dòng <b>"Hết bài đọc"</b>. Một tệp nhiều bài đọc được. Đề cũ không có dòng "Bài đọc:" thì đoạn văn trước Câu 1 được dùng làm bài đọc.</p>
+          <div className="tc-row tc-wrap">
+            <Btn icon="upload" onClick={() => downloadBytes(lib.buildDocHieuTemplateDocx(), 'mau-doc-hieu-word.docx', lib.DOCX_MIME)} data-testid="qb-template-dochieu">Tải mẫu Word đọc hiểu</Btn>
+          </div>
+        </div>
+      ) : (
       <div className="tc-stack tc-qb-help">
         <h3>Mẫu Excel</h3>
         <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, <b>Hướng dẫn / gợi ý cách làm</b>, <b>Lời giải chi tiết</b> (Alt + Enter để xuống dòng trong ô), Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>, <b>Tên gói</b>, <b>Mạch kiến thức</b>. Ghi Tên gói là tải lên thành gói câu hỏi luôn (một tệp nhiều gói được). Mẫu có sẵn một gói ví dụ 6 câu, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (mã kĩ năng, mạch kiến thức các môn, lớp 1–5).</p>
@@ -173,7 +207,9 @@ function FilePane({ lib, def, onDrafts }: PaneProps) {
           <Btn icon="upload" onClick={() => downloadBytes(lib.buildPackTemplateDocx(), 'mau-goi-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-pack">Tải mẫu Word gói câu hỏi</Btn>
           <Btn kind="ghost" icon="upload" onClick={() => downloadBytes(lib.buildWordTemplateDocx(), 'mau-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-word">Tải mẫu Word (đủ các dạng)</Btn>
         </div>
+        <p className="tc-small tc-muted">Đọc hiểu Tiếng Việt (bài đọc + câu hỏi) tải ở mục <b>Đọc hiểu</b>.</p>
       </div>
+      )}
     </div>
   );
 }
@@ -202,16 +238,15 @@ Lời giải: 6 × 4 = 24 (cm).
 
 Đáp án: 1.B 2.A`;
 
-function PastePane({ lib, def, onDrafts }: PaneProps) {
+function PastePane({ lib, def, onDrafts, mode }: PaneProps) {
   const [text, setText] = useState('');
   const [withPassage, setWithPassage] = useState(true);
+  const sample = mode === 'dochieu' ? lib.DOCHIEU_TEMPLATE_LINES.join('\n') : SAMPLE;
   const res = text.trim() ? lib.parseQuestionText(text, def) : null;
   const go = (): void => {
     if (!res) return;
     let drafts = res.drafts;
-    if (res.preamble && withPassage) {
-      drafts = drafts.map((d) => ({ ...d, item: { ...d.item, prompt: { ...d.item.prompt, text: `${res.preamble}\n\n${d.item.prompt.text}` } } as DraftItem['item'] }));
-    }
+    if (res.preamble && withPassage && !drafts.some((d) => d.passage)) drafts = withPreamblePassage(lib, res.preamble, drafts);
     onDrafts(drafts, [
       ...(res.detected ? [detectedText(res.detected)] : []),
       ...(res.answerTableCount ? [`Lấy ${res.answerTableCount} đáp án từ bảng đáp án cuối đề.`] : []),
@@ -221,12 +256,12 @@ function PastePane({ lib, def, onDrafts }: PaneProps) {
     <div className="tc-qb-cols">
       <div className="tc-stack">
         <Field label="Dán đề vào đây" help="Chép từ Word, PDF (loại chọn được chữ), Zalo, trang web… Không cần sửa trước.">
-          <textarea className="tc-input tc-qb-paste" rows={16} value={text} placeholder={SAMPLE} onChange={(e) => setText(e.target.value)} data-testid="qb-paste" />
+          <textarea className="tc-input tc-qb-paste" rows={16} value={text} placeholder={sample} onChange={(e) => setText(e.target.value)} data-testid="qb-paste" />
         </Field>
         <div className="tc-row tc-wrap">
           <Btn kind="primary" onClick={go} disabled={!res?.drafts.length} data-testid="qb-parse">{res?.drafts.length ? `Đọc được ${res.drafts.length} câu — soát và lưu` : 'Đọc câu hỏi'}</Btn>
-          {!text.trim() ? <Btn size="sm" kind="ghost" onClick={() => setText(SAMPLE)}>Dùng đề mẫu</Btn> : null}
-          {res?.preamble ? <label className="tc-switch tc-small"><input type="checkbox" checked={withPassage} onChange={(e) => setWithPassage(e.target.checked)} /> Thêm đoạn bài đọc phía trên vào đề từng câu</label> : null}
+          {!text.trim() ? <Btn size="sm" kind="ghost" onClick={() => setText(sample)}>Dùng đề mẫu</Btn> : null}
+          {res?.preamble ? <label className="tc-switch tc-small"><input type="checkbox" checked={withPassage} onChange={(e) => setWithPassage(e.target.checked)} data-testid="qb-preamble-passage" /> Dùng đoạn văn phía trên làm bài đọc (đọc hiểu)</label> : null}
         </div>
         {res?.detected ? <p className="tc-small tc-qb-detected" role="status" data-testid="qb-detected">✓ {detectedText(res.detected)}</p> : null}
       </div>

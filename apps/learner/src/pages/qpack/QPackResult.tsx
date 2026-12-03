@@ -2,11 +2,12 @@
  * Kết quả một lần làm gói câu hỏi (app HS): điểm thang 10, đúng / sai / bỏ, xem lại từng câu.
  * Đáp án + lời giải chi tiết chỉ hiện khi bài giao cho xem (theo cài đặt của thầy/cô).
  */
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { Item, QPackResult, QPackState } from '@openedu/contracts';
-import { fmtScore10, useItemsByIds, useQPackResult, useQPackState } from '@openedu/data';
+import type { Item, Passage, QPackResult, QPackState } from '@openedu/contracts';
+import { fmtScore10, useItemsByIds, usePassagesForItems, useQPackResult, useQPackState } from '@openedu/data';
 import { ActivityView } from '@openedu/activity-engine';
+import { PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { resolveSettings, useMe } from '../../lib/util';
@@ -30,6 +31,12 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
   const back = `/goi-cau-hoi/${encodeURIComponent(r.assignmentId)}`;
   const ids = useMemo(() => r.items.map((x) => x.itemId), [r.items]);
   const itemsQ = useItemsByIds(ids);
+  const psq = usePassagesForItems(ids);
+  const passageOf = useMemo(() => {
+    const m = new Map<string, Passage>();
+    for (const p of psq.data ?? []) for (const id of p.itemIds) if (!m.has(id)) m.set(id, p);
+    return m;
+  }, [psq.data]);
   const [open, setOpen] = useState<string | null>(null);
   const [onlyWrong, setOnlyWrong] = useState(!r.canReveal);
   const good = r.score >= 8;
@@ -68,13 +75,24 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
       <label className="ln-ot-check"><input type="checkbox" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} /> Chỉ hiện câu chưa đúng và câu bỏ trống</label>
       {list.length === 0 ? <p className="k-muted">Em làm đúng hết rồi!</p> : null}
       <ol className="ln-ot-review" data-testid="qp-review">
-        {list.map((x) => {
+        {list.map((x, li) => {
           const no = r.items.indexOf(x) + 1;
+          const pg = passageOf.get(x.itemId);
+          const pgHead = pg && passageOf.get(list[li - 1]?.itemId ?? '')?.id !== pg.id;
           const it = itemsQ.data?.[x.itemId];
           const isOpen = open === x.itemId;
           const state = x.correct ? 'Đúng' : !x.answered ? 'Bỏ trống' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
           return (
-            <li key={x.itemId} className={`ln-ot-review__row ${x.correct ? 'is-ok' : x.answered ? 'is-try' : 'is-skip'}`}>
+            <Fragment key={x.itemId}>
+            {pgHead && pg ? (
+              <li className="ln-qp-rvpsgrow">
+                <details className="ln-qp-rvpsg" data-testid="qp-review-passage">
+                  <summary>📖 Bài đọc: {pg.title} — bấm để đọc lại</summary>
+                  <PassageView passage={pg} headingLevel={3} />
+                </details>
+              </li>
+            ) : null}
+            <li className={`ln-ot-review__row ${x.correct ? 'is-ok' : x.answered ? 'is-try' : 'is-skip'}`}>
               <button type="button" className="ln-ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
                 <span className="ln-ot-review__no">Câu {no}</span>
                 <span className="ln-ot-review__type">{typeLabel(x.type)}</span>
@@ -83,6 +101,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
               </button>
               {isOpen ? (it ? <ReviewItem item={it} r={r} showHint={!!s?.settings.showHints} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
             </li>
+            </Fragment>
           );
         })}
       </ol>

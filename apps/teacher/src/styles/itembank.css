@@ -95,3 +95,12 @@
 .tc-qb-group.is-bad { border-color: var(--tc-warn); }
 .tc-qb-group__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tc-qb-pack .tc-qb-groups + .tc-switch { margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--p-line); }
+
+/* Soát câu: bài đọc (đọc hiểu) đứng trước các câu của nó */
+.tc-qb-passage { list-style: none; }
+.tc-qb-passage__card { border: 2px solid var(--p-accent); border-radius: 10px; background: var(--p-accent-soft); padding: 10px 12px; display: grid; gap: 8px; }
+.tc-qb-passage__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tc-qb-passage__peek { margin: 0; color: var(--p-muted); font-size: 13.5px; line-height: 1.45; }
+.tc-qb-passage__form { display: grid; gap: 8px; }
+.tc-qb-passage__form textarea { resize: vertical; line-height: 1.5; }
+.tc-qb-row.is-in-passage { border-left: 4px solid var(--p-accent); }

@@ -1,0 +1,79 @@
+/* Đọc hiểu — bài đọc cho học sinh (ae-psg-, ae-gate-, ae-sheet-). Ưu tiên điện thoại: chữ to, dòng thưa, nút ≥ 44px. */
+.ae-psg {
+  --rd-scale: 1;
+  background: var(--k-card, #fff);
+  color: var(--k-ink, #1b2540);
+  border-radius: var(--k-radius, 18px);
+  padding: 16px 16px 18px;
+  box-shadow: var(--k-drop, 0 4px 0 rgba(0, 0, 0, 0.08));
+  border-top: 6px solid var(--k-sea, #1f9d8b);
+  min-width: 0;
+}
+.ae-psg__head { display: grid; gap: 4px; margin-bottom: 10px; }
+.ae-psg__kicker { margin: 0; font-size: 14px; font-weight: 800; color: var(--k-sub, #5b6478); letter-spacing: 0.01em; }
+.ae-psg__title { margin: 0; font-family: var(--f-kid-display, inherit); font-size: calc(26px * var(--rd-scale)); line-height: 1.25; }
+.ae-psg__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+.ae-psg__size { display: inline-flex; border: 2px solid var(--k-line, #dfe3ea); border-radius: 12px; overflow: hidden; }
+.ae-psg__size button {
+  min-width: 48px; min-height: 44px; border: 0; background: var(--k-card, #fff); color: var(--k-ink, #1b2540);
+  font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; touch-action: manipulation;
+}
+.ae-psg__size button + button { border-left: 2px solid var(--k-line, #dfe3ea); }
+.ae-psg__size button:disabled { opacity: 0.4; cursor: default; }
+.ae-psg__size button:focus-visible { outline: 3px solid var(--k-focus, #2f6fed); outline-offset: -3px; }
+.ae-psg__figure { margin: 6px 0 12px; }
+.ae-psg__img { max-width: 100%; max-height: 240px; border-radius: 12px; display: block; margin: 0 auto; }
+.ae-psg__blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ae-psg__block { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.ae-psg__no {
+  width: 28px; height: 28px; margin-top: 3px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--k-sea-soft, #dff4ef); color: var(--k-navy, #1b2540); font-weight: 800; font-size: 14px;
+}
+.ae-psg__text { font-size: calc(19px * var(--rd-scale)); line-height: 1.7; min-width: 0; overflow-wrap: break-word; }
+.ae-psg__text p { margin: 0; text-indent: 1.2em; }
+.ae-psg--poem .ae-psg__text { font-style: normal; }
+.ae-psg__line { display: block; }
+.ae-psg__blockspeak { opacity: 0.85; }
+.ae-psg__author { margin: 12px 0 0; text-align: right; font-style: italic; color: var(--k-sub, #5b6478); font-size: calc(16px * var(--rd-scale)); }
+.ae-psg__gloss { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--k-sun-soft, #fff3cf); font-size: calc(16px * var(--rd-scale)); }
+.ae-psg__gloss dl { margin: 6px 0 0; display: grid; gap: 4px; }
+.ae-psg__gloss dl > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.ae-psg__gloss dt { font-weight: 800; }
+.ae-psg__gloss dt::after { content: ':'; }
+.ae-psg__gloss dd { margin: 0; }
+
+/* Bắt buộc đọc trước */
+.ae-gate { width: 100%; max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+.ae-gate__lead { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--k-sea-soft, #dff4ef); font-weight: 700; line-height: 1.4; }
+.ae-gate__end { display: grid; place-items: center; min-height: 96px; padding: 8px 0 calc(16px + env(safe-area-inset-bottom)); }
+.ae-gate__hint { margin: 0; color: var(--k-sub, #5b6478); font-weight: 700; }
+.ae-gate__go {
+  min-height: 56px; padding: 0 26px; border-radius: 18px; border: 0; border-bottom: 5px solid var(--k-ok-dark, #1e7a3c);
+  background: var(--k-ok, #2fb35a); color: #fff; font: inherit; font-family: var(--f-kid-display, inherit); font-weight: 800; font-size: 20px;
+  cursor: pointer; touch-action: manipulation; max-width: 100%;
+}
+.ae-gate__go:focus-visible { outline: 4px solid var(--k-focus, #2f6fed); outline-offset: 3px; }
+
+/* Thanh "Xem lại bài đọc" (điện thoại) */
+.ae-psgbar {
+  position: sticky; top: 64px; z-index: 4; width: 100%; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px;
+  border: 2px solid var(--k-sea, #1f9d8b); border-radius: 14px; background: var(--k-sea-soft, #dff4ef); color: var(--k-ink, #1b2540);
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.ae-psgbar__title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ae-psgbar__go { flex: none; font-weight: 800; color: var(--k-navy, #1b2540); text-decoration: underline; }
+.ae-psgbar:focus-visible { outline: 4px solid var(--k-focus, #2f6fed); outline-offset: 2px; }
+
+/* Xem lại bài đọc: phủ toàn màn hình */
+.ae-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--k-bg, #f5f7fb); animation: ae-sheet-in 0.18s ease-out; }
+.ae-sheet__body { flex: 1; overflow: auto; padding: 12px 12px 0; padding-top: max(12px, env(safe-area-inset-top)); }
+.ae-sheet__body .ae-psg { max-width: 760px; margin: 0 auto; }
+.ae-sheet__foot { display: grid; place-items: center; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--k-card, #fff); box-shadow: 0 -3px 0 var(--k-line, #dfe3ea); }
+@keyframes ae-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ae-sheet { animation: none; } }
+
+@media (max-width: 520px) {
+  .ae-psg { padding: 14px 12px 16px; border-radius: 14px; }
+  .ae-psg__block { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; }
+  .ae-psg__text { font-size: calc(18px * var(--rd-scale)); }
+}

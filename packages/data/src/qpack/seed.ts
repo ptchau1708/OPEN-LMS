@@ -1,6 +1,6 @@
 /**
- * Gói câu hỏi mẫu (demo): hai gói Toán 5 từ câu có sẵn trong ngân hàng (có gợi ý + lời giải).
- * Bài giao mẫu 'as-5a-qpack' nằm ở seed/index.ts (lớp 5A, Thầy Quang).
+ * Gói câu hỏi mẫu (demo): hai gói Toán 5 từ câu có sẵn trong ngân hàng (có gợi ý + lời giải) và một gói đọc hiểu Tiếng Việt 5.
+ * Bài giao mẫu 'as-5a-qpack', 'as-5a-dochieu' nằm ở seed/index.ts (lớp 5A, Thầy Quang).
  */
 import type { QPack } from '@openedu/contracts';
 
@@ -17,6 +17,12 @@ export const QPACK_SEED: QPack[] = [
     ...by, id: 'qp-toan5-pt-hinh', title: 'Tỉ số phần trăm, hình học và đo lường', subject: 'toan', grade: 5,
     topics: ['Tỉ số. Tỉ số phần trăm', 'Hình học trực quan', 'Đo lường'],
     itemIds: ['it-toan5-ti-so-pt', 'it-toan5-gia-tri-pt', 'it-toan5-dt-tam-giac', 'it-toan5-the-tich-hop', 'it-toan5-van-toc', 'it-toan5-quat-tron'],
+  },
+  // Đọc hiểu (docs/DOC_HIEU.md): 5 câu của bài đọc "Mùa gặt ở quê em" + 2 câu luyện từ và câu (không có bài đọc).
+  {
+    ...by, id: 'qp-tv5-doc-hieu', title: 'Đọc hiểu: Mùa gặt ở quê em', subject: 'tieng-viet', grade: 5,
+    topics: ['Đọc'],
+    itemIds: ['dh-tv5-lua-1', 'dh-tv5-lua-2', 'dh-tv5-lua-3', 'dh-tv5-lua-4', 'dh-tv5-lua-5', 'ot-tv5-dong-nghia', 'ot-tv5-so-sanh'],
   },
 ];
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '@openedu/ui';
 import { hintLeak, uid, subjectInGrade, subjectOptionsFor, type QPack } from '@openedu/contracts';
 import { ACTIVITY_TYPES, SUBJECTS, type Grade, type Item, type ItemType, type SubjectId } from '@openedu/contracts';
-import { itemTopics, qpackTopicsFor, useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, useQPacks, useSaveItem } from '@openedu/data';
+import { itemTopics, qpackTopicsFor, useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, usePassages, useQPacks, useSaveItem } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../components/common';
 import { HintExplain, PackDialog, PackList } from './qpack/packs';
@@ -64,15 +64,20 @@ export default function ItemBank() {
     for (const p of packs.data ?? []) for (const id of p.itemIds) m.set(id, [...(m.get(id) ?? []), p.id]);
     return m;
   }, [packs.data]);
-  const topicOptions = useMemo(() => (subject && grade ? qpackTopicsFor(subject, grade) : [...new Set((q.data ?? []).flatMap(itemTopics))].sort((a, b) => a.localeCompare(b, 'vi'))), [subject, grade, q.data]);
+  // Câu đọc hiểu (thuộc một bài đọc) để riêng ở mục Đọc hiểu — không hiện lẫn ở đây.
+  const passages = usePassages({});
+  const inPassage = useMemo(() => new Set((passages.data ?? []).flatMap((p) => p.itemIds)), [passages.data]);
+  const bank = useMemo(() => (q.data ? q.data.filter((it) => !inPassage.has(it.id)) : q.data), [q.data, inPassage]);
+  const hiddenReading = (q.data?.length ?? 0) - (bank?.length ?? 0);
+  const topicOptions = useMemo(() => (subject && grade ? qpackTopicsFor(subject, grade) : [...new Set((bank ?? []).flatMap(itemTopics))].sort((a, b) => a.localeCompare(b, 'vi'))), [subject, grade, bank]);
   const list = useMemo(() => {
-    const byTime = q.data ? [...q.data].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')) : [];
+    const byTime = bank ? [...bank].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')) : [];
     const f = byTime.filter((it) =>
       (!topic || itemTopics(it).includes(topic))
       && (!help || (help === 'full' ? !!it.hint?.trim() && !!it.explanation?.trim() : help === 'no-hint' ? !it.hint?.trim() : !it.explanation?.trim()))
       && (!inPack || (inPack === 'none' ? !packOf.has(it.id) : (packOf.get(it.id) ?? []).includes(inPack))));
     return grade ? f : byFocus(f, focus, (it) => it.grade);
-  }, [q.data, grade, focus, topic, help, inPack, packOf]);
+  }, [bank, grade, focus, topic, help, inPack, packOf]);
   const moreFilters = !!(topic || help || inPack);
 
   const close = () => { setOpen(null); setConfirm(false); save.reset(); };
@@ -144,7 +149,8 @@ export default function ItemBank() {
         <select className="tc-input" value={subject} onChange={(e) => setSubject(e.target.value as SubjectId | '')} aria-label="Môn"><option value="">Mọi môn</option>{subjectOptionsFor(grade, [subject]).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <select className="tc-input" value={grade} onChange={(e) => { const g = Number(e.target.value) as Grade | 0; setGrade(g); if (g && subject && !subjectInGrade(subject, g)) setSubject(''); }} aria-label="Lớp"><option value={0}>Mọi lớp</option>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}</select>
         {view === 'items' ? <select className="tc-input" value={type} onChange={(e) => setType(e.target.value as ItemType | '')} aria-label="Dạng"><option value="">Mọi dạng</option>{ACTIVITY_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}{t.isNew ? ' (mới)' : ''}</option>)}</select> : null}
-        <span className="tc-muted tc-small" data-testid="qb-count">{view === 'items' && q.data ? (moreFilters ? `${list.length}/${q.data.length} câu` : `${q.data.length} câu`) : ''}</span>
+        <span className="tc-muted tc-small" data-testid="qb-count">{view === 'items' && bank ? (moreFilters ? `${list.length}/${bank.length} câu` : `${bank.length} câu`) : ''}</span>
+        {view === 'items' && hiddenReading > 0 ? <Link className="tc-small" to="/doc-hieu" data-testid="qb-dochieu-link" title="Câu hỏi đọc hiểu (có bài đọc) để riêng ở mục Đọc hiểu">+ {hiddenReading} câu đọc hiểu ở mục Đọc hiểu</Link> : null}
       </div>
       {view === 'items' ? (
         <div className="tc-filters tc-card tc-card--flat qb-more" role="group" aria-label="Lọc thêm">

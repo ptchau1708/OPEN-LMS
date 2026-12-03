@@ -15,7 +15,7 @@ import type { Grade, Item, ItemBase, SubjectId } from '@openedu/contracts';
 import { promptKey } from './dedupe';
 import { detectDocMeta, nearestGradeFor, parseDifficulty, parseGrade, parseSkills, parseSubject } from './meta';
 import { isTypedBlock, parseTypedBlock } from './typedBlock';
-import { DEFAULT_IMPORT, makeMcq, makeShort, makeTrueFalse, newRowId, splitTopics, type DraftItem, type DraftPack, type DraftSource, type ImportDefaults } from './types';
+import { DEFAULT_IMPORT, makeMcq, makeShort, makeTrueFalse, newRowId, passageFromText, splitTopics, type DraftItem, type DraftPack, type DraftPassage, type DraftSource, type ImportDefaults } from './types';
 
 export interface ParseTextResult {
   drafts: DraftItem[];
@@ -538,7 +538,7 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
 const PACK_LINE = /^(?:tên\s*gói(?:\s*câu\s*hỏi)?|gói\s*câu\s*hỏi)\s*[:：]\s*(\S.*)$/i;
 /** "Mạch kiến thức: A; B" — mạch của gói đang đọc (trước mọi dòng Tên gói: mạch chung của tệp). */
 const TOPIC_LINE = /^(?:mạch\s*kiến\s*thức|mạch\s*nội\s*dung|mạch)\s*[:：]\s*(\S.*)$/i;
-const GUIDE_TITLE = /^mẫu (?:nhập câu hỏi|gói câu hỏi)/i;
+const GUIDE_TITLE = /^mẫu (?:nhập câu hỏi|gói câu hỏi|đọc hiểu)/i;
 
 /**
  * Đọc đề dạng chữ. Có dòng "Tên gói:" → chia thành từng gói (mỗi câu mang DraftItem.pack); "Mạch kiến thức:" gắn mạch cho gói.
@@ -549,9 +549,9 @@ export function parseQuestionText(text: string, defaults: ImportDefaults = DEFAU
   try {
     lines = cleanText(text);
   } catch {
-    return parseCore(String(text ?? ''), null, defaults, source);
+    return parseWithPassages(String(text ?? ''), null, defaults, source);
   }
-  if (!lines.some((l) => PACK_LINE.test(l.trim()) || TOPIC_LINE.test(l.trim()))) return parseCore(text, lines, defaults, source);
+  if (!lines.some((l) => PACK_LINE.test(l.trim()) || TOPIC_LINE.test(l.trim()))) return parseWithPassages(text, lines, defaults, source);
   try {
     const head: string[] = [];
     const docTopics: string[] = [];
@@ -583,7 +583,7 @@ export function parseQuestionText(text: string, defaults: ImportDefaults = DEFAU
     // Phần đầu (trước dòng Tên gói đầu tiên): có câu thì đọc như thường (câu không thuộc gói nào); chỉ có tiêu đề / Môn / Lớp thì lấy làm mặc định.
     const headHasQuestions = head.some((l) => Q_WORD.test(l.trim()) || Q_NUM.test(l.trim()));
     if (headHasQuestions || !segs.length) {
-      const r = parseCore(head.join('\n'), head, d, source);
+      const r = parseWithPassages(head.join('\n'), head, d, source);
       const tag = !segs.length && docTopics.length ? { title: '', topics: [...new Set(docTopics)] } : undefined;
       drafts.push(...r.drafts.map((x) => (tag ? { ...x, pack: tag } : x)));
       answerTableCount += r.answerTableCount;
@@ -594,11 +594,91 @@ export function parseQuestionText(text: string, defaults: ImportDefaults = DEFAU
       if (m.subject || m.grade) carry({ drafts: [], answerTableCount: 0, detected: { ...(m.subject ? { subject: m.subject } : {}), ...(m.grade ? { grade: m.grade } : {}) } });
     }
     for (const sg of segs) {
-      const r = parseCore(sg.lines.join('\n'), sg.lines, d, source);
+      const r = parseWithPassages(sg.lines.join('\n'), sg.lines, d, source);
       const pack: DraftPack = { title: sg.pack.title, topics: sg.pack.topics.length ? sg.pack.topics : [...new Set(docTopics)] };
       drafts.push(...r.drafts.map((x) => ({ ...x, pack })));
       answerTableCount += r.answerTableCount;
       carry(r);
+    }
+    return { drafts, ...(preamble ? { preamble } : {}), answerTableCount, ...(detected ? { detected } : {}) };
+  } catch {
+    return parseWithPassages(text, lines, defaults, source);
+  }
+}
+
+/** "Bài đọc: Mùa gặt" — mở bài đọc; nội dung tới câu hỏi đầu tiên; các câu sau thuộc bài đọc tới "Hết bài đọc" / bài đọc kế tiếp. */
+const PASSAGE_LINE = /^(?:bài\s*đọc(?:\s*hiểu)?|văn\s*bản\s*đọc|đọc\s*hiểu)\s*\d{0,2}\s*[:：]\s*(.*)$/i;
+const PASSAGE_END = /^(?:hết|kết\s*thúc)\s*(?:bài\s*đọc|phần\s*đọc\s*hiểu|đọc\s*hiểu)\s*[.:!]?$/i;
+let passageSeq = 0;
+
+/** Đọc đề có (hoặc không) bài đọc; mỗi câu của bài đọc mang DraftItem.passage. */
+function parseWithPassages(text: string, linesIn: string[] | null, defaults: ImportDefaults, source: DraftSource): ParseTextResult {
+  const lines = linesIn ?? cleanText(text);
+  if (!lines.some((l) => PASSAGE_LINE.test(l.trim()))) return parseCore(text, lines, defaults, source);
+  try {
+    const wordStyle = lines.some((l) => Q_WORD.test(l.trim()));
+    const isQ = (l: string) => (wordStyle ? Q_WORD.test(l) : Q_NUM.test(l));
+    type Part = { passage?: DraftPassage; lines: string[] };
+    const parts: Part[] = [{ lines: [] }];
+    let mode: 'plain' | 'body' | 'questions' = 'plain';
+    let body: string[] = [];
+    let title = '';
+    const open = (): void => {
+      const p = passageFromText(body.join('\n'), title, `bd${++passageSeq}`);
+      parts.push({ passage: p, lines: [] });
+    };
+    for (const raw of lines) {
+      const l = raw.trim();
+      const pm = l.match(PASSAGE_LINE);
+      if (pm) {
+        if (mode === 'body') open();
+        mode = 'body';
+        title = pm[1].trim();
+        body = [];
+        continue;
+      }
+      if (PASSAGE_END.test(l)) {
+        if (mode === 'body') open();
+        mode = 'plain';
+        parts.push({ lines: [] });
+        continue;
+      }
+      if (mode === 'body') {
+        if (isQ(l)) {
+          open();
+          mode = 'questions';
+          parts[parts.length - 1].lines.push(raw);
+        } else body.push(raw);
+        continue;
+      }
+      parts[parts.length - 1].lines.push(raw);
+    }
+    if (mode === 'body') open();
+    const drafts: DraftItem[] = [];
+    let answerTableCount = 0;
+    let preamble: string | undefined;
+    let detected: ParseTextResult['detected'];
+    let d = defaults;
+    for (const part of parts) {
+      if (!part.lines.some(Boolean)) continue;
+      if (!part.passage && !part.lines.some((l) => isQ(l.trim()))) {
+        // phần không có câu (tiêu đề đề, "Môn: …", "Lớp: …", hướng dẫn mẫu) → chỉ lấy môn / lớp
+        if (part.lines.some((l) => GUIDE_TITLE.test(l.trim()))) continue;
+        const m = detectDocMeta(part.lines.map((l) => l.trim()).filter(Boolean));
+        if (m.subject || m.grade) {
+          d = { ...d, ...(m.subject ? { subject: m.subject } : {}), ...(m.grade ? { grade: m.grade } : {}) };
+          detected = { ...(detected ?? {}), ...(m.subject ? { subject: m.subject } : {}), ...(m.grade ? { grade: m.grade } : {}) };
+        }
+        continue;
+      }
+      const r = parseCore(part.lines.join('\n'), part.lines, d, source);
+      if (r.detected?.subject || r.detected?.grade) {
+        d = { ...d, ...(r.detected.subject ? { subject: r.detected.subject } : {}), ...(r.detected.grade ? { grade: r.detected.grade } : {}) };
+        detected = { ...(detected ?? {}), ...r.detected };
+      }
+      drafts.push(...r.drafts.map((x) => (part.passage ? { ...x, passage: part.passage } : x)));
+      answerTableCount += r.answerTableCount;
+      if (!part.passage && !preamble && r.preamble) preamble = r.preamble;
     }
     return { drafts, ...(preamble ? { preamble } : {}), answerTableCount, ...(detected ? { detected } : {}) };
   } catch {

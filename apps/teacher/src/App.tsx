@@ -11,6 +11,7 @@ import { Lessons } from './pages/Lessons';
 
 const LessonEditor = lazy(() => import('./pages/editor/LessonEditor'));
 const ItemBank = lazy(() => import('./pages/ItemBank'));
+const DocHieu = lazy(() => import('./pages/dochieu/DocHieu'));
 const Assign = lazy(() => import('./pages/Assign'));
 const Classes = lazy(() => import('./pages/Classes'));
 const LiveStart = lazy(() => import('./pages/LiveStart'));
@@ -84,6 +85,7 @@ export function App() {
         <Route path="bai-giang" element={<Lessons user={user} />} />
         <Route path="bai-giang/:id" element={<Suspense fallback={<Loading label="Đang mở trình soạn…" />}><LessonEditor user={user} /></Suspense>} />
         <Route path="ngan-hang" element={<Suspense fallback={<Loading />}><ItemBank /></Suspense>} />
+        <Route path="doc-hieu" element={<Suspense fallback={<Loading />}><DocHieu /></Suspense>} />
         <Route path="giao-bai" element={<Suspense fallback={<Loading />}><Assign user={user} /></Suspense>} />
         <Route path="giao-bai/goi/:id" element={<Suspense fallback={<Loading />}><QPackAssignTrack user={user} /></Suspense>} />
         <Route path="lop" element={<Suspense fallback={<Loading />}><Classes user={user} /></Suspense>} />

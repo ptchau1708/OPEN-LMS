@@ -53,3 +53,19 @@
 .ln-qp-expl { margin-top: 10px; padding: 12px 14px; border-radius: var(--k-radius); background: var(--k-ok-soft); border-left: 6px solid var(--k-ok); }
 .ln-qp-expl b { display: block; margin-bottom: 4px; }
 .ln-qp-expl p { margin: 0; white-space: pre-line; line-height: 1.5; }
+
+/* Đọc hiểu trong phòng làm bài */
+.ln-qp-gatewrap { min-width: 0; }
+.ln-ex-main.is-split { max-width: 1440px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ln-ex-main.is-split .ln-qp-psg { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 76px; max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px); overflow: auto; border-radius: var(--k-radius); }
+.ln-ex-main.is-split .ln-ex-q { grid-column: 2; }
+.ln-ex-main.is-split .ln-ex-nav { grid-column: 2; position: static; }
+.ln-qp-navgroup + .ln-qp-navgroup { margin-top: 10px; }
+.ln-qp-navlabel { margin: 0 0 6px; font-size: var(--k-fs-small); font-weight: 800; color: var(--k-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln-qp-rvpsg { margin: 14px 0 6px; border-radius: var(--k-radius); background: var(--k-card); box-shadow: var(--k-drop); }
+.ln-qp-rvpsg > summary { cursor: pointer; padding: 12px 14px; font-weight: 800; min-height: var(--k-touch); display: flex; align-items: center; gap: 8px; }
+.ln-qp-rvpsg[open] > summary { border-bottom: 2px solid var(--k-line); }
+.ln-qp-rvpsg .ae-psg { box-shadow: none; border-radius: 0 0 var(--k-radius) var(--k-radius); }
+.ln-qp-rvpsgrow { list-style: none; }
+/* Điện thoại: đang đọc bài (bắt buộc đọc trước) — ẩn bảng câu. */
+.ln-qp .ln-ex-nav.is-reading { display: none; }

@@ -1,0 +1,278 @@
+/**
+ * Đọc hiểu (app GV) — mục RIÊNG cho bài đọc + câu hỏi đọc hiểu Tiếng Việt, không lẫn với ngân hàng câu hỏi các môn.
+ * docs/DOC_HIEU.md
+ *   - Danh sách bài đọc: lọc lớp, thể loại, độ dài, tìm; xem như học sinh; sửa; tạo gói & giao; xoá.
+ *   - Tải lên từ Word / dán đề (mẫu Word đọc hiểu); soạn bài đọc mới (nội dung, chú giải, câu hỏi theo thứ tự).
+ */
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import {
+  PASSAGE_GENRE_LABEL,
+  PASSAGE_LENGTH_LABEL,
+  passageBlocks,
+  passageError,
+  passageLength,
+  passageWords,
+  type Grade,
+  type Item,
+  type ItemType,
+  type Passage,
+  type PassageGenre,
+  type PassageLength,
+  type QPack,
+} from '@openedu/contracts';
+import { qpackResolveTopics, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
+import { PassageView } from '@openedu/activity-engine/reading';
+import { KidShell } from '@openedu/ui';
+import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
+import { ItemPickerDialog, ItemPreview, ItemStudio, newItemOfType, TypeBadge, TypePickerDialog } from '../../components/items';
+import { useFocusGrade } from '../../lib/focusGrade';
+import { cx, relTime, shorten } from '../../lib/format';
+import { QuickAddDialog } from '../itembank/QuickAdd';
+import { PackDialog } from '../qpack/packs';
+import '../qpack/qpack.css';
+import './dochieu.css';
+
+const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+export default function DocHieu() {
+  const nav = useNavigate();
+  const focus = useFocusGrade().grade;
+  const [grade, setGrade] = useState<Grade | ''>(focus);
+  const [genre, setGenre] = useState<PassageGenre | ''>('');
+  const [len, setLen] = useState<PassageLength | ''>('');
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<'new' | 'name'>('new');
+  const list = usePassages(grade ? { grade } : {});
+  const del = useDeletePassage();
+  const [ask, setAsk] = useState<string | null>(null);
+  const [edit, setEdit] = useState<Passage | 'new' | null>(null);
+  const [view, setView] = useState<Passage | null>(null);
+  const [pack, setPack] = useState<Passage | null>(null);
+  const [upload, setUpload] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const all = useMemo(() => list.data ?? [], [list.data]);
+  const shown = useMemo(() => {
+    const f = fold(q.trim());
+    const out = all.filter((p) => (!genre || p.genre === genre) && (!len || passageLength(p) === len)
+      && (!f || fold([p.title, p.author ?? '', p.body, p.note ?? ''].join(' ')).includes(f)));
+    return sort === 'name' ? [...out].sort((a, b) => a.title.localeCompare(b.title, 'vi')) : out;
+  }, [all, genre, len, q, sort]);
+  const dirty = !!(genre || len || q.trim());
+
+  return (
+    <div className="tc-page dh-page">
+      <PageHead
+        title="Đọc hiểu"
+        sub="Bài đọc và câu hỏi đọc hiểu môn Tiếng Việt — để riêng, không lẫn với ngân hàng câu hỏi các môn. Học sinh phải đọc hết bài rồi mới làm câu hỏi; trên điện thoại bài đọc luôn mở lại được."
+        actions={<>
+          <Btn icon="pencil" onClick={() => setEdit('new')} data-testid="dh-new">Soạn bài đọc mới</Btn>
+          <Btn kind="primary" icon="upload" onClick={() => setUpload(true)} data-testid="dh-upload">Tải lên từ Word / dán đề</Btn>
+        </>}
+      />
+      {toast ? <div className="tc-alert tc-alert--ok tc-bank__toast" role="status"><span>{toast}</span><Btn size="sm" kind="ghost" icon="close" aria-label="Đóng thông báo" onClick={() => setToast(null)} /></div> : null}
+
+      <div className="tc-filters tc-card tc-card--flat" role="search" aria-label="Lọc bài đọc">
+        <input className="tc-input tc-filters__search" placeholder="Tìm bài đọc: tên, nội dung, tác giả…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm bài đọc" data-testid="dh-q" />
+        <select className="tc-input" value={grade} onChange={(e) => setGrade(e.target.value ? (Number(e.target.value) as Grade) : '')} aria-label="Lớp">
+          <option value="">Mọi lớp</option>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}
+        </select>
+        <select className="tc-input" value={genre} onChange={(e) => setGenre(e.target.value as PassageGenre | '')} aria-label="Thể loại" data-testid="dh-genre">
+          <option value="">Mọi thể loại</option>{(Object.keys(PASSAGE_GENRE_LABEL) as PassageGenre[]).map((g) => <option key={g} value={g}>{PASSAGE_GENRE_LABEL[g]}</option>)}
+        </select>
+        <select className="tc-input" value={len} onChange={(e) => setLen(e.target.value as PassageLength | '')} aria-label="Độ dài">
+          <option value="">Mọi độ dài</option>{(Object.keys(PASSAGE_LENGTH_LABEL) as PassageLength[]).map((g) => <option key={g} value={g}>{PASSAGE_LENGTH_LABEL[g]}</option>)}
+        </select>
+        <select className="tc-input" value={sort} onChange={(e) => setSort(e.target.value as 'new' | 'name')} aria-label="Sắp xếp">
+          <option value="new">Mới sửa trước</option><option value="name">Tên A → Z</option>
+        </select>
+        <span className="tc-muted tc-small" data-testid="dh-count">{list.data ? `${shown.length}/${all.length} bài đọc` : ''}</span>
+        {dirty ? <Btn size="sm" kind="ghost" icon="close" onClick={() => { setGenre(''); setLen(''); setQ(''); }}>Bỏ lọc</Btn> : null}
+      </div>
+
+      <ErrorNote error={del.error} />
+      {list.isLoading ? <Loading /> : list.error ? <ErrorNote error={list.error} onRetry={() => void list.refetch()} /> : !shown.length ? (
+        <Empty icon="book" title={dirty || grade ? 'Không có bài đọc phù hợp' : 'Chưa có bài đọc'}>
+          Bấm <strong>Tải lên từ Word / dán đề</strong> (có mẫu Word đọc hiểu) hoặc <strong>Soạn bài đọc mới</strong>.
+        </Empty>
+      ) : (
+        <ul className="dh-list" data-testid="dh-list">
+          {shown.map((p) => (
+            <li key={p.id} className="dh-card tc-card" data-testid="dh-card">
+              <div className="dh-card__main">
+                <p className="dh-card__kicker">📖 {PASSAGE_GENRE_LABEL[p.genre]} · Lớp {p.grade} · {passageWords(p)} chữ</p>
+                <h3 className="dh-card__title">{p.title}</h3>
+                <p className="dh-card__peek">{shorten(passageBlocks(p).map((b) => b.lines.join(' / ')).join(' '), 160)}</p>
+                <p className="tc-small tc-muted">
+                  {p.itemIds.length} câu hỏi{p.author ? ` · ${p.author}` : ''}{p.packs ? ` · có trong ${p.packs} gói câu hỏi` : ''}
+                  {p.createdByName ? ` · ${p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
+                </p>
+              </div>
+              <div className="dh-card__acts">
+                <Btn size="sm" kind="primary" icon="check" disabled={!p.itemIds.length} onClick={() => setPack(p)} data-testid="dh-assign" title="Tạo gói câu hỏi từ bài đọc rồi giao cho học sinh">Tạo gói & giao</Btn>
+                <Btn size="sm" icon="eye" onClick={() => setView(p)} data-testid="dh-view">Xem như HS</Btn>
+                <Btn size="sm" icon="pencil" onClick={() => setEdit(p)} data-testid="dh-edit">Sửa</Btn>
+                <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đọc ${p.title}`} onClick={() => setAsk(p.id)} />
+              </div>
+              {ask === p.id ? (
+                <div className="tc-w100">
+                  <ConfirmBar text={`Xoá bài đọc “${p.title}”? ${p.itemIds.length} câu hỏi vẫn còn, chuyển về Ngân hàng câu hỏi.`} confirmLabel="Xoá bài đọc" busy={del.isPending} onCancel={() => setAsk(null)} onConfirm={() => del.mutate(p.id, { onSuccess: () => setAsk(null) })} />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {edit ? <PassageEditor passage={edit === 'new' ? null : edit} defaultGrade={(grade || focus) as Grade} onClose={() => setEdit(null)} onSaved={(p) => { setEdit(null); setToast(`Đã lưu bài đọc “${p.title}” (${p.itemIds.length} câu hỏi).`); }} /> : null}
+      {view ? <PreviewDialog passage={view} onClose={() => setView(null)} /> : null}
+      {pack ? <PackFromPassage passage={pack} onClose={() => setPack(null)} onSaved={(p, then) => { setPack(null); if (then === 'assign') nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); else setToast(`Đã tạo gói “${p.title}”. Giao ở trang Giao bài → Gói câu hỏi.`); }} /> : null}
+      <QuickAddDialog
+        mode="dochieu"
+        open={upload}
+        onClose={() => setUpload(false)}
+        initial={{ subject: 'tieng-viet', ...(grade ? { grade } : {}) }}
+        onSaved={(n, ps) => n > 0 && setToast(`Đã lưu ${n} câu hỏi đọc hiểu${ps.length ? ` và ${ps.length} gói câu hỏi` : ''}.`)}
+        onAssignPack={(p) => { setUpload(false); nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); }}
+      />
+    </div>
+  );
+}
+
+/** Tạo gói câu hỏi từ một bài đọc (đủ câu, đúng thứ tự). */
+function PackFromPassage({ passage, onClose, onSaved }: { passage: Passage; onClose: () => void; onSaved: (p: QPack, then: 'stay' | 'assign') => void }) {
+  const items = useItemsByIds(passage.itemIds);
+  if (items.isLoading || !items.data) return <Dialog open title="Tạo gói câu hỏi" onClose={onClose}><Loading /></Dialog>;
+  const list = passage.itemIds.map((id) => items.data?.[id]).filter((x): x is Item => !!x);
+  return <PackDialog items={list} initialTitle={passage.title} initialTopics={qpackResolveTopics(['Đọc'], passage.subject, passage.grade).topics} onClose={onClose} onSaved={onSaved} />;
+}
+
+/** Xem như học sinh: bài đọc rồi các câu hỏi. */
+function PreviewDialog({ passage, onClose }: { passage: Passage; onClose: () => void }) {
+  const items = useItemsByIds(passage.itemIds);
+  return (
+    <Dialog open full title={`Xem như học sinh — ${passage.title}`} onClose={onClose}>
+      <div className="dh-preview">
+        <KidShell className="dh-preview__psg" bigText={passage.grade <= 2}><PassageView passage={passage} /></KidShell>
+        <div className="dh-preview__qs">
+          {items.isLoading ? <Loading /> : passage.itemIds.map((id, i) => {
+            const it = items.data?.[id];
+            return it ? <section key={id} className="dh-preview__q"><h4>Câu {i + 1}</h4><ItemPreview item={it} compact /></section> : null;
+          })}
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Soạn / sửa bài đọc: nội dung, chú giải, câu hỏi theo thứ tự (soạn câu mới hoặc chọn câu có sẵn). */
+function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: Passage | null; defaultGrade: Grade; onClose: () => void; onSaved: (p: Passage) => void }) {
+  const save = useSavePassage();
+  const saveItem = useSaveItem();
+  const delItem = useDeleteItem();
+  const [d, setD] = useState({
+    title: passage?.title ?? '', author: passage?.author ?? '', genre: passage?.genre ?? ('van-xuoi' as PassageGenre), grade: passage?.grade ?? defaultGrade,
+    body: passage?.body ?? '', gloss: (passage?.glossary ?? []).map((g) => `${g.term}: ${g.meaning}`).join('\n'), note: passage?.note ?? '',
+  });
+  const [ids, setIds] = useState<string[]>(passage?.itemIds ?? []);
+  const loaded = useItemsByIds(ids);
+  const [extra, setExtra] = useState<Record<string, Item>>({});
+  const byId: Record<string, Item> = { ...(loaded.data ?? {}), ...extra };
+  const [typePick, setTypePick] = useState(false);
+  const [pick, setPick] = useState(false);
+  const [studio, setStudio] = useState<{ item: Item; isNew: boolean } | null>(null);
+  const [preview, setPreview] = useState(false);
+  const glossary = d.gloss.split('\n').map((l) => l.match(/^[-*•]?\s*([^:：]{1,60}?)\s*[:：]\s*(.+)$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => ({ term: m[1]!.trim(), meaning: m[2]!.trim() }));
+  const bad = passageError({ title: d.title, body: d.body, itemIds: ids, topics: [] }) ?? (ids.length ? null : 'Thêm ít nhất 1 câu hỏi cho bài đọc.');
+  const move = (i: number, dir: -1 | 1) => setIds((xs) => { const n = [...xs]; const j = i + dir; if (j < 0 || j >= n.length) return xs; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
+  const draftPassage: Passage = { id: passage?.id ?? 'preview', title: d.title || 'Bài đọc', author: d.author || undefined, genre: d.genre, body: d.body, subject: 'tieng-viet', grade: d.grade, topics: [], itemIds: ids, glossary };
+  const go = () => save.mutate({
+    ...(passage ? { id: passage.id } : {}), title: d.title.trim(), genre: d.genre, body: d.body, subject: passage?.subject ?? 'tieng-viet', grade: d.grade,
+    topics: passage?.topics?.length ? passage.topics : qpackResolveTopics(['Đọc'], 'tieng-viet', d.grade).topics, itemIds: ids,
+    ...(d.author.trim() ? { author: d.author.trim() } : {}), ...(glossary.length ? { glossary } : {}), ...(d.note.trim() ? { note: d.note.trim() } : {}),
+  }, { onSuccess: onSaved });
+  const saveStudio = () => studio && saveItem.mutate(studio.item, {
+    onSuccess: (it) => { setExtra((x) => ({ ...x, [it.id]: it })); setIds((xs) => (xs.includes(it.id) ? xs : [...xs, it.id])); setStudio(null); },
+  });
+  return (
+    <Dialog open full title={passage ? `Sửa bài đọc “${passage.title}”` : 'Soạn bài đọc mới'} onClose={onClose} footer={<>
+      <span className="tc-small tc-muted qp-foot">{bad ?? 'Câu hỏi của bài đọc lưu riêng ở mục Đọc hiểu, không hiện trong Ngân hàng câu hỏi.'}</span>
+      <Btn onClick={() => setPreview((v) => !v)} icon="eye">{preview ? 'Soạn tiếp' : 'Xem như HS'}</Btn>
+      <Btn onClick={onClose}>Hủy</Btn>
+      <Btn kind="primary" icon="check" disabled={!!bad || save.isPending} onClick={go} data-testid="dh-save">{save.isPending ? 'Đang lưu…' : 'Lưu bài đọc'}</Btn>
+    </>}>
+      {preview ? (
+        <KidShell className="dh-preview__psg" bigText={d.grade <= 2}><PassageView passage={draftPassage} /></KidShell>
+      ) : (
+        <div className="dh-editor">
+          <div className="dh-editor__form">
+            <Field label="Tên bài đọc"><input className="tc-input" value={d.title} maxLength={150} onChange={(e) => setD({ ...d, title: e.target.value })} data-testid="dh-title" /></Field>
+            <div className="tc-grid2 tc-grid2--tight">
+              <Field label="Tác giả / nguồn"><input className="tc-input" value={d.author} maxLength={200} placeholder="Theo …" onChange={(e) => setD({ ...d, author: e.target.value })} /></Field>
+              <Field label="Lớp">
+                <select className="tc-input" value={d.grade} onChange={(e) => setD({ ...d, grade: Number(e.target.value) as Grade })}>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}</select>
+              </Field>
+            </div>
+            <Field label="Thể loại">
+              <select className="tc-input" value={d.genre} onChange={(e) => setD({ ...d, genre: e.target.value as PassageGenre })}>
+                {(Object.keys(PASSAGE_GENRE_LABEL) as PassageGenre[]).map((g) => <option key={g} value={g}>{PASSAGE_GENRE_LABEL[g]}</option>)}
+              </select>
+            </Field>
+            <Field label="Nội dung" help={d.genre === 'tho' ? 'Mỗi câu thơ một dòng; các khổ cách nhau một dòng trống.' : 'Mỗi đoạn một dòng (Enter để sang đoạn mới).'}>
+              <textarea className="tc-input dh-body" rows={12} value={d.body} onChange={(e) => setD({ ...d, body: e.target.value })} data-testid="dh-body" />
+            </Field>
+            <p className="tc-small tc-muted">{passageWords(draftPassage)} chữ · {passageBlocks(draftPassage).length} {d.genre === 'tho' ? 'khổ' : 'đoạn'}</p>
+            <Field label="Chú giải từ khó (mỗi dòng: từ: nghĩa)"><textarea className="tc-input" rows={3} value={d.gloss} onChange={(e) => setD({ ...d, gloss: e.target.value })} /></Field>
+            <Field label="Ghi chú (chỉ thầy/cô thấy)"><input className="tc-input" value={d.note} maxLength={2000} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>
+            <ErrorNote error={save.error} />
+          </div>
+          <div className="dh-editor__qs">
+            <div className="tc-row tc-wrap">
+              <strong>Câu hỏi ({ids.length})</strong>
+              <span className="tc-ebar__spacer" />
+              <Btn size="sm" icon="plus" onClick={() => setTypePick(true)} data-testid="dh-add-new">Soạn câu hỏi mới</Btn>
+              <Btn size="sm" onClick={() => setPick(true)}>Chọn câu có sẵn</Btn>
+            </div>
+            {!ids.length ? <Empty icon="puzzle" title="Chưa có câu hỏi">Soạn câu hỏi mới hoặc chọn câu có sẵn.</Empty> : (
+              <ol className="qp-items" data-testid="dh-items">
+                {ids.map((id, i) => {
+                  const it = byId[id];
+                  return (
+                    <li key={id}>
+                      <div className="qp-items__row">
+                        <b className="qp-items__no">{i + 1}</b>
+                        {it ? <TypeBadge type={it.type} /> : null}
+                        <button type="button" className="qp-items__text" onClick={() => it && setStudio({ item: it, isNew: false })}>{it ? shorten(it.prompt.text, 100) : <span className="tc-muted">Đang tải…</span>}</button>
+                        {it ? <span className="qp-items__flags">{it.hint?.trim() ? <span className="tc-chip">Gợi ý</span> : null}{it.explanation?.trim() ? <span className="tc-chip">Lời giải</span> : null}</span> : null}
+                        <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} lên`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
+                        <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} xuống`} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>↓</Btn>
+                        <Btn size="sm" kind="ghost" icon="close" aria-label={`Bỏ câu ${i + 1} khỏi bài đọc`} onClick={() => setIds((xs) => xs.filter((x) => x !== id))} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        </div>
+      )}
+      <TypePickerDialog open={typePick} onClose={() => setTypePick(false)} onPick={(t: ItemType) => { setTypePick(false); setStudio({ item: newItemOfType(t, d.grade, 'tieng-viet'), isNew: true }); }} />
+      <ItemPickerDialog open={pick} onClose={() => setPick(false)} grade={d.grade} subject="tieng-viet" onPick={(it) => { setPick(false); setExtra((x) => ({ ...x, [it.id]: it })); setIds((xs) => (xs.includes(it.id) ? xs : [...xs, it.id])); }} />
+      {studio ? (
+        <Dialog open full title={studio.isNew ? 'Câu hỏi mới của bài đọc' : 'Sửa câu hỏi'} onClose={() => setStudio(null)} footer={<>
+          {!studio.isNew ? <Btn kind="danger" icon="trash" disabled={delItem.isPending} onClick={() => delItem.mutate(studio.item.id, { onSuccess: () => { setIds((xs) => xs.filter((x) => x !== studio.item.id)); setStudio(null); } })}>Xoá câu này</Btn> : null}
+          <span className="tc-ebar__spacer" />
+          <Btn onClick={() => setStudio(null)}>Hủy</Btn>
+          <Btn kind="primary" onClick={saveStudio} disabled={saveItem.isPending} data-testid="dh-item-save">{saveItem.isPending ? 'Đang lưu…' : 'Lưu câu hỏi'}</Btn>
+        </>}>
+          <div className={cx('dh-studio', d.body && 'has-psg')}>
+            {d.body ? <KidShell className="dh-studio__psg" bigText={false}><PassageView passage={draftPassage} headingLevel={3} /></KidShell> : null}
+            <ItemStudio item={studio.item} onChange={(it) => setStudio({ ...studio, item: it })} />
+          </div>
+          <ErrorNote error={saveItem.error ?? delItem.error} />
+        </Dialog>
+      ) : null}
+    </Dialog>
+  );
+}

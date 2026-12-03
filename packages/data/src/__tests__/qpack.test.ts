@@ -108,8 +108,7 @@ describe('Gói câu hỏi — cài đặt giao bài', () => {
   });
 
   it('mạch kiến thức lấy từ dữ liệu mạch kiến thức; gợi ý mạch theo câu đã chọn', async () => {
-    const topics = qpackTopicsFor('toan', 5);
-    for (const p of QPACK_SEED) for (const t of p.topics) expect(topics, t).toContain(t);
+    for (const p of QPACK_SEED) for (const t of p.topics) expect(qpackTopicsFor(p.subject, p.grade), t).toContain(t);
     const ds = new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
     const list = await ds.getItems(QPACK_SEED[0].itemIds);
     expect(qpackSuggestTopics(list)).toEqual(expect.arrayContaining(['Số thập phân']));

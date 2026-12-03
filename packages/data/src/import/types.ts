@@ -2,7 +2,7 @@
  * Nhập câu hỏi nhanh (tệp Excel/Word, dán văn bản, AI) — kiểu dùng chung.
  * Mọi nguồn đều cho ra DraftItem[] để GV soát ở MỘT màn hình rồi mới lưu vào ngân hàng.
  */
-import { uid, type Grade, type Item, type ItemBase, type SubjectId } from '@openedu/contracts';
+import { uid, type GlossEntry, type Grade, type Item, type ItemBase, type PassageGenre, type SubjectId } from '@openedu/contracts';
 
 export type DraftStatus = 'ready' | 'missing-answer' | 'review';
 export type DraftSource = 'text' | 'xlsx' | 'docx' | 'ai' | 'manual';
@@ -26,6 +26,82 @@ export interface DraftItem {
   given?: { subject?: boolean; grade?: boolean; difficulty?: boolean };
   /** Gói câu hỏi ghi trong tệp (dòng "Tên gói:" / cột Tên gói) — màn hình soát tạo gói theo tên này. */
   pack?: DraftPack;
+  /** Bài đọc (đọc hiểu) của câu: dòng "Bài đọc:" / đoạn văn trước Câu 1 / cột Mã bài đọc. Các câu cùng `key` chung một bài đọc. */
+  passage?: DraftPassage;
+}
+
+/** Bài đọc đọc từ tệp. */
+export interface DraftPassage {
+  key: string;
+  title: string;
+  author?: string;
+  genre: PassageGenre;
+  body: string;
+  glossary?: GlossEntry[];
+}
+
+const AUTHOR_LINE = /^\(?\s*((?:theo|trích|trích từ|nguồn|sưu tầm)\b.*?)\s*\)?\.?$/i;
+const GENRE_LINE = /^thể\s*loại\s*[:：]\s*(.+)$/i;
+const AUTHOR_FIELD = /^(?:tác\s*giả|nguồn)\s*[:：]\s*(.+)$/i;
+const GLOSS_HEAD = /^(?:chú\s*giải|giải\s*nghĩa(?:\s*từ)?|từ\s*ngữ|từ\s*khó)\s*[:：]?\s*(.*)$/i;
+const GLOSS_LINE = /^[-*•+]?\s*([^:：]{1,60}?)\s*[:：–—-]\s+(.+)$/;
+
+/** "thơ" / "văn xuôi" / "văn bản thông tin" → thể loại. */
+export function genreOf(v: string): PassageGenre | null {
+  const f = v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+  if (/\btho\b/.test(f)) return 'tho';
+  if (/thong tin/.test(f)) return 'thong-tin';
+  if (/van xuoi|truyen|mieu ta|ke chuyen/.test(f)) return 'van-xuoi';
+  return null;
+}
+
+/**
+ * Đoạn văn → bài đọc: nhận dòng "Thể loại:", "Tác giả: / Nguồn:", dòng cuối "(Theo …)", phần "Chú giải:" (- từ: nghĩa).
+ * Không ghi thể loại: nhiều dòng ngắn → thơ, còn lại văn xuôi.
+ */
+export function passageFromText(text: string, title: string, key: string): DraftPassage {
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim());
+  const body: string[] = [];
+  const glossary: GlossEntry[] = [];
+  let genre: PassageGenre | null = null;
+  let author: string | undefined;
+  let inGloss = false;
+  for (const l of lines) {
+    const g = l.match(GENRE_LINE);
+    if (g) { genre = genreOf(g[1]) ?? genre; continue; }
+    const a = l.match(AUTHOR_FIELD);
+    if (a) { author = a[1].trim(); continue; }
+    const gh = !inGloss ? l.match(GLOSS_HEAD) : null;
+    if (gh && (gh[1] === '' || GLOSS_LINE.test(gh[1]))) {
+      inGloss = true;
+      const first = gh[1] ? gh[1].match(GLOSS_LINE) : null;
+      if (first) glossary.push({ term: first[1].trim(), meaning: first[2].trim() });
+      continue;
+    }
+    if (inGloss) {
+      const m = l.match(GLOSS_LINE);
+      if (m) { glossary.push({ term: m[1].trim(), meaning: m[2].trim() }); continue; }
+      if (!l) continue;
+      inGloss = false;
+    }
+    body.push(l);
+  }
+  // dòng nguồn ở cuối bài
+  while (body.length && !body[body.length - 1]) body.pop();
+  const last = body[body.length - 1];
+  const am = last ? last.match(AUTHOR_LINE) : null;
+  if (am && last.length <= 120 && (/^\(/.test(last) || /^(theo|trích|nguồn|sưu tầm)\b/i.test(last))) {
+    author ??= am[1].replace(/^\(|\)$/g, '').trim();
+    body.pop();
+  }
+  while (body.length && !body[0]) body.shift();
+  while (body.length && !body[body.length - 1]) body.pop();
+  const nonEmpty = body.filter(Boolean);
+  const looksPoem = nonEmpty.length >= 4 && nonEmpty.filter((l) => l.length <= 50).length >= nonEmpty.length * 0.75;
+  const g2 = genre ?? (looksPoem ? 'tho' : 'van-xuoi');
+  // văn xuôi: bỏ dòng trống (mỗi dòng một đoạn); thơ: giữ một dòng trống giữa các khổ
+  const text2 = g2 === 'tho' ? body.join('\n').replace(/\n{3,}/g, '\n\n') : nonEmpty.join('\n');
+  return { key, title: title.trim() || 'Bài đọc', genre: g2, body: text2, ...(author ? { author } : {}), ...(glossary.length ? { glossary } : {}) };
 }
 
 /** Gói ghi trong tệp: tên + mạch kiến thức (chữ như tệp ghi; màn hình soát đối chiếu với danh mục mạch). */

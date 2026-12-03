@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { hintLeak, qpackError, type Grade, type Item, type ItemBase, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
-import { qpackResolveTopics, useDataSource, useItems, useSaveQPack } from '@openedu/data';
+import { hintLeak, PASSAGE_GENRE_LABEL, passageError, passageWords, qpackError, type Grade, type Item, type ItemBase, type Passage, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
+import { qpackResolveTopics, useDataSource, useItems, useSavePassage, useSaveQPack } from '@openedu/data';
 import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
 import { ItemPreview, ItemStudio, TypeBadge } from '../../components/items';
 import { cx } from '../../lib/format';
-import type { DraftItem as Draft } from '@openedu/data/import';
+import type { DraftItem as Draft, DraftPassage } from '@openedu/data/import';
 import { errText, type ImportLib } from './lib';
 import { SkillPicker } from './SkillPicker';
 import { SubjectOptions } from '../../components/SubjectOptions';
@@ -45,7 +45,7 @@ function initGroups(drafts: Draft[]): FileGroup[] {
   return [...by.entries()].map(([key, ds]) => {
     const base = packDraftFor(ds.map((d) => d.item));
     const res = qpackResolveTopics([...new Set(ds.flatMap((d) => d.pack?.topics ?? []))], base.subject, base.grade);
-    const draft: PackDraft = { ...base, title: ds[0]!.pack!.title, topics: res.topics.length ? res.topics : base.topics };
+    const draft: PackDraft = { ...base, title: ds[0]!.pack!.title, topics: res.topics.length ? res.topics : base.topics.length ? base.topics : readingTopics(ds, base) };
     return { key, on: true, open: false, draft, unknown: res.unknown };
   });
 }
@@ -57,7 +57,13 @@ function initLoose(drafts: Draft[]): { on: boolean; draft: PackDraft; unknown: s
   const raw = [...new Set(loose.flatMap((d) => d.pack?.topics ?? []))];
   const res = raw.length ? qpackResolveTopics(raw, draft.subject, draft.grade) : { topics: [], unknown: [] };
   const sameSet = loose.length > 1 && new Set(loose.map((d) => `${d.item.subject}:${d.item.grade}`)).size === 1;
-  return { on: raw.length > 0 || sameSet, draft: res.topics.length ? { ...draft, topics: res.topics } : draft, unknown: res.unknown };
+  const topics = res.topics.length ? res.topics : draft.topics.length ? draft.topics : readingTopics(loose, draft);
+  return { on: raw.length > 0 || sameSet, draft: { ...draft, topics }, unknown: res.unknown };
+}
+
+/** Gói có câu đọc hiểu mà chưa có mạch → mạch "Đọc" (nếu môn / lớp có mạch này). */
+function readingTopics(ds: Draft[], base: PackDraft): string[] {
+  return ds.some((d) => d.passage) ? qpackResolveTopics(['Đọc'], base.subject, base.grade).topics : [];
 }
 
 /** Màn hình soát chung cho mọi cách thêm nhanh: kiểm tra, sửa, gắn thẻ, lưu nhiều câu một lần. */
@@ -73,6 +79,14 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
 }) {
   const ds = useDataSource();
   const savePack = useSaveQPack();
+  const savePassage = useSavePassage();
+  // Bài đọc (đọc hiểu) đọc từ tệp: sửa được; lưu sau khi lưu câu, giữ thứ tự câu.
+  const [passages, setPassages] = useState<Record<string, { draft: DraftPassage; saved?: Passage }>>(() => {
+    const out: Record<string, { draft: DraftPassage }> = {};
+    for (const d of drafts) if (d.passage && !out[d.passage.key]) out[d.passage.key] = { draft: d.passage };
+    return out;
+  });
+  const patchPassage = (key: string, patch: Partial<DraftPassage>): void => setPassages((m) => (m[key] ? { ...m, [key]: { ...m[key], draft: { ...m[key].draft, ...patch } } } : m));
   // Gói ghi trong tệp (nhiều gói một tệp được) + một gói cho các câu còn lại (tên chủ đề / bài, 1–3 mạch). Câu vẫn nằm trong ngân hàng.
   const [groups, setGroups] = useState<FileGroup[]>(() => initGroups(drafts));
   // Câu không ghi tên gói: bật sẵn khi cùng môn, cùng lớp (một bộ câu theo chủ đề) hoặc tệp có ghi mạch; nhập lẫn nhiều môn / lớp thì để thầy/cô tự bật.
@@ -139,6 +153,11 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
   const liveGroups = groups.filter((g) => groupRows(g.key).length > 0);
   const packOn = (asPack && looseRows.length > 0) || liveGroups.some((g) => g.on);
   const packBad = (() => {
+    for (const [key, ps] of Object.entries(passages)) {
+      if (!rows.some((r) => r.d.passage?.key === key)) continue;
+      const e = passageError({ title: ps.draft.title || 'Bài đọc', body: ps.draft.body, itemIds: [], topics: [] });
+      if (e) return `Bài đọc “${ps.draft.title || '…'}”: ${e}`;
+    }
     for (const g of liveGroups) {
       if (!g.on) continue;
       const e = qpackError({ ...g.draft, itemIds: ['x'] });
@@ -187,6 +206,20 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
         return p;
       } catch { return undefined; /* lỗi hiện ở savePack.error */ }
     };
+    for (const [key, ps] of Object.entries(passages)) {
+      const its = rows.filter((r) => r.d.passage?.key === key);
+      const ids = [...new Set([...(ps.saved?.itemIds ?? []), ...its.map((r) => savedId.get(r.d.rowId)).filter((x): x is string => !!x)])];
+      if (!ids.length) continue;
+      const base = packDraftFor(its.map((r) => r.d.item));
+      try {
+        const p = await savePassage.mutateAsync({
+          ...(ps.saved ? { id: ps.saved.id } : {}), title: ps.draft.title.trim() || 'Bài đọc', genre: ps.draft.genre, body: ps.draft.body,
+          ...(ps.draft.author?.trim() ? { author: ps.draft.author.trim() } : {}), ...(ps.draft.glossary?.length ? { glossary: ps.draft.glossary } : {}),
+          subject: base.subject, grade: base.grade, topics: qpackResolveTopics(['Đọc'], base.subject, base.grade).topics, itemIds: ids.slice(0, 30),
+        });
+        setPassages((m) => ({ ...m, [key]: { ...m[key]!, saved: p } }));
+      } catch { /* lỗi hiện ở savePassage.error */ }
+    }
     for (const g of groups) {
       if (!g.on) continue;
       const p = await put(g.saved, g.draft, idsOf(groupRows(g.key)));
@@ -221,9 +254,9 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
           </span>
           {allSaved ? (
             savedPacks.length === 1 && onAssignPack ? <>
-              <Btn onClick={onClose}>Xong</Btn>
+              <Btn onClick={onClose} data-testid="qb-done">Xong</Btn>
               <Btn kind="primary" icon="check" onClick={() => onAssignPack(savedPacks[0]!)} data-testid="qb-pack-assign">Giao gói “{savedPacks[0]!.title}” cho học sinh</Btn>
-            </> : <Btn kind="primary" onClick={onClose}>{savedPacks.length > 1 ? `Xong — đã lưu ${savedPacks.length} gói` : 'Xong — xem trong ngân hàng'}</Btn>
+            </> : <Btn kind="primary" onClick={onClose} data-testid="qb-done">{savedPacks.length > 1 ? `Xong — đã lưu ${savedPacks.length} gói` : Object.values(passages).some((x) => x.saved) ? 'Xong — xem ở mục Đọc hiểu' : 'Xong — xem trong ngân hàng'}</Btn>
           ) : (
             <>
               <Btn onClick={onBack} disabled={busy || savedCount > 0}>Quay lại</Btn>
@@ -295,6 +328,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
               </>
             ) : null}
             {savePack.error ? <p className="tc-small tc-warn" role="alert">Chưa lưu được gói: {errText(savePack.error)}</p> : null}
+            {savePassage.error ? <p className="tc-small tc-warn" role="alert">Chưa lưu được bài đọc: {errText(savePassage.error)}</p> : null}
           </section>
 
           <div className="tc-qb-bulk tc-card tc-card--flat">
@@ -326,8 +360,22 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
                 const dup = dups[r.d.rowId];
                 const reasons = r.saved ? [] : lib.draftReasons(r.d);
                 const aiAnswer = (r.d.item.tags ?? []).includes(AI_ANSWER_TAG);
+                const pk = r.d.passage?.key;
+                const firstOfPassage = !!pk && rows[idx - 1]?.d.passage?.key !== pk;
                 return (
-                  <li key={r.d.rowId} className={cx('tc-qb-row', `is-${st}`, focus === r.d.rowId && 'is-focus', r.error && 'is-error')} onFocusCapture={() => setFocus(r.d.rowId)} onClick={() => setFocus(r.d.rowId)} data-testid="qb-row">
+                  <Fragment key={r.d.rowId}>
+                  {firstOfPassage && passages[pk!] ? (
+                    <li className="tc-qb-passage" data-testid="qb-passage">
+                      <PassageCard
+                        value={passages[pk!]!.draft}
+                        saved={passages[pk!]!.saved}
+                        count={rows.filter((x) => x.d.passage?.key === pk).length}
+                        onChange={(patch) => patchPassage(pk!, patch)}
+                        onDrop={() => setRows((rs) => rs.map((x) => (x.d.passage?.key === pk ? { ...x, d: { ...x.d, passage: undefined } } : x)))}
+                      />
+                    </li>
+                  ) : null}
+                  <li key={r.d.rowId} className={cx('tc-qb-row', `is-${st}`, pk && 'is-in-passage', focus === r.d.rowId && 'is-focus', r.error && 'is-error')} onFocusCapture={() => setFocus(r.d.rowId)} onClick={() => setFocus(r.d.rowId)} data-testid="qb-row">
                     <div className="tc-qb-row__head">
                       <input type="checkbox" aria-label={`Chọn câu ${idx + 1}`} checked={r.selected} disabled={r.saved} onChange={(e) => setRows((rs) => rs.map((x) => (x.d.rowId === r.d.rowId ? { ...x, selected: e.target.checked } : x)))} />
                       <strong className="tc-qb-row__num">{idx + 1}</strong>
@@ -374,6 +422,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
                     {r.d.raw && st === 'review' && r.d.source !== 'xlsx' ? <details className="tc-qb-raw"><summary>Xem chữ gốc</summary><pre>{r.d.raw}</pre></details> : null}
                     {r.d.source === 'xlsx' && r.d.raw ? <span className="tc-muted tc-small">{r.d.raw}</span> : null}
                   </li>
+                  </Fragment>
                 );
               })}
             </ol>
@@ -409,6 +458,49 @@ function DetailEditor({ item, onClose, onDone }: { item: Item; onClose: () => vo
     <Dialog open onClose={onClose} title="Sửa chi tiết câu hỏi" full footer={<><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" onClick={() => onDone(draft)}>Xong</Btn></>}>
       <ItemStudio item={draft} onChange={setDraft} />
     </Dialog>
+  );
+}
+
+/** Bài đọc đọc từ tệp — sửa tên, nguồn, thể loại, nội dung, chú giải ngay ở màn hình soát. */
+function PassageCard({ value, saved, count, onChange, onDrop }: { value: DraftPassage; saved?: Passage; count: number; onChange: (p: Partial<DraftPassage>) => void; onDrop: () => void }) {
+  const [open, setOpen] = useState(false);
+  const gloss = (value.glossary ?? []).map((g) => `${g.term}: ${g.meaning}`).join('\n');
+  const setGloss = (t: string): void => onChange({
+    glossary: t.split('\n').map((l) => l.match(/^[-*•]?\s*([^:：]{1,60}?)\s*[:：]\s*(.+)$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => ({ term: m[1]!.trim(), meaning: m[2]!.trim() })),
+  });
+  return (
+    <div className="tc-qb-passage__card">
+      <div className="tc-qb-passage__head">
+        <span className="tc-chip tc-chip--ok" aria-hidden="true">📖 Bài đọc</span>
+        <strong>{value.title || 'Bài đọc'}</strong>
+        <span className="tc-small tc-muted">{PASSAGE_GENRE_LABEL[value.genre]} · {passageWords(value)} chữ · {count} câu hỏi{value.author ? ` · ${value.author}` : ''}</span>
+        {saved ? <span className="tc-chip tc-chip--ok">Đã lưu bài đọc</span> : null}
+        <span className="tc-ebar__spacer" />
+        <Btn size="sm" kind="ghost" icon="pencil" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="qb-passage-edit">{open ? 'Thu gọn' : 'Sửa bài đọc'}</Btn>
+        {!saved ? <Btn size="sm" kind="ghost" icon="close" onClick={onDrop} title="Các câu sẽ lưu như câu thường, không có bài đọc">Bỏ bài đọc</Btn> : null}
+      </div>
+      {open ? (
+        <div className="tc-qb-passage__form">
+          <div className="tc-grid2 tc-grid2--tight">
+            <label className="tc-field"><span className="tc-field__label">Tên bài đọc</span><input className="tc-input" value={value.title} maxLength={150} onChange={(e) => onChange({ title: e.target.value })} /></label>
+            <label className="tc-field"><span className="tc-field__label">Tác giả / nguồn</span><input className="tc-input" value={value.author ?? ''} maxLength={200} placeholder="Theo …" onChange={(e) => onChange({ author: e.target.value })} /></label>
+          </div>
+          <label className="tc-field"><span className="tc-field__label">Thể loại</span>
+            <select className="tc-input" value={value.genre} onChange={(e) => onChange({ genre: e.target.value as PassageGenre })}>
+              {(Object.keys(PASSAGE_GENRE_LABEL) as PassageGenre[]).map((g) => <option key={g} value={g}>{PASSAGE_GENRE_LABEL[g]}</option>)}
+            </select>
+          </label>
+          <label className="tc-field"><span className="tc-field__label">Nội dung — văn xuôi: mỗi đoạn một dòng; thơ: mỗi câu thơ một dòng, các khổ cách một dòng trống</span>
+            <textarea className="tc-input" rows={8} value={value.body} onChange={(e) => onChange({ body: e.target.value })} />
+          </label>
+          <label className="tc-field"><span className="tc-field__label">Chú giải từ khó (mỗi dòng: từ: nghĩa)</span>
+            <textarea className="tc-input" rows={2} defaultValue={gloss} onBlur={(e) => setGloss(e.target.value)} />
+          </label>
+        </div>
+      ) : (
+        <p className="tc-qb-passage__peek">{value.body.split('\n').filter(Boolean).slice(0, 2).join(' ')}{value.body.split('\n').filter(Boolean).length > 2 ? ' …' : ''}</p>
+      )}
+    </div>
   );
 }
 

@@ -14,6 +14,7 @@ export const ONTHI_TV5_ITEMS: Item[] = [
     prompt: { text: 'Từ nào đồng nghĩa với từ "siêng năng"?' },
     payload: { columns: 2, options: [{ id: 'a', text: 'chăm chỉ' }, { id: 'b', text: 'lười biếng' }, { id: 'c', text: 'thông minh' }, { id: 'd', text: 'nhanh nhẹn' }] },
     key: { correct: 'a' },
+    hint: 'Từ đồng nghĩa có nghĩa giống hoặc gần giống. "Siêng năng" là chịu khó làm việc — tìm từ cùng nghĩa đó.',
     explanation: '"Siêng năng" và "chăm chỉ" cùng chỉ người chịu khó làm việc, học tập.',
   },
   {
@@ -21,6 +22,7 @@ export const ONTHI_TV5_ITEMS: Item[] = [
     prompt: { text: 'Câu "Mặt trời đỏ ửng như quả cầu lửa treo trên đỉnh núi." dùng biện pháp nghệ thuật nào?' },
     payload: { columns: 2, options: [{ id: 'a', text: 'Nhân hóa' }, { id: 'b', text: 'So sánh' }, { id: 'c', text: 'Điệp từ' }, { id: 'd', text: 'Đảo ngữ' }] },
     key: { correct: 'b' },
+    hint: 'Tìm trong câu từ nối hai sự vật với nhau (như, tựa, giống…).',
     explanation: 'Có từ so sánh "như": mặt trời được so sánh với quả cầu lửa.',
   },
   {

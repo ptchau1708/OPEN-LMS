@@ -62,3 +62,9 @@
 .qp-chipbtn { cursor: pointer; font: inherit; font-size: 12.5px; }
 .qp-chipbtn.is-on { border-color: var(--p-accent); background: var(--p-accent-soft); }
 .qp-row__note { font-style: italic; }
+.qp-addpsg { width: auto; max-width: 260px; }
+/* Bài đọc trong phần xem bài làm (đọc hiểu). */
+.qp-rvpsg-row { list-style: none; border: 0 !important; background: transparent !important; padding: 0 !important; }
+.qp-rvpsg { border: 1px dashed #f0702a; border-radius: 10px; background: var(--p-surface); }
+.qp-rvpsg > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
+.qp-rvpsg__kid { margin: 0 8px 8px; border-radius: 12px; padding: 12px; max-height: 60vh; overflow: auto; }

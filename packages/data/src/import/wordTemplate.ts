@@ -216,6 +216,108 @@ export function buildPackTemplateDocx(): Uint8Array {
   return docxOf(out);
 }
 
+/** Mẫu Word ĐỌC HIỂU (Tiếng Việt): bài đọc văn xuôi + bài thơ, mỗi bài kèm câu hỏi (đáp án, hướng dẫn, lời giải). Bài đọc do OPEN-EDU viết. */
+export const DOCHIEU_TEMPLATE_LINES: string[] = [
+  'Tên gói: Đọc hiểu tuần 12 (ví dụ)',
+  'Môn: Tiếng Việt',
+  'Lớp: 4',
+  'Mạch kiến thức: Đọc',
+  '',
+  'Bài đọc: Buổi sáng ở chợ quê',
+  'Thể loại: Văn xuôi',
+  'Trời vừa hửng sáng, con đường đất dẫn ra chợ quê đã rộn ràng tiếng nói cười.',
+  'Các bà, các mẹ gánh những mớ rau muống xanh non, những rổ trứng gà còn ấm. Mấy chú cá rô trong chậu quẫy lên tung toé nước.',
+  'Giữa chợ, hàng xôi của bà cụ đầu làng nghi ngút khói. Mùi xôi đỗ thơm lừng khiến ai đi qua cũng muốn dừng chân.',
+  'Mặt trời lên cao, chợ vãn dần. Người về mang theo cả cái tình quê mộc mạc, ấm áp.',
+  '(Theo OPEN-EDU)',
+  'Chú giải:',
+  '- gánh: mang đồ bằng đòn gánh đặt trên vai',
+  '- vãn: thưa dần, ít người dần',
+  '',
+  'Câu 1: Chợ quê bắt đầu đông vui vào lúc nào?',
+  'A. Lúc trời vừa hửng sáng',
+  'B. Lúc giữa trưa',
+  'C. Lúc chiều tối',
+  'Đáp án: A',
+  'Hướng dẫn: Đọc câu đầu tiên của bài.',
+  'Lời giải: Đoạn 1 viết "Trời vừa hửng sáng, con đường … đã rộn ràng tiếng nói cười". Chọn A.',
+  'Mức độ: Nhận biết',
+  '',
+  'Câu 2: Món ăn nào ở giữa chợ có mùi thơm lừng?',
+  'A. Bánh đa',
+  'B. Xôi đỗ',
+  'C. Bún riêu',
+  'Đáp án: B',
+  'Hướng dẫn: Tìm ở đoạn 3 món ăn "nghi ngút khói".',
+  'Lời giải: Đoạn 3: "Mùi xôi đỗ thơm lừng khiến ai đi qua cũng muốn dừng chân."',
+  'Mức độ: Nhận biết',
+  '',
+  'Câu 3: Từ "vãn" trong câu "Mặt trời lên cao, chợ vãn dần." có nghĩa là gì?',
+  'Đáp án: thưa dần; ít người dần; vắng dần',
+  'Hướng dẫn: Đọc phần chú giải dưới bài đọc.',
+  'Lời giải:',
+  'Phần chú giải: "vãn" là thưa dần, ít người dần.',
+  'Mặt trời lên cao thì người mua bán về dần nên chợ thưa người.',
+  'Mức độ: Kết nối',
+  '',
+  'Câu 4: Câu cuối bài cho em biết người đi chợ mang về điều gì?',
+  'A. Rất nhiều tiền',
+  'B. Tình quê mộc mạc, ấm áp',
+  'C. Một gánh rau',
+  'Đáp án: B',
+  'Hướng dẫn: Đọc kĩ câu cuối, chú ý cụm từ sau chữ "mang theo".',
+  'Lời giải: Câu cuối: "Người về mang theo cả cái tình quê mộc mạc, ấm áp." Chọn B.',
+  'Mức độ: Vận dụng',
+  'Hết bài đọc',
+  '',
+  'Bài đọc: Cánh diều',
+  'Thể loại: Thơ',
+  'Cánh diều no gió',
+  'Vi vu trên cao',
+  'Em nhìn theo mãi',
+  'Lòng vui biết bao.',
+  '',
+  'Diều ơi bay nhé',
+  'Chở ước mơ xanh',
+  'Qua đồng lúa chín',
+  'Tới trời mây lành.',
+  '',
+  'Câu 1: Tiếng sáo diều được tả bằng từ nào?',
+  'A. vi vu',
+  'B. ầm ầm',
+  'C. lộp độp',
+  'Đáp án: A',
+  'Hướng dẫn: Đọc khổ thơ 1, tìm từ tả âm thanh.',
+  'Lời giải: Khổ 1: "Vi vu trên cao" — "vi vu" tả tiếng gió, tiếng sáo diều.',
+  'Mức độ: Nhận biết',
+  '',
+  'Câu 2: Bạn nhỏ gửi theo cánh diều điều gì?',
+  'A. Ước mơ xanh',
+  'B. Lá thư',
+  'C. Bông hoa',
+  'Đáp án: A',
+  'Hướng dẫn: Đọc khổ thơ 2.',
+  'Lời giải: Khổ 2: "Chở ước mơ xanh" — bạn nhỏ gửi ước mơ theo cánh diều.',
+  'Mức độ: Kết nối',
+  'Hết bài đọc',
+];
+
+const DOCHIEU_GUIDE: Para[] = [
+  { kind: 'title', text: 'MẪU ĐỌC HIỂU — OPEN-EDU' },
+  { kind: 'note', text: 'Dùng cho mục ĐỌC HIỂU (Tiếng Việt): Đọc hiểu → Tải lên từ Word / dán đề → chọn tệp → soát → Lưu. Bài đọc và câu hỏi được lưu riêng, không lẫn với câu hỏi các môn khác.' },
+  { kind: 'note', text: 'Mỗi bài đọc: dòng "Bài đọc: <tên bài>", dòng "Thể loại: Văn xuôi | Thơ | Văn bản thông tin" (bỏ trống thì máy tự đoán), rồi nội dung — văn xuôi mỗi đoạn một dòng; thơ mỗi câu thơ một dòng, các khổ cách nhau một dòng trống.' },
+  { kind: 'note', text: 'Cuối bài: dòng nguồn "(Theo …)" hoặc "(Trích …)". Từ khó: dòng "Chú giải:" rồi mỗi dòng "- từ: nghĩa".' },
+  { kind: 'note', text: 'Sau bài đọc là các câu hỏi "Câu 1:", "Câu 2:"… (mỗi bài đọc đánh số lại từ Câu 1) với Đáp án, Hướng dẫn (gợi ý cách làm, không ghi đáp án), Lời giải. Kết thúc bài đọc bằng dòng "Hết bài đọc".' },
+  { kind: 'note', text: 'Dòng "Tên gói:" ở đầu (không bắt buộc): tải lên là có luôn gói câu hỏi để giao cho học sinh. Học sinh sẽ phải đọc hết bài trước rồi mới làm câu hỏi.' },
+];
+
+/** Tệp mẫu Word đọc hiểu. */
+export function buildDocHieuTemplateDocx(): Uint8Array {
+  const out: Para[] = [...DOCHIEU_GUIDE, { kind: 'h', text: 'BÀI ĐỌC VÀ CÂU HỎI (ví dụ — sửa thành bài của thầy/cô)' }];
+  for (const t of DOCHIEU_TEMPLATE_LINES) out.push({ kind: /^(Câu \d+:|Bài đọc:|Tên gói:)/.test(t) ? 'q' : 'body', text: t });
+  return docxOf(out);
+}
+
 function docxOf(paras: Para[]): Uint8Array {
   const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const body = paras.map(pXml).join('');

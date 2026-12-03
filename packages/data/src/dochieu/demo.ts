@@ -1,0 +1,110 @@
+/**
+ * Đọc hiểu ở chế độ demo: bài đọc lưu trong kho localStorage của DemoDataSource (khóa `dochieu.*`).
+ * Câu hỏi là câu thường của ngân hàng demo; bài đọc giữ danh sách câu theo thứ tự.
+ */
+import { passageError, uid, type DataSource, type DocHieuService, type Passage, type PassageFilter, type PassageInput, type Profile } from '@openedu/contracts';
+import type { DemoDataSource } from '../demo/DemoDataSource';
+import { readJson, writeJson, type KVStorage } from '../storage';
+
+export const DK = { meta: 'dochieu.meta', passages: 'dochieu.passages' } as const;
+const SEED_V = 1;
+const friendly = (m: string) => Object.assign(new Error(m), { friendly: true });
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
+
+export class DemoDocHieuService implements DocHieuService {
+  private seeded: Promise<void> | null = null;
+  constructor(private ds: DataSource) {}
+
+  private async kv(): Promise<{ s: KVStorage; now: Date }> {
+    const { storage, now } = await (this.ds as DemoDataSource).schoolKv();
+    if (!this.seeded) this.seeded = this.ensureSeed(storage, now()).catch((e) => { this.seeded = null; throw e; });
+    await this.seeded;
+    return { s: storage, now: now() };
+  }
+  private async ensureSeed(s: KVStorage, now: Date): Promise<void> {
+    const base = readJson<{ seededAt?: string } | null>(s, 'meta', null)?.seededAt ?? '';
+    const meta = readJson<{ v: number; base: string } | null>(s, DK.meta, null);
+    if (meta && meta.v === SEED_V && meta.base === base) return;
+    const { PASSAGE_SEED } = await import('../seed/items-dochieu');
+    const iso = now.toISOString();
+    writeJson(s, DK.passages, PASSAGE_SEED.map((p) => ({ ...p, createdAt: iso, updatedAt: iso })));
+    writeJson(s, DK.meta, { v: SEED_V, base });
+  }
+  private all(s: KVStorage): Passage[] { return readJson<Passage[]>(s, DK.passages, []); }
+  private async me(): Promise<Profile> {
+    const u = await this.ds.getCurrentUser();
+    if (!u) throw friendly('Em đăng nhập lại nhé.');
+    return u;
+  }
+  private async staff(): Promise<Profile> {
+    const u = await this.me();
+    if (!isStaff(u)) throw friendly('Chỉ thầy/cô dùng được chức năng này.');
+    return u;
+  }
+  private withPacks(s: KVStorage, p: Passage): Passage {
+    const packs = readJson<{ itemIds: string[] }[]>(s, 'qpack.packs', []);
+    return { ...clone(p), packs: packs.filter((k) => k.itemIds.some((id) => p.itemIds.includes(id))).length };
+  }
+
+  async list(f: PassageFilter = {}): Promise<Passage[]> {
+    await this.staff();
+    const { s } = await this.kv();
+    return this.all(s)
+      .filter((p) => (!f.grade || p.grade === f.grade) && (!f.subject || p.subject === f.subject))
+      .map((p) => this.withPacks(s, p))
+      .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+  }
+  async get(id: string): Promise<Passage> {
+    await this.staff();
+    const { s } = await this.kv();
+    const p = this.all(s).find((x) => x.id === id);
+    if (!p) throw friendly('Không tìm thấy bài đọc này.');
+    return this.withPacks(s, p);
+  }
+  async save(input: PassageInput): Promise<Passage> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    const bad = passageError(input);
+    if (bad) throw friendly(bad);
+    const found = await this.ds.getItems(input.itemIds);
+    if (found.length !== input.itemIds.length) throw friendly('Có câu hỏi không còn trong ngân hàng.');
+    const list = this.all(s);
+    const old = input.id ? list.find((x) => x.id === input.id) : undefined;
+    if (input.id && !old) throw friendly('Không tìm thấy bài đọc này.');
+    if (old && old.createdBy && old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô soạn bài đọc này mới sửa được.');
+    const id = old?.id ?? uid('ps');
+    const taken = list.find((x) => x.id !== id && x.itemIds.some((i) => input.itemIds.includes(i)));
+    if (taken) throw friendly(`Có câu hỏi đã thuộc bài đọc “${taken.title}”. Mỗi câu chỉ thuộc một bài đọc.`);
+    const iso = now.toISOString();
+    const out: Passage = {
+      id, title: input.title.trim(), genre: input.genre, body: input.body.replace(/\r\n?/g, '\n').trim(), subject: input.subject, grade: input.grade,
+      topics: [...(input.topics ?? [])], itemIds: [...input.itemIds],
+      ...(input.author?.trim() ? { author: input.author.trim() } : {}),
+      ...(input.image ? { image: input.image } : {}),
+      ...(input.glossary?.length ? { glossary: input.glossary.filter((g) => g.term.trim() && g.meaning.trim()).map((g) => ({ term: g.term.trim(), meaning: g.meaning.trim() })) } : {}),
+      ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+      createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? iso, updatedAt: iso,
+    };
+    writeJson(s, DK.passages, [...list.filter((x) => x.id !== id), out]);
+    return this.withPacks(s, out);
+  }
+  async remove(id: string): Promise<void> {
+    const me = await this.staff();
+    const { s } = await this.kv();
+    const old = this.all(s).find((x) => x.id === id);
+    if (!old) return;
+    if (old.createdBy && old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô soạn bài đọc này mới xoá được.');
+    writeJson(s, DK.passages, this.all(s).filter((x) => x.id !== id));
+  }
+  async forItems(itemIds: string[]): Promise<Passage[]> {
+    await this.me();
+    const { s } = await this.kv();
+    const want = new Set(itemIds);
+    return this.all(s).filter((p) => p.itemIds.some((i) => want.has(i))).map((p) => {
+      const { createdBy: _c, note: _n, ...rest } = clone(p);
+      void _c; void _n;
+      return rest as Passage;
+    });
+  }
+}

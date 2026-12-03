@@ -24,7 +24,7 @@ import {
   type QPackSettings,
   type SubjectId,
 } from '@openedu/contracts';
-import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDeleteQPack, useItemsByIds, useQPacks, useSaveQPack } from '@openedu/data';
+import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDeleteQPack, useItemsByIds, usePassages, useQPacks, useSaveQPack } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, GroupField, Loading, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
 import { cx, relTime, shorten } from '../../lib/format';
@@ -39,6 +39,8 @@ export interface PackDraft {
 }
 
 /** Môn / lớp nhiều câu nhất; mạch gợi ý theo kĩ năng của câu. */
+const withTopics = (d: PackDraft, topics?: string[]): PackDraft => (d.topics.length || !topics?.length ? d : { ...d, topics: [...topics] });
+
 export function packDraftFor(items: Item[], title = ''): PackDraft {
   const top = <K extends 'subject' | 'grade'>(k: K, dflt: Item[K]): Item[K] => {
     const c = new Map<Item[K], number>();
@@ -121,8 +123,12 @@ export function PackFields({ value, onChange, items, idPrefix = 'qp' }: { value:
 }
 
 /** Tạo gói từ câu đã chọn hoặc sửa gói có sẵn. onSaved(gói, 'assign') → sang trang Giao bài. */
-export function PackDialog({ items: initial, pack, onClose, onSaved }: {
+export function PackDialog({ items: initial, pack, initialTitle, initialTopics, onClose, onSaved }: {
   items?: Item[];
+  /** Tên gói gợi ý (vd. tên bài đọc). */
+  initialTitle?: string;
+  /** Mạch dùng khi không gợi ý được mạch từ kĩ năng của câu (vd. "Đọc" cho bài đọc hiểu). */
+  initialTopics?: string[];
   pack?: QPack;
   onClose: () => void;
   onSaved: (p: QPack, then: 'stay' | 'assign') => void;
@@ -131,9 +137,12 @@ export function PackDialog({ items: initial, pack, onClose, onSaved }: {
   const loaded = useItemsByIds(pack && !initial ? pack.itemIds : []);
   const [ids, setIds] = useState<string[]>(() => pack?.itemIds ?? (initial ?? []).map((it) => it.id));
   const [extra, setExtra] = useState<Record<string, Item>>({});
-  const byId: Record<string, Item> = useMemo(() => ({ ...(loaded.data ?? {}), ...Object.fromEntries((initial ?? []).map((it) => [it.id, it])), ...extra }), [loaded.data, initial, extra]);
+  // Tiếng Việt: thêm cả một bài đọc (mọi câu của bài, đúng thứ tự) vào gói.
+  const [psgIds, setPsgIds] = useState<string[]>([]);
+  const psgLoaded = useItemsByIds(psgIds);
+  const byId: Record<string, Item> = useMemo(() => ({ ...(loaded.data ?? {}), ...(psgLoaded.data ?? {}), ...Object.fromEntries((initial ?? []).map((it) => [it.id, it])), ...extra }), [loaded.data, psgLoaded.data, initial, extra]);
   const items = ids.map((id) => byId[id]).filter((x): x is Item => !!x);
-  const [draft, setDraft] = useState<PackDraft | null>(() => (pack ? { title: pack.title, subject: pack.subject, grade: pack.grade, topics: [...pack.topics], note: pack.note ?? '' } : initial?.length ? packDraftFor(initial) : null));
+  const [draft, setDraft] = useState<PackDraft | null>(() => (pack ? { title: pack.title, subject: pack.subject, grade: pack.grade, topics: [...pack.topics], note: pack.note ?? '' } : initial?.length ? withTopics(packDraftFor(initial, initialTitle), initialTopics) : null));
   const [pick, setPick] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => { if (!draft && items.length) setDraft(packDraftFor(items)); }, [draft, items]);
@@ -144,6 +153,14 @@ export function PackDialog({ items: initial, pack, onClose, onSaved }: {
     { onSuccess: (p) => onSaved(p, then) },
   );
   const mixed = items.filter((it) => draft && (it.subject !== draft.subject || it.grade !== draft.grade)).length;
+  const tv = draft?.subject === 'tieng-viet';
+  const passages = usePassages(draft ? { subject: 'tieng-viet', grade: draft.grade } : {}, { enabled: tv });
+  const addPassage = (pid: string) => {
+    const p = passages.data?.find((x) => x.id === pid);
+    if (!p) return;
+    setPsgIds((xs) => [...new Set([...xs, ...p.itemIds])]);
+    setIds((xs) => [...xs, ...p.itemIds.filter((id) => !xs.includes(id))]);
+  };
   return (
     <Dialog open full title={pack ? `Sửa gói “${pack.title}”` : `Tạo gói câu hỏi (${ids.length} câu)`} onClose={onClose} footer={<>
       <span className="tc-small tc-muted qp-foot">{bad && draft ? bad : pack?.assigned ? `Gói đang được giao ${pack.assigned} lần — sửa câu thì lần làm MỚI dùng danh sách mới.` : 'Câu trong gói vẫn nằm trong ngân hàng, dùng riêng cho việc khác như trước.'}</span>
@@ -162,6 +179,12 @@ export function PackDialog({ items: initial, pack, onClose, onSaved }: {
             <div className="tc-row">
               <strong>Câu trong gói ({ids.length})</strong>
               <span className="tc-ebar__spacer" />
+              {tv && passages.data?.length ? (
+                <select className="tc-input tc-input--sm qp-addpsg" value="" onChange={(e) => addPassage(e.target.value)} aria-label="Thêm cả bài đọc vào gói" data-testid="qp-add-passage">
+                  <option value="">+ Thêm bài đọc…</option>
+                  {passages.data.map((p) => <option key={p.id} value={p.id} disabled={p.itemIds.every((id) => ids.includes(id))}>📖 {p.title} ({p.itemIds.length} câu)</option>)}
+                </select>
+              ) : null}
               <Btn size="sm" icon="plus" onClick={() => setPick(true)} data-testid="qp-add-item">Thêm câu từ ngân hàng</Btn>
             </div>
             {pack && loaded.isLoading ? <Loading /> : !ids.length ? <Empty icon="puzzle" title="Gói chưa có câu nào">Thêm câu từ ngân hàng.</Empty> : (

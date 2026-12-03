@@ -2,11 +2,12 @@
  * Phòng làm gói câu hỏi (app HS): làm hết rồi nộp. Đồng hồ cho cả bài (nếu thầy/cô đặt), bảng câu để nhảy qua lại,
  * nút Gợi ý cách làm (nếu bài cho xem), tự lưu từng câu, hết giờ tự nộp, nộp xong sang trang kết quả (thang 10).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { AnyResponse, Item, QPackSession } from '@openedu/contracts';
-import { qpackKeys, useQPackService } from '@openedu/data';
+import { groupByPassage, type AnyResponse, type Item, type Passage, type QPackSession } from '@openedu/contracts';
+import { qpackKeys, usePassagesForItems, useQPackService } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
+import { PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout } from '@openedu/activity-engine/reading';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen } from '../../components/Common';
@@ -73,8 +74,38 @@ export default function QPackRoom() {
     return () => { off = true; };
   }, [svc, id, qc]);
 
-  const items = s?.items ?? [];
+  const items = useMemo(() => s?.items ?? [], [s]);
   const cur = items[idx];
+  // Đọc hiểu: bài đọc của các câu; BẮT BUỘC đọc hết bài trước khi làm câu của bài đó.
+  const ids = useMemo(() => items.map((i) => i.id), [items]);
+  const psq = usePassagesForItems(ids);
+  const passageOf = useMemo(() => {
+    const m = new Map<string, Passage>();
+    for (const p of psq.data ?? []) for (const id of p.itemIds) if (!m.has(id)) m.set(id, p);
+    return m;
+  }, [psq.data]);
+  const groups = useMemo(() => groupByPassage(items, psq.data ?? []), [items, psq.data]);
+  const layout = useReadingLayout();
+  const [read, setRead] = useState<Record<string, true>>({});
+  const [sheet, setSheet] = useState(false);
+  const readKey = s ? `oe.qp.read.${s.attemptId}` : '';
+  useEffect(() => {
+    if (!s || !psq.data) return;
+    const r: Record<string, true> = {};
+    try { for (const k of JSON.parse(sessionStorage.getItem(readKey) ?? '[]') as string[]) r[k] = true; } catch { /* bỏ qua */ }
+    // làm tiếp bài đang dở: bài đọc đã có câu trả lời coi như đã đọc
+    for (const p of psq.data) if (p.itemIds.some((id) => s.answers[id]?.response !== null && s.answers[id]?.response !== undefined)) r[p.id] = true;
+    setRead((x) => ({ ...r, ...x }));
+  }, [s, psq.data, readKey]);
+  const markRead = (pid: string): void => {
+    setRead((x) => {
+      const n = { ...x, [pid]: true as const };
+      try { sessionStorage.setItem(readKey, JSON.stringify(Object.keys(n))); } catch { /* bỏ qua */ }
+      return n;
+    });
+    enteredAt.current = Date.now();
+    window.scrollTo?.({ top: 0 });
+  };
   const deadline = s?.deadlineAt ? Date.parse(s.deadlineAt) - skew.current : null;
   const left = deadline === null ? null : deadline - now;
   const startedAt = s ? Date.parse(s.startedAt) - skew.current : now;
@@ -154,7 +185,7 @@ export default function QPackRoom() {
   useAutoSubmit(phase === 'taking' && !!s && left !== null && left <= 0, submit);
 
   /* ---------- giao diện ---------- */
-  if (phase === 'loading') return <LoadingScreen label="Đang mở bài" />;
+  if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && psq.isPending)) return <LoadingScreen label="Đang mở bài" />;
   if (phase === 'error') return <ErrorState message={err} onRetry={() => nav(back)} extra={null} />;
   if (!s || !cur) return <ErrorState message="Bài chưa có câu hỏi." onRetry={() => nav(back)} />;
 
@@ -162,6 +193,10 @@ export default function QPackRoom() {
   const low = left !== null && left < 60_000 * 2;
   const onChange = (v: AnyResponse) => { setResp((r) => ({ ...r, [cur.id]: v })); touch(cur.id); };
   const hint = s.showHints ? cur.hint?.trim() : '';
+  const curP = passageOf.get(cur.id);
+  const gate = !!curP && !read[curP.id];
+  const split = !!curP && !gate && layout === 'split';
+  const hasPassages = groups.some((g) => !!g.passage);
 
   return (
     <div className="ln-ex-take ln-ot-room ln-qp">
@@ -176,8 +211,16 @@ export default function QPackRoom() {
         <Button size="md" variant="secondary" onClick={() => { leaveQuestion(); setConfirm(true); }} data-testid="qp-submit-open">Nộp bài</Button>
       </header>
       {nudge ? <div className="ln-alert ln-ex-nudge" role="status" onClick={() => setNudge(null)}><Icon name="hint" size={22} /> {nudge}</div> : null}
-      <div className="ln-ex-main">
+      <div className={`ln-ex-main${split ? ' is-split' : ''}`}>
+        {gate && curP ? (
+          <div className="ln-qp-gatewrap">
+            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} />
+          </div>
+        ) : null}
+        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc"><PassageView passage={curP} /></aside> : null}
+        {!gate ? (
         <section className="ln-ex-q" aria-label={`Câu ${idx + 1}`}>
+          {curP && layout === 'stack' ? <PassageBar passage={curP} onOpen={() => setSheet(true)} /> : null}
           <div className="ln-ex-q__head">
             <span className="ln-ex-q__no">Câu {idx + 1}<small>/{items.length}</small></span>
             <span className="ln-ot-qtype">{typeLabel(cur.type)}</span>
@@ -198,18 +241,29 @@ export default function QPackRoom() {
               : <Button size="lg" onClick={() => { leaveQuestion(); setConfirm(true); }} data-testid="qp-finish">Xong — Nộp bài</Button>}
           </footer>
         </section>
-        <aside className="ln-ex-nav" aria-label="Bảng câu hỏi">
+        ) : null}
+        {/* Điện thoại: đang đọc bài thì ẩn bảng câu cho bài đọc chiếm trọn màn hình. */}
+        <aside className={`ln-ex-nav${gate && layout === 'stack' ? ' is-reading' : ''}`} aria-label="Bảng câu hỏi">
           <p className="ln-ex-nav__sum">Đã làm <b>{doneCount}</b>/{items.length}</p>
-          <div className="ln-ex-grid ln-ot-grid">
-            {items.map((it, i) => (
-              <button key={it.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
-                aria-label={`Câu ${i + 1}${answered(it, resp[it.id]) ? ', đã làm' : ', chưa làm'}`}
-                className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
-            ))}
-          </div>
+          {groups.map((g) => (
+            <div key={g.start} className="ln-qp-navgroup">
+              {hasPassages ? <p className="ln-qp-navlabel">{g.passage ? `📖 ${g.passage.title}` : 'Câu khác'}</p> : null}
+              <div className="ln-ex-grid ln-ot-grid">
+                {g.items.map((it, k) => {
+                  const i = g.start + k;
+                  return (
+                    <button key={it.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
+                      aria-label={`Câu ${i + 1}${answered(it, resp[it.id]) ? ', đã làm' : ', chưa làm'}`}
+                      className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
           <p className="ln-ex-legend"><i className="is-done" /> đã làm</p>
         </aside>
       </div>
+      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} /> : null}
       {confirm ? (
         <div className="ln-ex-scrim" role="dialog" aria-modal="true" aria-label="Nộp bài">
           <div className="ln-ex-confirm">

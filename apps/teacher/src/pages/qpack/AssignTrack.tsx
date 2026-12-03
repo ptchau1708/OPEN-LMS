@@ -2,11 +2,12 @@
  * Theo dõi một bài giao gói câu hỏi (app GV): từng em (số lần, điểm cao nhất, lần gần nhất), cho làm thêm lượt,
  * xem bài làm từng câu (đáp án + lời giải), tỉ lệ đúng từng câu, xuất Excel. docs/GOI_CAU_HOI.md
  */
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { SUBJECTS, type Item, type Profile, type QPackReport, type QPackReportRow } from '@openedu/contracts';
+import { SUBJECTS, type Item, type Passage, type Profile, type QPackReport, type QPackReportRow } from '@openedu/contracts';
 import { ActivityView } from '@openedu/activity-engine';
-import { bridge, fmtDuration, fmtScore10, slugId, useGrantQPack, useItemsByIds, useQPackReport, useQPackResult, useQPackStudentAttempts } from '@openedu/data';
+import { PassageView } from '@openedu/activity-engine/reading';
+import { bridge, fmtDuration, fmtScore10, slugId, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult, useQPackStudentAttempts } from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ItemPreview } from '../../components/items';
@@ -164,6 +165,12 @@ function AttemptReview({ attemptId }: { attemptId: string }) {
   const q = useQPackResult(attemptId);
   const ids = useMemo(() => (q.data?.items ?? []).map((x) => x.itemId), [q.data]);
   const items = useItemsByIds(ids);
+  const psg = usePassagesForItems(ids);
+  const passageOf = useMemo(() => {
+    const m = new Map<string, Passage>();
+    for (const p of psg.data ?? []) for (const id of p.itemIds) m.set(id, p);
+    return m;
+  }, [psg.data]);
   const [open, setOpen] = useState<string | null>(null);
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorNote error={q.error ?? new Error('Chưa tải được bài làm.')} />;
@@ -174,8 +181,19 @@ function AttemptReview({ attemptId }: { attemptId: string }) {
       {res.items.map((x, i) => {
         const it: Item | undefined = byId[x.itemId];
         const isOpen = open === x.itemId;
+        const p = passageOf.get(x.itemId);
+        const head = p && passageOf.get(res.items[i - 1]?.itemId ?? '') !== p;
         return (
-          <li key={x.itemId} className={x.correct ? 'is-ok' : x.answered ? 'is-no' : 'is-skip'}>
+          <Fragment key={x.itemId}>
+          {head ? (
+            <li className="qp-rvpsg-row">
+              <details className="qp-rvpsg" data-testid="qp-review-passage">
+                <summary>📖 Bài đọc: {p.title} — bấm để xem</summary>
+                <KidShell className="qp-rvpsg__kid" bigText={false}><PassageView passage={p} headingLevel={3} /></KidShell>
+              </details>
+            </li>
+          ) : null}
+          <li className={x.correct ? 'is-ok' : x.answered ? 'is-no' : 'is-skip'}>
             <button type="button" className="ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
               <span>Câu {i + 1}</span><span className="tc-muted">{typeLabel(x.type)}</span>
               <b>{x.correct ? 'Đúng' : x.answered ? (x.fraction > 0 ? `Đúng một phần` : 'Sai') : 'Bỏ qua'} · {fmtScore10(x.earned)}/{fmtScore10(x.points)}</b>
@@ -189,6 +207,7 @@ function AttemptReview({ attemptId }: { attemptId: string }) {
               </>
             ) : <Loading />) : null}
           </li>
+          </Fragment>
         );
       })}
     </ol>
