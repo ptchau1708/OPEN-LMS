@@ -137,3 +137,38 @@ describe('Môn học CT GDPT 2018', () => {
     expect(subjectGradeWarning({ subject: 'khac', grade: 5 })).toBeNull();
   });
 });
+
+describe('Mẫu Word gói câu hỏi + dòng Tên gói / Mạch kiến thức', () => {
+  it('mẫu gói: hai gói, mỗi câu có đáp án, hướng dẫn, lời giải nhiều dòng; môn / lớp dùng cho cả gói sau', async () => {
+    const { buildPackTemplateDocx } = await import('../import');
+    const res = parseQuestionText(docxToText(buildPackTemplateDocx()).text, D, 'docx');
+    expect(res.drafts).toHaveLength(6);
+    expect(res.drafts.map(draftStatus)).toEqual(Array(6).fill('ready'));
+    expect(res.drafts.map((d) => d.pack?.title)).toEqual([
+      'Bài 12. Số thập phân — ôn tập', 'Bài 12. Số thập phân — ôn tập', 'Bài 12. Số thập phân — ôn tập', 'Bài 12. Số thập phân — ôn tập',
+      'Bài 13. Tỉ số phần trăm', 'Bài 13. Tỉ số phần trăm',
+    ]);
+    expect(res.drafts[0].pack?.topics).toEqual(['Số thập phân', 'Các phép tính với số thập phân']);
+    expect(res.drafts[5].pack?.topics).toEqual(['Tỉ số. Tỉ số phần trăm']);
+    expect(res.drafts.every((d) => d.item.subject === 'toan' && d.item.grade === 5)).toBe(true);
+    expect(res.drafts.every((d) => !!d.item.hint && !!d.item.explanation)).toBe(true);
+    expect(res.drafts[0].item.explanation).toBe('Phần nguyên là 32; phần thập phân có 0 phần mười, 5 phần trăm.\nVậy số đó viết là 32,05.');
+    const short = res.drafts[3].item as never as { key: { accepted: string[] }; payload: { unit?: string } };
+    expect([short.key.accepted, short.payload.unit]).toEqual([['10,8'], 'm']);
+  });
+
+  it('mẫu Word đủ các dạng: câu có chấm điểm đều có hướng dẫn + lời giải', () => {
+    const res = parseQuestionText(docxToText(buildWordTemplateDocx()).text, D, 'docx');
+    const graded = res.drafts.filter((d) => !['DRAW', 'RECORD_READ', 'POLL'].includes(d.item.type));
+    expect(graded.every((d) => !!d.item.hint && !!d.item.explanation)).toBe(true);
+    expect(res.drafts.every((d) => !d.pack)).toBe(true);
+    const tf = res.drafts.find((d) => d.item.type === 'TRUE_FALSE_MULTI')!;
+    expect(tf.item.explanation?.split('\n')).toHaveLength(4);
+  });
+
+  it('dán văn bản: chỉ có dòng Mạch kiến thức → gắn mạch cho câu (gói chưa có tên)', () => {
+    const res = parseQuestionText('Mạch kiến thức: Phân số\nCâu 1: 1/2 + 1/2 = ?\nĐáp án: 1', D);
+    expect(res.drafts).toHaveLength(1);
+    expect(res.drafts[0].pack).toEqual({ title: '', topics: ['Phân số'] });
+  });
+});

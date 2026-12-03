@@ -88,3 +88,10 @@
 .tc-qb-help2__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .tc-qb-help2__grid textarea { resize: vertical; }
 @media (max-width: 760px) { .tc-qb-help2__grid { grid-template-columns: 1fr; } }
+.tc-qb-groups { display: grid; gap: 8px; }
+.tc-qb-grouplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tc-qb-group { border: 1px solid var(--p-line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 8px; background: var(--p-surface); }
+.tc-qb-group.is-on { border-color: var(--p-accent); }
+.tc-qb-group.is-bad { border-color: var(--tc-warn); }
+.tc-qb-group__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tc-qb-pack .tc-qb-groups + .tc-switch { margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--p-line); }

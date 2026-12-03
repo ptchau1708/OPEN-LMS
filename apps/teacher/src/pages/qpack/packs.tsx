@@ -24,7 +24,7 @@ import {
   type QPackSettings,
   type SubjectId,
 } from '@openedu/contracts';
-import { qpackSuggestTopics, qpackTopicsFor, useDeleteQPack, useItemsByIds, useQPacks, useSaveQPack } from '@openedu/data';
+import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDeleteQPack, useItemsByIds, useQPacks, useSaveQPack } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, GroupField, Loading, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
 import { cx, relTime, shorten } from '../../lib/format';
@@ -213,50 +213,132 @@ export function HintExplain({ item }: { item: Item }) {
   );
 }
 
-/** Danh sách gói ở Ngân hàng câu hỏi. */
+/* ---------------- lọc gói ---------------- */
+export interface PackFilter {
+  q: string;
+  topic: string;
+  owner: '' | 'me' | string;
+  status: '' | 'assigned' | 'free';
+  size: '' | 's' | 'm' | 'l' | 'xl';
+  sort: 'new' | 'name' | 'size' | 'used';
+}
+export const EMPTY_PACK_FILTER: PackFilter = { q: '', topic: '', owner: '', status: '', size: '', sort: 'new' };
+const SIZE_LABEL: Record<Exclude<PackFilter['size'], ''>, string> = { s: 'Dưới 10 câu', m: '10–20 câu', l: '21–40 câu', xl: 'Trên 40 câu' };
+const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+/** Lọc + sắp xếp gói (thuần — dùng ở danh sách gói và kiểm thử). */
+export function filterPacks(list: QPack[], f: PackFilter, meId?: string): QPack[] {
+  const q = fold(f.q.trim());
+  const inSize = (n: number) => !f.size || (f.size === 's' ? n < 10 : f.size === 'm' ? n >= 10 && n <= 20 : f.size === 'l' ? n > 20 && n <= 40 : n > 40);
+  const out = list.filter((p) =>
+    (!q || fold([p.title, p.topics.join(' '), p.note ?? '', p.createdByName ?? ''].join(' ')).includes(q))
+    && (!f.topic || p.topics.includes(f.topic))
+    && (!f.owner || (f.owner === 'me' ? p.createdBy === meId : p.createdBy === f.owner))
+    && (!f.status || (f.status === 'assigned' ? (p.assigned ?? 0) > 0 : !(p.assigned ?? 0)))
+    && inSize(p.itemIds.length));
+  const by: Record<PackFilter['sort'], (a: QPack, b: QPack) => number> = {
+    new: (a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
+    name: (a, b) => a.title.localeCompare(b.title, 'vi', { numeric: true }),
+    size: (a, b) => b.itemIds.length - a.itemIds.length,
+    used: (a, b) => (b.assigned ?? 0) - (a.assigned ?? 0) || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
+  };
+  return [...out].sort(by[f.sort]);
+}
+
+function PackFilterBar({ all, value, onChange, meId, shown }: { all: QPack[]; value: PackFilter; onChange: (f: PackFilter) => void; meId?: string; shown: number }) {
+  const topics = useMemo(() => [...new Set(all.flatMap((p) => p.topics))].sort((a, b) => a.localeCompare(b, 'vi')), [all]);
+  const owners = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of all) if (p.createdBy && p.createdBy !== meId) m.set(p.createdBy, p.createdByName ?? 'Thầy/cô khác');
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
+  }, [all, meId]);
+  const set = <K extends keyof PackFilter>(k: K, v: PackFilter[K]) => onChange({ ...value, [k]: v });
+  const dirty = JSON.stringify({ ...value, sort: 'new' }) !== JSON.stringify(EMPTY_PACK_FILTER);
+  return (
+    <div className="tc-filters tc-card tc-card--flat qp-filter" role="search" aria-label="Lọc gói câu hỏi" data-testid="qp-filter">
+      <input className="tc-input tc-filters__search" placeholder="Tìm gói: tên, mạch, ghi chú, người tạo…" value={value.q} onChange={(e) => set('q', e.target.value)} aria-label="Tìm gói" data-testid="qp-filter-q" />
+      <select className="tc-input" value={value.topic} onChange={(e) => set('topic', e.target.value)} aria-label="Mạch kiến thức" data-testid="qp-filter-topic">
+        <option value="">Mọi mạch kiến thức</option>
+        {topics.map((t) => <option key={t} value={t}>{t}</option>)}
+      </select>
+      <select className="tc-input" value={value.owner} onChange={(e) => set('owner', e.target.value)} aria-label="Người tạo" data-testid="qp-filter-owner">
+        <option value="">Mọi người tạo</option>
+        <option value="me">Gói của tôi</option>
+        {owners.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+      <select className="tc-input" value={value.status} onChange={(e) => set('status', e.target.value as PackFilter['status'])} aria-label="Tình trạng giao" data-testid="qp-filter-status">
+        <option value="">Đã giao và chưa giao</option>
+        <option value="assigned">Đang được giao</option>
+        <option value="free">Chưa giao lần nào</option>
+      </select>
+      <select className="tc-input" value={value.size} onChange={(e) => set('size', e.target.value as PackFilter['size'])} aria-label="Số câu" data-testid="qp-filter-size">
+        <option value="">Mọi số câu</option>
+        {(Object.keys(SIZE_LABEL) as (keyof typeof SIZE_LABEL)[]).map((k) => <option key={k} value={k}>{SIZE_LABEL[k]}</option>)}
+      </select>
+      <select className="tc-input" value={value.sort} onChange={(e) => set('sort', e.target.value as PackFilter['sort'])} aria-label="Sắp xếp" data-testid="qp-filter-sort">
+        <option value="new">Mới sửa trước</option>
+        <option value="name">Tên A → Z</option>
+        <option value="size">Nhiều câu trước</option>
+        <option value="used">Giao nhiều trước</option>
+      </select>
+      <span className="tc-muted tc-small" data-testid="qp-filter-count">{shown}/{all.length} gói</span>
+      {dirty ? <Btn size="sm" kind="ghost" icon="close" onClick={() => onChange({ ...EMPTY_PACK_FILTER, sort: value.sort })}>Bỏ lọc</Btn> : null}
+    </div>
+  );
+}
+
+/** Danh sách gói ở Ngân hàng câu hỏi (môn / lớp theo bộ lọc chung của trang, còn lại lọc ở thanh lọc gói). */
 export function PackList({ subject, grade, onEdit, onAssign, onNew }: { subject?: SubjectId; grade?: Grade; onEdit: (p: QPack) => void; onAssign: (p: QPack) => void; onNew: () => void }) {
   const q = useQPacks({ ...(subject ? { subject } : {}), ...(grade ? { grade } : {}) });
+  const me = useCurrentUser().data;
   const del = useDeleteQPack();
   const [ask, setAsk] = useState<string | null>(null);
+  const [f, setF] = useState<PackFilter>(EMPTY_PACK_FILTER);
+  const all = useMemo(() => q.data ?? [], [q.data]);
+  const shown = useMemo(() => filterPacks(all, f, me?.id), [all, f, me?.id]);
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data?.length) {
+  if (!all.length) {
     return (
-      <Empty icon="book" title="Chưa có gói câu hỏi">
-        Tải câu hỏi lên bằng <strong>Thêm nhanh nhiều câu</strong> (bật “Lưu thành một gói”), hoặc tích chọn câu ở thẻ Câu hỏi rồi bấm <strong>Tạo gói / giao cho học sinh</strong>.
+      <Empty icon="book" title={subject || grade ? 'Không có gói của môn / lớp này' : 'Chưa có gói câu hỏi'}>
+        Tải câu lên bằng <strong>Thêm nhanh nhiều câu</strong> (ghi <strong>Tên gói</strong> trong tệp mẫu, hoặc bật “Lưu thành một gói”), hoặc tích chọn câu ở thẻ Câu hỏi rồi bấm <strong>Tạo gói / giao cho học sinh</strong>.
         <div className="tc-row qp-empty-act"><Btn icon="plus" onClick={onNew}>Tạo gói từ ngân hàng</Btn></div>
       </Empty>
     );
   }
   return (
     <>
+      <PackFilterBar all={all} value={f} onChange={setF} meId={me?.id} shown={shown.length} />
       <ErrorNote error={del.error} />
-      <ul className="tc-list tc-card tc-card--flush qp-list" data-testid="qp-list">
-        {q.data.map((p) => (
-          <li key={p.id} className="qp-row" data-testid="qp-row">
-            <div className="qp-row__main">
-              <strong>{p.title}</strong>
-              <span className="tc-row tc-wrap qp-row__chips">
-                {p.topics.map((t) => <span key={t} className="tc-chip">{t}</span>)}
-              </span>
-              <span className="tc-small tc-muted">
-                {SUBJECTS[p.subject]?.name} · Lớp {p.grade} · {p.itemIds.length} câu{p.assigned ? ` · đã giao ${p.assigned} lần` : ' · chưa giao'}
-                {p.createdByName ? ` · ${p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
-              </span>
-            </div>
-            <span className="tc-row qp-row__acts">
-              <Btn size="sm" kind="primary" icon="check" onClick={() => onAssign(p)} data-testid="qp-assign">Giao</Btn>
-              <Btn size="sm" icon="pencil" onClick={() => onEdit(p)} data-testid="qp-edit">Sửa</Btn>
-              <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá gói ${p.title}`} disabled={!!p.assigned} title={p.assigned ? 'Gói đang được giao — xoá bài giao trước' : 'Xoá gói (câu hỏi vẫn còn trong ngân hàng)'} onClick={() => setAsk(p.id)} />
-            </span>
-            {ask === p.id ? (
-              <div className="tc-w100">
-                <ConfirmBar text={`Xoá gói “${p.title}”? Các câu hỏi vẫn còn trong ngân hàng.`} confirmLabel="Xoá gói" busy={del.isPending} onCancel={() => setAsk(null)} onConfirm={() => del.mutate(p.id, { onSuccess: () => setAsk(null) })} />
+      {!shown.length ? <Empty icon="search" title="Không có gói phù hợp">Bỏ bớt điều kiện lọc nhé.</Empty> : (
+        <ul className="tc-list tc-card tc-card--flush qp-list" data-testid="qp-list">
+          {shown.map((p) => (
+            <li key={p.id} className="qp-row" data-testid="qp-row">
+              <div className="qp-row__main">
+                <strong>{p.title}</strong>
+                <span className="tc-row tc-wrap qp-row__chips">
+                  {p.topics.map((t) => <button key={t} type="button" className={cx('tc-chip qp-chipbtn', f.topic === t && 'is-on')} title="Lọc theo mạch này" onClick={() => setF({ ...f, topic: f.topic === t ? '' : t })}>{t}</button>)}
+                </span>
+                <span className="tc-small tc-muted">
+                  {SUBJECTS[p.subject]?.name} · Lớp {p.grade} · {p.itemIds.length} câu{p.assigned ? ` · đã giao ${p.assigned} lần` : ' · chưa giao'}
+                  {p.createdByName ? ` · ${p.createdBy === me?.id ? 'của tôi' : p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
+                </span>
+                {p.note ? <span className="tc-small tc-muted qp-row__note">{p.note}</span> : null}
               </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+              <span className="tc-row qp-row__acts">
+                <Btn size="sm" kind="primary" icon="check" onClick={() => onAssign(p)} data-testid="qp-assign">Giao</Btn>
+                <Btn size="sm" icon="pencil" onClick={() => onEdit(p)} data-testid="qp-edit">Sửa</Btn>
+                <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá gói ${p.title}`} disabled={!!p.assigned} title={p.assigned ? 'Gói đang được giao — xoá bài giao trước' : 'Xoá gói (câu hỏi vẫn còn trong ngân hàng)'} onClick={() => setAsk(p.id)} />
+              </span>
+              {ask === p.id ? (
+                <div className="tc-w100">
+                  <ConfirmBar text={`Xoá gói “${p.title}”? Các câu hỏi vẫn còn trong ngân hàng.`} confirmLabel="Xoá gói" busy={del.isPending} onCancel={() => setAsk(null)} onConfirm={() => del.mutate(p.id, { onSuccess: () => setAsk(null) })} />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

@@ -15,7 +15,7 @@ import type { Grade, Item, ItemBase, SubjectId } from '@openedu/contracts';
 import { promptKey } from './dedupe';
 import { detectDocMeta, nearestGradeFor, parseDifficulty, parseGrade, parseSkills, parseSubject } from './meta';
 import { isTypedBlock, parseTypedBlock } from './typedBlock';
-import { DEFAULT_IMPORT, makeMcq, makeShort, makeTrueFalse, newRowId, type DraftItem, type DraftSource, type ImportDefaults } from './types';
+import { DEFAULT_IMPORT, makeMcq, makeShort, makeTrueFalse, newRowId, splitTopics, type DraftItem, type DraftPack, type DraftSource, type ImportDefaults } from './types';
 
 export interface ParseTextResult {
   drafts: DraftItem[];
@@ -242,8 +242,8 @@ function splitRun(rest: string, marked: boolean, first: string, startIdx: number
 /* ------------------------------------------------------------------ */
 const ANSWER_LINE = /^(?:đáp\s*án(?:\s+đúng)?(?:\s+là)?|đ\.?\s*a|đ\/a|trả lời|kết quả|đáp\s*số|đ\.?\s*s|answer|key)\s*[:\-–=]\s*(.*)$/i;
 const CHOOSE_LINE = /^(?:chọn|khoanh(?:\s+vào)?|đáp án(?:\s+đúng)?(?:\s+là)?)\s*:?\s*(\(?[A-Ha-h]\)?(?:\s*(?:[,;&+]|và)?\s*\(?[A-Ha-h]\)?)*)\s*\.?$/i;
-const HINT_LINE = /^(?:gợi ý|hướng dẫn|hướng dẫn giải|cách làm)\s*[:\-–]\s*(.*)$/i;
-const EXPL_LINE = /^(?:giải thích|lời giải chi tiết|lời giải|bài giải|đáp án chi tiết|giải|vì)\s*[:\-–]\s*(.*)$/i;
+const HINT_LINE = /^(?:gợi ý(?:\s+cách\s+làm)?|hướng dẫn(?:\s+cách\s+làm)?|cách làm)\s*[:\-–]\s*(.*)$/i;
+const EXPL_LINE = /^(?:giải thích|lời giải chi tiết|lời giải|bài giải|hướng dẫn giải|đáp án chi tiết|giải|vì)\s*[:\-–]\s*(.*)$/i;
 
 /** Đáp án GV ghi → chỉ số lựa chọn. null = không hiểu. */
 export function resolveChoiceAnswer(raw: string, options: string[]): number[] | null {
@@ -534,15 +534,87 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
 }
 
 /* ------------------------------------------------------------------ */
+/** Dòng gói câu hỏi: "Tên gói: …" / "Gói câu hỏi: …" (câu sau dòng này thuộc gói, tới dòng Tên gói kế tiếp). */
+const PACK_LINE = /^(?:tên\s*gói(?:\s*câu\s*hỏi)?|gói\s*câu\s*hỏi)\s*[:：]\s*(\S.*)$/i;
+/** "Mạch kiến thức: A; B" — mạch của gói đang đọc (trước mọi dòng Tên gói: mạch chung của tệp). */
+const TOPIC_LINE = /^(?:mạch\s*kiến\s*thức|mạch\s*nội\s*dung|mạch)\s*[:：]\s*(\S.*)$/i;
+const GUIDE_TITLE = /^mẫu (?:nhập câu hỏi|gói câu hỏi)/i;
+
+/**
+ * Đọc đề dạng chữ. Có dòng "Tên gói:" → chia thành từng gói (mỗi câu mang DraftItem.pack); "Mạch kiến thức:" gắn mạch cho gói.
+ * Môn / lớp ghi ở đầu một gói vẫn áp cho các gói sau (tới khi ghi lại).
+ */
 export function parseQuestionText(text: string, defaults: ImportDefaults = DEFAULT_IMPORT, source: DraftSource = 'text'): ParseTextResult {
+  let lines: string[];
   try {
-    const lines = cleanText(text);
+    lines = cleanText(text);
+  } catch {
+    return parseCore(String(text ?? ''), null, defaults, source);
+  }
+  if (!lines.some((l) => PACK_LINE.test(l.trim()) || TOPIC_LINE.test(l.trim()))) return parseCore(text, lines, defaults, source);
+  try {
+    const head: string[] = [];
+    const docTopics: string[] = [];
+    const segs: { pack: DraftPack; lines: string[] }[] = [];
+    for (const l of lines) {
+      const t = l.trim();
+      const pm = t.match(PACK_LINE);
+      if (pm) { segs.push({ pack: { title: pm[1].trim().replace(/\s+/g, ' ').slice(0, 150), topics: [] }, lines: [] }); continue; }
+      const tm = t.match(TOPIC_LINE);
+      if (tm) {
+        const cur = segs[segs.length - 1];
+        if (cur) cur.pack.topics = [...new Set([...cur.pack.topics, ...splitTopics(tm[1])])];
+        else docTopics.push(...splitTopics(tm[1]));
+        continue;
+      }
+      (segs.length ? segs[segs.length - 1].lines : head).push(l);
+    }
+    const drafts: DraftItem[] = [];
+    let answerTableCount = 0;
+    let preamble: string | undefined;
+    let detected: ParseTextResult['detected'];
+    let d = defaults;
+    const carry = (r: ParseTextResult): void => {
+      if (r.detected?.subject || r.detected?.grade) {
+        d = { ...d, ...(r.detected.subject ? { subject: r.detected.subject } : {}), ...(r.detected.grade ? { grade: r.detected.grade } : {}) };
+        detected = { ...(detected ?? {}), ...r.detected };
+      }
+    };
+    // Phần đầu (trước dòng Tên gói đầu tiên): có câu thì đọc như thường (câu không thuộc gói nào); chỉ có tiêu đề / Môn / Lớp thì lấy làm mặc định.
+    const headHasQuestions = head.some((l) => Q_WORD.test(l.trim()) || Q_NUM.test(l.trim()));
+    if (headHasQuestions || !segs.length) {
+      const r = parseCore(head.join('\n'), head, d, source);
+      const tag = !segs.length && docTopics.length ? { title: '', topics: [...new Set(docTopics)] } : undefined;
+      drafts.push(...r.drafts.map((x) => (tag ? { ...x, pack: tag } : x)));
+      answerTableCount += r.answerTableCount;
+      preamble = r.preamble;
+      carry(r);
+    } else if (!head.some((l) => GUIDE_TITLE.test(l.trim()))) {
+      const m = detectDocMeta(head);
+      if (m.subject || m.grade) carry({ drafts: [], answerTableCount: 0, detected: { ...(m.subject ? { subject: m.subject } : {}), ...(m.grade ? { grade: m.grade } : {}) } });
+    }
+    for (const sg of segs) {
+      const r = parseCore(sg.lines.join('\n'), sg.lines, d, source);
+      const pack: DraftPack = { title: sg.pack.title, topics: sg.pack.topics.length ? sg.pack.topics : [...new Set(docTopics)] };
+      drafts.push(...r.drafts.map((x) => ({ ...x, pack })));
+      answerTableCount += r.answerTableCount;
+      carry(r);
+    }
+    return { drafts, ...(preamble ? { preamble } : {}), answerTableCount, ...(detected ? { detected } : {}) };
+  } catch {
+    return parseCore(text, lines, defaults, source);
+  }
+}
+
+function parseCore(text: string, linesIn: string[] | null, defaults: ImportDefaults, source: DraftSource): ParseTextResult {
+  try {
+    const lines = linesIn ?? cleanText(text);
     if (!lines.some(Boolean)) return { drafts: [], answerTableCount: 0 };
     const wordStyle = lines.some((l) => Q_WORD.test(l));
     const { rest, answers } = extractAnswerTable(lines, (l) => (wordStyle ? Q_WORD.test(l) : Q_NUM.test(l)));
     const { blocks, preamble, numbered } = splitBlocks(rest);
     // Phần hướng dẫn ở đầu tệp mẫu Word ("MẪU NHẬP CÂU HỎI…") không phải bài đọc, cũng không phải tiêu đề đề.
-    const isGuide = preamble.some((l) => /^mẫu nhập câu hỏi/i.test(l));
+    const isGuide = preamble.some((l) => GUIDE_TITLE.test(l));
     // Môn / lớp / kĩ năng ở đầu đề → mặc định cho cả đề (dòng riêng của từng câu vẫn ưu tiên hơn).
     let meta = isGuide ? { used: [] as number[] } : detectDocMeta(preamble);
     let headLines = preamble;

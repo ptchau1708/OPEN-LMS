@@ -67,7 +67,7 @@ describe('xlsx đọc / ghi', () => {
 });
 
 describe('mẫu Excel ngân hàng câu hỏi', () => {
-  it('tải mẫu → đọc lại: 6 câu ví dụ đủ 6 loại, đều sẵn sàng', () => {
+  it('tải mẫu → đọc lại: một gói 6 câu đủ 6 loại, có hướng dẫn + lời giải, đều sẵn sàng', () => {
     const res = importXlsx(buildTemplateXlsx(), D);
     expect(res.headerRow).toBe(1);
     expect(res.warnings).toEqual([]);
@@ -76,18 +76,42 @@ describe('mẫu Excel ngân hàng câu hỏi', () => {
     expect(res.drafts.map(draftStatus)).toEqual(Array(6).fill('ready'));
     const [mcq, multi, short, tf, ord, match] = res.drafts.map((d) => d.item);
     expect(mcq.type === 'MCQ' && mcq.key?.correct).toBe('b');
-    expect(mcq.grade).toBe(2);
+    expect(mcq.grade).toBe(5);
     expect(mcq.difficulty).toBe('nhan-biet');
-    expect(mcq.hint).toContain('liền sau');
-    expect(multi.type === 'MCQ_MULTIPLE' && multi.key?.correct).toEqual(['a', 'c']);
-    expect(short.type === 'SHORT_ANSWER' && [short.key?.accepted, short.payload.unit]).toEqual([['24'], 'cm']);
+    expect(mcq.hint).toContain('hàng phần mười');
+    expect(multi.type === 'MCQ_MULTIPLE' && multi.key?.correct).toEqual(['a', 'b', 'c']);
+    expect(short.type === 'SHORT_ANSWER' && [short.key?.accepted, short.payload.unit]).toEqual([['25'], 'cm']);
+    expect(short.explanation).toBe('Nửa chu vi: 8,5 + 4 = 12,5 (cm)\nChu vi: 12,5 × 2 = 25 (cm)\nĐáp số: 25 cm.');
     expect(isTrueFalse(tf)).toBe(true);
-    expect(tf.subject).toBe('tieng-viet');
-    expect(ord.type === 'ORDERING' && ord.payload.items.map((c) => c.text)).toEqual(['0,25', '1/2', '0,75', '1']);
+    expect(tf.subject).toBe('toan');
+    expect(ord.type === 'ORDERING' && ord.payload.items.map((c) => c.text)).toEqual(['0,2', '1/4', '0,6', '3/4']);
     expect(ord.type === 'ORDERING' && ord.key?.order).toEqual(['i1', 'i2', 'i3', 'i4']);
-    expect(match.type === 'MATCHING' && match.payload.left.map((c) => c.text)).toEqual(['7 × 8', '9 × 6', '8 × 8']);
-    expect(match.type === 'MATCHING' && match.payload.right.map((c) => c.text)).toEqual(['56', '54', '64']);
+    expect(match.type === 'MATCHING' && match.payload.left.map((c) => c.text)).toEqual(['2,5 × 4', '1,2 + 3,9', '7,5 − 2,8']);
+    expect(match.type === 'MATCHING' && match.payload.right.map((c) => c.text)).toEqual(['10', '5,1', '4,7']);
     expect(match.type === 'MATCHING' && match.key?.pairs).toEqual({ l1: 'r1', l2: 'r2', l3: 'r3' });
+    // mọi câu có hướng dẫn cách làm + lời giải chi tiết; cả 6 câu thuộc một gói, 3 mạch
+    expect(res.drafts.every((d) => !!d.item.hint && !!d.item.explanation)).toBe(true);
+    expect(res.drafts.map((d) => d.pack?.title)).toEqual(Array(6).fill('Bài 12. Số thập phân — ôn tập (ví dụ)'));
+    expect(res.drafts[5].pack?.topics).toEqual(['Số thập phân', 'Các phép tính với số thập phân', 'Hình học trực quan']);
+    expect(TEMPLATE_COLUMNS.map((c) => c.header)).toContain('Hướng dẫn / gợi ý cách làm');
+    expect(TEMPLATE_COLUMNS.map((c) => c.header)).toContain('Lời giải chi tiết');
+  });
+
+  it('nhiều gói trong một tệp; dòng chỉ ghi tên gói; cột cũ "Gợi ý", "Giải thích" vẫn đọc được', () => {
+    const rows = [
+      ['Câu hỏi', 'A', 'B', 'Đáp án đúng', 'Gợi ý', 'Giải thích', 'Tên gói', 'Mạch kiến thức'],
+      ['', '', '', '', '', '', 'Bài 1. Phân số', 'Phân số'],
+      ['1/2 + 1/4 = ?', '3/4', '2/6', 'A', 'Quy đồng mẫu số.', '1/2 = 2/4\n2/4 + 1/4 = 3/4', '', ''],
+      ['2/3 > 1/2?', 'Đúng', 'Sai', 'A', '', '', '', ''],
+      ['0,5 + 0,25 = ?', '0,75', '0,3', 'A', '', '', 'Bài 2. Số thập phân', 'Số thập phân; Các phép tính với số thập phân'],
+    ];
+    const res = rowsToDrafts(rows, D);
+    expect(res.drafts).toHaveLength(3);
+    expect(res.drafts.map((d) => d.pack?.title)).toEqual(['Bài 1. Phân số', 'Bài 1. Phân số', 'Bài 2. Số thập phân']);
+    expect(res.drafts[0].pack?.topics).toEqual(['Phân số']);
+    expect(res.drafts[2].pack?.topics).toEqual(['Số thập phân', 'Các phép tính với số thập phân']);
+    expect(res.drafts[0].item.hint).toBe('Quy đồng mẫu số.');
+    expect(res.drafts[0].item.explanation).toBe('1/2 = 2/4\n2/4 + 1/4 = 3/4');
   });
 
   it('xuất → nhập lại giữ nguyên nội dung (round-trip), bỏ qua dạng không chứa được', () => {

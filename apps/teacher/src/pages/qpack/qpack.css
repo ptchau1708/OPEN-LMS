@@ -58,3 +58,7 @@
   .qp-qstats > li { grid-template-columns: 2.4em minmax(0, 1fr) 64px; }
   .qp-qstats > li .qp-bar { display: none; }
 }
+.qp-filter { flex-wrap: wrap; }
+.qp-chipbtn { cursor: pointer; font: inherit; font-size: 12.5px; }
+.qp-chipbtn.is-on { border-color: var(--p-accent); background: var(--p-accent-soft); }
+.qp-row__note { font-style: italic; }

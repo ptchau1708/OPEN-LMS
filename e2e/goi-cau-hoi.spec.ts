@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { learnerLogin, spaGo, teacherLogin, watchErrors } from './helpers';
 
@@ -71,6 +72,78 @@ test.describe('Gói câu hỏi — thầy/cô', () => {
     const row = page.getByTestId('qp-row').filter({ hasText: 'Bài 12 — Chu vi và số thập phân' });
     await expect(row).toContainText('2 câu · đã giao 1 lần');
     await expect(row.getByRole('button', { name: /Xoá gói/ })).toBeDisabled();
+    w.expectClean();
+  });
+
+  test('mẫu Word gói câu hỏi: tải lên → 2 gói ghi trong tệp; lọc gói và lọc câu khi ngân hàng nhiều', async ({ page }) => {
+    const w = watchErrors(page);
+    await teacherLogin(page, 'thayquang');
+    await spaGo(page, '/ngan-hang');
+    await page.getByTestId('qb-open').click();
+    await page.getByRole('tab', { name: /Từ tệp Excel \/ Word/ }).click();
+    const dl = page.waitForEvent('download');
+    await page.getByTestId('qb-template-pack').click();
+    const file = await dl;
+    expect(file.suggestedFilename()).toBe('mau-goi-cau-hoi-word.docx');
+    await page.getByTestId('qb-file').setInputFiles({ name: 'goi.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: readFileSync(await file.path()) });
+    await expect(page.getByTestId('qb-row')).toHaveCount(6);
+    const groups = page.getByTestId('qb-group');
+    await expect(groups).toHaveCount(2);
+    await expect(groups.nth(0)).toContainText('Bài 12. Số thập phân — ôn tập');
+    await expect(groups.nth(0)).toContainText('4 câu');
+    await expect(groups.nth(1)).toContainText('Tỉ số. Tỉ số phần trăm');
+    await expect(page.getByTestId('qb-pack-on')).toHaveCount(0); // mọi câu đều có gói
+    await shot(page, 'gv-goi-cau-hoi-mau-word');
+    await expect(page.getByTestId('qb-save')).toContainText('6 câu + 2 gói câu hỏi');
+    await page.getByTestId('qb-save').click();
+    await page.getByRole('button', { name: 'Xong — đã lưu 2 gói' }).click();
+    await expect(page.getByText(/Đã lưu 6 câu vào ngân hàng và 2 gói/)).toBeVisible();
+
+    // Lọc gói
+    await page.getByRole('group', { name: 'Xem' }).getByRole('button', { name: /Gói câu hỏi/ }).click();
+    const count = page.getByTestId('qp-filter-count');
+    await expect(count).toHaveText('4/4 gói');
+    await page.getByTestId('qp-filter-q').fill('ti so');
+    await expect(count).toHaveText('2/4 gói');
+    await page.getByTestId('qp-filter-q').fill('');
+    await page.getByTestId('qp-filter-status').selectOption('assigned');
+    await expect(count).toHaveText('1/4 gói');
+    await expect(page.getByTestId('qp-row')).toContainText('Số thập phân — ôn tập');
+    await page.getByTestId('qp-filter-status').selectOption('');
+    await page.getByTestId('qp-filter-topic').selectOption('Tỉ số. Tỉ số phần trăm');
+    await expect(count).toHaveText('2/4 gói');
+    await page.getByTestId('qp-filter-sort').selectOption('name');
+    await expect(page.getByTestId('qp-row').first()).toContainText('Bài 13. Tỉ số phần trăm');
+    await shot(page, 'gv-goi-cau-hoi-loc-goi');
+
+    // Lọc câu: theo gói, theo lời giải
+    await page.getByRole('group', { name: 'Xem' }).getByRole('button', { name: 'Câu hỏi', exact: true }).click();
+    await page.getByTestId('qb-filter-pack').selectOption({ label: 'Gói: Bài 12. Số thập phân — ôn tập' });
+    await expect(page.locator('.tc-qbrow')).toHaveCount(4);
+    await page.getByTestId('qb-filter-pack').selectOption('');
+    await page.getByTestId('qb-filter-topic').selectOption('Tỉ số. Tỉ số phần trăm');
+    await expect(page.getByTestId('qb-count')).toContainText('/');
+    await page.getByTestId('qb-filter-help').selectOption('full');
+    await expect(page.locator('.tc-qbrow').first()).toBeVisible();
+    w.expectClean();
+  });
+
+  test('mẫu Excel: có cột hướng dẫn, lời giải chi tiết, tên gói, mạch → tải lên là có gói', async ({ page }) => {
+    const w = watchErrors(page);
+    await teacherLogin(page, 'thayquang');
+    await spaGo(page, '/ngan-hang');
+    await page.getByTestId('qb-open').click();
+    await page.getByRole('tab', { name: /Từ tệp Excel \/ Word/ }).click();
+    const dl = page.waitForEvent('download');
+    await page.getByTestId('qb-template').click();
+    const file = await dl;
+    await page.getByTestId('qb-file').setInputFiles({ name: 'mau.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: readFileSync(await file.path()) });
+    await expect(page.getByTestId('qb-row')).toHaveCount(6);
+    const g = page.getByTestId('qb-group');
+    await expect(g).toHaveCount(1);
+    await expect(g).toContainText('6 câu');
+    await expect(g).toContainText('Hình học trực quan');
+    await expect(page.getByTestId('qb-save')).toContainText('6 câu + gói câu hỏi');
     w.expectClean();
   });
 

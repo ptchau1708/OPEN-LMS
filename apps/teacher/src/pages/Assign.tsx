@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, type Assignment, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
+import { qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
 import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, useQPackReport, useQPacks, useStudents, useUpdateAssignment } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
 import { Avatar, Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
@@ -10,6 +10,7 @@ import { AssignmentDetail, LateField, RetryDialog, roundLabel, StudentChip, useA
 import { QPackSettingsFields, qpackSettingsText } from './qpack/packs';
 
 type Kind = 'lesson' | 'package' | 'qpack';
+const foldVi = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const KIND_LABEL: Record<Assignment['targetType'], string> = { lesson: 'Bài giảng', package: 'Gói HTML5', qpack: 'Gói câu hỏi', practice: 'Luyện tập' };
 
 /** Chip từng em trên thẻ bài giao gói câu hỏi: điểm cao nhất / đang làm / chưa làm. */
@@ -44,6 +45,7 @@ export default function Assign({ user }: { user: Profile }) {
   const [kind, setKind] = useState<Kind>(() => (params.get('goi') ? 'qpack' : 'lesson'));
   const [targetId, setTargetId] = useState(() => params.get('goi') ?? params.get('bai') ?? '');
   const [qs, setQs] = useState<QPackSettings>(QPACK_DEFAULT_SETTINGS);
+  const [packQ, setPackQ] = useState('');
   const [title, setTitle] = useState('');
   const [all, setAll] = useState(true);
   const [picked, setPicked] = useState<string[]>([]);
@@ -60,7 +62,9 @@ export default function Assign({ user }: { user: Profile }) {
   const focus = useFocusGrade().grade;
   const clsGrade = classes.data?.find((c) => c.id === classId)?.grade;
   const targets = kind === 'lesson' ? byFocus(lessons.data ?? [], (clsGrade ?? focus) as Grade, (l) => l.grade).map((l) => ({ id: l.id, title: l.title, sub: `Lớp ${l.grade} · ${l.slides.length} slide${l.status === 'draft' ? ' · nháp' : ''}` }))
-    : kind === 'qpack' ? byFocus(qpacks.data ?? [], (clsGrade ?? focus) as Grade, (p) => p.grade).map((p) => ({ id: p.id, title: p.title, sub: `Lớp ${p.grade} · ${p.itemIds.length} câu` }))
+    : kind === 'qpack' ? byFocus(qpacks.data ?? [], (clsGrade ?? focus) as Grade, (p) => p.grade)
+      .filter((p) => p.id === targetId || !packQ.trim() || foldVi([p.title, ...p.topics, SUBJECTS[p.subject]?.name ?? '', p.note ?? ''].join(' ')).includes(foldVi(packQ.trim())))
+      .map((p) => ({ id: p.id, title: p.title, sub: `${SUBJECTS[p.subject]?.name ?? ''} ${p.grade} · ${p.itemIds.length} câu · ${p.topics.join(', ')}` }))
       : (pkgs.data ?? []).map((p) => ({ id: p.id, title: p.title, sub: p.kind.toUpperCase() }));
   const pack = kind === 'qpack' ? qpacks.data?.find((p) => p.id === targetId) : undefined;
   // Chọn gói → thời gian gợi ý theo số câu.
@@ -86,8 +90,11 @@ export default function Assign({ user }: { user: Profile }) {
         <section className="tc-card tc-stack">
           <h2>Giao bài mới</h2>
           <div className="tc-field"><span className="tc-field__label">1. Nội dung</span><Seg label="Loại" value={kind} onChange={(k) => { setKind(k); setTargetId(''); }} options={[{ value: 'lesson', label: 'Bài giảng' }, { value: 'qpack', label: 'Gói câu hỏi' }, { value: 'package', label: 'Gói HTML5' }]} /></div>
+          {kind === 'qpack' && (qpacks.data?.length ?? 0) > 5 ? (
+            <input className="tc-input" value={packQ} onChange={(e) => setPackQ(e.target.value)} placeholder="Lọc gói: tên, mạch kiến thức, môn…" aria-label="Lọc gói câu hỏi" data-testid="assign-pack-q" />
+          ) : null}
           <select className="tc-input" value={targetId} onChange={(e) => setTargetId(e.target.value)} aria-label="Chọn nội dung">
-            <option value="">— Chọn {kind === 'lesson' ? 'bài giảng' : kind === 'qpack' ? 'gói câu hỏi' : 'gói'} —</option>
+            <option value="">— Chọn {kind === 'lesson' ? 'bài giảng' : kind === 'qpack' ? `gói câu hỏi${packQ.trim() ? ` (${targets.length} gói khớp)` : ''}` : 'gói'} —</option>
             {targets.map((t) => <option key={t.id} value={t.id}>{t.title} ({t.sub})</option>)}
           </select>
           {kind === 'qpack' && qpacks.data && !qpacks.data.length ? <p className="tc-small tc-muted">Chưa có gói câu hỏi nào. Vào <Link to="/ngan-hang?xem=goi">Ngân hàng câu hỏi</Link> tải câu lên (bật “Lưu thành một gói”) hoặc chọn câu rồi tạo gói.</p> : null}

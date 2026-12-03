@@ -5,7 +5,7 @@
 import { SUBJECTS, SUBJECT_LIST, subjectGradeNote, uid, type Choice, type Item } from '@openedu/contracts';
 import { foldVietnamese } from '../text';
 import { resolveChoiceAnswer } from './textParser';
-import { DIFFICULTY_LABEL, isTrueFalse, letterId, makeMcq, makeShort, makeTrueFalse, newRowId, type DraftItem, type ImportDefaults } from './types';
+import { DIFFICULTY_LABEL, isTrueFalse, letterId, makeMcq, makeShort, makeTrueFalse, newRowId, splitTopics, type DraftItem, type DraftPack, type ImportDefaults } from './types';
 import { readXlsx, writeXlsx, type XlsxCell, type XlsxSheet } from './xlsx';
 import { parseDifficulty, parseGrade, parseSkills, parseSubject } from './meta';
 import { skillsSheet } from './skillsSheet';
@@ -21,7 +21,7 @@ export const KIND_LABEL: Record<TemplateKind, string> = {
   TRUE_FALSE: 'Đúng – Sai',
 };
 
-type Col = 'kind' | 'prompt' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'answer' | 'hint' | 'explanation' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'id';
+type Col = 'kind' | 'prompt' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'answer' | 'hint' | 'explanation' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'id' | 'pack' | 'topics';
 const OPT_COLS: Col[] = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export const TEMPLATE_COLUMNS: { col: Col; header: string; width: number; aliases: string[] }[] = [
@@ -34,14 +34,16 @@ export const TEMPLATE_COLUMNS: { col: Col; header: string; width: number; aliase
   { col: 'E', header: 'E', width: 14, aliases: ['e', 'dap an e', 'phuong an e', 'lua chon e', 'option e'] },
   { col: 'F', header: 'F', width: 14, aliases: ['f', 'dap an f', 'phuong an f', 'lua chon f', 'option f'] },
   { col: 'answer', header: 'Đáp án đúng', width: 16, aliases: ['dap an dung', 'dap an', 'da', 'd.a', 'd/a', 'ket qua', 'answer', 'key', 'dap so'] },
-  { col: 'hint', header: 'Gợi ý', width: 24, aliases: ['goi y', 'huong dan', 'hint'] },
-  { col: 'explanation', header: 'Giải thích', width: 28, aliases: ['giai thich', 'loi giai', 'giai', 'explanation'] },
+  { col: 'hint', header: 'Hướng dẫn / gợi ý cách làm', width: 32, aliases: ['goi y', 'huong dan', 'hint', 'goi y cach lam', 'huong dan cach lam', 'cach lam', 'huong dan / goi y', 'huong dan goi y'] },
+  { col: 'explanation', header: 'Lời giải chi tiết', width: 40, aliases: ['giai thich', 'loi giai', 'giai', 'explanation', 'loi giai chi tiet', 'bai giai', 'huong dan giai', 'dap an chi tiet'] },
   { col: 'difficulty', header: 'Mức độ', width: 12, aliases: ['muc do', 'muc', 'do kho', 'level'] },
   { col: 'subject', header: 'Môn', width: 14, aliases: ['mon', 'mon hoc', 'subject'] },
   { col: 'grade', header: 'Lớp', width: 6, aliases: ['lop', 'khoi', 'khoi lop', 'grade'] },
   { col: 'skills', header: 'Mã kĩ năng', width: 22, aliases: ['ma ki nang', 'ma ky nang', 'ki nang', 'ky nang', 'yccd', 'ma yccd', 'skills', 'skill'] },
   { col: 'unit', header: 'Đơn vị', width: 9, aliases: ['don vi', 'unit'] },
   { col: 'id', header: 'Mã câu (không sửa)', width: 20, aliases: ['ma cau', 'ma cau khong sua', 'ma', 'id'] },
+  { col: 'pack', header: 'Tên gói', width: 30, aliases: ['ten goi', 'goi', 'goi cau hoi', 'ten goi cau hoi', 'chu de', 'ten bai', 'bai hoc'] },
+  { col: 'topics', header: 'Mạch kiến thức', width: 34, aliases: ['mach kien thuc', 'mach', 'mach noi dung'] },
 ];
 
 const HEADERS = TEMPLATE_COLUMNS.map((c) => c.header);
@@ -120,6 +122,9 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
   const bankById = new Map(bank.map((b) => [b.id, b]));
   const drafts: DraftItem[] = [];
   let skippedBlank = 0;
+  // Gói: ghi "Tên gói" ở dòng đầu của gói, các dòng dưới để trống là cùng gói. Mạch kiến thức gộp theo gói (tối đa 3).
+  let curPack: DraftPack | undefined;
+  const packs = new Map<string, DraftPack>();
 
   for (let r = start; r < rows.length; r++) {
     const row = rows[r] ?? [];
@@ -130,7 +135,26 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
     }
     const notes: string[] = [];
     let review: string | undefined;
+    const packName = get('pack').replace(/\s+/g, ' ').trim().slice(0, 150);
+    if (packName) {
+      const k = fold(packName);
+      curPack = packs.get(k) ?? { title: packName, topics: [] };
+      packs.set(k, curPack);
+    }
+    if (get('topics')) {
+      const ts = splitTopics(get('topics'));
+      if (curPack) curPack.topics = [...new Set([...curPack.topics, ...ts])];
+      else {
+        curPack = { title: '', topics: ts };
+        packs.set('', curPack);
+      }
+    }
     const prompt = get('prompt');
+    if (!prompt && !get('answer') && !OPT_COLS.some((c) => get(c))) {
+      // dòng chỉ ghi tên gói / mạch (dòng tiêu đề của gói)
+      skippedBlank++;
+      continue;
+    }
     const opts = OPT_COLS.map(get);
     while (opts.length && !opts[opts.length - 1]) opts.pop();
     const answer = get('answer');
@@ -215,8 +239,11 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
       ...(review ? { review } : {}),
       ...(updatesExisting ? { updatesExisting } : {}),
       given: { ...(subject ? { subject: true } : {}), ...(grade ? { grade: true } : {}), ...(difficulty ? { difficulty: true } : {}) },
+      ...(curPack ? { pack: curPack } : {}),
     });
   }
+  // Mỗi câu trỏ tới đúng đối tượng gói (mạch gộp đủ ở cuối) — chép ra bản riêng cho từng câu.
+  for (const d of drafts) if (d.pack) d.pack = { title: d.pack.title, topics: [...d.pack.topics] };
   return { drafts, skippedBlank, headerRow: header ? header.row + 1 : 0, warnings };
 }
 
@@ -316,29 +343,53 @@ const GUIDE: XlsxCell[][] = [
   ['HƯỚNG DẪN ĐIỀN MẪU NGÂN HÀNG CÂU HỎI'],
   [''],
   ['Mỗi dòng ở trang "Câu hỏi" là một câu. Giữ nguyên dòng tiêu đề. Xoá các dòng ví dụ trước khi tải lên (hoặc bỏ chọn chúng ở màn hình soát).'],
+  ['Viết nhiều dòng trong MỘT ô (lời giải từng bước): bấm Alt + Enter để xuống dòng trong ô.'],
   [''],
   ['Cột', 'Cách điền'],
   ['Loại', 'Trắc nghiệm | Nhiều đáp án | Điền đáp án | Sắp xếp | Nối cặp | Đúng – Sai. Bỏ trống: có A, B… thì là Trắc nghiệm, không có thì là Điền đáp án.'],
   ['Câu hỏi', 'Đề bài. Bắt buộc.'],
   ['A … F', 'Trắc nghiệm / Nhiều đáp án: các lựa chọn (ít nhất 2). Sắp xếp: các thẻ, ghi theo ĐÚNG thứ tự. Nối cặp: mỗi ô một cặp "vế trái = vế phải". Điền đáp án, Đúng – Sai: bỏ trống.'],
-  ['Đáp án đúng', 'Trắc nghiệm: B (hoặc b, 2, hoặc chép đúng nội dung lựa chọn). Nhiều đáp án: A, C. Điền đáp án: 25 (nhiều cách viết đúng ngăn bằng dấu ; ví dụ 0,5; 1/2). Đúng – Sai: Đúng hoặc Sai. Sắp xếp, Nối cặp: bỏ trống.'],
-  ['Gợi ý', 'Hiện khi học sinh làm chưa đúng. Không bắt buộc.'],
-  ['Giải thích', 'Hiện sau khi nộp. Không bắt buộc.'],
+  ['Đáp án đúng', 'Máy dùng cột này để CHẤM. Trắc nghiệm: B (hoặc b, 2, hoặc chép đúng nội dung lựa chọn). Nhiều đáp án: A, C. Điền đáp án: 25 (nhiều cách viết đúng ngăn bằng dấu ; ví dụ 0,5; 1/2). Đúng – Sai: Đúng hoặc Sai. Sắp xếp, Nối cặp: bỏ trống.'],
+  ['Hướng dẫn / gợi ý cách làm', 'Chỉ nhắc CÁCH LÀM, KHÔNG ghi đáp án (ví dụ: "Chu vi hình chữ nhật = (dài + rộng) × 2"). Học sinh bấm nút Gợi ý khi làm bài (nếu bài giao cho xem gợi ý). Không bắt buộc.'],
+  ['Lời giải chi tiết', 'Đáp án kèm lời giải từng bước, mỗi bước một dòng (Alt + Enter). Học sinh xem sau khi nộp, khi bài giao cho xem đáp án. Không bắt buộc nhưng nên có.'],
   ['Mức độ', 'Nhận biết | Kết nối | Vận dụng (hoặc 1, 2, 3). Không bắt buộc.'],
   ['Môn', `${SUBJECT_LIST.map((s) => (s.id === 'khac' ? s.name : `${s.name} (${subjectGradeNote(s.id)})`)).join(' | ')}. Bỏ trống: dùng môn chọn lúc tải lên.`],
   ['Lớp', '1 đến 5. Bỏ trống: dùng lớp chọn lúc tải lên.'],
-  ['Mã kĩ năng', 'Kĩ năng (yêu cầu cần đạt) của câu: chép MÃ ở trang "Danh mục kĩ năng" trong tệp này (ví dụ T4.PS.RUT-GON), hoặc chép đúng TÊN NGẮN của kĩ năng. Nhiều kĩ năng ngăn bằng dấu chấm phẩy (;). Có thể bỏ trống rồi gắn ở màn hình soát.'],
+  ['Mã kĩ năng', 'Kĩ năng (yêu cầu cần đạt) của câu: chép MÃ ở trang "Danh mục kĩ năng" trong tệp này (ví dụ T5.STP.DOC-VIET), hoặc chép đúng TÊN NGẮN của kĩ năng. Nhiều kĩ năng ngăn bằng dấu chấm phẩy (;). Có thể bỏ trống rồi gắn ở màn hình soát.'],
   ['Đơn vị', 'Chỉ cho Điền đáp án: cm, kg, giờ… (hiện cạnh ô trả lời). Không bắt buộc.'],
   ['Mã câu (không sửa)', 'Chỉ có khi xuất từ ngân hàng. Giữ nguyên để khi tải lên, câu đó được CẬP NHẬT thay vì tạo câu mới. Câu mới thì bỏ trống.'],
+  ['Tên gói', 'Tải lên là tạo luôn GÓI CÂU HỎI để giao cho học sinh. Ghi tên gói (chủ đề / bài / nhóm bài) ở dòng ĐẦU của gói; các dòng dưới để trống là cùng gói. Một tệp có nhiều gói: ghi tên gói mới ở câu đầu của gói đó. Bỏ trống cả cột: chỉ lưu câu (vẫn tạo gói được ở màn hình soát).'],
+  ['Mạch kiến thức', 'Mạch của gói, 1 đến 3 mạch, ngăn bằng dấu chấm phẩy (;). Ghi đúng tên mạch như trang "Danh mục kĩ năng" (cột Mạch / chủ đề), ví dụ: Số thập phân; Các phép tính với số thập phân. Ghi ở dòng có Tên gói.'],
 ];
 
+const PACK_EX = 'Bài 12. Số thập phân — ôn tập (ví dụ)';
+const TOPICS_EX = 'Số thập phân; Các phép tính với số thập phân; Hình học trực quan';
+/** Ví dụ: MỘT gói Toán 5 đủ 6 loại, mỗi câu có hướng dẫn cách làm + lời giải chi tiết. Cột: theo TEMPLATE_COLUMNS. */
 const EXAMPLES: XlsxCell[][] = [
-  ['Trắc nghiệm', 'Số liền sau của 99 là:', '98', '100', '101', '109', '', '', 'B', 'Số liền sau lớn hơn số đã cho 1 đơn vị.', '99 + 1 = 100', 'Nhận biết', 'Toán', 2, 'T2.STN.LIEN-TRUOC-SAU', '', ''],
-  ['Nhiều đáp án', 'Những số nào là số chẵn?', '12', '15', '20', '31', '', '', 'A, C', '', 'Số chẵn có chữ số tận cùng là 0, 2, 4, 6, 8.', 'Kết nối', 'Toán', 3, '', '', ''],
-  ['Điền đáp án', 'Một hình vuông có cạnh 6 cm. Chu vi hình vuông đó là bao nhiêu?', '', '', '', '', '', '', '24', 'Chu vi hình vuông = cạnh × 4', '6 × 4 = 24 (cm)', 'Vận dụng', 'Toán', 3, 'T3.DL.CHU-VI', 'cm', ''],
-  ['Đúng – Sai', 'Từ "xinh xắn" là từ chỉ đặc điểm. Đúng hay sai?', '', '', '', '', '', '', 'Đúng', '', '', 'Nhận biết', 'Tiếng Việt', 2, '', '', ''],
-  ['Sắp xếp', 'Sắp xếp các số theo thứ tự từ bé đến lớn.', '0,25', '1/2', '0,75', '1', '', '', '', '', '', 'Kết nối', 'Toán', 5, '', '', ''],
-  ['Nối cặp', 'Nối phép tính với kết quả đúng.', '7 × 8 = 56', '9 × 6 = 54', '8 × 8 = 64', '', '', '', '', '', '', 'Nhận biết', 'Toán', 3, 'T3.PT.BANG-NHAN-CHIA', '', ''],
+  ['Trắc nghiệm', 'Số thập phân “Mười lăm phẩy không tám” viết là:', '15,8', '15,08', '15,80', '1,508', '', '', 'B',
+    '“Không tám” nghĩa là hàng phần mười là 0, hàng phần trăm là 8.',
+    'Phần nguyên: 15.\nPhần thập phân: 0 phần mười, 8 phần trăm → 08.\nVậy số đó là 15,08.',
+    'Nhận biết', 'Toán', 5, 'T5.STP.DOC-VIET', '', '', PACK_EX, TOPICS_EX],
+  ['Nhiều đáp án', 'Những số nào bằng 0,5?', '5/10', '1/2', '0,50', '5/100', '', '', 'A, B, C',
+    'Viết các số dưới dạng số thập phân rồi so sánh với 0,5.',
+    '5/10 = 0,5 và 1/2 = 0,5.\n0,50 = 0,5 (thêm chữ số 0 vào cuối phần thập phân, số không đổi).\n5/100 = 0,05 nên không bằng 0,5.',
+    'Kết nối', 'Toán', 5, '', '', '', '', ''],
+  ['Điền đáp án', 'Một hình chữ nhật dài 8,5 cm, rộng 4 cm. Chu vi hình chữ nhật đó là bao nhiêu xăng-ti-mét?', '', '', '', '', '', '', '25',
+    'Chu vi hình chữ nhật = (chiều dài + chiều rộng) × 2.',
+    'Nửa chu vi: 8,5 + 4 = 12,5 (cm)\nChu vi: 12,5 × 2 = 25 (cm)\nĐáp số: 25 cm.',
+    'Vận dụng', 'Toán', 5, 'T5.STPPT.GIAI-TOAN', 'cm', '', '', ''],
+  ['Đúng – Sai', '7,08 > 7,1. Đúng hay sai?', '', '', '', '', '', '', 'Sai',
+    'So sánh phần nguyên trước, rồi so sánh từng hàng của phần thập phân.',
+    'Phần nguyên bằng nhau: 7 = 7.\nHàng phần mười: 0 < 1 nên 7,08 < 7,1.\nVậy câu này Sai.',
+    'Nhận biết', 'Toán', 5, 'T5.STP.SO-SANH', '', '', '', ''],
+  ['Sắp xếp', 'Xếp các số sau theo thứ tự từ bé đến lớn (số thập phân và phân số):', '0,2', '1/4', '0,6', '3/4', '', '', '',
+    'Viết các số dưới dạng số thập phân rồi so sánh.',
+    '1/4 = 0,25 và 3/4 = 0,75.\n0,2 < 0,25 < 0,6 < 0,75.',
+    'Kết nối', 'Toán', 5, '', '', '', '', ''],
+  ['Nối cặp', 'Nối phép tính với kết quả đúng.', '2,5 × 4 = 10', '1,2 + 3,9 = 5,1', '7,5 − 2,8 = 4,7', '', '', '', '',
+    'Đặt tính sao cho các dấu phẩy thẳng cột rồi tính như số tự nhiên.',
+    '2,5 × 4 = 10\n1,2 + 3,9 = 5,1\n7,5 − 2,8 = 4,7',
+    'Nhận biết', 'Toán', 5, '', '', '', '', ''],
 ];
 
 function questionSheet(rows: XlsxCell[][]): XlsxSheet {

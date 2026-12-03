@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '@openedu/ui';
 import { hintLeak, uid, subjectInGrade, subjectOptionsFor, type QPack } from '@openedu/contracts';
 import { ACTIVITY_TYPES, SUBJECTS, type Grade, type Item, type ItemType, type SubjectId } from '@openedu/contracts';
-import { useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, useQPacks, useSaveItem } from '@openedu/data';
+import { itemTopics, qpackTopicsFor, useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, useQPacks, useSaveItem } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../components/common';
 import { HintExplain, PackDialog, PackList } from './qpack/packs';
@@ -29,6 +29,10 @@ export default function ItemBank() {
   const [grade, setGrade] = useState<Grade | 0>(focus);
   const [type, setType] = useState<ItemType | ''>('');
   const [search, setSearch] = useState('');
+  // Lọc thêm (trên máy): mạch kiến thức, gợi ý / lời giải, thuộc gói nào.
+  const [topic, setTopic] = useState('');
+  const [help, setHelp] = useState<'' | 'full' | 'no-hint' | 'no-expl'>('');
+  const [inPack, setInPack] = useState('');
   const [open, setOpen] = useState<{ item: Item; mode: 'view' | 'edit'; isNew?: boolean } | null>(null);
   const [typePick, setTypePick] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -55,10 +59,21 @@ export default function ItemBank() {
     }
     return m;
   }, [lessons.data]);
+  const packOf = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const p of packs.data ?? []) for (const id of p.itemIds) m.set(id, [...(m.get(id) ?? []), p.id]);
+    return m;
+  }, [packs.data]);
+  const topicOptions = useMemo(() => (subject && grade ? qpackTopicsFor(subject, grade) : [...new Set((q.data ?? []).flatMap(itemTopics))].sort((a, b) => a.localeCompare(b, 'vi'))), [subject, grade, q.data]);
   const list = useMemo(() => {
     const byTime = q.data ? [...q.data].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')) : [];
-    return grade ? byTime : byFocus(byTime, focus, (it) => it.grade);
-  }, [q.data, grade, focus]);
+    const f = byTime.filter((it) =>
+      (!topic || itemTopics(it).includes(topic))
+      && (!help || (help === 'full' ? !!it.hint?.trim() && !!it.explanation?.trim() : help === 'no-hint' ? !it.hint?.trim() : !it.explanation?.trim()))
+      && (!inPack || (inPack === 'none' ? !packOf.has(it.id) : (packOf.get(it.id) ?? []).includes(inPack))));
+    return grade ? f : byFocus(f, focus, (it) => it.grade);
+  }, [q.data, grade, focus, topic, help, inPack, packOf]);
+  const moreFilters = !!(topic || help || inPack);
 
   const close = () => { setOpen(null); setConfirm(false); save.reset(); };
   const doSave = () => open && save.mutate(open.item, { onSuccess: (it) => setOpen({ item: it, mode: 'view' }) });
@@ -129,8 +144,28 @@ export default function ItemBank() {
         <select className="tc-input" value={subject} onChange={(e) => setSubject(e.target.value as SubjectId | '')} aria-label="Môn"><option value="">Mọi môn</option>{subjectOptionsFor(grade, [subject]).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <select className="tc-input" value={grade} onChange={(e) => { const g = Number(e.target.value) as Grade | 0; setGrade(g); if (g && subject && !subjectInGrade(subject, g)) setSubject(''); }} aria-label="Lớp"><option value={0}>Mọi lớp</option>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}</select>
         {view === 'items' ? <select className="tc-input" value={type} onChange={(e) => setType(e.target.value as ItemType | '')} aria-label="Dạng"><option value="">Mọi dạng</option>{ACTIVITY_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}{t.isNew ? ' (mới)' : ''}</option>)}</select> : null}
-        <span className="tc-muted tc-small">{view === 'items' && q.data ? `${q.data.length} câu` : ''}</span>
+        <span className="tc-muted tc-small" data-testid="qb-count">{view === 'items' && q.data ? (moreFilters ? `${list.length}/${q.data.length} câu` : `${q.data.length} câu`) : ''}</span>
       </div>
+      {view === 'items' ? (
+        <div className="tc-filters tc-card tc-card--flat qb-more" role="group" aria-label="Lọc thêm">
+          <select className="tc-input" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Mạch kiến thức" data-testid="qb-filter-topic">
+            <option value="">Mọi mạch kiến thức</option>
+            {topicOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select className="tc-input" value={help} onChange={(e) => setHelp(e.target.value as typeof help)} aria-label="Gợi ý và lời giải" data-testid="qb-filter-help">
+            <option value="">Có / chưa có gợi ý, lời giải</option>
+            <option value="full">Có đủ gợi ý và lời giải</option>
+            <option value="no-hint">Chưa có hướng dẫn / gợi ý</option>
+            <option value="no-expl">Chưa có lời giải chi tiết</option>
+          </select>
+          <select className="tc-input" value={inPack} onChange={(e) => setInPack(e.target.value)} aria-label="Thuộc gói" data-testid="qb-filter-pack">
+            <option value="">Mọi câu (trong gói và ngoài gói)</option>
+            <option value="none">Chưa thuộc gói nào</option>
+            {(packs.data ?? []).filter((p) => (!subject || p.subject === subject) && (!grade || p.grade === grade)).map((p) => <option key={p.id} value={p.id}>Gói: {p.title}</option>)}
+          </select>
+          {moreFilters ? <Btn size="sm" kind="ghost" icon="close" onClick={() => { setTopic(''); setHelp(''); setInPack(''); }}>Bỏ lọc thêm</Btn> : null}
+        </div>
+      ) : null}
       {view === 'packs' ? (
         <PackList subject={subject || undefined} grade={grade || undefined} onAssign={(p) => nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`)} onEdit={(p) => setPack({ pack: p })} onNew={() => setView('items')} />
       ) : null}
@@ -159,7 +194,7 @@ export default function ItemBank() {
         </div>
       ) : null}
       {view === 'packs' ? null : q.isLoading ? <Loading /> : !list.length ? (
-        subject || grade || type || search.trim() ? <Empty icon="puzzle" title="Không có câu phù hợp">Bỏ bớt bộ lọc hoặc tạo câu mới.</Empty> : (
+        subject || grade || type || search.trim() || moreFilters ? <Empty icon="puzzle" title="Không có câu phù hợp">Bỏ bớt bộ lọc hoặc tạo câu mới.</Empty> : (
           <div className="tc-stack">
             <Empty icon="puzzle" title="Ngân hàng câu hỏi đang trống">Bấm <strong>Tạo hoạt động</strong> để soạn từng câu, <strong>Thêm nhanh nhiều câu</strong> để dán / nhập từ Excel{me?.role === 'admin' && ds.mode !== 'demo' ? ', hoặc nạp bộ câu hỏi mẫu ngay bên dưới' : '. Quản trị trường có thể nạp bộ câu hỏi mẫu'}.</Empty>
             {me?.role === 'admin' && ds.mode !== 'demo' ? <SampleContent /> : null}
@@ -251,7 +286,7 @@ export default function ItemBank() {
         open={quick}
         onClose={() => setQuick(false)}
         initial={{ ...(subject ? { subject } : {}), ...(grade ? { grade } : {}) }}
-        onSaved={(n, p) => n > 0 && setToast({ text: p ? `Đã lưu ${n} câu vào ngân hàng và gói “${p.title}”.` : `Đã lưu ${n} câu vào ngân hàng.` })}
+        onSaved={(n, ps) => n > 0 && setToast({ text: ps.length > 1 ? `Đã lưu ${n} câu vào ngân hàng và ${ps.length} gói: ${ps.map((p) => `“${p.title}”`).join(', ')}.` : ps[0] ? `Đã lưu ${n} câu vào ngân hàng và gói “${ps[0].title}”.` : `Đã lưu ${n} câu vào ngân hàng.` })}
         onAssignPack={(p) => { setQuick(false); nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); }}
       />
       <TypePickerDialog open={typePick} onClose={() => setTypePick(false)} onPick={(t) => { setTypePick(false); setOpen({ item: newItemOfType(t, grade || focus, subject || undefined), mode: 'edit', isNew: true }); }} />

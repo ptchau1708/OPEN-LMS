@@ -24,6 +24,22 @@ export interface DraftItem {
   demo?: boolean;
   /** Trường GV/tệp đã ghi rõ — thao tác "đặt cho tất cả" vẫn ghi đè, nhưng mặc định của hộp thoại thì không. */
   given?: { subject?: boolean; grade?: boolean; difficulty?: boolean };
+  /** Gói câu hỏi ghi trong tệp (dòng "Tên gói:" / cột Tên gói) — màn hình soát tạo gói theo tên này. */
+  pack?: DraftPack;
+}
+
+/** Gói ghi trong tệp: tên + mạch kiến thức (chữ như tệp ghi; màn hình soát đối chiếu với danh mục mạch). */
+export interface DraftPack {
+  title: string;
+  topics: string[];
+}
+
+/** "Số thập phân; Các phép tính với số thập phân" → danh sách mạch (ngăn bằng ; hoặc |, không có thì bằng dấu phẩy). */
+export function splitTopics(v: string): string[] {
+  const t = String(v ?? '').trim();
+  if (!t) return [];
+  const parts = /[;|\n]/.test(t) ? t.split(/\s*[;|\n]\s*/) : t.split(/\s*,\s*/);
+  return [...new Set(parts.map((x) => x.trim().replace(/\.$/, '')).filter(Boolean))];
 }
 
 export interface ImportDefaults {

@@ -16,12 +16,34 @@ Gói câu hỏi = **một tên** (chủ đề / bài / nhóm bài) + **1–3 m�
 3. Thẻ **Gói câu hỏi** (`/ngan-hang?xem=goi`): danh sách gói theo bộ lọc môn / lớp — *Giao*, *Sửa*, *Xoá*
    (gói đang được giao không xoá được; xoá gói không xoá câu).
 
+### Tải lên bằng tệp mẫu (nhanh nhất)
+- **Mẫu Excel** (Thêm nhanh → Từ tệp Excel / Word → *Tải mẫu Excel*): cột *Đáp án đúng* (máy chấm), **Hướng dẫn / gợi ý cách làm**,
+  **Lời giải chi tiết** (Alt + Enter để xuống dòng trong ô), **Tên gói**, **Mạch kiến thức** (1–3 mạch, ngăn bằng `;`).
+  Tên gói ghi ở dòng đầu của gói, các dòng dưới để trống là cùng gói; một tệp nhiều gói được. Mẫu có sẵn một gói Toán 5 (6 câu, đủ 6 loại).
+  Cột cũ *Gợi ý*, *Giải thích* vẫn đọc được.
+- **Mẫu Word gói câu hỏi** (*Tải mẫu Word gói câu hỏi*): dòng `Tên gói: …`, `Mạch kiến thức: …`, `Môn:`, `Lớp:` rồi các câu
+  `Câu N:` + lựa chọn + `Đáp án:` + `Hướng dẫn:` + `Lời giải:` (các bước ở dòng dưới). Mẫu có hai gói ví dụ. Mẫu Word đủ các dạng:
+  mọi câu ví dụ cũng có `Hướng dẫn:` và `Lời giải:`.
+- Dán văn bản cũng nhận các dòng trên (nút *Dùng đề mẫu* có ví dụ).
+- Màn hình soát: mục **Gói ghi trong tệp** liệt kê từng gói (tên, số câu, mạch đã đối chiếu với danh mục — mạch không có trong
+  danh mục được báo để chọn lại), bỏ tích để không tạo gói đó, *Sửa tên, mạch*. Câu không ghi tên gói dùng ô
+  “Lưu … thành một gói” như trước. Bấm *Lưu n câu + k gói câu hỏi*.
+
+### Lọc khi ngân hàng nhiều
+- Thẻ **Gói câu hỏi**: môn, lớp (bộ lọc chung) + tìm theo tên / mạch / ghi chú / người tạo, mạch kiến thức (bấm chip mạch ở
+  một gói cũng lọc), người tạo (gói của tôi / từng thầy cô), đang được giao / chưa giao, số câu (dưới 10 · 10–20 · 21–40 · trên 40),
+  sắp xếp (mới sửa · tên A→Z · nhiều câu · giao nhiều). Hiện “n/m gói”, nút *Bỏ lọc*.
+- Thẻ **Câu hỏi** (lọc thêm): mạch kiến thức (theo kĩ năng của câu), có đủ gợi ý + lời giải / chưa có gợi ý / chưa có lời giải,
+  thuộc gói nào / chưa thuộc gói nào.
+- Trang Giao bài: khi có hơn 5 gói, ô **Lọc gói** (tên, mạch, môn) trên danh sách chọn gói.
+
 ### Hướng dẫn / gợi ý và lời giải của từng câu
 - **Hướng dẫn / gợi ý cách làm** (`item.hint`): chỉ nhắc cách làm, **không ghi đáp án**. Máy dò gợi ý lộ đáp án
   (`hintLeak`: chữ đáp án đúng của câu chọn / điền, hoặc “đáp án là …”) và nhắc ở ô soạn, màn hình soát, danh sách câu.
 - **Đáp án / lời giải chi tiết** (`item.explanation`): viết từng bước, xuống dòng được.
-- Nhập nhanh: dòng `Gợi ý:` / `Hướng dẫn:` / `Cách làm:` và `Lời giải:` / `Lời giải chi tiết:` / `Giải thích:` / `Bài giải:`
-  — nội dung cùng dòng hoặc **nhiều dòng ngay sau** (giữ xuống dòng). Excel: cột *Gợi ý*, *Giải thích*.
+- Nhập nhanh: dòng `Gợi ý:` / `Hướng dẫn:` / `Cách làm:` và `Lời giải:` / `Lời giải chi tiết:` / `Hướng dẫn giải:` / `Giải thích:` /
+  `Bài giải:` — nội dung cùng dòng hoặc **nhiều dòng ngay sau** (giữ xuống dòng; dòng lời giải đừng bắt đầu bằng `A.`, `a)`, `Đáp số:`).
+  Excel: cột *Hướng dẫn / gợi ý cách làm*, *Lời giải chi tiết*.
 - Sửa ngay ở màn hình soát (mục *Hướng dẫn & lời giải* dưới mỗi câu) hoặc khi soạn câu.
 
 ### Giao gói (trang Giao bài → *Gói câu hỏi*)
@@ -68,7 +90,11 @@ Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/func
   (chỉ service role). Câu gửi cho HS không có đáp án, không có lời giải; gợi ý chỉ khi bài cho xem.
 - Giao diện: GV `apps/teacher/src/pages/qpack/` (`packs.tsx`, `AssignTrack.tsx`), màn hình soát `itembank/Review.tsx`;
   HS `apps/learner/src/pages/qpack/` (`QPackPage`, `QPackRoom`, `QPackResult`).
-- Kiểm thử: `packages/data/src/__tests__/qpack.test.ts`, `importText.test.ts` (17b), `e2e/goi-cau-hoi.spec.ts`.
+- Nhập tệp: `DraftItem.pack` (`{ title, topics }`) do `textParser.ts` (dòng Tên gói / Mạch kiến thức, chia gói), `template.ts`
+  (cột Tên gói / Mạch kiến thức) gắn; `qpackResolveTopics` đối chiếu mạch với danh mục; màn hình soát nhóm theo tên gói.
+  Mẫu: `buildTemplateXlsx`, `buildPackTemplateDocx`, `buildWordTemplateDocx`.
+- Kiểm thử: `packages/data/src/__tests__/qpack.test.ts`, `importText.test.ts` (17b), `importFiles.test.ts`, `wordTemplate.test.ts`,
+  `e2e/goi-cau-hoi.spec.ts`.
 
 ## Triển khai
 1. Supabase → SQL Editor: chạy `28_goi-cau-hoi.sql`.

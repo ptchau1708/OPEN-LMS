@@ -28,8 +28,8 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack }
   open: boolean;
   onClose: () => void;
   initial?: Partial<Defaults>;
-  /** n câu đã lưu; pack: gói vừa lưu (khi bật "Lưu thành một gói câu hỏi"). */
-  onSaved?: (n: number, pack?: QPack) => void;
+  /** n câu đã lưu; packs: các gói vừa lưu (gói ghi trong tệp / "Lưu thành một gói câu hỏi"). */
+  onSaved?: (n: number, packs: QPack[]) => void;
   /** Bấm "Giao gói này cho học sinh" sau khi lưu. */
   onAssignPack?: (pack: QPack) => void;
 }) {
@@ -160,7 +160,7 @@ function FilePane({ lib, def, onDrafts }: PaneProps) {
       </div>
       <div className="tc-stack tc-qb-help">
         <h3>Mẫu Excel</h3>
-        <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, Gợi ý, Giải thích, Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>. Mẫu có sẵn 6 dòng ví dụ, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (đủ mã kĩ năng các môn, lớp 1–5 — chép mã sang cột Mã kĩ năng, hoặc ghi đúng tên kĩ năng).</p>
+        <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, <b>Hướng dẫn / gợi ý cách làm</b>, <b>Lời giải chi tiết</b> (Alt + Enter để xuống dòng trong ô), Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>, <b>Tên gói</b>, <b>Mạch kiến thức</b>. Ghi Tên gói là tải lên thành gói câu hỏi luôn (một tệp nhiều gói được). Mẫu có sẵn một gói ví dụ 6 câu, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (mã kĩ năng, mạch kiến thức các môn, lớp 1–5).</p>
         <div className="tc-row tc-wrap">
           <Btn icon="upload" onClick={() => downloadBytes(lib.buildTemplateXlsx(), 'mau-ngan-hang-cau-hoi.xlsx', XLSX_MIME)} data-testid="qb-template">Tải mẫu Excel</Btn>
           <Btn kind="ghost" icon="upload" onClick={() => downloadBytes(lib.buildSkillsXlsx({ withHidden: false }), 'danh-muc-ki-nang.xlsx', XLSX_MIME)} data-testid="qb-skills-xlsx">Tải danh mục kĩ năng</Btn>
@@ -168,21 +168,37 @@ function FilePane({ lib, def, onDrafts }: PaneProps) {
         <h3>Tệp Word</h3>
         <p className="tc-small">Đề viết "Câu 1:", lựa chọn "A.", "B."… Đáp án ghi "Đáp án: B", bảng đáp án cuối đề, hoặc <b>tô đậm / gạch chân</b> lựa chọn đúng.</p>
         <p className="tc-small">Thêm dòng <b>"Dạng: …"</b> dưới mỗi câu để soạn <b>đủ 16 dạng</b>: nối cặp, sắp xếp, kéo thả, phân loại, điền vào đoạn văn, chọn trong câu, nghe và chọn, que tính, đồng hồ, ghi âm đọc to, vẽ và tô, thăm dò… Mẫu có ví dụ từng dạng.</p>
-        <Btn icon="upload" onClick={() => downloadBytes(lib.buildWordTemplateDocx(), 'mau-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-word">Tải mẫu Word (đủ các dạng)</Btn>
+        <p className="tc-small">Mỗi câu thêm dòng <b>"Hướng dẫn: …"</b> (gợi ý cách làm, không ghi đáp án) và <b>"Lời giải:"</b> rồi viết từng bước ở các dòng dưới. Dòng <b>"Tên gói: …"</b> và <b>"Mạch kiến thức: …"</b> trước câu đầu của gói → tải lên thành gói câu hỏi.</p>
+        <div className="tc-row tc-wrap">
+          <Btn icon="upload" onClick={() => downloadBytes(lib.buildPackTemplateDocx(), 'mau-goi-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-pack">Tải mẫu Word gói câu hỏi</Btn>
+          <Btn kind="ghost" icon="upload" onClick={() => downloadBytes(lib.buildWordTemplateDocx(), 'mau-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-word">Tải mẫu Word (đủ các dạng)</Btn>
+        </div>
       </div>
     </div>
   );
 }
 
 /* ---------------- A3: dán văn bản ---------------- */
-const SAMPLE = `Câu 1: Số liền sau của 99 là:
+const SAMPLE = `Tên gói: Ôn tập số, phân số và chu vi
+Mạch kiến thức: Số tự nhiên; Phân số; Đo lường
+Môn: Toán
+Lớp: 3
+Câu 1: Số liền sau của 99 là:
 A. 98     B. 100     C. 101     D. 109
+Hướng dẫn: Số liền sau lớn hơn số đã cho 1 đơn vị.
+Lời giải: 99 + 1 = 100.
 Câu 2: 3/4 của 12 là bao nhiêu?
 A. 9
 B. 8
 C. 6
+Hướng dẫn: Lấy 12 chia cho 4 rồi nhân với 3.
+Lời giải:
+12 : 4 = 3
+3 × 3 = 9
 Câu 3: Một hình vuông có cạnh 6 cm. Chu vi hình vuông là:
 Đáp số: 24 cm
+Hướng dẫn: Chu vi hình vuông = cạnh × 4.
+Lời giải: 6 × 4 = 24 (cm).
 
 Đáp án: 1.B 2.A`;
 

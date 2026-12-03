@@ -19,7 +19,7 @@
  *   Vẽ và tô                       : chỉ cần đề
  *   Đồ dùng toán                   : "Que tính: 26 + 7" (+ "Lựa chọn: 31, 33, 23") hoặc "Đồng hồ: 3 giờ 30 phút"
  *   Chạm vào hình                  : đề + "Vùng đúng: …" (ghi chú); ảnh và vùng chạm thêm ở bước soát (Sửa chi tiết)
- * Dòng chung (mọi dạng): Gợi ý:, Giải thích:, Mức độ:, Môn:, Lớp:, Mã kĩ năng:
+ * Dòng chung (mọi dạng): Hướng dẫn: / Gợi ý: (cách làm), Lời giải: / Giải thích: (nhiều dòng được), Mức độ:, Môn:, Lớp:, Mã kĩ năng:
  */
 import { ACTIVITY_TYPES, uid, type Choice, type Item, type ItemType } from '@openedu/contracts';
 import { foldVietnamese } from '../text';
@@ -76,8 +76,8 @@ type Field =
   | 'sentence' | 'seconds' | 'sticks' | 'clock' | 'choices' | 'regions' | 'colors' | 'note' | 'extra';
 const FIELDS: [Field, string[]][] = [
   ['answer', ['dap an', 'dap an dung', 'd a', 'da', 'ket qua', 'dap so', 'thu tu dung']],
-  ['hint', ['goi y', 'huong dan']],
-  ['expl', ['giai thich', 'loi giai', 'bai giai']],
+  ['hint', ['goi y', 'huong dan', 'goi y cach lam', 'huong dan cach lam', 'cach lam']],
+  ['expl', ['giai thich', 'loi giai', 'bai giai', 'loi giai chi tiet', 'huong dan giai', 'dap an chi tiet']],
   ['difficulty', ['muc do', 'muc']],
   ['subject', ['mon', 'mon hoc']],
   ['grade', ['lop', 'khoi']],
