@@ -4,3 +4,4 @@ export * from './prompt';
 export * from './validate';
 export * from './samples';
 export * from './mockGrader';
+export * from './batchAssign';

@@ -23,7 +23,7 @@ Tách khỏi `DataSource` (không đổi interface). Supabase: migration `202611
 - Hạn nộp mỗi lần làm = min(bắt đầu + thời gian, giờ đóng). Nhận câu trả lời tới hạn + 30 giây. Bài quá hạn được nộp hộ khi HS/GV mở lại (demo) hoặc khi GV mở Kết quả (Supabase, qua `grade`).
 - Câu gửi xuống máy HS **không có đáp án** (`item_to_json(…, false)`); thứ tự câu (xáo trong phần TN và TL) + thứ tự lựa chọn MCQ xáo theo `seed` của lần làm (`arrangeForStudent`; giữ nguyên nếu thẻ `giu-thu-tu` hoặc có lựa chọn kiểu "Tất cả…").
 - Tự lưu từng câu (0,7 giây sau khi đổi, khi chuyển câu, trước khi nộp): `{ response, ms (thời gian ở câu), flagged }`.
-- Chấm: điểm từng phần × điểm ô; `score10` = làm tròn (0,5 lên) điểm/thang × 10, tối thiểu 1 (TT27: không điểm 0, không điểm thập phân).
+- Chấm: điểm từng phần × điểm ô (+ điểm GV chấm phần tự luận dài, §7); `score10` = làm tròn (0,5 lên) điểm/tổng × 10, số nguyên **0–10** (thấp nhất 0 theo yêu cầu của trường; không điểm thập phân).
   Mỗi câu ghi `learning_events` (`verb 'answered'`, `object_type 'exam'`, `object_id` = id câu, `assignment_id 'exam:<id>'`, kĩ năng + quan niệm sai) → tính vào thành thạo. Không cộng sao.
 - Kết quả cho HS chỉ khi `immediate` hoặc GV đã công bố; trước đó chỉ biết "đã nộp".
 - Gợi ý TT27: `suggestTt27` nhận `examScores` (lớp 4–5, bài mới nhất cùng `termId`, đã công bố) → `subjects[môn].score` (Điểm KTĐK) + dòng căn cứ.
@@ -38,9 +38,9 @@ Tóm tắt `summarizeIntegrity`: "Rời màn hình 3 lần (tổng 1 phút 20 gi
 
 ## 4. Giao diện
 GV (`/de-kiem-tra`, menu Đánh giá → Đề kiểm tra): danh sách ma trận + đề; `/de-kiem-tra/ma-tran/:id|moi` (bảng ô TN/TL/điểm, "có N" câu trong ngân hàng, ô thiếu tô cam,
-tổng theo mức/hàng); `/de-kiem-tra/ra-de?maTran=` và `/:id/sua` (thiếu câu, đề A/B, đổi câu, cài đặt, Giao cho lớp); `/:id/in?xem=A|B|key|all`
-(A4, Times, khung điểm/nhận xét, Phần I TN / Phần II TL, đáp án + hướng dẫn chấm, CSS in); `/:id/ket-qua` (phổ điểm, % theo ô ma trận, độ khó p từng câu,
-danh sách HS + gợi ý mức T ≥ 9 / H ≥ 5 / C + ghi chú, Chi tiết mốc thời gian, Cho làm lại, Công bố kết quả, Xuất CSV).
+tổng theo mức/hàng); `/de-kiem-tra/ra-de?maTran=` và `/:id/sua` (thiếu câu, đề A/B, thứ tự câu, đổi câu từ ngân hàng, phần tự luận, cài đặt, Giao cho lớp,
+Giao thêm lớp); `/:id/in?xem=A|B|m:<mã>|mall&in=de+da|de|da` (bản in & Word, §9); `/:id/ket-qua` (phổ điểm 0–10, % theo ô ma trận, độ khó p từng câu,
+danh sách HS + gợi ý mức T ≥ 9 / H ≥ 5 / C + ghi chú, Chấm tự luận, Chi tiết mốc thời gian, Cho làm lại, Công bố kết quả, Xuất CSV).
 HS: thẻ "Bài kiểm tra" trên Hôm nay (tải lười), `/kiem-tra/:examId`: nội quy (+ nghe đọc) → Bắt đầu (toàn màn hình nếu máy hỗ trợ) → đồng hồ cả bài, bảng câu,
 "Xem lại sau", tự lưu, nhắc còn 5/1 phút, hết giờ tự nộp → xác nhận nộp (số câu chưa làm / đánh dấu) → điểm + từng câu (cam = cần ôn) hoặc "Thầy/cô sẽ báo điểm sau".
 
@@ -61,3 +61,37 @@ Chạy kiểm thử CSDL: `tools/run-db-tests.sh --plain`.
 ## 6. Demo
 GV `cothu`/123456: ma trận mẫu, đề "Kiểm tra cuối học kì I – Toán 4" (4A, mở 7 ngày, A/B, điểm hiện ngay) với 6 bài làm mẫu (có ghi chú rời màn hình / trả lời nhanh / mở trùng).
 HS `lan4a2` (Ngọc Lan) hoặc `vy4a6` chưa làm → thấy thẻ trên Hôm nay. Kho localStorage riêng theo origin: đề GV tạo ở app GV không sang app HS (Supabase thì có).
+
+## 7. Tự luận dài (GV chấm) — SQL 31
+`Exam.essays[]` (≤ 5): `{ id, prompt, image?, points (0,25–10, bội 0,25), guide? (chỉ GV), allowText, allowFiles, lines? (dòng kẻ bản in) }` — soạn ở
+"Phần tự luận (thầy/cô chấm)" cuối trang Soạn đề, kiểm tra bằng `essayErrors`.
+- HS: câu tự luận nằm sau các câu máy chấm (ô số "tự luận" trong bảng câu). Gõ bài (≤ 20 000 kí tự) và / hoặc chụp ảnh / chọn ảnh, PDF (≤ 6 tệp, mỗi tệp ≤ 10 MB;
+  ảnh nén JPEG trước khi tải). Tự lưu 1,5 giây sau khi đổi + khi nộp. Máy HS không nhận `guide`.
+  Supabase: tệp ở bucket riêng tư `exam-files/<attempt>/<essay>/…` (chính em ghi/xoá khi bài đang làm; GV của lớp đọc qua URL kí 1 giờ); `exam_save_essay(attempt, essay, text, files)`.
+- Nộp bài: phần máy chấm như cũ; còn câu tự luận chưa chấm → `essay_pending = true`, **chưa có `score10`** → HS thấy "Thầy/cô đang chấm phần tự luận", GV thấy "Chờ chấm TL".
+- GV: trang Kết quả → "Chấm tự luận" (lần lượt các bài chờ chấm) hoặc "Chấm TL / Sửa điểm TL" từng em: đề + hướng dẫn chấm, bài gõ, ảnh / PDF, điểm (0..điểm câu, bội 0,25) + nhận xét,
+  "Lưu & em tiếp theo". `exam_grade_essays(attempt, grades)` → `_exam_rescore` = máy chấm + tự luận → `score10` (bản Deno ở `grade/exam.ts`, bản TS `combineEssays`).
+- Kết quả HS hiện điểm + nhận xét từng câu tự luận. Điểm KTĐK cho TT27 chỉ lấy bài đã có `score10`.
+
+## 8. Thứ tự câu, đổi câu từ ngân hàng
+`setup.sort`: `matrix` (mạch → mức, như lúc ra đề) · `level` (Mức 1 → 3) · `type` (cùng dạng câu đứng cạnh nhau) · `manual` (GV bấm ▲ ▼; chỉ đổi chỗ trong cùng phần).
+Luôn Phần I trắc nghiệm → Phần II tự luận ngắn → tự luận dài. `orderPaper` / `moveSlot` (thuần, arrange.ts). Làm trực tuyến vẫn xáo riêng từng em.
+"Đổi câu": `swapCandidates` — luôn cùng môn, lớp, dạng TN/TL; lọc thêm **cùng mức**, **cùng mạch nội dung** (kĩ năng thuộc hàng ma trận), **cùng kĩ năng với câu đang dùng**, ô tìm (không dấu);
+câu khác mức ô gắn nhãn "khác mức ô". Ngân hàng chỉ tải khi mở hộp thoại.
+
+## 9. Mã đề, bản in & Word
+- `setup.codes = { count 1–10, first (vd 101), base A|B, shuffle none|part|group, shuffleOptions, seed }`. `buildCodes` (codes.ts) → mỗi mã: thứ tự câu
+  (xáo trong từng phần, hoặc trong từng nhóm cùng mức / dạng / mạch theo cách xếp đề) + thứ tự đáp án câu chọn (A–D), xác định theo seed; hai mã trùng hệt → thử seed khác.
+  "Trộn lại" đổi seed. Tự luận dài luôn cuối, không xáo. Mã đề chỉ dùng cho giấy / Word.
+- `setup.print`: cơ quan chủ quản, tên trường, tên bài kiểm tra (mặc định theo kì: GIỮA/CUỐI HỌC KÌ I…, CUỐI NĂM HỌC), năm học (theo giờ mở đề), phông Times New Roman / Arial,
+  cỡ 12/13/14, lề hẹp / vừa / rộng, dòng Họ tên–Lớp, khung Điểm–Nhận xét, chữ kí GV coi / GV chấm, điểm từng câu, số trang (Word), đáp án kèm hướng dẫn.
+- Một mô hình trang (`buildPaperDoc` / `buildKeyDoc` / `codesAnswerTable`, printdoc.ts) cho cả xem trước A4 và tệp Word (`@openedu/data/exam-word`, thư viện `docx`, tải lười ~200 KB):
+  đầu trang 2 cột, ô "Mã đề 101", phần/câu/điểm, lựa chọn xếp lưới, dòng chấm cho tự luận, "— HẾT —", chân trang "Mã đề 101 – Trang n";
+  phiếu đáp án từng mã (Câu, Câu gốc, Mức, Đáp án, Điểm, Hướng dẫn) + bảng đáp án tổng hợp các mã. Ảnh trong đề được tải về, đổi sang PNG để nhúng.
+- Trang Bản in: "Xem / xuất" (đề gốc A, B, từng mã, tất cả mã) × (Đề + đáp án / Chỉ đề / Chỉ đáp án); In (trình duyệt, lề theo cài đặt);
+  "Tải Word (.docx)" phần đang xem; "Tải bộ N mã đề (.zip)" = mỗi mã một tệp + tệp đáp án; "Lưu cài đặt" ghi vào `exams.setup`.
+
+## 10. Quản lí ngân hàng đề
+Trang Đề kiểm tra: tìm tên (không dấu), lọc môn / lớp / kì / năm học (theo giờ mở đề) / trạng thái (`filterExams`, `examFacets`).
+"Nhân bản / giao lớp khác" (và "Giao thêm lớp" ở trang Soạn): chọn nhiều lớp → mỗi lớp một bản sao (`copyExamFor`: id mới, bỏ danh sách HS riêng,
+chưa công bố, `setup.copyOf` = đề gốc), giữ hoặc đặt giờ mới, lưu nháp hoặc giao ngay. Kết quả từng lớp tách riêng.

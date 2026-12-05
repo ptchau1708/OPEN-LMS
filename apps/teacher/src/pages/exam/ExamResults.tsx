@@ -6,6 +6,7 @@ import { Avatar, Btn, Dialog, ErrorNote, Loading, PageHead } from '../../compone
 import { LevelBadge } from '../../lib/assess';
 import { fmtDateTime, shorten } from '../../lib/format';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
+import { EssayGrader } from './EssayGrader';
 
 const pTone = (p: number | null) => (p === null ? 'none' : p >= 0.8 ? 'hi' : p >= 0.5 ? 'mid' : 'lo');
 const KIND_LABEL: Record<string, string> = { hidden: 'Rời màn hình (đổi tab / ẩn ứng dụng)', blur: 'Rời cửa sổ bài làm', 'fullscreen-exit': 'Thoát toàn màn hình', 'paste-blocked': 'Thử dán chữ (đã chặn)', 'duplicate-session': 'Bài mở ở máy/tab khác', resume: 'Mở lại bài' };
@@ -17,6 +18,7 @@ export default function ExamResults() {
   const retake = useAllowRetake();
   const [detail, setDetail] = useState<ExamReportStudent | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [grading, setGrading] = useState<string | null>(null);
   const r = rq.data;
   const ids = useMemo(() => r?.questions.map((q) => q.itemId) ?? [], [r]);
   const items = useItemsByIds(ids);
@@ -27,6 +29,8 @@ export default function ExamResults() {
   const flagged = r.students.filter((s) => s.integrity?.lines.length).length;
   const needsRelease = e.resultsPolicy === 'after-release' && !e.releasedAt;
   const variants = e.onlineVariants === 'AB' ? (['A', 'B'] as const) : (['A'] as const);
+  const hasEssays = (e.essays?.length ?? 0) > 0;
+  const pendingList = r.students.filter((s) => s.attempt?.status === 'submitted' && s.attempt.essayPending);
 
   return (
     <div className="tc-page ex-page">
@@ -44,16 +48,23 @@ export default function ExamResults() {
         <div className="tc-card"><span>Chưa làm</span><b>{r.notStarted}</b></div>
         <div className="tc-card"><span>Điểm trung bình</span><b>{r.mean === null ? '–' : String(r.mean).replace('.', ',')}</b></div>
         <div className="tc-card"><span>Có ghi chú</span><b>{flagged}</b></div>
+        {hasEssays ? <div className="tc-card"><span>Chờ chấm tự luận</span><b data-testid="essay-pending-count">{pendingList.length}</b></div> : null}
       </div>
+      {hasEssays && pendingList.length ? (
+        <div className="tc-alert tc-alert--warn ex-row-between" role="status">
+          <span>Còn {pendingList.length} bài chưa chấm phần tự luận — các em này chưa có điểm (điểm = máy chấm + tự luận, làm tròn theo TT27).</span>
+          <Btn kind="primary" icon="pencil" onClick={() => setGrading(pendingList[0]!.student.id)} data-testid="essay-grade-start">Chấm tự luận</Btn>
+        </div>
+      ) : null}
       <div className="tc-grid2">
         <section className="tc-card">
           <h2 className="ex-h2">Phổ điểm</h2>
-          <div className="ex-dist" role="img" aria-label={`Phổ điểm: ${r.distribution.slice(1).map((n, i) => `${i + 1} điểm: ${n} em`).join(', ')}`}>
-            {r.distribution.slice(1).map((n, i) => (
+          <div className="ex-dist" role="img" aria-label={`Phổ điểm: ${r.distribution.map((n, i) => `${i} điểm: ${n} em`).join(', ')}`}>
+            {r.distribution.map((n, i) => (
               <div key={i} className="ex-dist__col">
                 <span className="ex-dist__n">{n || ''}</span>
-                <i style={{ height: `${(n / maxBar) * 100}%` }} className={i + 1 >= 9 ? 'is-t' : i + 1 >= 5 ? 'is-h' : 'is-c'} />
-                <span className="ex-dist__x">{i + 1}</span>
+                <i style={{ height: `${(n / maxBar) * 100}%` }} className={i >= 9 ? 'is-t' : i >= 5 ? 'is-h' : 'is-c'} />
+                <span className="ex-dist__x">{i}</span>
               </div>
             ))}
           </div>
@@ -86,10 +97,13 @@ export default function ExamResults() {
                     <td><span className="tc-row"><Avatar mascot={s.student.avatarMascot} color={s.student.avatarColor} size={28} />{s.student.name}</span></td>
                     <td>{a?.variant ?? ''}{a && a.attemptNo > 1 ? <span className="tc-muted tc-small"> · lần {a.attemptNo}</span> : null}</td>
                     <td className="tc-small">{!a ? <span className="tc-muted">Chưa làm</span> : a.status === 'submitted' ? `${a.autoSubmitted ? 'Hết giờ, tự nộp' : 'Đã nộp'} ${fmtDateTime(a.submittedAt ?? undefined)}` : s.overdue ? 'Quá giờ' : 'Đang làm'}{a?.retakeAllowed ? <span className="tc-chip ex-ml">Được làm lại</span> : null}</td>
-                    <td className="ex-c">{a?.status === 'submitted' ? <><b className="ex-score">{a.score10}</b><span className="tc-muted tc-small"> ({fmtPoints(a.score ?? 0)}/{fmtPoints(a.maxScore ?? 0)})</span></> : '–'}</td>
+                    <td className="ex-c">{a?.status === 'submitted' ? (typeof a.score10 === 'number'
+                      ? <><b className="ex-score">{a.score10}</b><span className="tc-muted tc-small"> ({fmtPoints(a.score ?? 0)}/{fmtPoints(a.maxScore ?? 0)})</span></>
+                      : <span className="tc-chip tc-chip--warn" title="Điểm phần máy chấm — chờ thầy/cô chấm tự luận">Chờ chấm TL · {fmtPoints(a.score ?? 0)}/{fmtPoints(a.maxScore ?? 0)}</span>) : '–'}</td>
                     <td className="ex-c"><LevelBadge level={s.level ?? null} /></td>
                     <td className="ex-flags">{s.integrity?.lines.length ? s.integrity.lines.map((l) => <span key={l} className="ex-flag">{l}</span>) : a ? <span className="tc-muted tc-small">Không có</span> : null}</td>
                     <td className="ex-right"><span className="tc-row ex-endrow">
+                      {hasEssays && a?.status === 'submitted' ? <Btn size="sm" kind={a.essayPending ? 'primary' : 'default'} icon="pencil" onClick={() => setGrading(s.student.id)}>{a.essayPending ? 'Chấm TL' : 'Sửa điểm TL'}</Btn> : null}
                       {a ? <Btn size="sm" onClick={() => setDetail(s)}>Chi tiết</Btn> : null}
                       {a?.status === 'submitted' && !a.retakeAllowed ? <Btn size="sm" disabled={retake.isPending} onClick={() => retake.mutate({ examId: e.id, studentId: s.student.id }, { onSuccess: () => setMsg(`Đã cho ${s.student.name} làm lại. Em sẽ thấy bài trên trang Hôm nay.`), onError: (x) => setMsg((x as Error).message) })}>Cho làm lại</Btn> : null}
                     </span></td>
@@ -119,6 +133,7 @@ export default function ExamResults() {
           </table>
         </div>
       </section>
+      {hasEssays ? <EssayGrader exam={e} students={r.students} startId={grading} onClose={() => setGrading(null)} onSaved={setMsg} /> : null}
       <Dialog open={!!detail} onClose={() => setDetail(null)} title={detail ? `${detail.student.name} — chi tiết bài làm` : ''} wide>
         {detail?.attempt ? (
           <div className="ex-detail">

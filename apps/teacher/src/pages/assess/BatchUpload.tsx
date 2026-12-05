@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { SUBMISSION_STATUS_LABEL, type SubmissionStatus } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
-import { demoAiEnabled, useClass, useDataSource, useRequestAiGrade, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
+import { assignBatchPages, demoAiEnabled, matchStudentByFileName, useClass, useDataSource, useRequestAiGrade, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
 import { Avatar, Btn, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
 import { StatusChip, useRoster } from '../../lib/assess';
 import { cx } from '../../lib/format';
+import { isPdf, pdfToImages } from '../../lib/pdfPages';
 
-interface Page { id: string; file: File; url: string; studentId: string }
+interface Page { id: string; file: File; url: string; studentId: string; /** Tệp PDF gốc + số trang. */ from?: string }
 type Step = 'wait' | 'upload' | 'grade' | 'done' | 'error';
 interface Job { studentId: string; step: Step; status?: SubmissionStatus; submissionId?: string; error?: string }
 const MAX_PAGES = 6;
@@ -40,28 +41,37 @@ export default function BatchUpload() {
   const submitted = useMemo(() => new Map((existing.data ?? []).map((s) => [s.studentId, s.status])), [existing.data]);
   const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? '—';
 
-  /** Gợi ý: theo thứ tự danh sách lớp, bỏ qua em đã nộp, mỗi em `perStudent` trang. */
-  const addFiles = (files: FileList | File[] | null) => {
-    const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/'));
+  const [reading, setReading] = useState<string | null>(null);
+  const [readErr, setReadErr] = useState<string[]>([]);
+  /**
+   * Ảnh hoặc PDF (mỗi trang PDF thành một ảnh). Tệp đặt tên trùng tên em → gán cả tệp cho em đó; còn lại gán lần lượt
+   * theo danh sách lớp (bỏ em đã nộp nếu chọn), mỗi em `perStudent` trang.
+   */
+  const addFiles = async (files: FileList | File[] | null) => {
+    const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/') || isPdf(f));
     if (!list.length) return;
+    const incoming: { data: { file: File; from?: string }; studentId?: string }[] = [];
+    const errs: string[] = [];
+    for (const f of list) {
+      const match = matchStudentByFileName(f.name, students);
+      if (!isPdf(f)) { incoming.push({ data: { file: f }, ...(match ? { studentId: match } : {}) }); continue; }
+      try {
+        setReading(`Đang đọc ${f.name}…`);
+        const imgs = await pdfToImages(f, (i, n) => setReading(`Đang đọc ${f.name}: trang ${i}/${n}`));
+        imgs.forEach((img, i) => incoming.push({ data: { file: img, from: `${f.name} · trang ${i + 1}` }, ...(match ? { studentId: match } : {}) }));
+      } catch (e) {
+        errs.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+    setReading(null);
+    setReadErr(errs);
     setPages((prev) => {
       const queue = students.filter((s) => !(skipDone && submitted.has(s.id))).map((s) => s.id);
-      const out = [...prev];
-      for (const f of list) {
-        const last = out[out.length - 1];
-        const lastCount = last ? out.filter((p) => p.studentId === last.studentId).length : 0;
-        let sid = '';
-        if (last && last.studentId && lastCount < perStudent) sid = last.studentId;
-        else {
-          const used = new Set(out.map((p) => p.studentId));
-          const from = last?.studentId ? queue.indexOf(last.studentId) + 1 : 0;
-          sid = queue.slice(Math.max(0, from)).find((id) => !used.has(id)) ?? '';
-        }
-        const url = URL.createObjectURL(f);
+      return [...prev, ...assignBatchPages(prev, incoming, queue, perStudent).map(({ data, studentId }) => {
+        const url = URL.createObjectURL(data.file);
         urls.current.push(url);
-        out.push({ id: `p${seq++}`, file: f, url, studentId: sid });
-      }
-      return out;
+        return { id: `p${seq++}`, file: data.file, url, studentId, ...(data.from ? { from: data.from } : {}) };
+      })];
     });
   };
   const setStudent = (id: string, studentId: string) => setPages((ps) => ps.map((p) => (p.id === id ? { ...p, studentId } : p)));
@@ -138,24 +148,26 @@ export default function BatchUpload() {
       <PageHead title="Chụp bài làm trên giấy" sub={<>{t.title} · {students.length} em · {submitted.size} em đã có bài</>} actions={<Btn kind="ghost" icon="back" onClick={() => nav(`/bai-viet?lop=${t.classId}`)}>Quay lại</Btn>} />
       {mock ? <div className="tc-alert tc-alert--info"><span><b>Chế độ demo:</b> ảnh thầy/cô tải lên sẽ được “Chấm mẫu (demo)” và đánh dấu <i>chữ khó đọc</i> để thầy/cô chấm tay. Bật AI thật bằng khoá OpenRouter.</span></div> : null}
 
-      <div className={cx('tc-bdrop', drag && 'is-over')} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}>
+      <div className={cx('tc-bdrop', drag && 'is-over')} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void addFiles(e.dataTransfer.files); }}>
         <Icon name="image" size={34} />
-        <strong>Kéo thả nhiều ảnh vào đây</strong>
-        <span className="tc-muted tc-small">Ảnh được gán lần lượt theo danh sách lớp — thầy/cô đổi tên em ở từng ảnh nếu cần.</span>
+        <strong>Kéo thả nhiều ảnh hoặc tệp PDF vào đây</strong>
+        <span className="tc-muted tc-small">Ảnh / trang PDF được gán lần lượt theo danh sách lớp — thầy/cô đổi tên em ở từng ảnh nếu cần. Tệp đặt tên trùng tên học sinh (vd <i>Nguyen Van An.pdf</i>) được gán cả tệp cho em đó.</span>
         <div className="tc-row tc-wrap" style={{ justifyContent: 'center' }}>
           <Btn kind="primary" size="lg" icon="image" onClick={() => camRef.current?.click()}>Chụp bằng máy ảnh</Btn>
-          <Btn size="lg" icon="upload" onClick={() => fileRef.current?.click()}>Chọn nhiều ảnh</Btn>
+          <Btn size="lg" icon="upload" onClick={() => fileRef.current?.click()} disabled={!!reading}>Chọn ảnh / PDF</Btn>
         </div>
-        <input ref={camRef} className="tc-sr" type="file" accept="image/*" capture="environment" aria-label="Chụp ảnh bài làm" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-        <input ref={fileRef} className="tc-sr" type="file" accept="image/*" multiple aria-label="Chọn ảnh bài làm" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+        <input ref={camRef} className="tc-sr" type="file" accept="image/*" capture="environment" aria-label="Chụp ảnh bài làm" onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} />
+        <input ref={fileRef} className="tc-sr" type="file" accept="image/*,application/pdf,.pdf" multiple aria-label="Chọn ảnh hoặc tệp PDF bài làm" onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} data-testid="batch-files" />
         <div className="tc-row tc-wrap tc-small" style={{ justifyContent: 'center' }}>
           <span>Mỗi em</span>
-          <Seg label="Số trang mỗi em" value={perStudent} onChange={setPerStudent} options={[1, 2, 3].map((n) => ({ value: n, label: `${n} trang` }))} />
+          <Seg label="Số trang mỗi em" value={perStudent} onChange={setPerStudent} options={[1, 2, 3, 4].map((n) => ({ value: n, label: `${n} trang` }))} />
           <label className="tc-switch"><input type="checkbox" checked={skipDone} onChange={(e) => setSkipDone(e.target.checked)} /> Bỏ qua em đã nộp</label>
         </div>
       </div>
 
-      {!pages.length ? <Empty icon="image" title="Chưa có ảnh nào">Chụp lần lượt từng bài theo thứ tự danh sách lớp để gán tự động nhanh nhất.</Empty> : (
+      {reading ? <div className="tc-alert tc-alert--info" role="status" data-testid="batch-reading"><span className="tc-spin tc-spin--sm" aria-hidden="true" /> {reading}</div> : null}
+      {readErr.length ? <div className="tc-alert tc-alert--warn" role="alert">{readErr.join(' ')}</div> : null}
+      {!pages.length ? <Empty icon="image" title="Chưa có ảnh nào">Chụp lần lượt từng bài theo thứ tự danh sách lớp để gán tự động nhanh nhất — hoặc tải tệp PDF đã quét (một tệp cả lớp, hoặc mỗi em một tệp).</Empty> : (
         <section className="tc-card">
           <header className="tc-card__head">
             <h2>{pages.length} ảnh · {groups.size} em</h2>
@@ -175,6 +187,7 @@ export default function BatchUpload() {
                     <span className="tc-bthumb__n">{i + 1}</span>
                     {p.studentId && (groups.get(p.studentId)?.length ?? 0) > 1 ? <span className="tc-bthumb__page">trang {nth}</span> : null}
                   </div>
+                  {p.from ? <small className="tc-muted tc-bthumb__from" title={p.from}>{p.from}</small> : null}
                   <select className="tc-input tc-input--sm tc-w100" aria-label={`Học sinh của ảnh ${i + 1}`} value={p.studentId} onChange={(e) => setStudent(p.id, e.target.value)}>
                     <option value="">— Chọn học sinh —</option>
                     {students.map((s) => <option key={s.id} value={s.id}>{s.name}{submitted.has(s.id) ? ` (đã nộp: ${SUBMISSION_STATUS_LABEL[submitted.get(s.id)!].toLowerCase()})` : ''}</option>)}

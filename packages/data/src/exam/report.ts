@@ -42,7 +42,7 @@ export function buildExamReport(exam: Exam, students: Profile[], attempts: ExamA
     return {
       student,
       attempt,
-      ...(done && attempt?.score10 ? { level: levelFromScore10(attempt.score10) } : {}),
+      ...(done && typeof attempt?.score10 === 'number' ? { level: levelFromScore10(attempt.score10) } : {}),
       integrity: attempt
         ? summarizeIntegrity({ events: attempt.integrity, answers: attempt.answers, startedAt: attempt.startedAt, submittedAt: attempt.submittedAt, durationMin: exam.durationMin, correctRatio: ratio })
         : null,
@@ -51,8 +51,10 @@ export function buildExamReport(exam: Exam, students: Profile[], attempts: ExamA
   });
   const submittedRows = rows.filter((r) => r.attempt?.status === 'submitted');
   const distribution = Array.from({ length: 11 }, () => 0);
-  for (const r of submittedRows) if (r.attempt?.score10) distribution[r.attempt.score10]++;
-  const mean = submittedRows.length ? Math.round((submittedRows.reduce((a, r) => a + (r.attempt?.score10 ?? 0), 0) / submittedRows.length) * 10) / 10 : null;
+  const scored = submittedRows.filter((r) => typeof r.attempt?.score10 === 'number');
+  for (const r of scored) distribution[r.attempt!.score10!]++;
+  const mean = scored.length ? Math.round((scored.reduce((a, r) => a + (r.attempt?.score10 ?? 0), 0) / scored.length) * 10) / 10 : null;
+  const essayPending = submittedRows.filter((r) => r.attempt?.essayPending).length;
 
   // Độ khó từng câu: theo đề A/B (cùng slot có thể khác câu).
   const stat = new Map<string, { n: number; sum: number }>();
@@ -91,6 +93,7 @@ export function buildExamReport(exam: Exam, students: Profile[], attempts: ExamA
     inProgress: rows.filter((r) => r.attempt?.status === 'in-progress').length,
     notStarted: rows.filter((r) => !r.attempt).length,
     distribution,
+    ...(essayPending ? { essayPending } : {}),
     mean,
     questions,
     cells,
@@ -102,7 +105,7 @@ export function examReportRows(r: ExamReport): Cell[][] {
   const head: Cell[] = ['STT', 'Mã HS', 'Họ và tên', 'Đề', 'Điểm', 'Điểm KTĐK (thang 10)', 'Gợi ý mức', 'Số câu đúng', 'Trạng thái', 'Ghi chú (không trừ điểm)'];
   const body = r.students.map((s, i): Cell[] => {
     const a = s.attempt;
-    const st = !a ? 'Chưa làm' : a.status === 'submitted' ? (a.autoSubmitted ? 'Hết giờ, tự nộp' : 'Đã nộp') : s.overdue ? 'Quá giờ, chưa nộp' : 'Đang làm';
+    const st = !a ? 'Chưa làm' : a.status === 'submitted' ? `${a.autoSubmitted ? 'Hết giờ, tự nộp' : 'Đã nộp'}${a.essayPending ? ' – chờ chấm tự luận' : ''}` : s.overdue ? 'Quá giờ, chưa nộp' : 'Đang làm';
     const correct = a?.results ? `${a.results.filter((x) => x.correct).length}/${a.results.length}` : '';
     return [i + 1, s.student.username ?? s.student.id, s.student.name, a?.variant ?? '', a?.status === 'submitted' ? a.score : '', a?.score10 ?? '', s.level ?? '', correct, st, (s.integrity?.lines ?? []).join('; ')];
   });
@@ -136,7 +139,7 @@ export function studentCard(exam: Exam, attempts: ExamAttempt[], studentId: stri
     durationMin: exam.durationMin,
     openAt: exam.openAt,
     closeAt: exam.closeAt,
-    questions: exam.paper.A.filter((s) => s.itemId).length,
+    questions: exam.paper.A.filter((s) => s.itemId).length + (exam.essays?.length ?? 0),
     state: canRetake ? 'open' : state,
     resultReady: state === 'submitted' && !canRetake && (exam.resultsPolicy === 'immediate' || !!exam.releasedAt),
     canRetake,

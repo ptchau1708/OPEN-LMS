@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { EXAM_QTYPE_LABEL, type Exam, type ExamMatrix, type ExamShortfall, type ExamSlot, type ExamVariant, type Item, type Profile } from '@openedu/contracts';
-import { openSlots, paperPoints, swapSlot, useExam, useExamMatrices, useExamService, useItemsByIds, useSaveExam } from '@openedu/data';
+import { EXAM_LEVEL_LABEL, EXAM_QTYPE_LABEL, EXAM_SORT_LABEL, type Exam, type ExamEssay, type ExamMatrix, type ExamShortfall, type ExamSlot, type ExamSortMode, type ExamVariant, type Item, type Profile } from '@openedu/contracts';
+import { ESSAY_MAX, SWAP_DEFAULT, essayErrors, essayMax, itemLevel, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ItemPreview, TypeBadge } from '../../components/items';
 import { shorten, toLocalInput } from '../../lib/format';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
+import { DuplicateDialog } from './DuplicateDialog';
 
 const HOUR = 3_600_000;
 
@@ -35,8 +36,9 @@ export default function ExamBuilder({ user }: { user: Profile }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [swap, setSwap] = useState<ExamSlot | null>(null);
-  const [cands, setCands] = useState<Item[] | null>(null);
+  const [sf, setSf] = useState<SwapFilter>(SWAP_DEFAULT);
   const [preview, setPreview] = useState<Item | null>(null);
+  const [dupOpen, setDupOpen] = useState(false);
 
   const matrixId = exam?.matrixId ?? sp.get('maTran') ?? '';
   const matrix = mq.data?.find((m) => m.id === matrixId) ?? null;
@@ -47,7 +49,8 @@ export default function ExamBuilder({ user }: { user: Profile }) {
       const r = await svc.generate(m);
       setShortfalls(r.shortfalls);
       const cls = (classes.data ?? []).find((c) => c.grade === m.grade) ?? classes.data?.[0];
-      setExam(base ? { ...base, paper: r.paper } : draftFrom(m, r.paper, cls?.id ?? ''));
+      const so = base?.setup?.sort;
+      setExam(base ? { ...base, paper: so && so !== 'manual' && so !== 'type' ? orderPaper(r.paper, base.rows, so) : r.paper, ...(so === 'manual' || so === 'type' ? { setup: { ...base.setup, sort: 'matrix' } } : {}) } : draftFrom(m, r.paper, cls?.id ?? ''));
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
@@ -65,6 +68,14 @@ export default function ExamBuilder({ user }: { user: Profile }) {
   const ids = useMemo(() => (exam ? [...exam.paper.A, ...exam.paper.B].map((s) => s.itemId).filter((x): x is string => !!x) : []), [exam]);
   const items = useItemsByIds(ids);
   const map = items.data ?? {};
+  const bank = useItems(exam ? { subject: exam.subject, grade: exam.grade } : undefined, { enabled: !!exam && !!swap });
+  const swapRow = swap ? matrix?.rows.find((r) => r.id === swap.rowId) : undefined;
+  const swapCur = swap?.itemId ? map[swap.itemId] : undefined;
+  const cands = useMemo(() => {
+    if (!swap || !exam || !bank.data) return null;
+    const used = exam.paper[variant].map((x) => x.itemId).filter((x): x is string => !!x);
+    return swapCandidates(bank.data, exam, swap, swapRow, swapCur, sf, used);
+  }, [swap, exam, bank.data, variant, swapRow, swapCur, sf]);
 
   if (!exam) {
     if ((examId && eq.isLoading) || mq.isLoading || busy) return <div className="tc-page"><Loading label="Đang chọn câu từ ngân hàng…" /></div>;
@@ -76,14 +87,30 @@ export default function ExamBuilder({ user }: { user: Profile }) {
   const set = (p: Partial<Exam>) => setExam({ ...exam, ...p });
   const rowLabel = (id: string) => exam.rows.find((r) => r.id === id)?.label ?? id;
 
-  const openSwap = async (s: ExamSlot) => {
+  const openSwap = (s: ExamSlot) => {
+    setSf({ ...SWAP_DEFAULT, sameRow: !!matrix });
     setSwap(s);
-    setCands(null);
-    if (!matrix) { setCands([]); return; }
-    setCands(await svc.candidates(matrix, s, slots.map((x) => x.itemId).filter((x): x is string => !!x)));
+  };
+  const sort: ExamSortMode = exam.setup?.sort ?? 'matrix';
+  const typeOf = (id: string) => map[id]?.type;
+  const setSort = (m: ExamSortMode) => setExam({ ...exam, setup: { ...exam.setup, sort: m }, paper: orderPaper(exam.paper, exam.rows, m, typeOf) });
+  const move = (s: ExamSlot, d: -1 | 1) => setExam({ ...exam, setup: { ...exam.setup, sort: 'manual' }, paper: moveSlot(exam.paper, variant, s.id, d) });
+  const essays = exam.essays ?? [];
+  const setEssays = (list: ExamEssay[]) => setExam({ ...exam, essays: list });
+  const putEssay = (i: number, p: Partial<ExamEssay>) => setEssays(essays.map((x, k) => (k === i ? { ...x, ...p } : x)));
+  const autoPts = paperPoints(slots);
+  const totalPts = Math.round((autoPts + essayMax(essays)) * 100) / 100;
+  const pick = (c: Item) => {
+    if (!swap) return;
+    let paper = swapSlot(exam.paper, variant, swap.id, c.id);
+    if (sort === 'type') paper = orderPaper(paper, exam.rows, 'type', (id) => (id === c.id ? c.type : typeOf(id)));
+    setExam({ ...exam, paper });
+    setSwap(null);
   };
   const doSave = (status: Exam['status']) => {
     if (status === 'published' && missing.length) { setMsg({ ok: false, text: `Còn ${missing.length} ô chưa có câu. Thầy/cô chọn câu (nút “Chọn câu”) hoặc giảm số câu trong ma trận.` }); return; }
+    const ee = essayErrors(exam.essays);
+    if (status === 'published' && ee.length) { setMsg({ ok: false, text: ee.join(' ') }); return; }
     if (!exam.classId) { setMsg({ ok: false, text: 'Chọn lớp làm bài.' }); return; }
     save.mutate({ ...exam, status }, {
       onSuccess: (saved) => {
@@ -97,11 +124,12 @@ export default function ExamBuilder({ user }: { user: Profile }) {
 
   return (
     <div className="tc-page ex-page">
-      <PageHead title={exam.title || 'Đề mới'} sub={matrix ? `Từ ma trận “${matrix.title}” · ${slots.filter((s) => s.itemId).length} câu · ${fmtPoints(paperPoints(slots))} điểm` : undefined}
+      <PageHead title={exam.title || 'Đề mới'} sub={`${matrix ? `Từ ma trận “${matrix.title}” · ` : ''}${slots.filter((s) => s.itemId).length} câu máy chấm (${fmtPoints(autoPts)} đ)${essays.length ? ` + ${essays.length} câu tự luận GV chấm (${fmtPoints(essayMax(essays))} đ)` : ''} · tổng ${fmtPoints(totalPts)} điểm`}
         actions={<>
           {matrix ? <Btn icon="retry" onClick={() => void generate(matrix, exam)} disabled={busy}>Chọn lại cả đề</Btn> : null}
           <Btn onClick={() => doSave('draft')} disabled={save.isPending}>Lưu nháp</Btn>
-          {exam.id ? <Btn onClick={() => nav(`/de-kiem-tra/${exam.id}/in`)}>Xem bản in</Btn> : null}
+          {exam.id ? <Btn onClick={() => nav(`/de-kiem-tra/${exam.id}/in`)}>Bản in &amp; Word</Btn> : null}
+          {exam.id ? <Btn onClick={() => setDupOpen(true)} data-testid="builder-dup">Giao thêm lớp</Btn> : null}
           <Btn kind="primary" icon="check" onClick={() => doSave('published')} disabled={save.isPending}>{exam.status === 'published' ? 'Lưu thay đổi' : 'Giao cho lớp'}</Btn>
         </>} />
       <ExamTabs exam={exam} />
@@ -116,12 +144,17 @@ export default function ExamBuilder({ user }: { user: Profile }) {
       ) : null}
       <div className="ex-build">
         <section className="tc-card tc-card--flush">
-          <div className="ex-pad tc-row ex-between">
+          <div className="ex-pad tc-row ex-between ex-wrap">
             <Seg label="Đề" value={variant} onChange={setVariant} options={[{ value: 'A', label: 'Đề A' }, { value: 'B', label: 'Đề B' }]} />
-            <span className="tc-muted tc-small">Thứ tự câu và đáp án được xáo riêng cho từng em khi làm trực tuyến.</span>
+            <label className="tc-row tc-small">Thứ tự câu trong đề
+              <select className="tc-input tc-input--sm" value={sort} onChange={(e) => setSort(e.target.value as ExamSortMode)} data-testid="exam-sort">
+                {(Object.keys(EXAM_SORT_LABEL) as ExamSortMode[]).map((m) => <option key={m} value={m} disabled={m === 'manual' && sort !== 'manual'}>{EXAM_SORT_LABEL[m]}</option>)}
+              </select>
+            </label>
           </div>
+          <p className="ex-pad ex-pad--top0 tc-muted tc-small">Trắc nghiệm trước, tự luận sau. Dùng ▲ ▼ để tự đổi chỗ câu. Khi làm trực tuyến, thứ tự câu và đáp án được xáo riêng cho từng em; bản in dùng thứ tự này (hoặc mã đề ở trang Bản in).</p>
           <ol className="ex-slots">
-            {slots.map((s) => {
+            {slots.map((s, i) => {
               const it = s.itemId ? map[s.itemId] : undefined;
               return (
                 <li key={s.id} className={s.itemId ? '' : 'is-missing'}>
@@ -130,14 +163,39 @@ export default function ExamBuilder({ user }: { user: Profile }) {
                     <div className="tc-row ex-wrap"><LevelTag level={s.level} /><span className="tc-chip">{EXAM_QTYPE_LABEL[s.qtype]}</span><span className="tc-small tc-muted">{rowLabel(s.rowId)}</span><span className="tc-small"><b>{fmtPoints(s.points)}</b> đ</span>{it ? <TypeBadge type={it.type} /> : null}</div>
                     <p className="ex-slot__q">{it ? shorten(it.prompt.text, 140) : s.itemId ? '…' : 'Chưa có câu phù hợp trong ngân hàng.'}</p>
                   </div>
-                  <span className="tc-row">
+                  <span className="tc-row ex-slot__act">
+                    <span className="ex-move">
+                      <button type="button" aria-label={`Đưa câu ${s.no} lên`} disabled={i === 0 || slots[i - 1]!.qtype !== s.qtype} onClick={() => move(s, -1)}>▲</button>
+                      <button type="button" aria-label={`Đưa câu ${s.no} xuống`} disabled={i === slots.length - 1 || slots[i + 1]!.qtype !== s.qtype} onClick={() => move(s, 1)}>▼</button>
+                    </span>
                     {it ? <Btn size="sm" kind="ghost" icon="eye" aria-label="Xem câu" onClick={() => setPreview(it)} /> : null}
-                    <Btn size="sm" onClick={() => void openSwap(s)} disabled={!matrix}>{s.itemId ? 'Đổi câu' : 'Chọn câu'}</Btn>
+                    <Btn size="sm" onClick={() => openSwap(s)} data-testid="exam-swap">{s.itemId ? 'Đổi câu' : 'Chọn câu'}</Btn>
                   </span>
                 </li>
               );
             })}
           </ol>
+          <div className="ex-pad ex-essays">
+            <div className="tc-row ex-between ex-wrap">
+              <h2 className="ex-h2">Phần tự luận (thầy/cô chấm) <span className="tc-muted tc-small">— không bắt buộc</span></h2>
+              <Btn size="sm" icon="plus" disabled={essays.length >= ESSAY_MAX} onClick={() => setEssays([...essays, newEssay(essays.length + 1)])} data-testid="essay-add">Thêm câu tự luận</Btn>
+            </div>
+            {!essays.length ? <p className="tc-small tc-muted">Câu viết đoạn văn, trình bày bài giải… Học sinh gõ bài hoặc chụp ảnh / tải PDF; thầy/cô chấm ở trang Kết quả, điểm cộng với phần máy chấm (thang 10, làm tròn theo TT27, thấp nhất 0).</p> : null}
+            {essays.map((e, i) => (
+              <div key={e.id} className="ex-essay" data-testid="essay-edit">
+                <div className="tc-row ex-between"><b>Câu tự luận {i + 1}</b><Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá câu tự luận ${i + 1}`} onClick={() => setEssays(essays.filter((_, k) => k !== i))} /></div>
+                <Field label="Đề bài"><textarea className="tc-input" rows={3} maxLength={4000} value={e.prompt} onChange={(ev) => putEssay(i, { prompt: ev.target.value })} placeholder="Vd: Viết đoạn văn (5–7 câu) tả một người thân trong gia đình em." /></Field>
+                <Field label="Hướng dẫn chấm / đáp án (chỉ thầy/cô thấy)"><textarea className="tc-input" rows={3} maxLength={4000} value={e.guide ?? ''} onChange={(ev) => putEssay(i, { guide: ev.target.value })} placeholder="Vd: Đủ bố cục 0,5 đ; tả được ngoại hình 0,5 đ; …" /></Field>
+                <div className="tc-row ex-wrap ex-essay__opts">
+                  <label className="tc-row tc-small">Điểm <input className="tc-input tc-input--sm tc-input--num" inputMode="decimal" value={String(e.points).replace('.', ',')} onChange={(ev) => { const v = Number(ev.target.value.replace(',', '.')); if (Number.isFinite(v)) putEssay(i, { points: v }); }} aria-label={`Điểm câu tự luận ${i + 1}`} /></label>
+                  <label className="tc-row tc-small">Dòng kẻ trên bản in <input className="tc-input tc-input--sm tc-input--num" inputMode="numeric" value={e.lines ?? 8} onChange={(ev) => putEssay(i, { lines: Math.max(0, Math.min(40, Number(ev.target.value) || 0)) })} /></label>
+                  <label className="tc-switch tc-small"><input type="checkbox" checked={e.allowText} onChange={(ev) => putEssay(i, { allowText: ev.target.checked })} /> HS gõ bài</label>
+                  <label className="tc-switch tc-small"><input type="checkbox" checked={e.allowFiles} onChange={(ev) => putEssay(i, { allowFiles: ev.target.checked })} /> HS chụp ảnh / tải PDF</label>
+                </div>
+              </div>
+            ))}
+            {essays.length ? <p className={`tc-small ${Math.abs(totalPts - 10) > 1e-9 ? 'ex-warn' : 'tc-muted'}`}>Tổng điểm đề: {fmtPoints(totalPts)}{Math.abs(totalPts - 10) > 1e-9 ? ' — khác 10, máy sẽ quy về thang 10 khi tính điểm.' : '.'}</p> : null}
+          </div>
         </section>
         <aside className="tc-card ex-settings">
           <h2 className="ex-h2">Cài đặt bài kiểm tra</h2>
@@ -158,18 +216,38 @@ export default function ExamBuilder({ user }: { user: Profile }) {
         </aside>
       </div>
       {save.error ? <ErrorNote error={save.error} /> : null}
-      <Dialog open={!!swap} onClose={() => setSwap(null)} title={swap ? `Câu ${swap.no} — chọn câu thay thế` : ''} wide>
-        {!cands ? <Loading /> : !cands.length ? <Empty title="Không còn câu cùng mức, cùng dạng">Thêm câu vào Ngân hàng (gắn kĩ năng của mạch và độ khó) rồi thử lại.</Empty> : (
-          <ul className="ex-cands">
-            {cands.map((c) => (
-              <li key={c.id}>
-                <div><div className="tc-row"><TypeBadge type={c.type} /><span className="tc-small tc-muted">{(c.skills ?? []).join(', ')}</span></div><p>{shorten(c.prompt.text, 160)}</p></div>
-                <span className="tc-row"><Btn size="sm" kind="ghost" icon="eye" aria-label="Xem" onClick={() => setPreview(c)} /><Btn size="sm" kind="primary" onClick={() => { if (swap) setExam(exam && { ...exam, paper: swapSlot(exam.paper, variant, swap.id, c.id) }); setSwap(null); }}>Chọn</Btn></span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <Dialog open={!!swap} onClose={() => setSwap(null)} title={swap ? `Câu ${swap.no} — chọn câu khác trong ngân hàng` : ''} wide>
+        {swap ? (
+          <div className="ex-swap">
+            {swapCur ? <div className="ex-swap__cur"><span className="tc-small tc-muted">Câu đang dùng</span><p>{shorten(swapCur.prompt.text, 200)}</p><span className="tc-small tc-muted">{(swapCur.skills ?? []).map(skillLabel).join(' · ')}</span></div> : null}
+            <div className="ex-swap__filters" role="group" aria-label="Lọc câu thay thế">
+              <label className="tc-switch tc-small"><input type="checkbox" checked={sf.sameLevel} onChange={(e) => setSf({ ...sf, sameLevel: e.target.checked })} /> Cùng mức ({EXAM_LEVEL_LABEL[swap.level]})</label>
+              <label className="tc-switch tc-small"><input type="checkbox" checked={sf.sameRow} disabled={!swapRow} onChange={(e) => setSf({ ...sf, sameRow: e.target.checked })} /> Cùng mạch nội dung ({rowLabel(swap.rowId)})</label>
+              <label className="tc-switch tc-small"><input type="checkbox" checked={sf.sameSkill} disabled={!swapCur?.skills?.length} onChange={(e) => setSf({ ...sf, sameSkill: e.target.checked })} /> Cùng kĩ năng với câu đang dùng</label>
+              <input className="tc-input tc-input--sm" type="search" placeholder="Tìm trong đề bài…" value={sf.q ?? ''} onChange={(e) => setSf({ ...sf, q: e.target.value })} aria-label="Tìm câu" />
+            </div>
+            <p className="tc-small tc-muted">Luôn cùng môn, cùng lớp, cùng dạng {EXAM_QTYPE_LABEL[swap.qtype]} để giữ cách chấm của ô. {cands ? `${cands.length} câu phù hợp.` : ''}</p>
+            {!cands ? <Loading /> : !cands.length ? <Empty title="Không có câu phù hợp">Bỏ bớt điều kiện lọc, hoặc thêm câu vào Ngân hàng (gắn kĩ năng và mức).</Empty> : (
+              <ul className="ex-cands" data-testid="swap-cands">
+                {cands.slice(0, 60).map((c) => {
+                  const lv = itemLevel(c).level;
+                  return (
+                    <li key={c.id}>
+                      <div>
+                        <div className="tc-row ex-wrap"><LevelTag level={lv} />{lv !== swap.level ? <span className="tc-chip tc-chip--warn">khác mức ô</span> : null}<TypeBadge type={c.type} /><span className="tc-small tc-muted">{(c.skills ?? []).map(skillLabel).join(' · ')}</span></div>
+                        <p>{shorten(c.prompt.text, 180)}</p>
+                      </div>
+                      <span className="tc-row"><Btn size="sm" kind="ghost" icon="eye" aria-label="Xem" onClick={() => setPreview(c)} /><Btn size="sm" kind="primary" onClick={() => pick(c)}>Chọn</Btn></span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {cands && cands.length > 60 ? <p className="tc-small tc-muted">Hiện 60 câu đầu — gõ từ khoá để tìm nhanh hơn.</p> : null}
+          </div>
+        ) : null}
       </Dialog>
+      {dupOpen ? <DuplicateDialog exam={exam} classes={classes.data ?? []} onClose={() => setDupOpen(false)} onDone={(m) => { setDupOpen(false); setMsg({ ok: true, text: m }); }} /> : null}
       <Dialog open={!!preview} onClose={() => setPreview(null)} title="Xem câu hỏi" wide>{preview ? <ItemPreview item={preview} /> : null}</Dialog>
     </div>
   );

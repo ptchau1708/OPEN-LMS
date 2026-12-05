@@ -9,6 +9,8 @@ import {
   type Exam,
   type ExamAnswer,
   type ExamAttempt,
+  type ExamEssayAnswer,
+  type ExamEssayFile,
   type ExamFilter,
   type ExamMatrix,
   type ExamReport,
@@ -30,7 +32,8 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 import { sanitizeIntegrity } from './integrity';
 import { generatePaper, slotCandidates } from './matrix';
 import { attemptDeadline, buildExamReport, examAppliesTo, latestAttempts, studentCard } from './report';
-import { scoreAttempt, studentResultView, type ExamScoreFn } from './scoring';
+import { combineEssays, rescoreAttempt, scoreAttempt, studentResultView, type ExamScoreFn } from './scoring';
+import { cleanEssayAnswer, cleanEssayPoints, essayErrors, essayFileKind, publicEssays } from './essay';
 import { arrangeForStudent, arrangeIds, attemptSeed, rng } from './shuffle';
 
 const KX = { meta: 'exam.meta', matrices: 'exam.matrices', exams: 'exam.exams', attempts: 'exam.attempts', sessions: 'exam.sessions' } as const;
@@ -234,6 +237,8 @@ export class DemoExamService implements ExamService {
     const me = await this.staff();
     const { s, now } = await this.kv();
     if (Date.parse(e.closeAt) <= Date.parse(e.openAt)) throw friendly('Giờ đóng đề phải sau giờ mở đề.');
+    const ee = essayErrors(e.essays);
+    if (ee.length && e.status === 'published') throw friendly(ee[0]!);
     const saved: Exam = { ...clone(e), id: e.id || uid('ex'), createdBy: e.createdBy ?? me.id, createdAt: e.createdAt ?? now.toISOString(), updatedAt: now.toISOString() };
     writeJson(s, KX.exams, [...this.exams(s).filter((x) => x.id !== saved.id), saved]);
     return saved;
@@ -341,6 +346,7 @@ export class DemoExamService implements ExamService {
       answers: a.answers,
       status: a.status,
       otherSession,
+      ...(exam.essays?.length ? { essays: publicEssays(exam.essays), essayAnswers: a.essayAnswers ?? {} } : {}),
     };
   }
 
@@ -390,7 +396,13 @@ export class DemoExamService implements ExamService {
     const items = Object.fromEntries((await this.ds.getItems(slots.map((x) => x.itemId!))).map((i) => [i.id, i]));
     const score: ExamScoreFn = await loadScorer();
     const sc = scoreAttempt(slots, items, a.answers, score);
-    const done: ExamAttempt = { ...a, status: 'submitted', submittedAt: now.toISOString(), autoSubmitted: auto, results: sc.results, score: sc.score, maxScore: sc.maxScore, score10: sc.score10 };
+    const c = combineEssays(sc, exam.essays, a.essayGrades);
+    const { score10: _s, ...rest } = a;
+    void _s;
+    const done: ExamAttempt = {
+      ...rest, status: 'submitted', submittedAt: now.toISOString(), autoSubmitted: auto, results: sc.results, score: c.score, maxScore: c.maxScore,
+      ...(c.score10 !== undefined ? { score10: c.score10 } : {}), ...(exam.essays?.length ? { essayPending: c.essayPending } : {}),
+    };
     this.putAttempt(s, done);
     // Kết quả từng câu → learning_events 'exam' (tính thành thạo kĩ năng). Không cộng sao cho bài kiểm tra.
     for (const r of sc.results) {
@@ -407,7 +419,9 @@ export class DemoExamService implements ExamService {
   private resultFor(exam: Exam, a: ExamAttempt): ExamStudentResult {
     const released = exam.resultsPolicy === 'immediate' || !!exam.releasedAt;
     const order = arrangeIds(variantSlots(exam, a).map((x) => ({ id: x.itemId!, qtype: x.qtype })), a.seed);
-    return studentResultView({ examId: exam.id, title: exam.title, submittedAt: a.submittedAt }, released, a.results ? { results: a.results, score: a.score ?? 0, maxScore: a.maxScore ?? 0, score10: a.score10 ?? 1 } : null, order);
+    return studentResultView({ examId: exam.id, title: exam.title, submittedAt: a.submittedAt }, released,
+      a.results ? { results: a.results, score: a.score ?? 0, maxScore: a.maxScore ?? 0, ...(a.score10 !== undefined ? { score10: a.score10 } : {}) } : null, order,
+      exam.essays?.length ? { list: exam.essays, ...(a.essayGrades ? { grades: a.essayGrades } : {}) } : undefined);
   }
 
   async submitExam(attemptId: string): Promise<ExamStudentResult> {
@@ -432,15 +446,64 @@ export class DemoExamService implements ExamService {
     const out: ExamScoreEntry[] = [];
     const byExam = new Map<string, ExamAttempt>();
     for (const a of this.attempts(s)) {
-      if (a.studentId !== studentId || a.status !== 'submitted' || !a.score10) continue;
+      if (a.studentId !== studentId || a.status !== 'submitted' || a.score10 === undefined || a.score10 === null) continue;
       const cur = byExam.get(a.examId);
       if (!cur || a.attemptNo > cur.attemptNo) byExam.set(a.examId, a);
     }
     for (const [id, a] of byExam) {
       const e = exams.get(id);
       if (!e || !(e.resultsPolicy === 'immediate' || e.releasedAt)) continue;
-      out.push({ examId: id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}), score10: a.score10!, at: a.submittedAt ?? a.startedAt });
+      out.push({ examId: id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}), score10: a.score10 as number, at: a.submittedAt ?? a.startedAt });
     }
     return out.sort((x, y) => y.at.localeCompare(x.at));
+  }
+
+  /* ---------------- tự luận dài ---------------- */
+  private async openEssay(attemptId: string, essayId: string) {
+    const o = await this.ownAttempt(attemptId);
+    if (o.a.status !== 'in-progress') throw friendly('Em đã nộp bài rồi.');
+    if (o.now.getTime() > Date.parse(o.a.deadlineAt) + SAVE_GRACE_MS) throw friendly('Đã hết giờ làm bài.');
+    const essay = o.exam.essays?.find((e) => e.id === essayId);
+    if (!essay) throw friendly('Câu này không có trong bài.');
+    return { ...o, essay };
+  }
+
+  async uploadEssayFile(attemptId: string, essayId: string, file: Blob, name: string): Promise<ExamEssayFile> {
+    const { essay } = await this.openEssay(attemptId, essayId);
+    if (!essay.allowFiles) throw friendly('Câu này chỉ gõ bài trên máy.');
+    const kind = essayFileKind(file.type, name);
+    if (!kind) throw friendly('Chỉ nộp được ảnh hoặc tệp PDF.');
+    // Bản dùng thử lưu trong trình duyệt (giới hạn vài MB): tệp tối đa 2 MB.
+    if (file.size > 2 * 1024 * 1024) throw friendly('Bản dùng thử chỉ nhận tệp tới 2 MB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const url = `data:${file.type || (kind === 'pdf' ? 'application/pdf' : 'image/jpeg')};base64,${btoa(bin)}`;
+    return { url, name, kind, bytes: file.size };
+  }
+
+  async saveEssay(attemptId: string, essayId: string, answer: { text?: string; files: ExamEssayFile[] }): Promise<ExamEssayAnswer> {
+    const { s, now, a, essay } = await this.openEssay(attemptId, essayId);
+    const saved: ExamEssayAnswer = { ...cleanEssayAnswer(essay, answer), savedAt: now.toISOString() };
+    this.putAttempt(s, { ...a, essayAnswers: { ...(a.essayAnswers ?? {}), [essayId]: saved } });
+    return saved;
+  }
+
+  async gradeEssays(attemptId: string, grades: Record<string, { points: number; comment?: string }>): Promise<ExamAttempt> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    const a = this.attempts(s).find((x) => x.id === attemptId);
+    const exam = a ? this.exams(s).find((e) => e.id === a.examId) : undefined;
+    if (!a || !exam) throw friendly('Không tìm thấy bài làm.');
+    if (a.status !== 'submitted') throw friendly('Em này chưa nộp bài.');
+    const next = { ...(a.essayGrades ?? {}) };
+    for (const [id, g] of Object.entries(grades)) {
+      const e = exam.essays?.find((x) => x.id === id);
+      if (!e) throw friendly('Câu tự luận không có trong đề.');
+      next[id] = { points: cleanEssayPoints(g.points, e.points), ...(g.comment?.trim() ? { comment: g.comment.trim().slice(0, 2000) } : {}), gradedBy: me.id, gradedAt: now.toISOString() };
+    }
+    const done = rescoreAttempt({ ...a, essayGrades: next }, exam.essays);
+    this.putAttempt(s, done);
+    return done;
   }
 }

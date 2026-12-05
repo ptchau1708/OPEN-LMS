@@ -7,6 +7,10 @@ import type {
   Exam,
   ExamAnswer,
   ExamAttempt,
+  ExamEssay,
+  ExamEssayAnswer,
+  ExamEssayFile,
+  ExamEssayGrade,
   ExamFilter,
   ExamMatrix,
   ExamReport,
@@ -27,13 +31,36 @@ import { buildExamReport } from './report';
 import { studentResultView } from './scoring';
 import { arrangeForStudent, arrangeIds } from './shuffle';
 import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
+import { essayFileKind } from './essay';
+
+const FILES = 'exam-files';
+const NEED_SQL31 = 'Máy chủ chưa có phần tự luận dài — quản trị chạy SQL 31 (31_de-kiem-tra.sql) trong Supabase rồi thử lại.';
 
 type Row = Record<string, unknown>;
 const DAY = 86_400_000;
 
 function err(e: unknown, fallback: string): Error {
   const m = (e as { message?: string } | null)?.message;
+  const code = (e as { code?: string } | null)?.code;
+  if (code === 'PGRST202' || code === 'PGRST204' || /could not find the (function|.*column)|schema cache/i.test(m ?? '')) return Object.assign(new Error(NEED_SQL31), { friendly: true });
   return Object.assign(new Error(m && /[à-ỹ]/i.test(m) ? m : fallback), { friendly: true });
+}
+
+const fileOf = (f: Row): ExamEssayFile => ({ ...(f.path ? { path: String(f.path) } : {}), url: String(f.url ?? ''), name: String(f.name ?? 'tep'), kind: f.kind === 'pdf' ? 'pdf' : 'image', bytes: Number(f.bytes) || 0 });
+const answersOf = (j: unknown): Record<string, ExamEssayAnswer> => Object.fromEntries(Object.entries((j ?? {}) as Record<string, Row>).map(([k, v]) => [k, {
+  ...(v.text ? { text: String(v.text) } : {}), files: (Array.isArray(v.files) ? (v.files as Row[]) : []).map(fileOf), savedAt: String(v.savedAt ?? ''),
+}]));
+const gradesOf = (j: unknown): Record<string, ExamEssayGrade> => Object.fromEntries(Object.entries((j ?? {}) as Record<string, Row>).map(([k, v]) => [k, {
+  points: Number(v.points) || 0, ...(v.comment ? { comment: String(v.comment) } : {}), ...(v.gradedBy ? { gradedBy: String(v.gradedBy) } : {}), gradedAt: String(v.gradedAt ?? ''),
+}]));
+
+/** Đường dẫn xem có ký hạn (1 giờ) cho tệp tự luận. */
+async function signAnswers(sb: V2Client, answers: Record<string, ExamEssayAnswer>): Promise<Record<string, ExamEssayAnswer>> {
+  const paths = [...new Set(Object.values(answers).flatMap((a) => a.files.map((f) => f.path).filter((p): p is string => !!p)))];
+  if (!paths.length) return answers;
+  const { data } = await sb.storage.from(FILES).createSignedUrls(paths, 3600);
+  const url = new Map((data ?? []).filter((x) => x.signedUrl && x.path).map((x) => [x.path as string, x.signedUrl]));
+  return Object.fromEntries(Object.entries(answers).map(([k, a]) => [k, { ...a, files: a.files.map((f) => (f.path && url.get(f.path) ? { ...f, url: url.get(f.path)! } : f)) }]));
 }
 
 const toMatrixRow = (m: ExamMatrix): Row => ({
@@ -49,6 +76,9 @@ const toExamRow = (e: Exam): Row => ({
   class_id: e.classId, student_ids: e.studentIds ?? [], duration_min: e.durationMin, open_at: e.openAt, close_at: e.closeAt,
   results_policy: e.resultsPolicy, released_at: e.releasedAt ?? null, max_attempts: e.maxAttempts, online_variants: e.onlineVariants,
   fullscreen_prompt: e.fullscreenPrompt, status: e.status, rows: e.rows, paper: e.paper,
+  // Cột essays / setup có từ SQL 31 — chỉ gửi khi đề có (đề cũ vẫn lưu được khi chưa chạy SQL 31).
+  ...(e.essays !== undefined ? { essays: e.essays } : {}),
+  ...(e.setup !== undefined ? { setup: e.setup } : {}),
 });
 const fromExamRow = (r: Row): Exam => ({
   id: String(r.id), title: String(r.title), ...(r.matrix_id ? { matrixId: String(r.matrix_id) } : {}), subject: r.subject as Exam['subject'],
@@ -56,7 +86,10 @@ const fromExamRow = (r: Row): Exam => ({
   studentIds: (r.student_ids ?? []) as string[], durationMin: Number(r.duration_min), openAt: String(r.open_at), closeAt: String(r.close_at),
   resultsPolicy: r.results_policy as Exam['resultsPolicy'], releasedAt: (r.released_at as string | null) ?? null, maxAttempts: Number(r.max_attempts),
   onlineVariants: r.online_variants as Exam['onlineVariants'], fullscreenPrompt: !!r.fullscreen_prompt, status: r.status as Exam['status'],
-  rows: (r.rows ?? []) as Exam['rows'], paper: r.paper as Exam['paper'], ...(r.created_by ? { createdBy: String(r.created_by) } : {}),
+  rows: (r.rows ?? []) as Exam['rows'], paper: r.paper as Exam['paper'],
+  ...(Array.isArray(r.essays) ? { essays: r.essays as ExamEssay[] } : {}),
+  ...(r.setup && typeof r.setup === 'object' && Object.keys(r.setup as Row).length ? { setup: r.setup as Exam['setup'] } : {}),
+  ...(r.created_by ? { createdBy: String(r.created_by) } : {}),
   createdAt: String(r.created_at ?? ''), updatedAt: String(r.updated_at ?? ''),
 });
 
@@ -67,7 +100,14 @@ export function fromResultJson(j: Row | null): ExamStudentResult | null {
   if (!j.released) return { ...base, released: false };
   const results = ((j.results ?? []) as { itemId: string; correct: boolean }[]).map((r) => ({ itemId: r.itemId, slotId: '', correct: !!r.correct, score: r.correct ? 1 : 0, earned: 0, points: 0 }));
   const order = arrangeIds((j.entries ?? []) as { id: string; qtype: 'tn' | 'tl' }[], Number(j.seed) >>> 0);
-  return studentResultView(base, true, { results, score: Number(j.score), maxScore: Number(j.maxScore), score10: Number(j.score10) }, order);
+  // Phần máy chấm lấy từ kết quả từng câu (earned / points) nếu server gửi; tự luận cộng ở studentResultView.
+  const essays = Array.isArray(j.essays) ? (j.essays as Row[]).map((e) => ({ id: String(e.id), points: Number(e.points) || 0 })) as ExamEssay[] : [];
+  if (essays.length) {
+    const full = (j.results ?? []) as Row[];
+    const auto = full.map((r, i) => ({ ...results[i]!, earned: Number(r.earned) || 0, points: Number(r.points) || 0 }));
+    return studentResultView(base, true, { results: auto, score: Number(j.score), maxScore: Number(j.maxScore) }, order, { list: essays, grades: gradesOf(j.essayGrades) });
+  }
+  return studentResultView(base, true, { results, score: Number(j.score), maxScore: Number(j.maxScore), ...(j.score10 !== null && j.score10 !== undefined ? { score10: Number(j.score10) } : {}) }, order);
 }
 
 export class SupabaseExamService implements ExamService {
@@ -165,12 +205,17 @@ export class SupabaseExamService implements ExamService {
       id: String(r.id), examId, studentId: String(r.student_id), attemptNo: Number(r.attempt_no), variant: r.variant as ExamAttempt['variant'], seed: Number(r.seed),
       startedAt: String(r.started_at), deadlineAt: String(r.deadline_at), submittedAt: (r.submitted_at as string | null) ?? null, autoSubmitted: !!r.auto_submitted,
       status: r.status as ExamAttempt['status'], retakeAllowed: !!r.retake_allowed,
-      ...(r.score !== null ? { score: Number(r.score), maxScore: Number(r.max_score), score10: Number(r.score10) } : {}),
+      ...(r.score !== null ? { score: Number(r.score), maxScore: Number(r.max_score) } : {}),
+      ...(r.score10 !== null && r.score10 !== undefined ? { score10: Number(r.score10) } : {}),
       ...(r.results ? { results: r.results as ExamAttempt['results'] } : {}),
+      ...(r.essay_answers && Object.keys(r.essay_answers as Row).length ? { essayAnswers: answersOf(r.essay_answers) } : {}),
+      ...(r.essay_grades && Object.keys(r.essay_grades as Row).length ? { essayGrades: gradesOf(r.essay_grades) } : {}),
+      ...(r.essay_pending ? { essayPending: true } : {}),
       answers: Object.fromEntries(((ans.data ?? []) as Row[]).filter((x) => x.attempt_id === r.id).map((x) => [String(x.item_id), { response: x.response, ms: Number(x.ms), flagged: !!x.flagged, savedAt: String(x.saved_at) } as ExamAnswer])),
       integrity: ((ev.data ?? []) as Row[]).filter((x) => x.attempt_id === r.id).map((x) => ({ kind: x.kind as IntegrityEvent['kind'], at: String(x.at), ...(x.away_ms !== null ? { awayMs: Number(x.away_ms) } : {}), ...(x.item_id ? { itemId: String(x.item_id) } : {}) })),
     }));
-    return buildExamReport(exam, students, attempts);
+    const signed = await Promise.all(attempts.map(async (a) => (a.essayAnswers ? { ...a, essayAnswers: await signAnswers(sb, a.essayAnswers) } : a)));
+    return buildExamReport(exam, students, signed);
   }
   async releaseResults(examId: string): Promise<Exam> {
     const sb = await this.db();
@@ -209,6 +254,10 @@ export class SupabaseExamService implements ExamService {
       startedAt: String(j.startedAt), deadlineAt: String(j.deadlineAt), serverNow: String(j.serverNow), status: j.status as ExamSession['status'],
       otherSession: !!j.otherSession, items: arrangeForStudent(items, Number(j.seed) >>> 0), points: (j.points ?? {}) as Record<string, number>,
       answers: (j.answers ?? {}) as Record<string, ExamAnswer>,
+      ...(Array.isArray(j.essays) && (j.essays as Row[]).length ? {
+        essays: j.essays as ExamSession['essays'],
+        essayAnswers: await signAnswers(await this.db(), answersOf(j.essayAnswers)),
+      } : {}),
     };
   }
   async saveAnswer(attemptId: string, itemId: string, a: Omit<ExamAnswer, 'savedAt'>): Promise<void> {
@@ -228,6 +277,34 @@ export class SupabaseExamService implements ExamService {
   }
   async getMyResult(examId: string): Promise<ExamStudentResult | null> {
     return fromResultJson(await this.rpc<Row | null>('exam_my_result', { p_exam: examId }, 'Chưa tải được kết quả.'));
+  }
+  async uploadEssayFile(attemptId: string, essayId: string, file: Blob, name: string): Promise<ExamEssayFile> {
+    const kind = essayFileKind(file.type, name);
+    if (!kind) throw err(null, 'Chỉ nộp được ảnh hoặc tệp PDF.');
+    if (file.size > 10 * 1024 * 1024) throw err(null, 'Mỗi tệp tối đa 10 MB.');
+    const sb = await this.db();
+    const ext = kind === 'pdf' ? 'pdf' : /png$/i.test(file.type) ? 'png' : 'jpg';
+    const path = `${attemptId}/${essayId.replace(/[^\w-]/g, '')}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from(FILES).upload(path, file, { contentType: kind === 'pdf' ? 'application/pdf' : file.type || 'image/jpeg', upsert: false });
+    if (error) throw err(/bucket not found/i.test(error.message) ? { code: 'PGRST202' } : error, 'Chưa tải được tệp lên. Em thử lại nhé.');
+    const { data } = await sb.storage.from(FILES).createSignedUrl(path, 3600);
+    return { path, url: data?.signedUrl ?? '', name: name.slice(0, 120), kind, bytes: file.size };
+  }
+  async saveEssay(attemptId: string, essayId: string, answer: { text?: string; files: ExamEssayFile[] }): Promise<ExamEssayAnswer> {
+    const files = answer.files.map((f) => ({ path: f.path ?? '', name: f.name, kind: f.kind, bytes: f.bytes }));
+    const j = await this.rpc<Row>('exam_save_essay', { p_attempt: attemptId, p_essay: essayId, p_text: answer.text ?? '', p_files: files }, 'Chưa lưu được bài tự luận.');
+    const urls = new Map(answer.files.map((f) => [f.path ?? '', f.url]));
+    return { ...(j?.text ? { text: String(j.text) } : {}), files: (Array.isArray(j?.files) ? (j.files as Row[]) : []).map((f) => ({ ...fileOf(f), url: urls.get(String(f.path ?? '')) ?? '' })), savedAt: String(j?.savedAt ?? new Date().toISOString()) };
+  }
+  async gradeEssays(attemptId: string, grades: Record<string, { points: number; comment?: string }>): Promise<ExamAttempt> {
+    const r = await this.rpc<Row>('exam_grade_essays', { p_attempt: attemptId, p_grades: grades }, 'Chưa lưu được điểm tự luận.');
+    return {
+      id: String(r.id), examId: String(r.exam_id), studentId: String(r.student_id), attemptNo: Number(r.attempt_no), variant: r.variant as ExamAttempt['variant'], seed: Number(r.seed),
+      startedAt: String(r.started_at), deadlineAt: String(r.deadline_at), submittedAt: (r.submitted_at as string | null) ?? null, status: r.status as ExamAttempt['status'],
+      answers: {}, integrity: [], ...(r.score !== null ? { score: Number(r.score), maxScore: Number(r.max_score) } : {}),
+      ...(r.score10 !== null && r.score10 !== undefined ? { score10: Number(r.score10) } : {}),
+      essayGrades: gradesOf(r.essay_grades), essayPending: !!r.essay_pending,
+    };
   }
   async examScores(studentId: string): Promise<ExamScoreEntry[]> {
     const list = await this.rpc<Row[]>('exam_scores', { p_student: studentId }, 'Chưa tải được điểm kiểm tra.');

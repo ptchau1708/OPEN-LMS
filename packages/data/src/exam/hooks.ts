@@ -72,6 +72,16 @@ export function useAllowRetake() {
   return useMutation({ mutationFn: (v: { examId: string; studentId: string }) => s.allowRetake(v.examId, v.studentId), onSuccess: () => qc.invalidateQueries({ queryKey: ['exam'] }) });
 }
 
+/** GV chấm phần tự luận dài của một bài làm — điểm cộng vào phần máy chấm. */
+export function useGradeEssays() {
+  const s = useExamService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { attemptId: string; grades: Record<string, { points: number; comment?: string }> }) => s.gradeEssays(v.attemptId, v.grades),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['exam'] }),
+  });
+}
+
 /** Đề của HS cho trang Hôm nay. */
 export function useMyExams(studentId?: string) {
   const s = useExamService();

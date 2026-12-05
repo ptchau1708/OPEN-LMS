@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { SUBJECTS, TT27_TERM_LABEL, type Profile } from '@openedu/contracts';
-import { matrixTotals, useDeleteExam, useExamMatrices, useExams } from '@openedu/data';
+import { SUBJECTS, TT27_TERM_LABEL, type Exam, type Profile } from '@openedu/contracts';
+import { EXAM_STATE_LABEL, examFacets, examState, filterExams, matrixTotals, useDeleteExam, useExamMatrices, useExams, type ExamListFilter, type ExamState } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../../lib/focusGrade';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { fmtDateTime } from '../../lib/format';
 import { ExamTabs, fmtPoints } from './shared';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
+import { DuplicateDialog } from './DuplicateDialog';
 
 export default function ExamHome({ user }: { user: Profile }) {
   const nav = useNavigate();
@@ -18,6 +19,13 @@ export default function ExamHome({ user }: { user: Profile }) {
   const focus = useFocusGrade().grade;
   const className = (id: string) => classes.data?.find((c) => c.id === id)?.name ?? id;
   const now = Date.now();
+  const [f, setF] = useState<ExamListFilter>({});
+  const [dup, setDup] = useState<Exam | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const facets = useMemo(() => examFacets(eq.data ?? []), [eq.data]);
+  const list = useMemo(() => filterExams(eq.data ?? [], f), [eq.data, f]);
+  const filtered = Object.values(f).some(Boolean);
+  const put = (p: Partial<ExamListFilter>) => setF((x) => ({ ...x, ...p }));
   return (
     <div className="tc-page ex-page">
       <PageHead title="Đề kiểm tra" sub="Ma trận đề theo 3 mức (TT27), ra đề A/B từ ngân hàng câu hỏi, làm bài trực tuyến hoặc in giấy."
@@ -52,18 +60,30 @@ export default function ExamHome({ user }: { user: Profile }) {
         )}
       </section>
       <section className="tc-card tc-card--flush">
-        <div className="tc-card__head ex-pad"><h2 className="ex-h2">Đề đã ra</h2></div>
+        <div className="tc-card__head ex-pad"><h2 className="ex-h2">Đề đã ra {eq.data?.length ? <span className="tc-muted tc-small">({filtered ? `${list.length}/` : ''}{eq.data.length} đề)</span> : null}</h2></div>
+        {msg ? <div className="tc-alert tc-alert--ok ex-mx" role="status">{msg}</div> : null}
+        {eq.data?.length ? (
+          <div className="ex-filters ex-pad" role="search" aria-label="Tìm, lọc đề">
+            <input className="tc-input tc-input--sm" type="search" placeholder="Tìm tên đề…" value={f.q ?? ''} onChange={(e) => put({ q: e.target.value })} aria-label="Tìm tên đề" data-testid="exam-q" />
+            <select className="tc-input tc-input--sm" value={f.subject ?? ''} onChange={(e) => put({ subject: e.target.value as ExamListFilter['subject'] })} aria-label="Môn" data-testid="exam-f-subject"><option value="">Mọi môn</option>{facets.subjects.map((x) => <option key={x} value={x}>{SUBJECTS[x]?.name ?? x}</option>)}</select>
+            <select className="tc-input tc-input--sm" value={f.classId ?? ''} onChange={(e) => put({ classId: e.target.value })} aria-label="Lớp"><option value="">Mọi lớp</option>{facets.classIds.map((x) => <option key={x} value={x}>Lớp {className(x)}</option>)}</select>
+            <select className="tc-input tc-input--sm" value={f.termId ?? ''} onChange={(e) => put({ termId: e.target.value as ExamListFilter['termId'] })} aria-label="Kì" data-testid="exam-f-term"><option value="">Mọi kì</option>{facets.terms.map((x) => <option key={x} value={x}>{TT27_TERM_LABEL[x]}</option>)}</select>
+            <select className="tc-input tc-input--sm" value={f.year ?? ''} onChange={(e) => put({ year: e.target.value })} aria-label="Năm học" data-testid="exam-f-year"><option value="">Mọi năm học</option>{facets.years.map((x) => <option key={x} value={x}>Năm học {x.replace('-', ' – ')}</option>)}</select>
+            <select className="tc-input tc-input--sm" value={f.state ?? ''} onChange={(e) => put({ state: e.target.value as ExamState | '' })} aria-label="Trạng thái"><option value="">Mọi trạng thái</option>{(Object.keys(EXAM_STATE_LABEL) as ExamState[]).map((x) => <option key={x} value={x}>{EXAM_STATE_LABEL[x]}</option>)}</select>
+            {filtered ? <Btn size="sm" kind="ghost" onClick={() => setF({})}>Bỏ lọc</Btn> : null}
+          </div>
+        ) : null}
         <ErrorNote error={delExam.error} />
-        {eq.isLoading ? <Loading /> : eq.error ? <ErrorNote error={eq.error} /> : !eq.data?.length ? <Empty title="Chưa có đề nào">Bấm “Ra đề” ở một ma trận.</Empty> : (
+        {eq.isLoading ? <Loading /> : eq.error ? <ErrorNote error={eq.error} /> : !eq.data?.length ? <Empty title="Chưa có đề nào">Bấm “Ra đề” ở một ma trận.</Empty> : !list.length ? <Empty title="Không có đề khớp bộ lọc"><Btn size="sm" onClick={() => setF({})}>Bỏ lọc</Btn></Empty> : (
           <div className="tc-tablewrap">
             <table className="tc-table">
               <thead><tr><th>Đề</th><th>Lớp</th><th>Thời gian mở</th><th>Trạng thái</th><th /></tr></thead>
               <tbody>
-                {eq.data.map((e) => {
-                  const state = e.status === 'draft' ? 'Nháp' : now < Date.parse(e.openAt) ? 'Sắp mở' : now < Date.parse(e.closeAt) ? 'Đang mở' : 'Đã đóng';
+                {list.map((e) => {
+                  const state = EXAM_STATE_LABEL[examState(e, now)];
                   return (
                     <tr key={e.id}>
-                      <td><b>{e.title}</b><div className="tc-muted tc-small">{e.paper.A.filter((s) => s.itemId).length} câu · {e.durationMin} phút{e.onlineVariants === 'AB' ? ' · đề A/B' : ''}</div></td>
+                      <td><b>{e.title}</b><div className="tc-muted tc-small">{SUBJECTS[e.subject]?.name ?? e.subject} lớp {e.grade}{e.termId ? ` · ${TT27_TERM_LABEL[e.termId]}` : ''} · {e.paper.A.filter((s) => s.itemId).length} câu{e.essays?.length ? ` + ${e.essays.length} tự luận` : ''} · {e.durationMin} phút{e.onlineVariants === 'AB' ? ' · đề A/B' : ''}{e.setup?.copyOf ? ' · bản sao' : ''}</div></td>
                       <td>{className(e.classId)}</td>
                       <td className="tc-small">{fmtDateTime(e.openAt)} → {fmtDateTime(e.closeAt)}</td>
                       <td><span className={`tc-chip ${state === 'Đang mở' ? 'tc-chip--ok' : state === 'Nháp' ? 'tc-chip--warn' : ''}`}>{state}</span>{e.resultsPolicy === 'after-release' ? <span className="tc-chip ex-ml">{e.releasedAt ? 'Đã công bố' : 'Chờ công bố'}</span> : null}</td>
@@ -71,6 +91,7 @@ export default function ExamHome({ user }: { user: Profile }) {
                         <span className="tc-row ex-endrow">
                           <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/in`)}>Bản in</Btn>
                           <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/sua`)}>Soạn</Btn>
+                          <Btn size="sm" onClick={() => { setMsg(null); setDup(e); }} data-testid="exam-dup">Nhân bản / giao lớp khác</Btn>
                           {e.status === 'published' ? <ShareClassroomButton kind="exam" id={e.id} title={e.title} compact /> : null}
                           <Btn size="sm" kind="primary" onClick={() => nav(`/de-kiem-tra/${e.id}/ket-qua`)}>Kết quả</Btn>
                           <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá đề ${e.title}`} title="Xoá đề" onClick={() => setAskDel(e.id)} data-testid="exam-delete" />
@@ -85,6 +106,7 @@ export default function ExamHome({ user }: { user: Profile }) {
           </div>
         )}
       </section>
+      {dup ? <DuplicateDialog exam={dup} classes={classes.data ?? []} onClose={() => setDup(null)} onDone={(m) => { setDup(null); setMsg(m); }} /> : null}
     </div>
   );
 }

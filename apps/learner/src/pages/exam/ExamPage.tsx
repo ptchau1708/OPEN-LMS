@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { AnyResponse, ExamSession, ExamStudentResult, IntegrityEvent, Item } from '@openedu/contracts';
+import type { AnyResponse, ExamEssayFile, ExamSession, ExamStudentResult, IntegrityEvent, Item } from '@openedu/contracts';
 import { examKeys, useExamService, useMyExamResult } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, sfx } from '@openedu/ui';
@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { errText, resolveSettings, useMe } from '../../lib/util';
 import { useAutoSubmit } from '../../lib/autoSubmit';
+import { EssayAnswer } from './EssayAnswer';
 import './exam.css';
 
 type Phase = 'loading' | 'intro' | 'taking' | 'done' | 'error';
@@ -58,6 +59,10 @@ export default function ExamPage() {
   const enteredAt = useRef(Date.now());
   const pending = useRef<Map<string, number>>(new Map());
   const evQueue = useRef<IntegrityEvent[]>([]);
+  // Câu tự luận dài (GV chấm): chữ + tệp, tự lưu.
+  const [eText, setEText] = useState<Record<string, string>>({});
+  const [eFiles, setEFiles] = useState<Record<string, ExamEssayFile[]>>({});
+  const essayDirty = useRef<Set<string>>(new Set());
   const myResult = useMyExamResult(phase === 'done' && !result ? examId : undefined);
 
   /* ---------- tải ---------- */
@@ -70,6 +75,10 @@ export default function ExamPage() {
       const f: Record<string, boolean> = {};
       for (const [id, a] of Object.entries(sess.answers)) { if (a.response !== null && a.response !== undefined) r[id] = a.response; if (a.flagged) f[id] = true; msRef.current[id] = a.ms; }
       setResp(r); setFlags(f); setOther(sess.otherSession);
+      const et: Record<string, string> = {};
+      const ef: Record<string, ExamEssayFile[]> = {};
+      for (const [id, a] of Object.entries(sess.essayAnswers ?? {})) { et[id] = a.text ?? ''; ef[id] = a.files; }
+      setEText(et); setEFiles(ef);
       if (sess.status === 'submitted') setPhase('done');
       else { enteredAt.current = Date.now(); setPhase('taking'); }
     } catch (e) {
@@ -94,7 +103,11 @@ export default function ExamPage() {
   }, [examId, me.id, svc, load]);
 
   const items = s?.items ?? [];
+  const essays = s?.essays ?? [];
+  const total = items.length + essays.length;
   const cur = items[idx];
+  const curEssay = idx >= items.length ? essays[idx - items.length] : undefined;
+  const essayDone = (id: string) => !!(eText[id]?.trim() || eFiles[id]?.length);
   const deadline = s ? Date.parse(s.deadlineAt) - skew.current : 0;
   const left = deadline - now;
 
@@ -102,25 +115,38 @@ export default function ExamPage() {
   const flush = useCallback(async () => {
     if (!s) return;
     const ids = [...pending.current.keys()];
-    if (!ids.length) return;
+    const eids = [...essayDirty.current];
+    if (!ids.length && !eids.length) return;
     setSaveState('saving');
     try {
       for (const id of ids) {
         await svc.saveAnswer(s.attemptId, id, { response: resp[id] ?? null as unknown as AnyResponse, ms: msRef.current[id] ?? 0, flagged: !!flags[id] });
         pending.current.delete(id);
       }
+      for (const id of eids) {
+        await svc.saveEssay(s.attemptId, id, { text: eText[id] ?? '', files: eFiles[id] ?? [] });
+        essayDirty.current.delete(id);
+      }
       setSaveState('saved');
     } catch {
       setSaveState('offline');
     }
-  }, [s, svc, resp, flags]);
+  }, [s, svc, resp, flags, eText, eFiles]);
   const flushRef = useRef(flush);
   flushRef.current = flush;
   useEffect(() => {
-    if (phase !== 'taking' || !pending.current.size) return;
-    const t = window.setTimeout(() => void flushRef.current(), 700);
+    if (phase !== 'taking' || (!pending.current.size && !essayDirty.current.size)) return;
+    const t = window.setTimeout(() => void flushRef.current(), essayDirty.current.size ? 1500 : 700);
     return () => window.clearTimeout(t);
-  }, [resp, flags, phase]);
+  }, [resp, flags, eText, eFiles, phase]);
+  const essayText = (id: string, t: string) => { setEText((x) => ({ ...x, [id]: t })); essayDirty.current.add(id); };
+  const essayUpload = async (id: string, blob: Blob, name: string) => {
+    if (!s) return;
+    const f = await svc.uploadEssayFile(s.attemptId, id, blob, name);
+    setEFiles((x) => ({ ...x, [id]: [...(x[id] ?? []), f] }));
+    essayDirty.current.add(id);
+  };
+  const essayRemove = (id: string, f: ExamEssayFile) => { setEFiles((x) => ({ ...x, [id]: (x[id] ?? []).filter((g) => g !== f) })); essayDirty.current.add(id); };
   const touch = (id: string) => pending.current.set(id, Date.now());
 
   /* ---------- thời gian ở mỗi câu ---------- */
@@ -130,7 +156,7 @@ export default function ExamPage() {
     enteredAt.current = Date.now();
   }, [cur]);
   const goto = (i: number) => {
-    if (!s || i < 0 || i >= items.length || i === idx) return;
+    if (!s || i < 0 || i >= total || i === idx) return;
     leaveQuestion();
     if (cur && resp[cur.id] !== undefined) touch(cur.id);
     setIdx(i);
@@ -274,11 +300,20 @@ export default function ExamPage() {
         <Confetti show={!!(r?.released && (r.score10 ?? 0) >= 5)} />
         <div className="ln-ex-introcard">
           <MascotBubble mascot="nghe" mood="happy">{r?.released ? 'Em đã hoàn thành bài kiểm tra!' : 'Em đã nộp bài rồi. Thầy/cô sẽ báo điểm sau nhé!'}</MascotBubble>
-          {r?.released && r.score10 ? (
+          {r?.released && (typeof r.score10 === 'number' || r.essayPending) ? (
             <>
-              <div className="ln-ex-score" aria-label={`Điểm ${r.score10}`}><b>{r.score10}</b><span>điểm</span></div>
-              <p className="ln-ex-meta"><span>Em làm đúng {r.correct}/{r.total} câu.</span></p>
+              {typeof r.score10 === 'number' ? <div className="ln-ex-score" aria-label={`Điểm ${r.score10}`}><b>{r.score10}</b><span>điểm</span></div> : (
+                <p className="ln-ex-wait" data-testid="exam-essay-pending"><Icon name="pencil" size={22} /> Thầy/cô đang chấm phần tự luận. Có điểm, em sẽ thấy ở đây nhé!</p>
+              )}
+              <p className="ln-ex-meta"><span>Phần trắc nghiệm: em làm đúng {r.correct}/{r.total} câu.</span></p>
               <div className="ln-ex-pq" aria-label="Từng câu">{r.perQuestion?.map((q) => <span key={q.no} className={q.correct ? 'is-ok' : 'is-try'}>{q.no}{q.correct ? <Icon name="check" size={14} /> : null}</span>)}</div>
+              {r.essays?.length ? (
+                <ul className="ln-ex-essres" aria-label="Phần tự luận">
+                  {r.essays.map((e) => (
+                    <li key={e.id}><b>Câu {e.no} (tự luận)</b>: {e.earned !== undefined ? <>{String(e.earned).replace('.', ',')}/{String(e.points).replace('.', ',')} điểm</> : 'đang chấm'}{e.comment ? <p>{e.comment}</p> : null}</li>
+                  ))}
+                </ul>
+              ) : null}
               <p className="ln-ex-hint">Câu màu cam là câu em cần ôn thêm. Mình cùng luyện ở mục Học nhé!</p>
             </>
           ) : !r && myResult.isLoading ? <p>Đang tải…</p> : null}
@@ -288,9 +323,10 @@ export default function ExamPage() {
     );
   }
 
-  if (!s || !cur) return <ErrorState message="Bài kiểm tra chưa có câu hỏi." onRetry={() => nav('/')} />;
-  const done = items.filter((it) => answered(it, resp[it.id])).length;
+  if (!s || (!cur && !curEssay)) return <ErrorState message="Bài kiểm tra chưa có câu hỏi." onRetry={() => nav('/')} />;
+  const done = items.filter((it) => answered(it, resp[it.id])).length + essays.filter((e) => essayDone(e.id)).length;
   const flaggedCount = items.filter((it) => flags[it.id]).length;
+  const curId = cur?.id ?? '';
   const low = left < 5 * 60_000;
   return (
     <div className="ln-ex-take" onPaste={blockPaste} onDrop={blockPaste} onCopy={blockPaste} onCut={blockPaste}>
@@ -305,30 +341,44 @@ export default function ExamPage() {
       <div className="ln-ex-main">
         <section className="ln-ex-q" aria-label={`Câu ${idx + 1}`}>
           <div className="ln-ex-q__head">
-            <span className="ln-ex-q__no">Câu {idx + 1}<small>/{items.length}</small></span>
-            <span className="ln-ex-q__pts">{String(s.points[cur.id] ?? 1).replace('.', ',')} điểm</span>
-            <button type="button" className={`ln-ex-flag ${flags[cur.id] ? 'is-on' : ''}`} aria-pressed={!!flags[cur.id]} onClick={() => { setFlags((f) => ({ ...f, [cur.id]: !f[cur.id] })); touch(cur.id); sfx.tap(); }}>
-              <Icon name="star" size={20} /> {flags[cur.id] ? 'Đã đánh dấu' : 'Xem lại sau'}
-            </button>
+            <span className="ln-ex-q__no">Câu {idx + 1}<small>/{total}</small>{curEssay ? <em className="ln-ex-q__tag"> · tự luận</em> : null}</span>
+            <span className="ln-ex-q__pts">{String(curEssay ? curEssay.points : s.points[curId] ?? 1).replace('.', ',')} điểm</span>
+            {cur ? (
+              <button type="button" className={`ln-ex-flag ${flags[cur.id] ? 'is-on' : ''}`} aria-pressed={!!flags[cur.id]} onClick={() => { setFlags((f) => ({ ...f, [cur.id]: !f[cur.id] })); touch(cur.id); sfx.tap(); }}>
+                <Icon name="star" size={20} /> {flags[cur.id] ? 'Đã đánh dấu' : 'Xem lại sau'}
+              </button>
+            ) : null}
           </div>
           <div className="ln-ex-q__body">
-            <ActivityView key={cur.id} item={cur} value={resp[cur.id]} onChange={(v) => { setResp((r) => ({ ...r, [cur.id]: v })); touch(cur.id); }} bigText={settings.bigText} />
+            {cur ? <ActivityView key={cur.id} item={cur} value={resp[cur.id]} onChange={(v) => { setResp((r) => ({ ...r, [cur.id]: v })); touch(cur.id); }} bigText={settings.bigText} /> : null}
+            {curEssay ? (
+              <EssayAnswer key={curEssay.id} essay={curEssay} text={eText[curEssay.id] ?? ''} files={eFiles[curEssay.id] ?? []} bigText={settings.bigText}
+                onText={(t) => essayText(curEssay.id, t)} onUpload={(b, n) => essayUpload(curEssay.id, b, n)} onRemove={(f) => essayRemove(curEssay.id, f)} />
+            ) : null}
           </div>
           <footer className="ln-ex-q__nav">
             <Button size="lg" variant="secondary" disabled={idx === 0} icon={<Icon name="back" size={24} />} onClick={() => goto(idx - 1)}>Câu trước</Button>
-            {idx < items.length - 1
+            {idx < total - 1
               ? <Button size="lg" onClick={() => goto(idx + 1)}>Câu tiếp <Icon name="next" size={24} /></Button>
               : <Button size="lg" onClick={() => { leaveQuestion(); setConfirm(true); }}>Xong — Nộp bài</Button>}
           </footer>
         </section>
         <aside className="ln-ex-nav" aria-label="Bảng câu hỏi">
-          <p className="ln-ex-nav__sum">Đã làm <b>{done}</b>/{items.length}</p>
+          <p className="ln-ex-nav__sum">Đã làm <b>{done}</b>/{total}</p>
           <div className="ln-ex-grid">
             {items.map((it, i) => (
               <button key={it.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
                 aria-label={`Câu ${i + 1}${answered(it, resp[it.id]) ? ', đã làm' : ', chưa làm'}${flags[it.id] ? ', xem lại sau' : ''}`}
                 className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${flags[it.id] ? 'is-flag' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
             ))}
+            {essays.map((e, k) => {
+              const i = items.length + k;
+              return (
+                <button key={e.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
+                  aria-label={`Câu ${i + 1} tự luận${essayDone(e.id) ? ', đã làm' : ', chưa làm'}`}
+                  className={`is-essay ${essayDone(e.id) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
+              );
+            })}
           </div>
           <p className="ln-ex-legend"><i className="is-done" /> đã làm <i className="is-flag" /> xem lại</p>
         </aside>
@@ -338,7 +388,7 @@ export default function ExamPage() {
           <div className="ln-ex-confirm">
             <Mascot id="nghe" mood="think" size={90} title="" />
             <h2 className="ln-h2">Em nộp bài nhé?</h2>
-            <p>Em đã làm <b>{done}</b>/{items.length} câu.{items.length - done > 0 ? <> Còn <b>{items.length - done}</b> câu chưa làm.</> : null}{flaggedCount ? <> Có <b>{flaggedCount}</b> câu đánh dấu xem lại.</> : null}</p>
+            <p>Em đã làm <b>{done}</b>/{total} câu.{total - done > 0 ? <> Còn <b>{total - done}</b> câu chưa làm.</> : null}{flaggedCount ? <> Có <b>{flaggedCount}</b> câu đánh dấu xem lại.</> : null}</p>
             <p className="ln-ex-hint">Còn {fmtClock(left)}. Nộp rồi thì không sửa được nữa.</p>
             <div className="ln-ex-introact">
               <Button size="lg" variant="secondary" onClick={() => { enteredAt.current = Date.now(); setConfirm(false); }}>Làm tiếp</Button>

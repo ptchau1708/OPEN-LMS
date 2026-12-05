@@ -13,6 +13,17 @@ import {
   arrangeForStudent,
   arrangeIds,
   attemptSeed,
+  cleanEssayAnswer,
+  moveSlot,
+  orderPaper,
+  swapCandidates,
+  SWAP_DEFAULT,
+  cleanEssayPoints,
+  combineEssays,
+  essayErrors,
+  newEssay,
+  publicEssays,
+  rescoreAttempt,
   generatePaper,
   getExamService,
   itemLevel,
@@ -115,7 +126,10 @@ describe('xáo trộn theo em', () => {
 
 describe('chấm điểm', () => {
   it('thang 10 kiểu KTĐK', () => {
-    expect(toScore10(0, 10)).toBe(1);
+    expect(toScore10(0, 10)).toBe(0);
+    expect(toScore10(0.4, 10)).toBe(0);
+    expect(toScore10(0.5, 10)).toBe(1);
+    expect(toScore10(3, 0)).toBe(0);
     expect(toScore10(4.5, 10)).toBe(5);
     expect(toScore10(4.49, 10)).toBe(4);
     expect(toScore10(6.5, 13)).toBe(5);
@@ -203,5 +217,117 @@ describe('DemoExamService — làm bài từ đầu đến cuối', () => {
 
     await ds.signIn('lan4a2', '123456');
     expect((await svc.startExam(DEMO_EXAM_ID, 'tab-dddddddd')).attemptNo).toBe(2);
+  });
+});
+
+describe('tự luận dài (GV chấm) cộng điểm máy chấm', () => {
+  const e1 = { ...newEssay(1), id: 'tl1', prompt: 'Viết đoạn văn', points: 2, guide: 'Đủ ý: 1 điểm' };
+  const e2 = { ...newEssay(2), id: 'tl2', prompt: 'Giải bài toán', points: 1 };
+  it('kiểm tra cấu hình + bỏ hướng dẫn chấm khi gửi cho HS', () => {
+    expect(essayErrors([e1, e2])).toEqual([]);
+    expect(essayErrors([{ ...e1, prompt: ' ', points: 0.3, allowText: false, allowFiles: false }])).toHaveLength(3);
+    expect(publicEssays([e1])[0]).not.toHaveProperty('guide');
+  });
+  it('chưa chấm đủ → chưa có điểm thang 10; chấm xong → cộng, làm tròn, giới hạn điểm câu', () => {
+    const auto = { score: 5.25, maxScore: 7 };
+    const p = combineEssays(auto, [e1, e2], { tl1: { points: 2, gradedAt: '' } });
+    expect(p.essayPending).toBe(true);
+    expect(p.score10).toBeUndefined();
+    expect(p.maxScore).toBe(10);
+    const done = combineEssays(auto, [e1, e2], { tl1: { points: 5, gradedAt: '' }, tl2: { points: 0, gradedAt: '' } });
+    expect(done.score).toBe(7.25);
+    expect(done.score10).toBe(7);
+    expect(combineEssays({ score: 0, maxScore: 7 }, [e1, e2], { tl1: { points: 0, gradedAt: '' }, tl2: { points: 0, gradedAt: '' } }).score10).toBe(0);
+    const a = rescoreAttempt({ status: 'submitted', results: [{ itemId: 'x', slotId: 's', correct: true, earned: 5.25, points: 7 }], essayGrades: { tl1: { points: 1.5, gradedAt: '' }, tl2: { points: 1, gradedAt: '' } } } as never, [e1, e2]) as { score10?: number; essayPending?: boolean };
+    expect(a.score10).toBe(8);
+    expect(a.essayPending).toBe(false);
+  });
+  it('điểm GV bội 0,25 trong 0..điểm câu; bài HS làm sạch', () => {
+    expect(cleanEssayPoints(1.3, 2)).toBe(1.25);
+    expect(() => cleanEssayPoints(2.5, 2)).toThrow(/từ 0 đến 2/);
+    expect(() => cleanEssayPoints(-1, 2)).toThrow();
+    expect(() => cleanEssayAnswer({ ...e1, allowText: false }, { text: 'abc', files: [] })).toThrow(/ảnh/);
+    expect(cleanEssayAnswer(e1, { text: '  ', files: [{ url: 'u', name: 'a.jpg', kind: 'image', bytes: 10 }] })).toEqual({ files: [{ url: 'u', name: 'a.jpg', kind: 'image', bytes: 10 }] });
+  });
+  it('demo: HS gõ + tải ảnh → nộp → chờ chấm; GV chấm → có điểm', async () => {
+    const ds = new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
+    const svc = getExamService(ds);
+    await ds.signIn('cothu', '123456');
+    const base = await svc.getExam(DEMO_EXAM_ID);
+    await expect(svc.saveExam({ ...base!, essays: [{ ...e1, prompt: '' }] })).rejects.toThrow(/chưa có đề bài/);
+    await svc.saveExam({ ...base!, essays: [e1, e2] });
+    await ds.signIn('lan4a2', '123456');
+    const sess = await svc.startExam(DEMO_EXAM_ID, 'tab-eeeeeeee');
+    expect(sess.essays?.map((x) => x.id)).toEqual(['tl1', 'tl2']);
+    expect(sess.essays?.[0]).not.toHaveProperty('guide');
+    const f = await svc.uploadEssayFile(sess.attemptId, 'tl1', new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }), 'bai.jpg');
+    expect(f.kind).toBe('image');
+    await svc.saveEssay(sess.attemptId, 'tl1', { text: 'Bài văn của em', files: [f] });
+    await expect(svc.saveEssay(sess.attemptId, 'khong-co', { files: [] })).rejects.toThrow(/không có trong bài/);
+    const res = await svc.submitExam(sess.attemptId);
+    expect(res.score10).toBeUndefined();
+    expect(res.essayPending).toBe(true);
+    await ds.signIn('cothu', '123456');
+    const rep = await svc.getReport(DEMO_EXAM_ID);
+    const lan = rep.students.find((x) => x.student.id === 'u-lan4a2')!;
+    expect(lan.attempt?.essayPending).toBe(true);
+    expect(lan.attempt?.essayAnswers?.tl1?.text).toBe('Bài văn của em');
+    expect(rep.essayPending).toBeGreaterThanOrEqual(1);
+    await expect(svc.gradeEssays(lan.attempt!.id, { tl1: { points: 3 } })).rejects.toThrow(/từ 0 đến 2/);
+    const g = await svc.gradeEssays(lan.attempt!.id, { tl1: { points: 1.5, comment: 'Tốt' }, tl2: { points: 0 } });
+    expect(g.essayPending).toBe(false);
+    expect(typeof g.score10).toBe('number');
+    expect(g.maxScore).toBe(13);
+    await ds.signIn('lan4a2', '123456');
+    const mine = await svc.getMyResult(DEMO_EXAM_ID);
+    expect(mine?.score10).toBe(g.score10);
+    expect(mine?.essays?.[0]).toMatchObject({ id: 'tl1', earned: 1.5, comment: 'Tốt' });
+  });
+});
+
+describe('thứ tự câu + đổi câu từ ngân hàng', () => {
+  const { paper } = generatePaper(MATRIX_TOAN4_CK1, BANK, { seed: 5 });
+  const items = Object.fromEntries(BANK.map((i) => [i.id, i]));
+  const rows = MATRIX_TOAN4_CK1.rows;
+  it('theo mức: TN trước TL, trong phần tăng dần mức; số câu đánh lại', () => {
+    const p = orderPaper(paper, rows, 'level');
+    const a = p.A;
+    expect(a.map((x) => x.no)).toEqual(a.map((_, i) => i + 1));
+    const firstTl = a.findIndex((x) => x.qtype === 'tl');
+    expect(a.slice(firstTl).every((x) => x.qtype === 'tl')).toBe(true);
+    const tnLv = a.filter((x) => x.qtype === 'tn').map((x) => x.level);
+    expect(tnLv).toEqual([...tnLv].sort());
+    expect(new Set(a.map((x) => x.id))).toEqual(new Set(paper.A.map((x) => x.id)));
+    // về lại theo ma trận = như lúc sinh đề
+    expect(orderPaper(p, rows, 'matrix').A.map((x) => x.id)).toEqual(paper.A.map((x) => x.id));
+  });
+  it('theo dạng câu: cùng dạng đứng cạnh nhau', () => {
+    const a = orderPaper(paper, rows, 'type', (id) => items[id]?.type).A;
+    const types = a.filter((x) => x.qtype === 'tn').map((x) => items[x.itemId!]!.type);
+    const seen: string[] = [];
+    for (const t of types) { if (seen[seen.length - 1] !== t) { expect(seen).not.toContain(t); seen.push(t); } }
+  });
+  it('▲▼ chỉ đổi chỗ trong cùng phần', () => {
+    const a = paper.A;
+    const p2 = moveSlot(paper, 'A', a[1]!.id, -1);
+    expect(p2.A[0]!.id).toBe(a[1]!.id);
+    expect(p2.A[0]!.no).toBe(1);
+    const lastTn = a.filter((x) => x.qtype === 'tn').at(-1)!;
+    expect(moveSlot(paper, 'A', lastTn.id, 1)).toBe(paper);
+  });
+  it('câu thay thế: cùng dạng TN/TL; lọc mức, mạch, kĩ năng, từ khoá; bỏ câu đã có', () => {
+    const slot = paper.A.find((x) => x.itemId)!;
+    const row = rows.find((r) => r.id === slot.rowId)!;
+    const cur = items[slot.itemId!]!;
+    const used = paper.A.map((x) => x.itemId!).filter(Boolean);
+    const exam = { subject: MATRIX_TOAN4_CK1.subject, grade: MATRIX_TOAN4_CK1.grade };
+    const strict = swapCandidates(BANK, exam, slot, row, cur, SWAP_DEFAULT, used);
+    expect(strict.every((c) => !used.includes(c.id) && itemLevel(c).level === slot.level && itemQType(c) === slot.qtype && (c.skills ?? []).some((k) => row.skills.includes(k)))).toBe(true);
+    const loose = swapCandidates(BANK, exam, slot, row, cur, { sameLevel: false, sameRow: false, sameSkill: false }, used);
+    expect(loose.length).toBeGreaterThanOrEqual(strict.length);
+    expect(loose.every((c) => itemQType(c) === slot.qtype && c.subject === exam.subject && c.grade === exam.grade)).toBe(true);
+    const skill = swapCandidates(BANK, exam, slot, row, cur, { ...SWAP_DEFAULT, sameRow: false, sameSkill: true }, used);
+    expect(skill.every((c) => (c.skills ?? []).some((k) => (cur.skills ?? []).includes(k)))).toBe(true);
+    expect(swapCandidates(BANK, exam, slot, row, cur, { ...SWAP_DEFAULT, q: 'zzzz-khong-co' }, used)).toEqual([]);
   });
 });

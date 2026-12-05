@@ -273,9 +273,9 @@ export function useDeleteLesson() {
   });
 }
 
-export function useItems(filter?: ItemFilter) {
+export function useItems(filter?: ItemFilter, opts?: { enabled?: boolean }) {
   const ds = useDataSource();
-  return useQuery({ queryKey: qk.items(filter), queryFn: () => ds.listItems(filter) });
+  return useQuery({ queryKey: qk.items(filter), queryFn: () => ds.listItems(filter), enabled: opts?.enabled ?? true });
 }
 
 /** Nhiều item theo id, trả về dạng { [id]: Item } — đúng kiểu `items` mà lesson-player cần. */

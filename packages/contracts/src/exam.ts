@@ -93,6 +93,110 @@ export interface GenerateResult {
 
 export type ExamResultsPolicy = 'immediate' | 'after-release';
 
+/* ================= tự luận dài — thầy/cô chấm tay ================= */
+/**
+ * Câu tự luận dài (bài giải trình bày, đoạn văn…): HS gõ bài và/hoặc tải ảnh / PDF; GV chấm tay ở trang Kết quả,
+ * máy cộng với điểm phần máy chấm. Chưa chấm xong thì chưa có điểm thang 10 (HS thấy "chờ chấm phần tự luận").
+ */
+export interface ExamEssay {
+  id: string;
+  prompt: string;
+  /** Ảnh minh hoạ (URL / dataURL), tuỳ chọn. */
+  image?: string;
+  /** Điểm tối đa (bội 0,25). */
+  points: number;
+  /** Hướng dẫn chấm / bài giải mẫu — CHỈ GV (không gửi xuống máy HS). */
+  guide?: string;
+  /** HS gõ bài trên máy. */
+  allowText: boolean;
+  /** HS tải ảnh chụp / tệp PDF bài làm. */
+  allowFiles: boolean;
+  /** Số dòng kẻ để làm bài trên đề in (mặc định 8). */
+  lines?: number;
+}
+export const ESSAY_MAX_FILES = 6;
+export const ESSAY_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const ESSAY_TEXT_MAX = 20000;
+
+export interface ExamEssayFile {
+  /** Đường dẫn trong kho (Supabase: bucket exam-files). */
+  path?: string;
+  /** Đường dẫn xem (có ký hạn) / dataURL (demo). */
+  url: string;
+  name: string;
+  kind: 'image' | 'pdf';
+  bytes: number;
+}
+
+export interface ExamEssayAnswer {
+  text?: string;
+  files: ExamEssayFile[];
+  savedAt: string;
+}
+
+export interface ExamEssayGrade {
+  points: number;
+  comment?: string;
+  gradedBy?: string;
+  gradedAt: string;
+}
+
+/* ================= thứ tự câu, mã đề, trang in ================= */
+/** Thứ tự câu trong mỗi phần: theo ma trận (mạch → mức), theo mức (1 → 3), theo dạng câu. */
+export type ExamSortMode = 'matrix' | 'level' | 'type' | 'manual';
+export const EXAM_SORT_LABEL: Record<ExamSortMode, string> = { matrix: 'Theo mạch nội dung (như ma trận)', level: 'Theo mức (Mức 1 → Mức 3)', type: 'Theo dạng câu hỏi', manual: 'Thầy/cô tự sắp' };
+/** Xáo câu khi trộn mã đề: không xáo · trong cả phần · trong từng nhóm (cùng mức / cùng dạng / cùng mạch). */
+export type ExamShuffleMode = 'none' | 'part' | 'group';
+
+export interface ExamCodesConfig {
+  /** Số mã đề (1–10). */
+  count: number;
+  /** Mã đầu (vd 101); các mã sau tăng dần. */
+  first: number;
+  /** Đề gốc để trộn. */
+  base: ExamVariant;
+  shuffle: ExamShuffleMode;
+  shuffleOptions: boolean;
+  /** Hạt giống trộn ("Trộn lại" đổi số này). */
+  seed: number;
+}
+
+export interface ExamPrintSetup {
+  /** Dòng trên cùng bên trái, vd "PHÒNG GD&ĐT HUYỆN …". */
+  authority: string;
+  school: string;
+  /** Vd "BÀI KIỂM TRA CUỐI HỌC KÌ I". */
+  examName: string;
+  /** Vd "Năm học 2026 – 2027". */
+  schoolYear: string;
+  fontFamily: 'Times New Roman' | 'Arial';
+  /** Cỡ chữ (pt). */
+  fontSize: 12 | 13 | 14;
+  margins: 'hep' | 'vua' | 'rong';
+  /** Họ và tên, Lớp, Số báo danh. */
+  studentInfo: boolean;
+  /** Khung Điểm / Nhận xét. */
+  scoreBox: boolean;
+  /** Chữ kí giám thị / người chấm. */
+  signatures: boolean;
+  /** Hiện điểm từng câu trên đề. */
+  showPoints: boolean;
+  /** Số dòng kẻ cho câu tự luận dài (khi câu không ghi riêng). */
+  essayLines: number;
+  /** Số trang ở chân trang (Word). */
+  pageNumbers: boolean;
+  /** Đáp án kèm hướng dẫn chấm / lời giải. */
+  keyGuide: boolean;
+}
+
+export interface ExamSetup {
+  sort?: ExamSortMode;
+  codes?: ExamCodesConfig;
+  print?: ExamPrintSetup;
+  /** Đề này nhân bản từ đề nào. */
+  copyOf?: string;
+}
+
 export interface Exam {
   id: string;
   title: string;
@@ -118,6 +222,10 @@ export interface Exam {
   /** Tên hàng của ma trận lúc ra đề (để báo cáo theo ô). */
   rows: { id: string; label: string }[];
   paper: ExamPaper;
+  /** Câu tự luận dài (GV chấm), sau phần máy chấm. */
+  essays?: ExamEssay[];
+  /** Thứ tự câu, mã đề, cài đặt trang in. */
+  setup?: ExamSetup;
   createdBy?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -191,11 +299,18 @@ export interface ExamAttempt {
   integrity: IntegrityEvent[];
   /** Có sau khi chấm (chỉ GV / server). */
   results?: ExamItemResult[];
+  /** Tổng điểm (phần máy chấm + phần tự luận đã chấm). */
   score?: number;
   maxScore?: number;
-  /** Điểm thang 10 làm tròn kiểu KTĐK (số nguyên 1–10, không có điểm 0). */
+  /** Điểm thang 10 làm tròn kiểu KTĐK (số nguyên 0–10). Chưa có khi phần tự luận chưa chấm xong. */
   score10?: number;
   retakeAllowed?: boolean;
+  /** Bài tự luận dài của em (theo id câu tự luận). */
+  essayAnswers?: Record<string, ExamEssayAnswer>;
+  /** Điểm + nhận xét GV cho từng câu tự luận. */
+  essayGrades?: Record<string, ExamEssayGrade>;
+  /** Đã nộp nhưng còn câu tự luận chưa chấm. */
+  essayPending?: boolean;
 }
 
 /** Thẻ đề trên trang Hôm nay của HS. */
@@ -231,6 +346,9 @@ export interface ExamSession {
   status: ExamAttemptStatus;
   /** Bài đang mở ở một máy/tab khác cách đây < 45 giây. */
   otherSession: boolean;
+  /** Câu tự luận dài (không có hướng dẫn chấm), sau các câu máy chấm. */
+  essays?: Omit<ExamEssay, 'guide'>[];
+  essayAnswers?: Record<string, ExamEssayAnswer>;
 }
 
 export interface ExamStudentResult {
@@ -246,6 +364,13 @@ export interface ExamStudentResult {
   total?: number;
   /** Đúng/chưa đúng theo số câu (thứ tự em đã làm). */
   perQuestion?: { no: number; correct: boolean }[];
+  /** Còn câu tự luận chưa chấm: chưa có điểm thang 10. */
+  essayPending?: boolean;
+  /** Điểm phần máy chấm. */
+  autoScore?: number;
+  autoMax?: number;
+  /** Câu tự luận: điểm + nhận xét (khi đã chấm). */
+  essays?: { id: string; no: number; points: number; earned?: number; comment?: string }[];
 }
 
 /* ================= báo cáo GV ================= */
@@ -287,8 +412,10 @@ export interface ExamReport {
   submitted: number;
   inProgress: number;
   notStarted: number;
-  /** Số em theo điểm 1..10 (chỉ số 0 bỏ trống). */
+  /** Số em theo điểm 0..10. */
   distribution: number[];
+  /** Số bài còn câu tự luận chưa chấm. */
+  essayPending?: number;
   mean: number | null;
   questions: ExamReportQuestion[];
   cells: ExamReportCell[];
@@ -307,6 +434,15 @@ export interface ExamScoreEntry {
 export interface ExamFilter {
   classId?: string;
   status?: Exam['status'];
+}
+
+/** Một mã đề (trộn từ đề gốc): thứ tự câu + thứ tự lựa chọn MCQ. */
+export interface ExamCodePaper {
+  code: string;
+  /** Câu theo thứ tự trên mã đề này (no = số câu). */
+  slots: ExamSlot[];
+  /** itemId → id lựa chọn theo thứ tự hiển thị (chỉ câu chọn đáp án). */
+  options: Record<string, string[]>;
 }
 
 /**
@@ -342,4 +478,11 @@ export interface ExamService {
   getMyResult(examId: string): Promise<ExamStudentResult | null>;
   /** Điểm KTĐK đã công bố của HS (gợi ý TT27). */
   examScores(studentId: string): Promise<ExamScoreEntry[]>;
+  /* tự luận dài */
+  /** HS tải một tệp (ảnh đã nén / PDF) cho câu tự luận; trả về tệp để đưa vào saveEssay. */
+  uploadEssayFile(attemptId: string, essayId: string, file: Blob, name: string): Promise<ExamEssayFile>;
+  /** HS lưu bài tự luận (chữ + danh sách tệp). */
+  saveEssay(attemptId: string, essayId: string, answer: { text?: string; files: ExamEssayFile[] }): Promise<ExamEssayAnswer>;
+  /** GV chấm câu tự luận của một bài làm; máy cộng điểm, tính lại điểm thang 10. */
+  gradeEssays(attemptId: string, grades: Record<string, { points: number; comment?: string }>): Promise<ExamAttempt>;
 }

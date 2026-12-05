@@ -18,10 +18,13 @@ import { detectMisconceptions, isGradedType } from '../_shared/mastery/index.ts'
 type Row = Record<string, unknown>;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-/** Điểm KTĐK: số nguyên 1–10, 0,5 làm tròn lên (giống packages/data/src/exam/scoring.ts). */
+/**
+ * Điểm KTĐK: số nguyên 0–10, 0,5 làm tròn lên (giống packages/data/src/exam/scoring.ts). Đề có câu tự luận dài:
+ * SQL v2._exam_rescore (gọi trong exam_record_results, SQL 31) cộng điểm tự luận và tính lại thang 10.
+ */
 export function toScore10(score: number, max: number): number {
-  if (!(max > 0)) return 1;
-  return Math.min(10, Math.max(1, Math.floor((Math.max(0, score) / max) * 10 + 0.5 + 1e-9)));
+  if (!(max > 0)) return 0;
+  return Math.min(10, Math.max(0, Math.floor((Math.max(0, score) / max) * 10 + 0.5 + 1e-9)));
 }
 
 export async function handleExamFinalize(admin: AdminClient, caller: Caller, body: Row): Promise<unknown> {
@@ -120,10 +123,16 @@ export async function handleExamFinalize(admin: AdminClient, caller: Caller, bod
   const base = { examId: e.id, title: e.title, submittedAt: done.submitted_at, released };
   if (!released) return base;
   const slots = (((e.paper as Row)?.[String(done.variant)] ?? []) as Row[]).filter((s) => s.itemId);
+  const essays = Array.isArray(e.essays) ? (e.essays as Row[]) : [];
   return {
     ...base,
-    score: Number(done.score), maxScore: Number(done.max_score), score10: Number(done.score10), seed: Number(done.seed),
-    results: ((done.results ?? []) as Row[]).map((r) => ({ itemId: r.itemId, correct: r.correct === true })),
+    score: Number(done.score), maxScore: Number(done.max_score), score10: done.score10 === null || done.score10 === undefined ? null : Number(done.score10), seed: Number(done.seed),
+    results: ((done.results ?? []) as Row[]).map((r) => ({ itemId: r.itemId, correct: r.correct === true, earned: Number(r.earned) || 0, points: Number(r.points) || 0 })),
     entries: slots.map((s) => ({ id: s.itemId, qtype: s.qtype === 'tl' ? 'tl' : 'tn' })),
+    ...(essays.length ? {
+      essayPending: !!done.essay_pending,
+      essays: essays.map((x) => ({ id: x.id, points: Number(x.points) || 0 })),
+      essayGrades: Object.fromEntries(Object.entries((done.essay_grades ?? {}) as Record<string, Row>).map(([k, v]) => [k, { points: v.points, comment: v.comment ?? null }])),
+    } : {}),
   };
 }

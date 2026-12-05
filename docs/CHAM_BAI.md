@@ -34,3 +34,12 @@ Mã: `packages/data/src/assess/rules.ts` (`teacherGrade`), `supabase/functions/a
 ## Bài nộp & lưu trữ, bảng chấm
 
 Xem docs/LUU_TRU.md.
+
+## Chụp bài giấy: ảnh hoặc PDF
+
+Bài viết → *Chụp bài giấy* nhận **ảnh** và **tệp PDF** (chọn nhiều tệp một lần). Mỗi trang PDF được dựng thành ảnh JPEG (cạnh dài ≈ 2000 px, tối đa 200 trang / tệp;
+tệp có mật khẩu báo lỗi tiếng Việt) bằng pdf.js tải lười (`apps/teacher/src/lib/pdfPages.ts`).
+- Tệp **trùng tên học sinh** (vd `Ngọc Lan.pdf`, không phân biệt dấu / hoa thường) → mọi trang gán cho em đó (một tệp = một em, nhiều trang).
+- Tệp chung (vd `ca-lop.pdf`, scan cả lớp) → chia lần lượt theo danh sách lớp, mỗi em *Số trang mỗi em* (1–4) trang.
+- Dưới mỗi ảnh ghi tệp nguồn + số trang; GV vẫn đổi em, đổi chỗ, "= ảnh trước" như với ảnh chụp.
+Mã thuần: `assess/batchAssign.ts` (`matchStudentByFileName`, `assignBatchPages`), kiểm thử `__tests__/batchAssign.test.ts`, `e2e/de-kiem-tra.spec.ts`.
