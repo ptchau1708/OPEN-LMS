@@ -68,6 +68,34 @@ export function useGrantOnThiAttempts() {
     onSuccess: (_d, x) => qc.invalidateQueries({ queryKey: onThiKeys.assignReport(x.assignmentId) }),
   });
 }
+/** Cho nhiều em làm thêm cùng lúc (mỗi em +add lượt mỗi vòng). */
+export function useGrantOnThiAttemptsMany() {
+  const s = useOnThiService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (x: { assignmentId: string; studentIds: string[]; add?: number }) => {
+      for (const id of x.studentIds) await s.grantAttempts(x.assignmentId, id, x.add ?? 1);
+      return x.studentIds.length;
+    },
+    onSettled: (_d, _e, x) => qc.invalidateQueries({ queryKey: onThiKeys.assignReport(x.assignmentId) }),
+  });
+}
+export function useExtendOnThiDue() {
+  const s = useOnThiService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (x: { assignmentId: string; studentIds: string[]; dueAt: string | null }) => s.extendDue(x.assignmentId, x.studentIds, x.dueAt),
+    onSuccess: (_d, x) => qc.invalidateQueries({ queryKey: onThiKeys.assignReport(x.assignmentId) }),
+  });
+}
+export function useRemindOnThi() {
+  const s = useOnThiService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (x: { assignmentId: string; studentIds?: string[] }) => s.remind(x.assignmentId, x.studentIds),
+    onSuccess: (_d, x) => qc.invalidateQueries({ queryKey: onThiKeys.assignReport(x.assignmentId) }),
+  });
+}
 export function useOnThiStudentAttempts(assignmentId?: string, studentId?: string) {
   const s = useOnThiService();
   return useQuery({ queryKey: onThiKeys.studentAttempts(assignmentId, studentId), queryFn: () => s.studentAttempts(assignmentId as string, studentId as string), enabled: !!assignmentId && !!studentId });

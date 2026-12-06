@@ -22,10 +22,12 @@ export function asgDue(a: OnThiMyAssignment): { text: string; tone: 'ok' | 'warn
   if (state === 'done') return { text: 'Đã xong mọi vòng', tone: 'ok' };
   if (state === 'closed') return { text: 'Đã hết hạn', tone: 'late' };
   if (state === 'late') return { text: 'Quá hạn — vẫn làm được', tone: 'late' };
-  if (!g.dueAt) return { text: 'Không có hạn', tone: 'muted' };
-  const ms = Date.parse(g.dueAt) - Date.now();
+  const due = a.dueExt ?? g.dueAt;
+  if (!due) return { text: 'Không có hạn', tone: 'muted' };
+  const ms = Date.parse(due) - Date.now();
   const days = Math.floor(ms / 86_400_000);
-  return { text: days >= 1 ? `Hạn ${when(g.dueAt)} · còn ${days} ngày` : `Hạn ${when(g.dueAt)}`, tone: days >= 1 ? 'ok' : 'warn' };
+  const label = a.dueExt ? 'Thầy/cô gia hạn cho em tới' : 'Hạn';
+  return { text: days >= 1 ? `${label} ${when(due)} · còn ${days} ngày` : `${label} ${when(due)}`, tone: days >= 1 ? 'ok' : 'warn' };
 }
 
 export default function OnThiAssignedPage() {

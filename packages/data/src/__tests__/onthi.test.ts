@@ -214,6 +214,11 @@ describe('Ôn thi — giao bài, vòng ôn liên tục', () => {
     expect(assignProgress({ asg: late, sets, history: none, now: NOW }).state).toBe('late');
     const closed = assignProgress({ asg: { ...late, latePolicy: 'lock' }, sets, history: none, now: NOW });
     expect([closed.state, closed.rounds[0].open]).toEqual(['closed', false]);
+    // Hạn riêng (gia hạn cho em vắng): mở lại bài đã khóa; bài không hạn thì bỏ qua hạn riêng.
+    const ext = assignProgress({ asg: { ...late, latePolicy: 'lock' }, sets, history: none, dueExt: '2026-12-01T00:00:00Z', now: NOW });
+    expect([ext.state, ext.rounds[0].open, ext.dueExt]).toEqual(['open', true, '2026-12-01T00:00:00Z']);
+    expect(assignProgress({ asg, sets, history: none, now: NOW }).dueExt).toBeUndefined();
+    expect(assignProgress({ asg: { ...asg, dueAt: null }, sets, history: none, dueExt: '2026-11-01T00:00:00Z', now: NOW }).state).toBe('open');
   });
 
   it('đối tượng giao và kiểm tra hợp lệ', () => {
@@ -306,6 +311,51 @@ describe('Ôn thi — giao bài, vòng ôn liên tục', () => {
       const sess = await svc.start(st.id, a.id);
       await svc.submit(sess.attemptId);
       expect(store().items['u-phuhuynh4a']?.at(-1)?.title).toMatch(/đã làm vòng 1: Ôn Toán 4/);
+    } finally {
+      g.localStorage = old;
+    }
+  });
+
+  it('demo: gia hạn riêng mở lại bài đã khóa; nhắc em chưa xong (HS + phụ huynh), không nhắc lại trong 30 phút', async () => {
+    const box = new Map<string, string>();
+    const g = globalThis as { localStorage?: unknown };
+    const old = g.localStorage;
+    g.localStorage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) };
+    try {
+      const ds = make();
+      await ds.signIn('cothu', '123456');
+      const svc = getOnThiService(ds);
+      const items = TOAN45_ITEMS.filter((i) => i.grade === 4 && i.type === 'MCQ').slice(0, 2).map((i) => i.id);
+      const st = await svc.saveSet({ style: 'vio', title: 'Toán 4 – Vòng 1', grade: 4, subject: 'toan', itemIds: items, minutes: 5, points: 1, passScore: 1, lockOrder: false, position: 1, showBoard: true, revealAnswers: true, status: 'draft' });
+      const now = Date.now();
+      const a = await svc.saveAssignment({ title: 'Quá hạn', style: 'vio', grade: 4, setIds: [st.id], targets: [{ classId: 'c-4a', studentIds: ['u-lan4a2', 'u-vy4a6'] }], openAt: new Date(now - 3 * 86_400_000).toISOString(), dueAt: new Date(now - 86_400_000).toISOString(), maxAttempts: 1, unlock: 'submit', latePolicy: 'lock', notifyParents: true });
+      const row = async (id: string) => (await svc.assignmentReport(a.id)).students.find((r) => r.studentId === id)!;
+      expect((await row('u-lan4a2')).state).toBe('closed');
+      await expect(svc.extendDue(a.id, ['u-lan4a2'], new Date(now - 5 * 86_400_000).toISOString())).rejects.toThrow(/sau thời điểm mở/);
+      await expect(svc.extendDue(a.id, ['u-khong-co'], new Date(now + 86_400_000).toISOString())).rejects.toThrow(/không thuộc bài giao/);
+      expect(await svc.extendDue(a.id, ['u-lan4a2'], new Date(now + 2 * 86_400_000).toISOString())).toBe(1);
+      const lan = await row('u-lan4a2');
+      expect([lan.state, !!lan.dueExt]).toEqual(['open', true]);
+      expect((await row('u-vy4a6')).state).toBe('closed');
+
+      expect(await svc.remind(a.id)).toEqual({ sent: 1, skipped: 1 }); // Vy bị khóa → không nhắc
+      expect(await svc.remind(a.id)).toEqual({ sent: 0, skipped: 2 });
+      expect((await row('u-lan4a2')).remindedAt).toBeTruthy();
+      const store = () => JSON.parse(box.get('oe.notify.demo.v1') ?? '{"items":{}}') as { items: Record<string, { kind: string; title: string }[]> };
+      expect(store().items['u-lan4a2']?.filter((n) => n.kind === 'hs-han-bai').map((n) => n.title)).toEqual(['Thầy/cô nhắc: Quá hạn']);
+      expect(store().items['u-phuhuynh4a']?.some((n) => n.kind === 'ph-han-bai' && /Ngọc Lan chưa xong bài ôn thi/.test(n.title))).toBe(true);
+
+      await ds.signOut();
+      await ds.signIn('lan4a2', '123456');
+      const mine = (await svc.myAssignments()).find((m) => m.assignment.id === a.id)!;
+      expect([mine.state, Date.parse(mine.assignment.dueAt!) > now]).toEqual(['open', true]);
+      await expect(svc.start(st.id, a.id)).resolves.toBeTruthy();
+      await expect(svc.remind(a.id)).rejects.toThrow();
+
+      await ds.signOut();
+      await ds.signIn('cothu', '123456');
+      await svc.extendDue(a.id, ['u-lan4a2'], null);
+      expect((await row('u-lan4a2')).dueExt).toBeUndefined();
     } finally {
       g.localStorage = old;
     }

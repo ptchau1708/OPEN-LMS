@@ -165,11 +165,14 @@ export function assignProgress(x: {
   sets: OnThiSet[];
   history: (setId: string) => RoundHistory;
   extra?: number;
+  /** Hạn riêng của em (thay hạn chung; chỉ khi bài có hạn). */
+  dueExt?: string;
   now: number;
 }): OnThiProgress {
   const { asg } = x;
+  const due = asg.dueAt ? (x.dueExt && !Number.isNaN(Date.parse(x.dueExt)) ? x.dueExt : asg.dueAt) : null;
   const before = x.now < Date.parse(asg.openAt);
-  const overdue = !!asg.dueAt && x.now > Date.parse(asg.dueAt);
+  const overdue = !!due && x.now > Date.parse(due);
   const locked = before || (overdue && asg.latePolicy === 'lock');
   const cap = asg.maxAttempts > 0 ? asg.maxAttempts + Math.max(0, x.extra ?? 0) : null;
   let prevDone = true;
@@ -189,7 +192,7 @@ export function assignProgress(x: {
   const done = rounds.filter((r) => r.done).length;
   const total = rounds.length;
   const state: OnThiAssignState = before ? 'upcoming' : total > 0 && done === total ? 'done' : overdue ? (asg.latePolicy === 'lock' ? 'closed' : 'late') : 'open';
-  return { rounds, done, total, state };
+  return { rounds, done, total, state, ...(due && due !== asg.dueAt ? { dueExt: due } : {}) };
 }
 
 /** Em có thuộc đối tượng được giao không. */

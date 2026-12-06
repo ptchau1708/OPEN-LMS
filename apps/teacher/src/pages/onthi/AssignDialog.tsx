@@ -12,7 +12,16 @@ import { STYLE_LABEL } from './OnThiHome';
 
 const isoOrNull = (v: string) => (v ? new Date(v).toISOString() : null);
 
-export function AssignDialog({ open, onClose, user, style, grade, preset, editing, onSaved }: {
+const DAY = 86_400_000;
+/** Hạn = mở + n ngày, lúc 20:00. */
+function dueFrom(openLocal: string, days: number): string {
+  const d = new Date(openLocal ? new Date(openLocal).getTime() : Date.now());
+  d.setDate(d.getDate() + days);
+  d.setHours(20, 0, 0, 0);
+  return toLocalInput(d);
+}
+
+export function AssignDialog({ open, onClose, user, style, grade, preset, editing, copyFrom, started = 0, onSaved }: {
   open: boolean;
   onClose: () => void;
   user: Profile;
@@ -21,6 +30,10 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
   /** Mở hộp với sẵn một bài luyện làm vòng 1. */
   preset?: string;
   editing?: OnThiAssignment;
+  /** Nhân bản: lấy các vòng + cài đặt của bài này, chọn lại lớp / em. */
+  copyFrom?: OnThiAssignment;
+  /** Số em đã làm bài (khi sửa) — để cảnh báo khi đổi các vòng. */
+  started?: number;
   onSaved: (a: OnThiAssignment) => void;
 }) {
   const sets = useOnThiSets({ style, grade });
@@ -54,6 +67,17 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
       setUnlock(editing.unlock);
       setLate(editing.latePolicy);
       setNotify(editing.notifyParents);
+    } else if (copyFrom) {
+      const span = copyFrom.dueAt ? Math.max(DAY, Date.parse(copyFrom.dueAt) - Date.parse(copyFrom.openAt)) : 0;
+      setTitle(`${copyFrom.title} (bản sao)`.slice(0, 120));
+      setRounds(copyFrom.setIds);
+      setTargets([]);
+      setOpenAt(toLocalInput(new Date()));
+      setDueAt(span ? dueFrom('', Math.max(1, Math.round(span / DAY))) : '');
+      setMax(copyFrom.maxAttempts);
+      setUnlock(copyFrom.unlock);
+      setLate(copyFrom.latePolicy);
+      setNotify(copyFrom.notifyParents);
     } else {
       const d = new Date();
       d.setDate(d.getDate() + 7);
@@ -69,7 +93,7 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
       setNotify(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editing, preset, style]);
+  }, [open, editing, copyFrom, preset, style]);
   useEffect(() => {
     if (open && !pickClass && myClasses[0]) setPickClass(myClasses[0].id);
   }, [open, pickClass, myClasses]);
@@ -99,9 +123,10 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
     save.mutate(input, { onSuccess: (a) => onSaved(a) });
   };
 
+  const roundsChanged = !!editing && started > 0 && rounds.join() !== editing.setIds.join();
   const total = targets.reduce((n, t) => n + (t.studentIds.length || (myClasses.find((c) => c.id === t.classId)?.studentIds.length ?? 0)), 0);
   return (
-    <Dialog open={open} onClose={onClose} wide title={editing ? 'Sửa bài đã giao' : `Giao bài ôn ${STYLE_LABEL[style]} · khối ${grade}`}
+    <Dialog open={open} onClose={onClose} wide title={editing ? 'Sửa bài đã giao' : copyFrom ? `Nhân bản bài giao · khối ${grade}` : `Giao bài ôn ${STYLE_LABEL[style]} · khối ${grade}`}
       footer={<>
         <span className="tc-muted tc-small ot-foot">{rounds.length} vòng · {total} học sinh</span>
         <Btn onClick={onClose}>Huỷ</Btn>
@@ -119,7 +144,7 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
                 return (
                   <li key={id}>
                     <span className="ot-rounds__no">Vòng {i + 1}</span>
-                    <span className="ot-rounds__name"><b>{s?.title ?? 'Bài luyện đã xoá'}</b>{s ? <span className="tc-muted tc-small"> · {s.itemIds.length} câu · {s.minutes} phút{s.status === 'draft' ? ' · chỉ dùng để giao' : ''}</span> : null}</span>
+                    <span className="ot-rounds__name"><b>{s?.title ?? 'Bài luyện đã xoá'}</b>{s ? <span className="tc-muted tc-small"> · {s.itemIds.length} câu · {s.minutes} phút · đạt từ {s.passScore}/{s.itemIds.length * s.points}{s.status === 'draft' ? ' · chỉ dùng để giao' : ''}</span> : null}</span>
                     <span className="tc-row">
                       <Btn size="sm" kind="ghost" aria-label={`Đưa vòng ${i + 1} lên`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
                       <Btn size="sm" kind="ghost" aria-label={`Đưa vòng ${i + 1} xuống`} disabled={i === rounds.length - 1} onClick={() => move(i, 1)}>↓</Btn>
@@ -130,11 +155,15 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
               })}
             </ol>
           ) : <p className="tc-muted tc-small">Chưa có vòng nào. Thêm bài luyện ở ô dưới.</p>}
-          <select className="tc-input" value="" aria-label="Thêm vòng" data-testid="ot-asg-addround"
-            onChange={(e) => { if (e.target.value) setRounds((r) => [...r, e.target.value]); }} disabled={!unused.length}>
-            <option value="">{unused.length ? `+ Thêm vòng ${rounds.length + 1} từ bài luyện khối ${grade}` : 'Đã dùng hết bài luyện của khối này'}</option>
-            {unused.map((s) => <option key={s.id} value={s.id}>{s.title} ({s.itemIds.length} câu{s.status === 'draft' ? ', nháp' : ''})</option>)}
-          </select>
+          <div className="ot-addround">
+            <select className="tc-input" value="" aria-label="Thêm vòng" data-testid="ot-asg-addround"
+              onChange={(e) => { if (e.target.value) setRounds((r) => [...r, e.target.value]); }} disabled={!unused.length}>
+              <option value="">{unused.length ? `+ Thêm vòng ${rounds.length + 1} từ bài luyện khối ${grade}` : 'Đã dùng hết bài luyện của khối này'}</option>
+              {unused.map((s) => <option key={s.id} value={s.id}>{s.title} ({s.itemIds.length} câu{s.status === 'draft' ? ', nháp' : ''})</option>)}
+            </select>
+            {unused.length > 1 ? <Btn size="sm" icon="plus" onClick={() => setRounds((r) => [...r, ...unused.slice(0, 20 - r.length).map((x) => x.id)])} data-testid="ot-asg-addall">Thêm tất cả ({unused.length} bài)</Btn> : null}
+          </div>
+          {roundsChanged ? <p className="tc-alert tc-alert--warn tc-small" role="status">Đã có {started} em làm bài. Bỏ hoặc đổi thứ tự vòng: bài đã làm của vòng bị bỏ không còn tính; vòng mới thêm em làm từ đầu.</p> : null}
         </div>
 
         <div className="tc-field">
@@ -158,7 +187,10 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
 
         <div className="tc-grid2 tc-grid2--tight">
           <Field label="Mở lúc"><input className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
-          <Field label="Hạn nộp" help="Để trống: không có hạn."><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
+          <Field label="Hạn nộp" help={<span className="ot-duechips">
+            {[[3, '+3 ngày'], [7, '+1 tuần'], [14, '+2 tuần']].map(([d, l]) => <button key={l} type="button" className="tc-linkbtn" onClick={() => setDueAt(dueFrom(openAt, d as number))}>{l}</button>)}
+            <button type="button" className="tc-linkbtn" onClick={() => setDueAt('')} data-testid="ot-asg-nodue">Không hạn</button>
+          </span>}><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} data-testid="ot-asg-due" /></Field>
         </div>
         <div className="tc-grid2 tc-grid2--tight">
           <Field label="Số lần làm mỗi vòng" help="0 = không giới hạn. Thầy/cô cho làm thêm từng em sau.">
@@ -193,24 +225,30 @@ function ClassPick({ classId, target, onChange }: { classId: string; target?: On
   // "Chọn từng em" khi chưa chọn em nào: vẫn hiện danh sách để chọn (chưa giao cho ai).
   const [pickMode, setPickMode] = useState(false);
   const shown = mode === 'none' && pickMode ? 'some' : mode;
-  const toggle = (id: string) => {
-    const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
-    setPickMode(true);
-    onChange(next.length ? { classId, studentIds: next } : null);
-  };
+  const all = (students.data ?? []).map((s) => s.id);
+  const setPicked = (next: string[]) => { setPickMode(true); onChange(next.length ? { classId, studentIds: next } : null); };
+  const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   return (
     <div className="ot-pick">
       <Seg label="Đối tượng trong lớp" value={shown}
         onChange={(m) => { setPickMode(m === 'some'); onChange(m === 'all' ? { classId, studentIds: [] } : m === 'some' && picked.length ? { classId, studentIds: picked } : null); }}
         options={[{ value: 'none', label: 'Không giao' }, { value: 'all', label: 'Cả lớp' }, { value: 'some', label: 'Chọn từng em' }]} />
-      {shown === 'all' ? <p className="tc-muted tc-small">Giao cho cả lớp — em vào lớp sau cũng được giao.</p> : (
-        <div className="tc-pickstudents" data-testid="ot-asg-students">
-          {(students.data ?? []).map((s) => (
-            <button key={s.id} type="button" aria-pressed={picked.includes(s.id)} onClick={() => toggle(s.id)}>
-              <Avatar mascot={s.avatarMascot} color={s.avatarColor} size={26} /> {s.name}
-            </button>
-          ))}
-        </div>
+      {shown === 'all' ? <p className="tc-muted tc-small">Giao cho cả lớp ({all.length} em) — em vào lớp sau cũng được giao.</p>
+        : shown === 'none' ? <p className="tc-muted tc-small">Lớp này chưa được giao. Chọn <b>Cả lớp</b> hoặc <b>Chọn từng em</b>.</p> : (
+        <>
+          <div className="tc-row tc-small ot-picktools">
+            <span>Đã chọn <b>{picked.length}</b>/{all.length} em</span>
+            <button type="button" className="tc-linkbtn" onClick={() => setPicked(all)} disabled={picked.length === all.length} data-testid="ot-asg-pickall">Chọn hết</button>
+            <button type="button" className="tc-linkbtn" onClick={() => setPicked([])} disabled={!picked.length}>Bỏ chọn</button>
+          </div>
+          <div className="tc-pickstudents" data-testid="ot-asg-students">
+            {(students.data ?? []).map((s) => (
+              <button key={s.id} type="button" aria-pressed={picked.includes(s.id)} onClick={() => toggle(s.id)}>
+                <Avatar mascot={s.avatarMascot} color={s.avatarColor} size={26} /> {s.name}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

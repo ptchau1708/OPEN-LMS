@@ -274,4 +274,65 @@ test.describe('Ôn thi — giáo viên', () => {
     await expect(page.getByTestId('ot-asg-progress').locator('tbody tr')).toHaveCount(2);
     w.expectClean();
   });
+
+  test('tiến độ: lọc, nhắc em chưa xong, cho nhiều em làm thêm, gia hạn riêng, tổng hợp từng vòng; nhân bản bài giao', async ({ page }) => {
+    const w = watchErrors(page);
+    await teacherLogin(page, 'thayquang');
+    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await page.getByRole('button', { name: 'Bài đã giao' }).click();
+    const row = page.getByTestId('ot-asgs').getByRole('row', { name: /Ôn thi Trạng Nguyên – Tuần 1/ });
+    await expect(row).toContainText('Đang mở');
+    await row.getByRole('button', { name: 'Tiến độ' }).click();
+    const prog = page.getByTestId('ot-asg-progress');
+    await expect(prog.locator('tbody tr')).toHaveCount(4);
+    await expect(page.getByTestId('ot-asg-summary')).toContainText('Đã làm 3/4 · đạt 1');
+
+    await page.getByRole('button', { name: 'Chưa làm', exact: true }).click();
+    await expect(prog.locator('tbody tr')).toHaveCount(1);
+    await expect(prog.locator('tbody tr')).toContainText('Minh Khang');
+    await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
+
+    // Nhắc mọi em chưa xong; bấm lại ngay → không gửi trùng.
+    await page.getByTestId('ot-asg-remind-all').click();
+    await expect(page.getByTestId('ot-asg-msg')).toHaveText('Đã nhắc 4 em (và phụ huynh).');
+    await expect(prog.getByRole('row', { name: /Minh Khang/ })).toContainText('Đã nhắc');
+    await page.getByTestId('ot-asg-remind-all').click();
+    await expect(page.getByTestId('ot-asg-msg')).toContainText('Không có em nào cần nhắc');
+
+    // Chọn 2 em: cho làm thêm 1 lượt, gia hạn riêng.
+    await prog.getByLabel('Chọn Hồng Phúc').check();
+    await prog.getByLabel('Chọn Thu Trang').check();
+    await expect(page.getByTestId('ot-asg-bulk')).toContainText('Đã chọn 2 em');
+    await page.getByTestId('ot-asg-grant-many').click();
+    await expect(page.getByTestId('ot-asg-msg')).toHaveText('Đã cho 2 em làm thêm 1 lượt mỗi vòng.');
+    await expect(prog.getByRole('row', { name: /Hồng Phúc/ }).getByTestId('ot-asg-grant')).toContainText('(+1)');
+    await prog.getByLabel('Chọn Hồng Phúc').check();
+    await page.getByTestId('ot-asg-extend').click();
+    await expect(page.getByRole('dialog', { name: 'Gia hạn riêng cho 1 em' })).toBeVisible();
+    await shot(page, 'gv-on-thi-gia-han');
+    await page.getByTestId('ot-ext-save').click();
+    await expect(page.getByTestId('ot-asg-msg')).toContainText('Đã gia hạn riêng cho 1 em tới');
+    await expect(prog.getByRole('row', { name: /Hồng Phúc/ }).getByTestId('ot-asg-dueext')).toBeVisible();
+    await page.getByTestId('ot-asg-selwaiting').click();
+    await expect(page.getByTestId('ot-asg-bulk')).toContainText('Đã chọn 4 em');
+    await shot(page, 'gv-on-thi-tien-do-chon');
+
+    // Nhân bản: giữ các vòng + cài đặt, chọn hết lớp, hạn nhanh +3 ngày.
+    await page.getByRole('button', { name: 'Danh sách' }).click();
+    await page.getByRole('button', { name: 'Bài đã giao' }).click();
+    await page.getByTestId('ot-asgs').getByRole('row', { name: /Ôn thi Trạng Nguyên – Tuần 1/ }).getByTestId('ot-asg-copy').click();
+    const dlg = page.getByRole('dialog', { name: 'Nhân bản bài giao · khối 5' });
+    await expect(dlg.getByTestId('ot-asg-title')).toHaveValue('Ôn thi Trạng Nguyên – Tuần 1 (bản sao)');
+    await expect(dlg.getByTestId('ot-asg-rounds').locator('li')).toHaveCount(2);
+    await dlg.getByRole('button', { name: 'Chọn từng em' }).click();
+    await dlg.getByTestId('ot-asg-pickall').click();
+    await expect(dlg).toContainText('Đã chọn 4/4 em');
+    await dlg.getByRole('button', { name: '+3 ngày' }).click();
+    await expect(dlg.getByTestId('ot-asg-due')).not.toHaveValue('');
+    await shot(page, 'gv-on-thi-nhan-ban');
+    await dlg.getByTestId('ot-asg-save').click();
+    await expect(page.getByRole('heading', { name: 'Ôn thi Trạng Nguyên – Tuần 1 (bản sao)' })).toBeVisible();
+    await expect(page.getByTestId('ot-asg-progress').locator('tbody tr')).toHaveCount(4);
+    w.expectClean();
+  });
 });

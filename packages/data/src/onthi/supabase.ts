@@ -77,6 +77,7 @@ export function fromAssignmentJson(r: Row): OnThiAssignment {
     openAt: String(r.openAt ?? ''), dueAt: r.dueAt ? String(r.dueAt) : null, maxAttempts: num(r.maxAttempts),
     unlock: r.unlock === 'submit' ? 'submit' : 'pass', latePolicy: r.latePolicy === 'lock' ? 'lock' : 'allow', notifyParents: r.notifyParents !== false,
     extra: Object.fromEntries(Object.entries((r.extra ?? {}) as Row).map(([k, v]) => [k, num(v)])),
+    ...(r.dueExt && typeof r.dueExt === 'object' && Object.keys(r.dueExt as Row).length ? { dueExt: Object.fromEntries(Object.entries(r.dueExt as Row).map(([k, v]) => [k, String(v)])) } : {}),
     ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),
     ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}),
     ...(r.students !== undefined ? { students: num(r.students) } : {}), ...(r.completed !== undefined ? { completed: num(r.completed) } : {}),
@@ -97,7 +98,7 @@ export function fromProgressJson(r: Row): OnThiProgress {
         ...(ip ? { inProgress: { attemptId: String(ip.attemptId), deadlineAt: String(ip.deadlineAt) } } : {}),
       };
     }),
-    done: num(r.done), total: num(r.total), state,
+    done: num(r.done), total: num(r.total), state, ...(r.dueExt ? { dueExt: String(r.dueExt) } : {}),
   };
 }
 
@@ -162,12 +163,31 @@ export class SupabaseOnThiService implements OnThiService {
       assignment: fromAssignmentJson(j.assignment as Row),
       students: ((j.students ?? []) as Row[]).map((r) => ({
         studentId: String(r.studentId), name: String(r.name ?? ''), ...(r.classId ? { classId: String(r.classId) } : {}),
-        ...(r.className ? { className: String(r.className) } : {}), extra: num(r.extra), ...fromProgressJson(r),
+        ...(r.className ? { className: String(r.className) } : {}), extra: num(r.extra),
+        ...(r.remindedAt ? { remindedAt: String(r.remindedAt) } : {}), ...fromProgressJson(r),
       })),
     };
   }
   async grantAttempts(assignmentId: string, studentId: string, add = 1): Promise<void> {
     await this.rpc('onthi_assign_grant', { p_id: assignmentId, p_student: studentId, p_add: add }, 'Chưa cho làm thêm được.');
+  }
+  async extendDue(assignmentId: string, studentIds: string[], dueAt: string | null): Promise<number> {
+    return num(await this.rpc32('onthi_assign_extend', { p_id: assignmentId, p_students: studentIds, p_due: dueAt }, 'Chưa gia hạn được.'));
+  }
+  async remind(assignmentId: string, studentIds?: string[]): Promise<{ sent: number; skipped: number }> {
+    const r = await this.rpc32<Row>('onthi_assign_remind', { p_id: assignmentId, p_students: studentIds?.length ? studentIds : null }, 'Chưa nhắc được.');
+    return { sent: num(r?.sent), skipped: num(r?.skipped) };
+  }
+  /** RPC có từ SQL 32: chưa chạy SQL 32 thì báo rõ. */
+  private async rpc32<T>(fn: string, args: Row, fallback: string): Promise<T> {
+    const sb = await this.db();
+    const { data, error } = await sb.rpc(fn, args);
+    if (error) {
+      const code = (error as { code?: string }).code;
+      if (code === 'PGRST202' || code === '42883') throw Object.assign(new Error('Chức năng này cần chạy SQL 32 (32_on-thi-nhac-gia-han.sql) trong Supabase. Thầy/cô nhờ quản trị chạy giúp nhé.'), { friendly: true });
+      throw err(error, fallback);
+    }
+    return data as T;
   }
   async studentAttempts(assignmentId: string, studentId: string): Promise<OnThiAttemptRow[]> {
     const list = await this.rpc<Row[]>('onthi_assign_attempts', { p_id: assignmentId, p_student: studentId }, 'Chưa tải được bài làm.');

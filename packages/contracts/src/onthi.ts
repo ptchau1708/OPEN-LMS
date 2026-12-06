@@ -258,6 +258,8 @@ export interface OnThiAssignment {
   notifyParents: boolean;
   /** Lượt làm thêm thầy/cô cho từng em (id HS → số lượt), cộng vào maxAttempts của mọi vòng. */
   extra?: Record<string, number>;
+  /** Hạn riêng từng em (id HS → thời điểm) — thầy/cô gia hạn cho em vắng / ốm. SQL 32. */
+  dueExt?: Record<string, string>;
   createdBy?: string;
   createdByName?: string;
   createdAt?: string;
@@ -266,7 +268,7 @@ export interface OnThiAssignment {
   completed?: number;
 }
 
-export type OnThiAssignmentInput = Omit<OnThiAssignment, 'id' | 'extra' | 'createdBy' | 'createdByName' | 'createdAt' | 'students' | 'completed'> & { id?: string };
+export type OnThiAssignmentInput = Omit<OnThiAssignment, 'id' | 'extra' | 'dueExt' | 'createdBy' | 'createdByName' | 'createdAt' | 'students' | 'completed'> & { id?: string };
 
 /** Một vòng trong bài được giao, nhìn từ phía một em. */
 export interface OnThiRoundState {
@@ -296,6 +298,8 @@ export interface OnThiProgress {
   done: number;
   total: number;
   state: OnThiAssignState;
+  /** Hạn riêng của em (khi thầy/cô gia hạn); không có = hạn chung. */
+  dueExt?: string;
 }
 
 /** Bài được giao của em (không kèm danh sách đối tượng giao). */
@@ -310,6 +314,8 @@ export interface OnThiAssignReportRow extends OnThiProgress {
   className?: string;
   /** Lượt làm thêm đã cho. */
   extra: number;
+  /** Lần thầy/cô nhắc gần nhất. */
+  remindedAt?: string;
 }
 
 export interface OnThiAssignReport {
@@ -345,6 +351,10 @@ export interface OnThiService {
   assignmentReport(id: string): Promise<OnThiAssignReport>;
   /** Cho em làm thêm `add` lượt (mỗi vòng). */
   grantAttempts(assignmentId: string, studentId: string, add?: number): Promise<void>;
+  /** Gia hạn riêng cho các em; `dueAt` null = bỏ hạn riêng (về hạn chung). Trả về số em đã đổi. */
+  extendDue(assignmentId: string, studentIds: string[], dueAt: string | null): Promise<number>;
+  /** Nhắc các em chưa xong (không truyền = mọi em chưa xong). Em vừa được nhắc < 30 phút thì bỏ qua. */
+  remind(assignmentId: string, studentIds?: string[]): Promise<{ sent: number; skipped: number }>;
   /** Các lần nộp của một em trong bài giao (thầy/cô, hoặc chính em). */
   studentAttempts(assignmentId: string, studentId: string): Promise<OnThiAttemptRow[]>;
   /* Học sinh */

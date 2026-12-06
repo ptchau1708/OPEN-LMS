@@ -90,6 +90,7 @@ export default function Assign({ user }: { user: Profile }) {
         <section className="tc-card tc-stack">
           <h2>Giao bài mới</h2>
           <div className="tc-field"><span className="tc-field__label">1. Nội dung</span><Seg label="Loại" value={kind} onChange={(k) => { setKind(k); setTargetId(''); }} options={[{ value: 'lesson', label: 'Bài giảng' }, { value: 'qpack', label: 'Gói câu hỏi' }, { value: 'package', label: 'Gói HTML5' }]} /></div>
+          <p className="tc-small tc-muted" data-testid="assign-onthi-hint">Bài ôn thi kiểu Trạng Nguyên / VioEdu nhiều vòng (vòng sau mở khi xong vòng trước): giao ở <Link to="/on-thi">Ôn thi → Giao bài ôn</Link>.</p>
           {kind === 'qpack' && (qpacks.data?.length ?? 0) > 5 ? (
             <input className="tc-input" value={packQ} onChange={(e) => setPackQ(e.target.value)} placeholder="Lọc gói: tên, mạch kiến thức, môn…" aria-label="Lọc gói câu hỏi" data-testid="assign-pack-q" />
           ) : null}

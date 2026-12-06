@@ -67,3 +67,16 @@ tr.ot-worst td { background: var(--tc-warn-soft); }
 .ot-review__head { width: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
 .ot-review__kid { padding: 10px; border-top: 1px solid var(--p-line); }
 @media (max-width: 900px) { .ot-work { grid-template-columns: minmax(0, 1fr); } }
+
+/* Giao bài ôn: chọn nhanh, nhắc nhở, gia hạn riêng, tổng hợp vòng (SQL 32) */
+.ot-addround { display: flex; gap: 8px; align-items: center; }
+.ot-addround select { flex: 1; }
+.ot-duechips { display: inline-flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
+.ot-picktools { gap: 10px; }
+.ot-progfilters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-bottom: 10px; }
+.ot-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 16px 10px; padding: 8px 12px; border-radius: 10px; background: var(--p-accent-soft); }
+.ot-checkcol { width: 34px; text-align: center; }
+.ot-checkcol input { width: 16px; height: 16px; cursor: pointer; }
+.ot-prog tr.is-sel td { background: color-mix(in srgb, var(--p-accent) 6%, transparent); }
+.ot-prog tfoot td { border-top: 2px solid var(--p-line); background: var(--tc-surface-2); vertical-align: top; white-space: normal; }
+.ot-note { color: var(--p-accent); margin-top: 2px; }

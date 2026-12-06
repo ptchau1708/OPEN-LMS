@@ -73,7 +73,34 @@ Thầy/cô: **Ôn thi → Giao bài ôn** (hoặc nút *Giao* ở một bài luy
 
 Chỉ tính các lần làm **thuộc bài giao** (lần làm tự luyện không tính). Trang **Tiến độ**: từng em × từng vòng (điểm cao nhất, đạt/chưa đạt, số lần), trạng thái, *Xem bài* (các lần nộp, mở từng câu kèm đáp án), *Cho làm thêm*, *Xuất Excel*. Người giao / quản trị thấy mọi em; thầy/cô khác chỉ thấy em lớp mình. Xoá bài giao: bài làm của HS vẫn giữ (thành lần tự luyện). Bài luyện đang là một vòng của bài giao thì không xoá được.
 
-Quy tắc mở vòng có hai bản giống nhau: TS `assignProgress` (`packages/data/src/onthi/scoring.ts`, dùng ở demo) và SQL `v2._onthi_asg_state`.
+**Hộp Giao bài ôn**: *Thêm tất cả* bài luyện còn lại thành các vòng; mỗi vòng ghi mức đạt; *Chọn từng em* có *Chọn hết / Bỏ chọn* và số em đã chọn; hạn nhanh *+3 ngày / +1 tuần / +2 tuần / Không hạn* (20:00). Khi sửa bài đã có em làm mà bỏ / đổi thứ tự vòng → cảnh báo.
+
+**Danh sách Bài đã giao**: trạng thái *Sắp mở / Đang mở / Quá hạn / Đã khóa*; **Nhân bản** = giữ các vòng + cài đặt, chọn lại lớp / em, mở từ bây giờ, hạn giữ khoảng cách như bài gốc (giao cho lớp khác hoặc tuần sau).
+
+**Trang Tiến độ** (SQL 32):
+
+| Chức năng | Ý nghĩa |
+|---|---|
+| Lọc | Trạng thái (Tất cả / Chưa làm / Đang ôn / Xong / Quá hạn – khóa), lớp (khi giao nhiều lớp) |
+| Chọn nhiều em | Ô chọn từng dòng, chọn cả bảng, *Chọn em chưa xong* |
+| **Nhắc nhở** | Nút *Nhắc em chưa xong (n)* hoặc nhắc các em đã chọn: HS nhận thông báo "Thầy/cô nhắc: …" (`hs-han-bai`), phụ huynh nhận "… chưa xong bài ôn thi" (`ph-han-bai`) nếu bài bật báo phụ huynh. Chỉ nhắc em đang làm được (đang mở / quá hạn vẫn cho làm); mỗi em cách nhau ít nhất 30 phút; dòng ghi "Đã nhắc …" |
+| Cho làm thêm 1 lượt | Cho nhiều em cùng lúc (mỗi vòng +1 lượt) |
+| **Gia hạn riêng** | Hạn riêng cho các em đã chọn (em vắng, ốm…): em làm được tới hạn riêng kể cả khi bài đã khóa với cả lớp; HS thấy "Thầy/cô gia hạn cho em tới …". *Bỏ hạn riêng* về hạn chung. Bài không hạn thì không cần gia hạn |
+| Tổng hợp từng vòng | Dòng cuối bảng: số em đã làm / đạt, điểm trung bình và cao nhất (điểm cao nhất của mỗi em) |
+| Xuất Excel | Thêm cột *Hạn riêng* |
+
+**Nhắc hạn tự động** (19:00 hằng ngày, cùng lần nhắc bài giảng): bài ôn thi hết hạn (theo hạn của từng em) trước hết ngày mai mà em chưa xong mọi vòng → nhắc HS và phụ huynh, mỗi em một lần cho mỗi hạn.
+
+Trang *Giao bài* chung có dòng chỉ sang *Ôn thi → Giao bài ôn*.
+
+Quy tắc mở vòng có hai bản giống nhau: TS `assignProgress` (`packages/data/src/onthi/scoring.ts`, dùng ở demo; nhận `dueExt` = hạn riêng) và SQL `v2._onthi_asg_state` (SQL 32: `v2._onthi_due_of`).
+
+SQL 32 — `supabase/migrations/20261207000001_v2_on_thi_nhac.sql`:
+
+- Cột `v2.onthi_assignments.due_ext` (hạn riêng `{id HS: thời điểm}`), `remind_log` (lần nhắc gần nhất).
+- `v2._onthi_due_of(g, em)`; `_onthi_asg_state` dùng hạn riêng, trả thêm `dueExt`; `onthi_my_assignments` trả hạn của em; `onthi_assign_report` thêm `remindedAt`.
+- RPC thầy/cô: `onthi_assign_extend(id, ids[], hạn | null)`, `onthi_assign_remind(id, ids[] | null)` → `{sent, skipped}`.
+- `_due_notify` (19:00) thêm bài ôn thi sắp hết hạn.
 
 ## Chấm điểm (`packages/data/src/onthi/scoring.ts`, Edge Function `grade/onthi.ts`)
 
@@ -100,7 +127,7 @@ SQL 27 — `supabase/migrations/20261130000001_v2_on_thi_giao.sql`:
 
 ## Triển khai
 
-1. Chạy `supabase-sql/26_on-thi.sql` rồi `supabase-sql/27_giao-bai-on-thi.sql` trong SQL Editor của Supabase.
+1. Chạy `supabase-sql/26_on-thi.sql`, `supabase-sql/27_giao-bai-on-thi.sql` rồi `supabase-sql/32_on-thi-nhac-gia-han.sql` trong SQL Editor của Supabase.
 2. Chạy `trien-khai-ham.bat` (hàm `grade` có action mới và mã chấm dạng mới; các hàm khác dùng chung `_shared/scoring`). Tệp đã có `--yes` vì Supabase CLI mới hỏi xác nhận trước khi triển khai.
 3. Chạy `day-len-github.bat`, rồi Ctrl+Shift+R trên app.
 
@@ -110,5 +137,5 @@ SQL 27 — `supabase/migrations/20261130000001_v2_on_thi_giao.sql`:
 
 - `packages/activity-engine`: `TRUE_FALSE_MULTI/score.test.ts`, thẻ nhiễu trong `WORD_CLASSIFY/score.test.ts`.
 - `packages/data`: `onthi.test.ts` (chấm, xếp hạng, khóa thứ tự, dịch vụ demo; giao bài: mở vòng, lượt, hạn, báo HS/phụ huynh), `wordTemplate.test.ts` (mẫu Word Ôn thi đọc lại đủ câu).
-- pgTAP: `supabase/tests/database/on_thi.test.sql`, `on_thi_giao.test.sql` (37 kiểm).
-- e2e: `e2e/on-thi.spec.ts` (học sinh hai kiểu, luyện theo dạng, điện thoại, bài được giao — vòng 2 khóa/mở, giao riêng; giáo viên tạo bài từ tệp Word mẫu, kết quả, sửa mức đạt, giao bài từng em, tiến độ, cho làm thêm, xem bài, xuất Excel).
+- pgTAP: `supabase/tests/database/on_thi.test.sql`, `on_thi_giao.test.sql` (37 kiểm), `on_thi_nhac.test.sql` (23 kiểm: gia hạn riêng, nhắc nhở, nhắc hạn 19:00).
+- e2e: `e2e/on-thi.spec.ts` (học sinh hai kiểu, luyện theo dạng, điện thoại, bài được giao — vòng 2 khóa/mở, giao riêng; giáo viên tạo bài từ tệp Word mẫu, kết quả, sửa mức đạt, giao bài từng em, tiến độ, cho làm thêm, xem bài, xuất Excel; lọc, nhắc nhở, cho nhiều em làm thêm, gia hạn riêng, tổng hợp từng vòng, nhân bản bài giao).

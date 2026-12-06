@@ -37,7 +37,8 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignProgress, compareOnThi, buildCards, isTargeted, orderSets, rankRows, summarize, validateAssignment, validateSet, type RoundHistory } from './scoring';
 import { demoNotify } from '../notify/demo';
 
-const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts', asg: 'onthi.assignments' } as const;
+const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts', asg: 'onthi.assignments', remind: 'onthi.remind' } as const;
+const REMIND_GAP_MS = 30 * 60_000;
 const SEED_V = 2;
 const DAY = 86_400_000;
 const STATE_ORDER: Record<OnThiProgress['state'], number> = { open: 0, late: 1, upcoming: 2, done: 3, closed: 4 };
@@ -198,7 +199,8 @@ export class DemoOnThiService implements OnThiService {
   private progress(s: KVStorage, asg: OnThiAssignment, studentId: string, now: Date): OnThiProgress {
     const all = new Map(this.sets(s).map((x) => [x.id, x]));
     const sets = asg.setIds.map((id) => all.get(id)).filter((x): x is OnThiSet => !!x);
-    return assignProgress({ asg, sets, history: (id) => this.history(s, asg.id, studentId, all.get(id)!), extra: asg.extra?.[studentId] ?? 0, now: now.getTime() });
+    const dueExt = asg.dueExt?.[studentId];
+    return assignProgress({ asg, sets, history: (id) => this.history(s, asg.id, studentId, all.get(id)!), extra: asg.extra?.[studentId] ?? 0, ...(dueExt ? { dueExt } : {}), now: now.getTime() });
   }
   /** Học sinh được giao (kèm lớp). */
   private async targetStudents(asg: Pick<OnThiAssignment, 'targets'>): Promise<{ p: Profile; classId: string; className: string }[]> {
@@ -355,7 +357,7 @@ export class DemoOnThiService implements OnThiService {
     const { students: _s, completed: _c, ...clean } = input as OnThiAssignmentInput & { students?: number; completed?: number };
     void _s; void _c;
     const out: OnThiAssignment = {
-      ...clean, id: old?.id ?? uid('otg'), title: input.title.trim(), dueAt: input.dueAt || null, extra: old?.extra ?? {},
+      ...clean, id: old?.id ?? uid('otg'), title: input.title.trim(), dueAt: input.dueAt || null, extra: old?.extra ?? {}, dueExt: old?.dueExt ?? {},
       createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? now.toISOString(),
     };
     writeJson(s, K.asg, [...list.filter((x) => x.id !== out.id), out]);
@@ -388,8 +390,9 @@ export class DemoOnThiService implements OnThiService {
     if (!asg || !(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài giao này.');
     const people = await this.targetStudents(asg);
     const mine = me.role === 'admin' || asg.createdBy === me.id ? null : new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    const log = readJson<Record<string, Record<string, string>>>(s, K.remind, {})[asg.id] ?? {};
     const rows = people.filter((x) => !mine || mine.has(x.classId)).map(({ p, classId, className }) => ({
-      studentId: p.id, name: p.name, classId, className, extra: asg.extra?.[p.id] ?? 0, ...this.progress(s, asg, p.id, now),
+      studentId: p.id, name: p.name, classId, className, extra: asg.extra?.[p.id] ?? 0, ...(log[p.id] ? { remindedAt: log[p.id] } : {}), ...this.progress(s, asg, p.id, now),
     }));
     return { assignment: await this.asgSummary(s, asg, now), students: rows };
   }
@@ -402,6 +405,59 @@ export class DemoOnThiService implements OnThiService {
     if (!(await this.targetStudents(asg)).some((x) => x.p.id === studentId)) throw friendly('Em này không thuộc bài giao.');
     const n = Math.max(0, Math.min(20, (asg.extra?.[studentId] ?? 0) + Math.round(add)));
     writeJson(s, K.asg, list.map((x) => (x.id === assignmentId ? { ...x, extra: { ...(x.extra ?? {}), [studentId]: n } } : x)));
+  }
+  /** Em thuộc bài giao mà thầy/cô này được thao tác (người giao, quản trị, hoặc dạy lớp của em). */
+  private async mayTouch(me: Profile, asg: OnThiAssignment): Promise<Map<string, { p: Profile; classId: string }>> {
+    const people = await this.targetStudents(asg);
+    const full = me.role === 'admin' || asg.createdBy === me.id;
+    const mine = full ? null : new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    return new Map(people.filter((x) => !mine || mine.has(x.classId)).map((x) => [x.p.id, x]));
+  }
+  async extendDue(assignmentId: string, studentIds: string[], dueAt: string | null): Promise<number> {
+    const me = await this.staff();
+    const { s } = await this.kv();
+    const list = this.asgs(s);
+    const asg = list.find((x) => x.id === assignmentId);
+    if (!asg || !(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài giao này.');
+    if (!asg.dueAt) throw friendly('Bài giao này không có hạn nộp nên không cần gia hạn.');
+    if (!studentIds.length) throw friendly('Chọn ít nhất một em.');
+    if (dueAt !== null && (Number.isNaN(Date.parse(dueAt)) || Date.parse(dueAt) <= Date.parse(asg.openAt))) throw friendly('Hạn riêng phải sau thời điểm mở bài.');
+    const may = await this.mayTouch(me, asg);
+    if (studentIds.some((id) => !may.has(id))) throw friendly('Có em không thuộc bài giao hoặc thầy/cô chưa dạy lớp của em.');
+    const ext = { ...(asg.dueExt ?? {}) };
+    for (const id of studentIds) { if (dueAt === null) delete ext[id]; else ext[id] = new Date(dueAt).toISOString(); }
+    writeJson(s, K.asg, list.map((x) => (x.id === assignmentId ? { ...x, dueExt: ext } : x)));
+    return studentIds.length;
+  }
+  async remind(assignmentId: string, studentIds?: string[]): Promise<{ sent: number; skipped: number }> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    await this.finalizeOverdue(s, now);
+    const asg = this.asgs(s).find((x) => x.id === assignmentId);
+    if (!asg || !(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài giao này.');
+    if (now.getTime() < Date.parse(asg.openAt)) throw friendly('Bài chưa mở, chưa nhắc được.');
+    const all = readJson<Record<string, Record<string, string>>>(s, K.remind, {});
+    const log = { ...(all[asg.id] ?? {}) };
+    let sent = 0;
+    let skipped = 0;
+    const fmt = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+    for (const [id, x] of await this.mayTouch(me, asg)) {
+      if (studentIds?.length && !studentIds.includes(id)) continue;
+      const pr = this.progress(s, asg, id, now);
+      const last = log[id] ? Date.parse(log[id]) : 0;
+      if ((pr.state !== 'open' && pr.state !== 'late') || now.getTime() - last < REMIND_GAP_MS) { skipped++; continue; }
+      const due = pr.dueExt ?? asg.dueAt;
+      const body = `Còn ${pr.total - pr.done} vòng chưa xong${due ? `. Hạn ${fmt(due)}` : ''}.`;
+      demoNotify.add([id], { kind: 'hs-han-bai', title: `Thầy/cô nhắc: ${asg.title}`, body: `${body} Em làm tiếp nhé!`, link: `/on-thi/giao/${asg.id}`, ref: { assignmentId: asg.id } });
+      if (asg.notifyParents) {
+        const parents = await this.guardiansOf(s, [id]);
+        if (parents.length) demoNotify.add(parents, { kind: 'ph-han-bai', title: `${x.p.name} chưa xong bài ôn thi: ${asg.title}`, body, link: '/phu-huynh', ref: { studentId: id, assignmentId: asg.id } });
+      }
+      log[id] = now.toISOString();
+      sent++;
+    }
+    writeJson(s, K.remind, { ...all, [asg.id]: log });
+    return { sent, skipped };
   }
   async studentAttempts(assignmentId: string, studentId: string): Promise<OnThiAttemptRow[]> {
     const me = await this.me();
@@ -431,11 +487,12 @@ export class DemoOnThiService implements OnThiService {
     const out: OnThiMyAssignment[] = [];
     for (const a of this.asgs(s)) {
       if (a.grade !== me.grade || !isTargeted(a, me.id, me.classId)) continue;
-      if (a.dueAt && now.getTime() - Date.parse(a.dueAt) > 14 * DAY) continue;
       const pr = this.progress(s, a, me.id, now);
+      const due = pr.dueExt ?? a.dueAt ?? null;
+      if (due && now.getTime() - Date.parse(due) > 14 * DAY) continue;
       if (pr.state === 'done' && !a.dueAt && now.getTime() - Date.parse(a.createdAt ?? a.openAt) > 30 * DAY) continue;
       out.push({
-        assignment: { id: a.id, title: a.title, style: a.style, grade: a.grade, openAt: a.openAt, dueAt: a.dueAt ?? null, maxAttempts: a.maxAttempts, unlock: a.unlock, latePolicy: a.latePolicy, ...(a.createdByName ? { createdByName: a.createdByName } : {}) },
+        assignment: { id: a.id, title: a.title, style: a.style, grade: a.grade, openAt: a.openAt, dueAt: due, maxAttempts: a.maxAttempts, unlock: a.unlock, latePolicy: a.latePolicy, ...(a.createdByName ? { createdByName: a.createdByName } : {}) },
         ...pr,
       });
     }
