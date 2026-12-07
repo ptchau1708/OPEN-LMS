@@ -10,17 +10,17 @@ describe('Mẫu Word đủ các dạng', () => {
   const text = docxToText(docx);
   const res = parseQuestionText(text.text, D, 'docx');
 
-  it('đọc lại tệp mẫu: đủ 20 câu ví dụ, đúng dạng, không coi phần hướng dẫn là bài đọc', () => {
+  it('đọc lại tệp mẫu: đủ 21 câu ví dụ, đúng dạng, không coi phần hướng dẫn là bài đọc', () => {
     expect(res.preamble).toBeUndefined();
     expect(res.drafts.length).toBe(WORD_TEMPLATE_EXAMPLES.length);
     const types = res.drafts.map((d) => d.item.type);
     expect(types).toEqual([
       'MCQ', 'MCQ_MULTIPLE', 'MCQ', 'SHORT_ANSWER', 'MATCHING', 'ORDERING', 'DRAG_DROP', 'SENTENCE_SCRAMBLE', 'WORD_CLASSIFY',
       'FILL_IN_PASSAGE', 'INLINE_DROPDOWN', 'LISTEN_CHOOSE', 'HOTSPOT', 'DRAW', 'RECORD_READ', 'MATH_MANIPULATIVE', 'MATH_MANIPULATIVE', 'POLL',
-      'TRUE_FALSE_MULTI', 'WORD_CLASSIFY',
+      'TRUE_FALSE_MULTI', 'WORD_CLASSIFY', 'OPEN_RESPONSE',
     ]);
-    // đủ 17 dạng của ngân hàng
-    expect(new Set(types).size).toBe(17);
+    // đủ 18 dạng của ngân hàng
+    expect(new Set(types).size).toBe(18);
   });
 
   it('mọi câu (trừ Chạm vào hình) sẵn sàng lưu, có đáp án đúng', () => {
@@ -59,6 +59,10 @@ describe('Mẫu Word đủ các dạng', () => {
     expect(res.drafts[17].item.subject).toBe('hdtn');
     expect([by(18).payload.statements.length, by(18).key.truth]).toEqual([4, { a: true, b: false, c: true, d: true }]);
     expect([by(19).payload.distractors, by(19).payload.words.length, Object.keys(by(19).key.placement).length]).toEqual([true, 5, 4]);
+    expect(by(20).payload.minWords).toBe(15);
+    expect(by(20).key.sample).toMatch(/^Giữ gìn vệ sinh/);
+    expect(by(20).key.criteria).toMatch(/sức khoẻ/);
+    expect(by(20).difficulty).toBe('van-dung');
   });
 
   it('Đúng – Sai nhiều ý: ghi (Đ)/(S) cuối nhận định cũng được; đáp án thiếu ý thì báo', () => {
@@ -159,7 +163,7 @@ describe('Mẫu Word gói câu hỏi + dòng Tên gói / Mạch kiến thức', 
 
   it('mẫu Word đủ các dạng: câu có chấm điểm đều có hướng dẫn + lời giải', () => {
     const res = parseQuestionText(docxToText(buildWordTemplateDocx()).text, D, 'docx');
-    const graded = res.drafts.filter((d) => !['DRAW', 'RECORD_READ', 'POLL'].includes(d.item.type));
+    const graded = res.drafts.filter((d) => !['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'].includes(d.item.type));
     expect(graded.every((d) => !!d.item.hint && !!d.item.explanation)).toBe(true);
     expect(res.drafts.every((d) => !d.pack)).toBe(true);
     const tf = res.drafts.find((d) => d.item.type === 'TRUE_FALSE_MULTI')!;

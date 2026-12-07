@@ -1,13 +1,20 @@
 /**
  * Theo dõi một bài giao gói câu hỏi (app GV): từng em (số lần, điểm cao nhất, lần gần nhất), cho làm thêm lượt,
- * xem bài làm từng câu (đáp án + lời giải), tỉ lệ đúng từng câu, xuất Excel. docs/GOI_CAU_HOI.md
+ * xem bài làm từng câu (đáp án + lời giải), chấm câu viết / sửa kết quả máy chấm (kèm nhận xét), tỉ lệ đúng từng câu,
+ * xuất Excel. docs/GOI_CAU_HOI.md
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { SUBJECTS, type Item, type Passage, type Profile, type QPackReport, type QPackReportRow } from '@openedu/contracts';
+import {
+  QPACK_GRADE_STEPS, SUBJECTS, TEACHER_GRADED_TYPES, type Item, type Passage, type Profile, type QPackItemResult, type QPackReport, type QPackReportRow,
+  type QPackResult,
+} from '@openedu/contracts';
 import { ActivityView } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
-import { bridge, fmtDuration, fmtScore10, slugId, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult, useQPackStudentAttempts } from '@openedu/data';
+import {
+  bridge, fmtDuration, fmtScore10, slugId, useGradeQPackItems, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
+  useQPackStudentAttempts,
+} from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ItemPreview } from '../../components/items';
@@ -38,15 +45,16 @@ export default function AssignTrack({ user }: { user: Profile }) {
   const n = r.students.length;
   const done = r.students.filter((s) => s.attempts > 0).length;
   const doing = r.students.filter((s) => !s.attempts && s.inProgress).length;
+  const waiting = r.students.filter((s) => (s.pending ?? 0) > 0).length;
   const bests = r.students.map((s) => s.best).filter((x): x is number => x !== undefined);
   const avg = bests.length ? bests.reduce((a, b) => a + b, 0) / bests.length : null;
   const byId = items.data ?? {};
 
   const exportXlsx = () => {
-    const head = ['STT', 'Học sinh', 'Số lần làm', 'Lượt còn', 'Điểm cao nhất (/10)', 'Điểm lần gần nhất', 'Nộp gần nhất', 'Trạng thái'];
+    const head = ['STT', 'Học sinh', 'Số lần làm', 'Lượt còn', 'Điểm cao nhất (/10)', 'Điểm lần gần nhất', 'Nộp gần nhất', 'Trạng thái', 'Câu chờ chấm'];
     const rows = r.students.map((s, i) => [
       i + 1, s.name, s.attempts, s.attemptsLeft === null ? 'không giới hạn' : s.attemptsLeft,
-      s.best ?? '', s.last ?? '', s.lastAt ? fmtDateTime(s.lastAt) : '', rowState(s, overdue).text,
+      s.best ?? '', s.last ?? '', s.lastAt ? fmtDateTime(s.lastAt) : '', rowState(s, overdue).text, s.pending ?? '',
     ]);
     const qrows = r.itemStats.map((x, i) => [i + 1, typeLabel(x.type), shorten(byId[x.itemId]?.prompt.text ?? x.itemId, 120), x.done, x.correct, x.done ? `${Math.round((x.correct / x.done) * 100)}%` : '']);
     bridge.downloadBytes(`goi-cau-hoi-${slugId(r.title, [], 'bai-giao')}.xlsx`, bridge.writeXlsx([
@@ -75,6 +83,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
             <span className="tc-chip tc-chip--ok">Đã làm {done}</span>
             <span className="tc-chip">Đang làm {doing}</span>
             <span className="tc-chip">Chưa làm {n - done - doing}</span>
+            {waiting ? <span className="tc-chip tc-chip--warn" data-testid="qp-waiting">Chờ chấm {waiting} em</span> : null}
             {avg !== null ? <span className="tc-chip">Điểm cao nhất trung bình {fmtScore10(avg)}</span> : null}
           </span>
         </div>
@@ -91,10 +100,13 @@ export default function AssignTrack({ user }: { user: Profile }) {
                       <td>{s.attempts}{s.attemptsLeft !== null ? `/${s.attempts + s.attemptsLeft}` : ''}{s.extra ? <span className="tc-muted tc-small"> (+{s.extra})</span> : null}</td>
                       <td>{s.best !== undefined ? <b className={s.best >= 5 ? 'ot-ok' : 'ot-no'}>{fmtScore10(s.best)}</b> : <span className="tc-muted">—</span>}</td>
                       <td>{s.last !== undefined ? <>{fmtScore10(s.last)} <span className="tc-muted tc-small">{s.lastAt ? fmtDateTime(s.lastAt) : ''}</span></> : <span className="tc-muted">—</span>}</td>
-                      <td><span className={cx('tc-chip', st.tone === 'ok' && 'tc-chip--ok', st.tone === 'warn' && 'tc-chip--warn')}>{st.text}</span></td>
+                      <td>
+                        <span className={cx('tc-chip', st.tone === 'ok' && 'tc-chip--ok', st.tone === 'warn' && 'tc-chip--warn')}>{st.text}</span>
+                        {s.pending ? <span className="tc-chip tc-chip--warn qp-pend" data-testid="qp-pending">✍ Chờ chấm {s.pending} câu</span> : null}
+                      </td>
                       <td className="ot-right">
                         <span className="tc-row ot-endrow">
-                          {s.attempts ? <Btn size="sm" onClick={() => setView(s)} data-testid="qp-view">Xem bài</Btn> : null}
+                          {s.attempts ? <Btn size="sm" kind={s.pending ? 'primary' : undefined} onClick={() => setView(s)} data-testid="qp-view">{s.pending ? 'Chấm bài' : 'Xem bài'}</Btn> : null}
                           {r.settings.maxAttempts > 0 ? (
                             <Btn size="sm" kind="ghost" icon="plus" disabled={grant.isPending} onClick={() => grant.mutate({ assignmentId: r.assignmentId, studentId: s.studentId })} title="Cho em làm thêm 1 lần" data-testid="qp-grant">Cho làm thêm</Btn>
                           ) : null}
@@ -135,11 +147,12 @@ export default function AssignTrack({ user }: { user: Profile }) {
   );
 }
 
-/** Bài làm của một em: các lần nộp; chọn một lần để xem từng câu (kèm đáp án + lời giải). */
+/** Bài làm của một em: các lần nộp; chọn một lần để xem từng câu (kèm đáp án + lời giải), chấm câu viết, sửa kết quả máy chấm. */
 function StudentWork({ r, row, onClose }: { r: QPackReport; row: QPackReportRow; onClose: () => void }) {
   const q = useQPackStudentAttempts(r.assignmentId, row.studentId);
   const [pick, setPick] = useState<string | null>(null);
-  const cur = pick ?? q.data?.[0]?.attemptId ?? null;
+  // Mặc định mở lần còn câu chờ chấm (mới nhất), không có thì lần mới nhất.
+  const cur = pick ?? q.data?.find((x) => (x.pending ?? 0) > 0)?.attemptId ?? q.data?.[0]?.attemptId ?? null;
   return (
     <Dialog open onClose={onClose} wide title={`Bài làm của ${row.name}`}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorNote error={q.error} /> : !q.data?.length ? <Empty icon="book" title="Em chưa nộp lần nào" /> : (
@@ -150,18 +163,28 @@ function StudentWork({ r, row, onClose }: { r: QPackReport; row: QPackReportRow;
                 <button type="button" className={x.attemptId === cur ? 'is-on' : ''} onClick={() => setPick(x.attemptId)} aria-pressed={x.attemptId === cur}>
                   <b>Lần {x.attemptNo}</b> · {fmtScore10(x.score)} điểm
                   <small>{fmtDateTime(x.submittedAt)} · {fmtDuration(x.durationMs)} · đúng {x.correct}, sai {x.wrong}, bỏ {x.skipped}</small>
+                  {x.pending ? <small className="qp-pend-t">✍ Chờ chấm {x.pending} câu</small> : null}
                 </button>
               </li>
             ))}
           </ul>
-          {cur ? <AttemptReview attemptId={cur} /> : null}
+          {cur ? <AttemptReview key={cur} attemptId={cur} assignmentId={r.assignmentId} /> : null}
         </div>
       )}
     </Dialog>
   );
 }
 
-function AttemptReview({ attemptId }: { attemptId: string }) {
+/** Kết quả một câu (chữ trên dòng đầu). */
+function verdict(x: QPackItemResult): string {
+  if (x.pending) return 'Chờ chấm';
+  if (!x.answered && !x.manual) return 'Bỏ qua';
+  if (x.correct) return 'Đúng';
+  return x.fraction > 0 ? 'Đúng một phần' : 'Sai';
+}
+const STEP_LABEL: Record<number, string> = { 0: '0', 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'Trọn điểm' };
+
+function AttemptReview({ attemptId, assignmentId }: { attemptId: string; assignmentId: string }) {
   const q = useQPackResult(attemptId);
   const ids = useMemo(() => (q.data?.items ?? []).map((x) => x.itemId), [q.data]);
   const items = useItemsByIds(ids);
@@ -171,45 +194,115 @@ function AttemptReview({ attemptId }: { attemptId: string }) {
     for (const p of psg.data ?? []) for (const id of p.itemIds) m.set(id, p);
     return m;
   }, [psg.data]);
-  const [open, setOpen] = useState<string | null>(null);
+  // undefined = tự mở câu chờ chấm đầu tiên; null = đóng hết.
+  const [open, setOpen] = useState<string | null | undefined>(undefined);
+  const firstPending = q.data?.items.find((x) => x.pending)?.itemId ?? null;
+  const shown = open === undefined ? firstPending : open;
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorNote error={q.error ?? new Error('Chưa tải được bài làm.')} />;
   const res = q.data;
   const byId = items.data ?? {};
   return (
-    <ol className="ot-review" data-testid="qp-review">
-      {res.items.map((x, i) => {
-        const it: Item | undefined = byId[x.itemId];
-        const isOpen = open === x.itemId;
-        const p = passageOf.get(x.itemId);
-        const head = p && passageOf.get(res.items[i - 1]?.itemId ?? '') !== p;
-        return (
-          <Fragment key={x.itemId}>
-          {head ? (
-            <li className="qp-rvpsg-row">
-              <details className="qp-rvpsg" data-testid="qp-review-passage">
-                <summary>📖 Bài đọc: {p.title} — bấm để xem</summary>
-                <KidShell className="qp-rvpsg__kid" bigText={false}><PassageView passage={p} headingLevel={3} /></KidShell>
-              </details>
+    <div className="qp-rvwrap">
+      <p className="qp-rvsum" data-testid="qp-review-sum">
+        <b>{fmtScore10(res.score)} điểm</b> · đúng {res.correct}, sai {res.wrong}, bỏ {res.skipped}
+        {res.pending ? <span className="tc-chip tc-chip--warn">✍ Còn {res.pending} câu chờ chấm</span> : null}
+        <span className="tc-muted tc-small"> — bấm vào câu để xem bài làm; thầy/cô có thể chấm lại bất kì câu nào.</span>
+      </p>
+      <ol className="ot-review" data-testid="qp-review">
+        {res.items.map((x, i) => {
+          const it: Item | undefined = byId[x.itemId];
+          const isOpen = shown === x.itemId;
+          const p = passageOf.get(x.itemId);
+          const head = p && passageOf.get(res.items[i - 1]?.itemId ?? '') !== p;
+          return (
+            <Fragment key={x.itemId}>
+            {head ? (
+              <li className="qp-rvpsg-row">
+                <details className="qp-rvpsg" data-testid="qp-review-passage">
+                  <summary>📖 Bài đọc: {p.title} — bấm để xem</summary>
+                  <KidShell className="qp-rvpsg__kid" bigText={false}><PassageView passage={p} headingLevel={3} /></KidShell>
+                </details>
+              </li>
+            ) : null}
+            <li className={x.pending ? 'is-pend' : x.correct ? 'is-ok' : x.answered || x.manual ? 'is-no' : 'is-skip'}>
+              <button type="button" className="ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
+                <span>Câu {i + 1}</span>
+                <span className="tc-muted">{typeLabel(x.type)}{x.manual ? <span className="qp-manual"> · thầy/cô chấm</span> : null}</span>
+                <b>{verdict(x)} · {fmtScore10(x.earned)}/{fmtScore10(x.points)}</b>
+              </button>
+              {isOpen ? (it ? (
+                <>
+                  <KidShell className="ot-review__kid" bigText={false}>
+                    <ActivityView item={it} value={res.responses[it.id] ?? undefined} onChange={() => undefined} disabled reveal />
+                  </KidShell>
+                  {x.points > 0 ? <GradePanel item={it} row={x} res={res} assignmentId={assignmentId} onDone={(next) => setOpen(next ?? x.itemId)} /> : null}
+                  <div className="qp-review-he"><HintExplain item={it} /></div>
+                </>
+              ) : <Loading />) : null}
             </li>
-          ) : null}
-          <li className={x.correct ? 'is-ok' : x.answered ? 'is-no' : 'is-skip'}>
-            <button type="button" className="ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
-              <span>Câu {i + 1}</span><span className="tc-muted">{typeLabel(x.type)}</span>
-              <b>{x.correct ? 'Đúng' : x.answered ? (x.fraction > 0 ? `Đúng một phần` : 'Sai') : 'Bỏ qua'} · {fmtScore10(x.earned)}/{fmtScore10(x.points)}</b>
-            </button>
-            {isOpen ? (it ? (
-              <>
-                <KidShell className="ot-review__kid" bigText={false}>
-                  <ActivityView item={it} value={res.responses[it.id] ?? undefined} onChange={() => undefined} disabled reveal />
-                </KidShell>
-                <div className="qp-review-he"><HintExplain item={it} /></div>
-              </>
-            ) : <Loading />) : null}
-          </li>
-          </Fragment>
-        );
-      })}
-    </ol>
+            </Fragment>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Ô chấm một câu: câu viết (0 · ¼ · ½ · ¾ · trọn) hoặc sửa kết quả máy chấm (tính đúng / tính sai / về máy chấm) + nhận xét. */
+function GradePanel({ item, row, res, assignmentId, onDone }: {
+  item: Item; row: QPackItemResult; res: QPackResult; assignmentId: string; onDone: (next?: string | null) => void;
+}) {
+  const save = useGradeQPackItems();
+  const teacherType = TEACHER_GRADED_TYPES.includes(item.type);
+  const [frac, setFrac] = useState<number | null>(row.manual || (teacherType && !row.pending) ? row.fraction : null);
+  const [comment, setComment] = useState(row.comment ?? '');
+  const key = teacherType ? (item as Extract<Item, { type: 'OPEN_RESPONSE' }>).key : null;
+  const nextPending = res.items.find((x) => x.pending && x.itemId !== row.itemId)?.itemId ?? null;
+  const commit = (f: number | null) => save.mutate(
+    { attemptId: res.attemptId, assignmentId, grades: { [row.itemId]: { fraction: f, ...(f !== null && comment.trim() ? { comment: comment.trim() } : {}) } } },
+    { onSuccess: () => { if (f !== null && row.pending && nextPending) onDone(nextPending); } },
+  );
+  const pts = (f: number) => fmtScore10(Math.round(f * row.points * 100) / 100);
+  return (
+    <div className="qp-grade" data-testid="qp-grade">
+      {teacherType ? (
+        <>
+          {/* Đáp án mẫu đã hiện ngay dưới câu trả lời của em (ô xanh "Gợi ý câu trả lời"). */}
+          {!key?.criteria && !key?.sample ? <p className="tc-small tc-muted">Câu này chưa có đáp án mẫu / ý cần có — thầy/cô chấm theo nhận định của mình.</p> : null}
+          {key?.criteria ? <p className="qp-grade__key qp-pre"><b>Ý cần có / cách cho điểm:</b> {key.criteria}</p> : null}
+          {!res.responses[item.id] ? <p className="tc-small tc-muted">Em chưa viết câu trả lời.</p> : null}
+        </>
+      ) : (
+        <p className="tc-small tc-muted">Máy chấm: <b>{!row.answered ? 'em bỏ trống' : row.manual ? (row.autoFraction ?? 0) >= 1 ? 'đúng' : (row.autoFraction ?? 0) > 0 ? 'đúng một phần' : 'sai' : verdict(row).toLowerCase()}</b>. Thầy/cô thấy em làm đúng ý (khác cách ghi đáp án, làm trên giấy…) thì sửa lại ở đây.</p>
+      )}
+      <div className="qp-grade__steps" role="group" aria-label={teacherType ? 'Điểm câu viết' : 'Sửa kết quả'}>
+        {teacherType ? QPACK_GRADE_STEPS.map((f) => (
+          <button key={f} type="button" className={cx('qp-step', frac === f && 'is-on')} aria-pressed={frac === f} onClick={() => setFrac(f)} data-testid="qp-step">
+            {STEP_LABEL[f]} <small>({pts(f)} đ)</small>
+          </button>
+        )) : (
+          <>
+            <button type="button" className={cx('qp-step', frac === 1 && 'is-on')} aria-pressed={frac === 1} onClick={() => setFrac(1)} data-testid="qp-mark-right">✓ Tính đúng</button>
+            <button type="button" className={cx('qp-step', frac === 0 && 'is-on')} aria-pressed={frac === 0} onClick={() => setFrac(0)}>✗ Tính sai</button>
+            {[0.25, 0.5, 0.75].map((f) => (
+              <button key={f} type="button" className={cx('qp-step qp-step--sm', frac === f && 'is-on')} aria-pressed={frac === f} onClick={() => setFrac(f)} title="Cho một phần điểm">{STEP_LABEL[f]}</button>
+            ))}
+          </>
+        )}
+      </div>
+      <label className="qp-grade__cmt">
+        <span className="tc-small">Nhận xét cho em (không bắt buộc)</span>
+        <textarea rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="VD: Ý đúng rồi, em viết thêm một câu nêu việc em sẽ làm nhé." data-testid="qp-comment" />
+      </label>
+      <div className="tc-row qp-grade__act">
+        <Btn size="sm" kind="primary" icon="check" disabled={frac === null || save.isPending} onClick={() => commit(frac)} data-testid="qp-grade-save">
+          {save.isPending ? 'Đang lưu…' : 'Lưu điểm câu này'}
+        </Btn>
+        {row.manual ? <Btn size="sm" kind="ghost" disabled={save.isPending} onClick={() => commit(null)} title={teacherType ? 'Bỏ điểm đã chấm, câu trở lại chờ chấm' : 'Bỏ điểm thầy/cô sửa, dùng lại kết quả máy chấm'}>{teacherType ? 'Bỏ điểm đã chấm' : 'Về kết quả máy chấm'}</Btn> : null}
+        {save.isSuccess && !save.isPending ? <span className="tc-small ot-ok" role="status">Đã lưu — điểm bài: {fmtScore10(res.score)}</span> : null}
+      </div>
+      <ErrorNote error={save.error} />
+    </div>
   );
 }

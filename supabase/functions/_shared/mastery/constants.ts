@@ -30,6 +30,6 @@ export const SET_MIN_ITEMS = 3;
 /** Số bộ ôn tập lỗ hổng mới tối đa mỗi lần (không tính các lần ôn lại theo lịch). */
 export const MAX_REMEDIATION_SETS = 3;
 /** Dạng câu không chấm — không tính vào thành thạo. */
-export const UNGRADED_ITEM_TYPES = ['DRAW', 'RECORD_READ', 'POLL'] as const;
+export const UNGRADED_ITEM_TYPES = ['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'] as const;
 
 export const DAY_MS = 86_400_000;

@@ -10,6 +10,7 @@ import {
   type QPack,
   type QPackAttemptRow,
   type QPackInput,
+  type QPackItemGrade,
   type QPackItemResult,
   type QPackReport,
   type QPackResult,
@@ -19,6 +20,7 @@ import {
   type QPackState,
   type QPackTaskInfo,
 } from '@openedu/contracts';
+import { fetchStudentResults, forgetStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
 import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
@@ -59,6 +61,7 @@ function fromRow(r: Row): QPackAttemptRow {
   return {
     attemptId: String(r.attemptId), attemptNo: num(r.attemptNo), score: num(r.score), correct: num(r.correct), wrong: num(r.wrong),
     skipped: num(r.skipped), durationMs: num(r.durationMs), submittedAt: String(r.submittedAt ?? ''),
+    ...(num(r.pending) ? { pending: num(r.pending) } : {}),
   };
 }
 
@@ -70,7 +73,11 @@ export function fromResultJson(r: Row): QPackResult {
     items: ((r.items ?? []) as Row[]).map((x) => ({
       itemId: String(x.itemId), type: x.type as QPackItemResult['type'], answered: !!x.answered, correct: !!x.correct,
       fraction: num(x.fraction), earned: num(x.earned), points: num(x.points),
+      ...(x.pending ? { pending: true } : {}), ...(x.manual ? { manual: true } : {}),
+      ...(x.autoFraction !== undefined && x.autoFraction !== null ? { autoFraction: num(x.autoFraction) } : {}),
+      ...(x.comment ? { comment: String(x.comment) } : {}),
     })),
+    ...(num(r.pending) ? { pending: num(r.pending) } : {}),
     responses: (r.responses ?? {}) as Record<string, AnyResponse>,
     ...(r.keys ? { keys: r.keys as Record<string, unknown> } : {}),
     ...(r.explanations ? { explanations: r.explanations as Record<string, string> } : {}),
@@ -80,6 +87,9 @@ export function fromResultJson(r: Row): QPackResult {
 
 export class SupabaseQPackService implements QPackService {
   constructor(private ds: DataSource) {}
+  async studentHistory(studentId: string) {
+    return (await fetchStudentResults(studentId)).packs;
+  }
   private db(): Promise<V2Client> {
     return getSupabaseClient();
   }
@@ -120,7 +130,7 @@ export class SupabaseQPackService implements QPackService {
       students: ((j.students ?? []) as Row[]).map((r) => ({
         studentId: String(r.studentId), name: String(r.name ?? ''), attempts: num(r.attempts), attemptsLeft: left(r.attemptsLeft), extra: num(r.extra),
         ...(r.best !== undefined && r.best !== null ? { best: num(r.best) } : {}), ...(r.last !== undefined && r.last !== null ? { last: num(r.last), lastAt: String(r.lastAt ?? '') } : {}),
-        inProgress: !!r.inProgress,
+        inProgress: !!r.inProgress, ...(num(r.pending) ? { pending: num(r.pending) } : {}),
       })),
       itemStats: ((j.itemStats ?? []) as Row[]).map((x) => ({ itemId: String(x.itemId), type: x.type as QPackItemResult['type'], done: num(x.done), correct: num(x.correct) })),
     };
@@ -131,6 +141,17 @@ export class SupabaseQPackService implements QPackService {
   }
   async grant(assignmentId: string, studentId: string, add = 1): Promise<void> {
     await this.rpc('qpack_grant', { p_assignment: assignmentId, p_student: studentId, p_add: add }, 'Chưa cho làm thêm được.');
+  }
+  async gradeItems(attemptId: string, grades: Record<string, QPackItemGrade>): Promise<QPackResult> {
+    const sb = await this.db();
+    const { data, error } = await sb.rpc('qpack_grade_items', { p_attempt: attemptId, p_grades: grades });
+    if (error) {
+      const code = (error as { code?: string }).code;
+      if (code === 'PGRST202' || code === '42883') throw Object.assign(new Error('Chấm tay cần chạy SQL 33 (33_doc-hieu-cham-tay.sql) trong Supabase. Thầy/cô nhờ quản trị chạy giúp nhé.'), { friendly: true });
+      throw err(error, 'Chưa lưu được điểm.');
+    }
+    forgetStudentResults();
+    return fromResultJson(data as Row);
   }
 
   /* học sinh */

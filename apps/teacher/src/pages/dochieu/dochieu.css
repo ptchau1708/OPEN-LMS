@@ -30,3 +30,25 @@
   .dh-preview__psg, .dh-studio__psg { position: static; max-height: none; }
   .dh-editor__qs { position: static; }
 }
+
+/* Mức độ câu hỏi (M1 Nhận biết · M2 Kết nối · M3 Vận dụng) */
+.dh-lv-counts { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dh-lv { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; background: var(--p-bg); color: var(--p-ink); border: 1px solid var(--p-line); }
+.dh-lv--1 { background: #e7f6ee; border-color: #b6e2c8; color: #14623a; }
+.dh-lv--2 { background: #e8f0fe; border-color: #bcd0f7; color: #1d4ed8; }
+.dh-lv--3 { background: #fdf0e1; border-color: #f2cfa2; color: #9a4b07; }
+.dh-lv--none { background: #fff6d8; border-color: #ecd690; color: #7a5a00; }
+.dh-lv.is-zero { opacity: .55; }
+.dh-card__main .dh-lv-counts { margin: 2px 0 4px; }
+.dh-lvsel { width: auto; min-width: 0; padding: 2px 6px; font-size: 13px; font-weight: 600; border-radius: 999px; }
+.dh-preview__q h4 .dh-lv { margin-left: 6px; vertical-align: middle; }
+@media (prefers-color-scheme: dark) {
+  .dh-lv--1 { background: #12301f; border-color: #2b6a45; color: #9be0b6; }
+  .dh-lv--2 { background: #14244a; border-color: #34508f; color: #a9c4ff; }
+  .dh-lv--3 { background: #3a2610; border-color: #7a5122; color: #f6c48a; }
+  .dh-lv--none { background: #3a3110; border-color: #74621e; color: #f1dc8c; }
+}
+
+/* Hàng câu hỏi trong soạn bài đọc: chữ đề bài rộng, chip + mức xuống dòng khi chật. */
+.dh-editor__qs .qp-items__row { flex-wrap: wrap; row-gap: 4px; }
+.dh-editor__qs .qp-items__text { flex: 1 1 60%; min-width: 12em; }

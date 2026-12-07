@@ -16,6 +16,7 @@ import {
   type QPack,
   type QPackAttemptRow,
   type QPackInput,
+  type QPackItemGrade,
   type QPackItemResult,
   type QPackReport,
   type QPackResult,
@@ -25,16 +26,21 @@ import {
   type QPackState,
   type QPackTaskInfo,
   type ScoreResult,
+  type StudentPackResult,
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignmentAppliesTo } from '../tasks';
-import { qpackGrade } from './scoring';
+import { applyItemGrades, qpackGrade } from './scoring';
+import { getDocHieuService } from '../dochieu/service';
 import { QK, type QAttempt, qpackTaskInfoFrom } from './store';
 
-const SEED_V = 1;
+const SEED_V = 2;
 const GRACE_MS = 30_000;
 const UNGRADED = new Set(['DRAW', 'RECORD_READ', 'POLL']);
+/** Dạng thầy/cô chấm (tính điểm, chờ chấm). */
+const MANUAL = new Set(['OPEN_RESPONSE']);
+const pendingOf = (items: QPackItemResult[] | undefined) => (items ?? []).filter((r) => r.pending).length;
 
 type Engine = { score: (i: Item, r: AnyResponse | undefined) => ScoreResult; isComplete: (i: Item, r: AnyResponse | undefined) => boolean };
 let engineP: Promise<Engine> | null = null;
@@ -94,7 +100,7 @@ export class DemoQPackService implements QPackService {
         const r = it && !skip.includes(i) ? rightAnswer(it) : null;
         if (r) answers[id] = { response: r, ms: 40_000 };
       });
-      const g = qpackGrade({ itemIds: p.itemIds, items: byId, answers, score: eng.score, isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type) });
+      const g = qpackGrade({ itemIds: p.itemIds, items: byId, answers, score: eng.score, isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type), manual: (it) => MANUAL.has(it.type) });
       const end = new Date(now.getTime() - agoMin * 60_000);
       const durationMs = minutes * 60_000;
       const no = attempts.filter((x) => x.assignmentId === assignmentId && x.studentId === studentId).length + 1;
@@ -155,7 +161,7 @@ export class DemoQPackService implements QPackService {
     const eng = await engine();
     const items = await this.ds.getItems(a.itemIds);
     const byId = new Map(items.map((i) => [i.id, i] as const));
-    const g = qpackGrade({ itemIds: a.itemIds, items: byId, answers: a.answers, score: eng.score, isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type) });
+    const g = qpackGrade({ itemIds: a.itemIds, items: byId, answers: a.answers, score: eng.score, isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type), manual: (it) => MANUAL.has(it.type) });
     const end = a.deadlineAt ? Math.min(now.getTime(), Date.parse(a.deadlineAt)) : now.getTime();
     const done: QAttempt = {
       ...a, status: 'submitted', submittedAt: new Date(end).toISOString(), score: g.score, correct: g.correct, wrong: g.wrong, skipped: g.skipped,
@@ -168,7 +174,7 @@ export class DemoQPackService implements QPackService {
   private row(a: QAttempt): QPackAttemptRow {
     return {
       attemptId: a.id, attemptNo: a.attemptNo, score: a.score ?? 0, correct: a.correct ?? 0, wrong: a.wrong ?? 0, skipped: a.skipped ?? 0,
-      durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '',
+      durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '', ...(pendingOf(a.items) ? { pending: pendingOf(a.items) } : {}),
     };
   }
 
@@ -242,6 +248,40 @@ export class DemoQPackService implements QPackService {
   }
 
   /* ---------------- thầy/cô: theo dõi ---------------- */
+  async studentHistory(studentId: string): Promise<StudentPackResult[]> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    const cls = (await this.ds.listClasses()).find((c) => c.studentIds.includes(studentId));
+    const found = cls ? (await this.ds.listStudents(cls.id)).find((x) => x.id === studentId) : undefined;
+    if (!found) return [];
+    const u: Profile = { ...found, classId: found.classId ?? cls?.id };
+    await this.finalizeOverdue(s, now, (x) => x.studentId === studentId);
+    const asgs = readJson<Assignment[]>(s, 'assignments', []).filter((a) => a.targetType === 'qpack' && assignmentAppliesTo(a, u));
+    const visible: Assignment[] = [];
+    for (const a of asgs) if (await this.canSee(me, a)) visible.push(a);
+    const packs = new Map(readJson<QPack[]>(s, QK.packs, []).map((p) => [p.id, p]));
+    const allItems = [...new Set(visible.flatMap((a) => packs.get(a.targetId)?.itemIds ?? []))];
+    const reading = new Set((allItems.length ? await getDocHieuService(this.ds).forItems(allItems).catch(() => []) : []).flatMap((ps) => ps.itemIds));
+    const mine = this.attempts(s).filter((x) => x.studentId === studentId);
+    const out = visible.flatMap((a): (StudentPackResult & { at: string })[] => {
+      const p = packs.get(a.targetId);
+      if (!p) return [];
+      const at = mine.filter((x) => x.assignmentId === a.id);
+      const done = at.filter((x) => x.status === 'submitted').sort((x, y) => (x.submittedAt ?? '').localeCompare(y.submittedAt ?? ''));
+      const last = done.at(-1);
+      const pending = done.reduce((t, x) => t + pendingOf(x.items), 0);
+      return [{
+        assignmentId: a.id, title: a.title || p.title, subject: p.subject, ...(p.itemIds.some((id) => reading.has(id)) ? { reading: true } : {}),
+        questions: p.itemIds.length, openAt: a.openAt, ...(a.dueAt ? { dueAt: a.dueAt } : {}), attempts: done.length,
+        ...(done.length ? { best: Math.max(...done.map((x) => x.score ?? 0)) } : {}),
+        ...(last ? { last: last.score ?? 0, lastAt: last.submittedAt ?? undefined } : {}),
+        ...(pending ? { pending } : {}), ...(at.some((x) => x.status === 'in-progress') ? { inProgress: true } : {}),
+        at: last?.submittedAt ?? a.openAt,
+      }];
+    });
+    return out.sort((x, y) => y.at.localeCompare(x.at)).slice(0, 60).map(({ at: _at, ...r }) => { void _at; return r; });
+  }
+
   async report(assignmentId: string): Promise<QPackReport> {
     const me = await this.staff();
     const { s, now } = await this.kv();
@@ -263,13 +303,14 @@ export class DemoQPackService implements QPackService {
         const st = stats.get(r.itemId);
         if (!st) continue;
         st.type = r.type;
-        if (r.answered) st.done++;
+        if (r.answered || r.manual) st.done++; // câu bỏ trống thầy/cô chấm tay vẫn tính là đã làm
         if (r.correct) st.correct++;
       }
       return {
         studentId: u.id, name: u.name, attempts: done.length, attemptsLeft: allowed === null ? null : Math.max(0, allowed - done.length), extra,
         ...(best ? { best: best.score ?? 0 } : {}), ...(last ? { last: last.score ?? 0, lastAt: last.submittedAt ?? '' } : {}),
         inProgress: mine.some((x) => x.status === 'in-progress'),
+        ...(done.reduce((t, x) => t + pendingOf(x.items), 0) ? { pending: done.reduce((t, x) => t + pendingOf(x.items), 0) } : {}),
       };
     });
     return {
@@ -380,9 +421,28 @@ export class DemoQPackService implements QPackService {
     return {
       attemptId: a.id, assignmentId: a.assignmentId, title: asg.title, attemptNo: a.attemptNo, score: a.score ?? 0, correct: a.correct ?? 0,
       wrong: a.wrong ?? 0, skipped: a.skipped ?? 0, durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '', items: clone(a.items ?? []),
+      ...(pendingOf(a.items) ? { pending: pendingOf(a.items) } : {}),
       responses: Object.fromEntries(Object.entries(a.answers).map(([k, v]) => [k, v.response])),
       ...(reveal ? { keys, explanations } : {}), canReveal: reveal, best: Math.max(...mine.map((x) => x.score ?? 0), 0),
     };
+  }
+  async gradeItems(attemptId: string, grades: Record<string, QPackItemGrade>): Promise<QPackResult> {
+    const me = await this.staff();
+    const { s } = await this.kv();
+    const a = this.attempts(s).find((x) => x.id === attemptId);
+    if (!a) throw friendly('Không tìm thấy bài làm.');
+    const asg = this.asg(s, a.assignmentId);
+    if (!(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài làm.');
+    if (a.status !== 'submitted') throw friendly('Bài này chưa nộp.');
+    const ids = Object.keys(grades);
+    if (!ids.length) throw friendly('Chưa có câu nào được chấm.');
+    if (ids.some((id) => !a.itemIds.includes(id))) throw friendly('Có câu không thuộc bài làm này.');
+    for (const g of Object.values(grades)) {
+      if (g.fraction !== null && (!Number.isFinite(g.fraction) || g.fraction < 0 || g.fraction > 1)) throw friendly('Điểm câu phải từ 0 đến trọn điểm.');
+    }
+    const r = applyItemGrades(a.items ?? [], grades, (t) => MANUAL.has(t));
+    this.putAttempt(s, { ...a, score: r.score, correct: r.correct, wrong: r.wrong, skipped: r.skipped, items: r.items });
+    return this.result(attemptId);
   }
   async taskInfo(assignmentIds: string[]): Promise<Record<string, QPackTaskInfo>> {
     const me = await this.me();

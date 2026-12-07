@@ -3,7 +3,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { ExamPrintSetup } from '@openedu/contracts';
-import { LEVEL_SHORT, MARGIN_MM, scoringNote, type KeyDoc, type PaperDoc, type PrintBlock, type PrintHead, type PrintSeg } from '@openedu/data';
+import { LEVEL_SHORT, MARGIN_MM, passageLead, scoringNote, type KeyDoc, type PaperDoc, type PrintBlock, type PrintHead, type PrintPassage, type PrintSeg } from '@openedu/data';
 import { fmtPoints } from './shared';
 
 export function sheetStyle(s: ExamPrintSetup): CSSProperties {
@@ -70,6 +70,29 @@ function Head({ h, children }: { h: PrintHead; children?: ReactNode }) {
   );
 }
 
+/** Bài đọc trên đề in (trước câu đầu tiên của bài). */
+function PassageBlock({ p }: { p: PrintPassage }) {
+  return (
+    <div className={`ex-psg${p.repeat ? ' ex-psg--ref' : ''}`} data-testid="print-passage">
+      <p className="ex-psg__lead"><i>{passageLead(p)}</i></p>
+      {p.repeat ? null : (
+        <>
+          <p className="ex-psg__title"><b>{p.title}</b></p>
+          <div className={`ex-psg__body${p.genre === 'tho' ? ' is-tho' : ''}`}>
+            {p.blocks.map((lines, i) => (
+              p.genre === 'tho'
+                ? <p key={i} className="ex-psg__stanza">{lines.map((l, k) => <span key={k}>{l}<br /></span>)}</p>
+                : <p key={i} className="ex-psg__para">{lines.join(' ')}</p>
+            ))}
+          </div>
+          {p.author ? <p className="ex-psg__author"><i>({p.author})</i></p> : null}
+          {p.glossary.length ? <p className="ex-psg__gloss"><i>Chú giải: </i>{p.glossary.map((g, i) => <span key={i}><b>{g.term}</b>: {g.meaning}{i < p.glossary.length - 1 ? '; ' : '.'}</span>)}</p> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function PaperSheet({ doc, setup }: { doc: PaperDoc; setup: ExamPrintSetup }) {
   return (
     <article className="ex-sheet" style={sheetStyle(setup)} data-testid="print-paper">
@@ -86,10 +109,13 @@ export function PaperSheet({ doc, setup }: { doc: PaperDoc; setup: ExamPrintSetu
         <section key={p.title} className="ex-part">
           <h3>{p.title} <span>({fmtPoints(p.points)} điểm)</span></h3>
           {p.questions.map((q) => (
-            <div key={q.no} className="ex-q">
+            <div key={q.no} className="ex-qwrap">
+            {q.kind === 'item' && q.passage ? <PassageBlock p={q.passage} /> : null}
+            <div className="ex-q">
               <p className="ex-q__stem"><b>Câu {q.no}.</b>{setup.showPoints ? <i> ({fmtPoints(q.points)} điểm)</i> : null} {q.stem}</p>
               {q.image ? <img className="ex-q__img" src={q.image} alt="" /> : null}
               {q.kind === 'item' ? q.blocks.map((b, i) => <Block key={i} b={b} />) : <div className="ex-lines">{Array.from({ length: q.lines }, (_, i) => <div key={i} className="ex-line" />)}</div>}
+            </div>
             </div>
           ))}
         </section>

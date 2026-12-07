@@ -7,6 +7,7 @@
  */
 import type { AnyResponse, Grade, Item, ItemType } from './items';
 import type { SubjectId } from './subjects';
+import type { StudentPackResult } from './profile';
 
 export interface QPack {
   id: string;
@@ -121,6 +122,8 @@ export interface QPackAttemptRow {
   skipped: number;
   durationMs: number;
   submittedAt: string;
+  /** Số câu viết chờ thầy/cô chấm. */
+  pending?: number;
 }
 
 /** Trạng thái một bài giao gói câu hỏi của em. */
@@ -176,7 +179,22 @@ export interface QPackItemResult {
   /** Điểm câu này trên thang 10 của cả bài. */
   earned: number;
   points: number;
+  /** Câu thầy/cô chấm (Trả lời viết) mà chưa chấm. */
+  pending?: boolean;
+  /** Thầy/cô đã chấm / sửa kết quả câu này. */
+  manual?: boolean;
+  /** Kết quả máy chấm trước khi thầy/cô sửa (0..1). */
+  autoFraction?: number;
+  /** Nhận xét của thầy/cô cho câu này. */
+  comment?: string;
 }
+
+/** Thầy/cô chấm / sửa một câu: tỉ lệ điểm 0 · 0,25 · 0,5 · 0,75 · 1 (null = về kết quả máy chấm). */
+export interface QPackItemGrade {
+  fraction: number | null;
+  comment?: string;
+}
+export const QPACK_GRADE_STEPS = [0, 0.25, 0.5, 0.75, 1] as const;
 
 export interface QPackResult {
   attemptId: string;
@@ -190,6 +208,8 @@ export interface QPackResult {
   durationMs: number;
   submittedAt: string;
   items: QPackItemResult[];
+  /** Số câu viết chờ thầy/cô chấm. */
+  pending?: number;
   responses: Record<string, AnyResponse>;
   /** Có khi được xem đáp án (HS theo cài đặt; thầy/cô luôn có). */
   keys?: Record<string, unknown>;
@@ -210,6 +230,8 @@ export interface QPackReportRow {
   last?: number;
   lastAt?: string;
   inProgress: boolean;
+  /** Số câu viết chờ chấm (mọi lần đã nộp của em). */
+  pending?: number;
 }
 
 export interface QPackReport {
@@ -234,6 +256,8 @@ export interface QPackTaskInfo {
 
 export interface QPackService {
   /* thầy/cô */
+  /** Hồ sơ học sinh: các bài giao gói câu hỏi / đọc hiểu của một em (thầy/cô). */
+  studentHistory(studentId: string): Promise<StudentPackResult[]>;
   list(filter?: { subject?: SubjectId; grade?: Grade }): Promise<QPack[]>;
   get(id: string): Promise<QPack>;
   save(input: QPackInput): Promise<QPack>;
@@ -242,6 +266,8 @@ export interface QPackService {
   studentAttempts(assignmentId: string, studentId: string): Promise<QPackAttemptRow[]>;
   /** Cho em làm thêm `add` lượt. */
   grant(assignmentId: string, studentId: string, add?: number): Promise<void>;
+  /** Chấm câu viết / sửa kết quả máy chấm từng câu của một lần làm; tính lại điểm. SQL 33. */
+  gradeItems(attemptId: string, grades: Record<string, QPackItemGrade>): Promise<QPackResult>;
   /* học sinh */
   state(assignmentId: string): Promise<QPackState>;
   start(assignmentId: string): Promise<QPackSession>;

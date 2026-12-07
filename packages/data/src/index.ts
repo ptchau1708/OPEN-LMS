@@ -32,6 +32,7 @@ export * from './school';
 export * from './exam';
 export * from './onthi';
 export * from './qpack';
+export * from './results';
 export * from './dochieu';
 export * from './luutru';
 export * from './badges';

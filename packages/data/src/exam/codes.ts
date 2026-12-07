@@ -4,8 +4,9 @@
  * và thứ tự đáp án A–D. Kết quả xác định theo `seed` — "Trộn lại" chỉ đổi seed.
  * Mã đề dùng cho bản in / Word; làm trực tuyến vẫn xáo riêng cho từng em (arrangeForStudent).
  */
-import type { Exam, ExamCodePaper, ExamCodesConfig, ExamSlot, ExamSortMode, Item, ItemType } from '@openedu/contracts';
+import type { Exam, ExamCodePaper, ExamCodesConfig, ExamSlot, ExamSortMode, Item, ItemType, Passage } from '@openedu/contracts';
 import { renumber } from './arrange';
+import { groupSlotsByPassage } from './printdoc';
 import { hashString, seededOrder, shuffleOptions } from './shuffle';
 
 export const CODES_MAX = 10;
@@ -72,7 +73,8 @@ const signature = (p: ExamCodePaper) => `${p.slots.map((s) => s.id).join()}|${Ob
 /**
  * Sinh các mã đề. Câu thiếu (ô chưa có câu) bị bỏ. Hai mã trùng hệt nhau → thử hạt giống khác (tối đa 12 lần).
  */
-export function buildCodes(exam: Pick<Exam, 'paper' | 'setup'>, cfg: ExamCodesConfig, items: Record<string, Item | undefined>): ExamCodePaper[] {
+/** `passages` (đọc hiểu): sau khi trộn, câu cùng bài đọc vẫn đứng liền nhau. */
+export function buildCodes(exam: Pick<Exam, 'paper' | 'setup'>, cfg: ExamCodesConfig, items: Record<string, Item | undefined>, passages?: Passage[]): ExamCodePaper[] {
   const base = exam.paper[cfg.base].filter((s) => s.itemId);
   const sort = exam.setup?.sort ?? 'matrix';
   const typeOf = (id: string) => items[id]?.type;
@@ -81,7 +83,7 @@ export function buildCodes(exam: Pick<Exam, 'paper' | 'setup'>, cfg: ExamCodesCo
     let best: ExamCodePaper | null = null;
     for (let t = 0; t < 12; t++) {
       const seed = (cfg.seed ^ hashString(`${code}~${t}`)) >>> 0;
-      const order = cfg.shuffle === 'none' ? base : shuffleRuns(base, cfg.shuffle === 'part' ? (s) => s.qtype : (s) => groupKey(s, sort, typeOf), seed);
+      const order = groupSlotsByPassage(cfg.shuffle === 'none' ? base : shuffleRuns(base, cfg.shuffle === 'part' ? (s) => s.qtype : (s) => groupKey(s, sort, typeOf), seed), passages);
       const options: Record<string, string[]> = {};
       if (cfg.shuffleOptions) {
         for (const s of order) {
@@ -118,6 +120,6 @@ export function codeItems(p: ExamCodePaper, items: Record<string, Item | undefin
 }
 
 /** Số câu ở đề gốc của từng câu trong mã đề (slotId → số câu gốc). */
-export function baseNumbers(exam: Pick<Exam, 'paper'>, base: ExamCodesConfig['base']): Record<string, number> {
-  return Object.fromEntries(exam.paper[base].filter((s) => s.itemId).map((s, i) => [s.id, i + 1]));
+export function baseNumbers(exam: Pick<Exam, 'paper'>, base: ExamCodesConfig['base'], passages?: Passage[]): Record<string, number> {
+  return Object.fromEntries(groupSlotsByPassage(exam.paper[base], passages).filter((s) => s.itemId).map((s, i) => [s.id, i + 1]));
 }

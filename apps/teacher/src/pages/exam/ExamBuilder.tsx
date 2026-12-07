@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { EXAM_LEVEL_LABEL, EXAM_QTYPE_LABEL, EXAM_SORT_LABEL, type Exam, type ExamEssay, type ExamMatrix, type ExamShortfall, type ExamSlot, type ExamSortMode, type ExamVariant, type Item, type Profile } from '@openedu/contracts';
-import { ESSAY_MAX, SWAP_DEFAULT, essayErrors, essayMax, itemLevel, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
+import { ESSAY_MAX, SWAP_DEFAULT, essayErrors, essayFromItem, essayMax, itemLevel, useDocHieuService, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
-import { ItemPreview, TypeBadge } from '../../components/items';
+import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
 import { shorten, toLocalInput } from '../../lib/format';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
 import { DuplicateDialog } from './DuplicateDialog';
@@ -34,6 +34,8 @@ export default function ExamBuilder({ user }: { user: Profile }) {
   const [shortfalls, setShortfalls] = useState<ExamShortfall[]>([]);
   const [variant, setVariant] = useState<ExamVariant>('A');
   const [busy, setBusy] = useState(false);
+  const [bankPick, setBankPick] = useState(false);
+  const dh = useDocHieuService();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [swap, setSwap] = useState<ExamSlot | null>(null);
   const [sf, setSf] = useState<SwapFilter>(SWAP_DEFAULT);
@@ -178,7 +180,10 @@ export default function ExamBuilder({ user }: { user: Profile }) {
           <div className="ex-pad ex-essays">
             <div className="tc-row ex-between ex-wrap">
               <h2 className="ex-h2">Phần tự luận (thầy/cô chấm) <span className="tc-muted tc-small">— không bắt buộc</span></h2>
-              <Btn size="sm" icon="plus" disabled={essays.length >= ESSAY_MAX} onClick={() => setEssays([...essays, newEssay(essays.length + 1)])} data-testid="essay-add">Thêm câu tự luận</Btn>
+              <span className="tc-row">
+                <Btn size="sm" icon="book" disabled={essays.length >= ESSAY_MAX} onClick={() => setBankPick(true)} title="Lấy câu “Trả lời viết” có sẵn (ngân hàng / đọc hiểu) làm câu tự luận" data-testid="essay-from-bank">Lấy từ ngân hàng</Btn>
+                <Btn size="sm" icon="plus" disabled={essays.length >= ESSAY_MAX} onClick={() => setEssays([...essays, newEssay(essays.length + 1)])} data-testid="essay-add">Thêm câu tự luận</Btn>
+              </span>
             </div>
             {!essays.length ? <p className="tc-small tc-muted">Câu viết đoạn văn, trình bày bài giải… Học sinh gõ bài hoặc chụp ảnh / tải PDF; thầy/cô chấm ở trang Kết quả, điểm cộng với phần máy chấm (thang 10, làm tròn theo TT27, thấp nhất 0).</p> : null}
             {essays.map((e, i) => (
@@ -249,6 +254,21 @@ export default function ExamBuilder({ user }: { user: Profile }) {
       </Dialog>
       {dupOpen ? <DuplicateDialog exam={exam} classes={classes.data ?? []} onClose={() => setDupOpen(false)} onDone={(m) => { setDupOpen(false); setMsg({ ok: true, text: m }); }} /> : null}
       <Dialog open={!!preview} onClose={() => setPreview(null)} title="Xem câu hỏi" wide>{preview ? <ItemPreview item={preview} /> : null}</Dialog>
+      <ItemPickerDialog
+        open={bankPick}
+        onClose={() => setBankPick(false)}
+        grade={exam.grade}
+        subject={exam.subject}
+        type="OPEN_RESPONSE"
+        title="Lấy câu “Trả lời viết” làm câu tự luận"
+        onPick={(it) => {
+          setBankPick(false);
+          void dh.forItems([it.id]).catch(() => []).then((ps) => {
+            const title = ps.find((p) => p.itemIds.includes(it.id))?.title;
+            setExam((x) => (x ? { ...x, essays: [...(x.essays ?? []), essayFromItem(it, (x.essays?.length ?? 0) + 1, title)].slice(0, ESSAY_MAX) } : x));
+          });
+        }}
+      />
     </div>
   );
 }

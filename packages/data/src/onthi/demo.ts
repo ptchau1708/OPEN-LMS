@@ -31,6 +31,7 @@ import {
   type OnThiStyle,
   type Profile,
   type ScoreResult,
+  type StudentOnThiResult,
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
@@ -291,6 +292,28 @@ export class DemoOnThiService implements OnThiService {
     writeJson(s, K.sets, this.sets(s).filter((x) => x.id !== id));
     writeJson(s, K.attempts, this.attempts(s).filter((a) => a.setId !== id));
   }
+  async studentHistory(studentId: string): Promise<StudentOnThiResult[]> {
+    await this.staff();
+    const { s } = await this.kv();
+    const sets = new Map(this.sets(s).map((x) => [x.id, x]));
+    const by = new Map<string, Attempt[]>();
+    for (const a of this.attempts(s)) {
+      if (a.studentId !== studentId || a.status !== 'submitted' || !sets.has(a.setId)) continue;
+      by.set(a.setId, [...(by.get(a.setId) ?? []), a]);
+    }
+    const out = [...by].map(([setId, list]) => {
+      const set = sets.get(setId)!;
+      const sorted = [...list].sort((x, y) => (y.submittedAt ?? '').localeCompare(x.submittedAt ?? ''));
+      const asg = sorted.find((x) => x.assignmentId)?.assignmentId;
+      return {
+        setId, title: set.title, style: set.style, ...(asg ? { assignmentId: asg } : {}), attempts: list.length,
+        best: Math.max(...list.map((x) => x.score ?? 0)), maxScore: Math.max(...list.map((x) => x.maxScore ?? 0), 0) || set.points,
+        ...(sorted[0]?.submittedAt ? { lastAt: sorted[0].submittedAt } : {}),
+      } satisfies StudentOnThiResult;
+    });
+    return out.sort((x, y) => (y.lastAt ?? '').localeCompare(x.lastAt ?? '')).slice(0, 40);
+  }
+
   async report(setId: string): Promise<OnThiReport> {
     const me = await this.staff();
     const { s, now } = await this.kv();

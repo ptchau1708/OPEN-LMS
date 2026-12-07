@@ -1,12 +1,33 @@
 /**
  * Câu tự luận dài trong đề kiểm tra (GV chấm tay) — kiểm tra, làm sạch (thuần). docs/PHASE6_EXAM.md §7
  */
-import { ESSAY_FILE_MAX_BYTES, ESSAY_MAX_FILES, ESSAY_TEXT_MAX, type ExamEssay, type ExamEssayFile } from '@openedu/contracts';
+import { ESSAY_FILE_MAX_BYTES, ESSAY_MAX_FILES, ESSAY_TEXT_MAX, type ExamEssay, type ExamEssayFile, type Item } from '@openedu/contracts';
 
 export const ESSAY_MAX = 5;
 
 export function newEssay(n: number): ExamEssay {
   return { id: `tl${Date.now().toString(36)}${n}`, prompt: '', points: 2, allowText: true, allowFiles: true, lines: 8 };
+}
+
+/**
+ * Câu tự luận từ một câu "Trả lời viết" (OPEN_RESPONSE) của ngân hàng / đọc hiểu: đề bài, hướng dẫn chấm = đáp án mẫu + ý cần có,
+ * số dòng kẻ. `passageTitle`: câu thuộc bài đọc → nhắc tên bài đọc trong đề.
+ */
+export function essayFromItem(item: Item, n: number, passageTitle?: string): ExamEssay {
+  const k = item.type === 'OPEN_RESPONSE' ? item.key : null;
+  const p = item.type === 'OPEN_RESPONSE' ? item.payload : {};
+  const guide = [k?.sample ? `Đáp án mẫu: ${k.sample}` : '', k?.criteria ? `Ý cần có / cách cho điểm: ${k.criteria}` : '', item.explanation?.trim() ?? '']
+    .filter(Boolean).join('\n');
+  const img = item.prompt.image && !item.prompt.image.startsWith('emoji:') ? item.prompt.image : undefined;
+  return {
+    ...newEssay(n),
+    prompt: `${passageTitle ? `(Dựa vào bài đọc “${passageTitle}”) ` : ''}${item.prompt.text}`.slice(0, 4000),
+    ...(guide ? { guide: guide.slice(0, 4000) } : {}),
+    ...(img ? { image: img } : {}),
+    points: 1,
+    lines: Math.max(3, Math.min(20, (p.lines ?? 3) * 2)),
+    allowFiles: false,
+  };
 }
 
 /** Lỗi cấu hình câu tự luận (tiếng Việt), rỗng = hợp lệ. */

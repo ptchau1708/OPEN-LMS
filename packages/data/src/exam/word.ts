@@ -27,7 +27,7 @@ import {
 } from 'docx';
 import { zipSync } from 'fflate';
 import type { ExamPrintSetup } from '@openedu/contracts';
-import { MARGIN_MM, LEVEL_SHORT, scoringNote, type KeyDoc, type PaperDoc, type PrintBlock, type PrintHead, type PrintSeg } from './printdoc';
+import { MARGIN_MM, LEVEL_SHORT, passageLead, scoringNote, type KeyDoc, type PaperDoc, type PrintBlock, type PrintHead, type PrintPassage, type PrintSeg } from './printdoc';
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
@@ -184,6 +184,32 @@ function headerTable(c: Ctx, h: PrintHead): Table {
   });
 }
 
+/** Bài đọc trên đề (đọc hiểu): dòng dẫn, tên bài, đoạn văn / khổ thơ, tác giả, chú giải. */
+function passageParas(c: Ctx, p: PrintPassage): Paragraph[] {
+  const out: Paragraph[] = [para([run(passageLead(p), { italics: true })], { before: 120, keepNext: true })];
+  if (p.repeat) return out;
+  out.push(para([run(p.title, { bold: true })], { align: 'center', keepNext: true }));
+  if (p.genre === 'tho') {
+    for (const lines of p.blocks) {
+      lines.forEach((l, i) => out.push(para([run(l)], { indent: Math.round(c.width * 0.3), after: i === lines.length - 1 ? 120 : 0, keepNext: true })));
+    }
+  } else {
+    for (const lines of p.blocks) {
+      out.push(new Paragraph({
+        children: [run(lines.join(' '))], alignment: AlignmentType.JUSTIFIED,
+        spacing: { before: 0, after: 40, line: 276 }, indent: { firstLine: 454 },
+      }));
+    }
+  }
+  if (p.author) out.push(para([run(`(${p.author})`, { italics: true })], { align: 'right' }));
+  if (p.glossary.length) {
+    const kids: ParagraphChild[] = [run('Chú giải: ', { italics: true })];
+    p.glossary.forEach((g, i) => kids.push(run(g.term, { bold: true }), run(`: ${g.meaning}${i < p.glossary.length - 1 ? '; ' : '.'}`)));
+    out.push(para(kids, { after: 80 }));
+  }
+  return out;
+}
+
 function paperSection(c: Ctx, p: PaperDoc, pageBase: number): ISectionOptions {
   const ch: FileChild[] = [headerTable(c, p.head), para([], { after: 60 }), codeBox(p.head.codeLabel)];
   if (c.setup.studentInfo) {
@@ -211,6 +237,7 @@ function paperSection(c: Ctx, p: PaperDoc, pageBase: number): ISectionOptions {
   for (const part of p.parts) {
     ch.push(para([run(part.title, { bold: true }), run(` (${fmt(part.points)} điểm)`, { italics: true })], { before: 120, keepNext: true }));
     for (const q of part.questions) {
+      if (q.kind === 'item' && q.passage) ch.push(...passageParas(c, q.passage));
       const pts = c.setup.showPoints ? [run(` (${fmt(q.points)} điểm)`, { italics: true })] : [];
       ch.push(para([run(`Câu ${q.no}.`, { bold: true }), ...pts, run(` ${q.stem}`)], { before: 80, align: 'both', keepNext: true }));
       const img = imageRun(c, q.image, Math.min(380, Math.round((c.width / 1440) * 96 * 0.8)), 260);

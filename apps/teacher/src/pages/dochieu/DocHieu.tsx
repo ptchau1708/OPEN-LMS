@@ -3,16 +3,20 @@
  * docs/DOC_HIEU.md
  *   - Danh sách bài đọc: lọc lớp, thể loại, độ dài, tìm; xem như học sinh; sửa; tạo gói & giao; xoá.
  *   - Tải lên từ Word / dán đề (mẫu Word đọc hiểu); soạn bài đọc mới (nội dung, chú giải, câu hỏi theo thứ tự).
+ *   - Mức độ từng câu (M1 Nhận biết · M2 Kết nối · M3 Vận dụng): xem số câu mỗi mức, đổi mức ngay trong danh sách câu.
  */
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
+  EXAM_LEVEL_HINT,
+  EXAM_LEVELS,
   PASSAGE_GENRE_LABEL,
   PASSAGE_LENGTH_LABEL,
   passageBlocks,
   passageError,
   passageLength,
   passageWords,
+  type ExamLevel,
   type Grade,
   type Item,
   type ItemType,
@@ -21,7 +25,7 @@ import {
   type PassageLength,
   type QPack,
 } from '@openedu/contracts';
-import { qpackResolveTopics, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
+import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
 import { PassageView } from '@openedu/activity-engine/reading';
 import { KidShell } from '@openedu/ui';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
@@ -32,6 +36,28 @@ import { QuickAddDialog } from '../itembank/QuickAdd';
 import { PackDialog } from '../qpack/packs';
 import '../qpack/qpack.css';
 import './dochieu.css';
+
+/** Mức của câu: 1/2/3, hoặc null khi chưa ghi. */
+const levelOf = (it: Item): ExamLevel | null => { const l = itemLevel(it); return l.inferred ? null : l.level; };
+
+/** Số câu mỗi mức của một bài đọc (thẻ nhỏ). */
+function LevelCounts({ items, testId }: { items: Item[]; testId?: string }) {
+  if (!items.length) return null;
+  const c = levelCounts(items);
+  return (
+    <span className="dh-lv-counts" data-testid={testId} title="Số câu theo mức độ (Thông tư 27)">
+      {EXAM_LEVELS.map((l) => <span key={l} className={cx('dh-lv', `dh-lv--${l}`, !c[l] && 'is-zero')}>M{l} {c[l]}</span>)}
+      {c.none ? <span className="dh-lv dh-lv--none">Chưa có mức {c.none}</span> : null}
+    </span>
+  );
+}
+
+/** Mức của các câu trong thẻ bài đọc (tải câu theo bài). */
+function CardLevels({ ids }: { ids: string[] }) {
+  const q = useItemsByIds(ids);
+  const list = ids.map((id) => q.data?.[id]).filter((x): x is Item => !!x);
+  return <LevelCounts items={list} testId="dh-card-levels" />;
+}
 
 const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
@@ -104,6 +130,7 @@ export default function DocHieu() {
                 <p className="dh-card__kicker">📖 {PASSAGE_GENRE_LABEL[p.genre]} · Lớp {p.grade} · {passageWords(p)} chữ</p>
                 <h3 className="dh-card__title">{p.title}</h3>
                 <p className="dh-card__peek">{shorten(passageBlocks(p).map((b) => b.lines.join(' / ')).join(' '), 160)}</p>
+                {p.itemIds.length ? <CardLevels ids={p.itemIds} /> : null}
                 <p className="tc-small tc-muted">
                   {p.itemIds.length} câu hỏi{p.author ? ` · ${p.author}` : ''}{p.packs ? ` · có trong ${p.packs} gói câu hỏi` : ''}
                   {p.createdByName ? ` · ${p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
@@ -158,7 +185,8 @@ function PreviewDialog({ passage, onClose }: { passage: Passage; onClose: () => 
         <div className="dh-preview__qs">
           {items.isLoading ? <Loading /> : passage.itemIds.map((id, i) => {
             const it = items.data?.[id];
-            return it ? <section key={id} className="dh-preview__q"><h4>Câu {i + 1}</h4><ItemPreview item={it} compact /></section> : null;
+            const lv = it ? levelOf(it) : null;
+            return it ? <section key={id} className="dh-preview__q"><h4>Câu {i + 1} <span className={cx('dh-lv', lv ? `dh-lv--${lv}` : 'dh-lv--none')}>{lv ? `M${lv} · ${EXAM_LEVEL_HINT[lv]}` : 'Chưa có mức'}</span></h4><ItemPreview item={it} compact /></section> : null;
           })}
         </div>
       </div>
@@ -192,6 +220,12 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
     topics: passage?.topics?.length ? passage.topics : qpackResolveTopics(['Đọc'], 'tieng-viet', d.grade).topics, itemIds: ids,
     ...(d.author.trim() ? { author: d.author.trim() } : {}), ...(glossary.length ? { glossary } : {}), ...(d.note.trim() ? { note: d.note.trim() } : {}),
   }, { onSuccess: onSaved });
+  const [lvBusy, setLvBusy] = useState<string | null>(null);
+  const changeLevel = (it: Item, lv: ExamLevel) => {
+    setLvBusy(it.id);
+    saveItem.mutate(setItemLevel(it, lv), { onSuccess: (x) => setExtra((m) => ({ ...m, [x.id]: x })), onSettled: () => setLvBusy(null) });
+  };
+  const listed = ids.map((id) => byId[id]).filter((x): x is Item => !!x);
   const saveStudio = () => studio && saveItem.mutate(studio.item, {
     onSuccess: (it) => { setExtra((x) => ({ ...x, [it.id]: it })); setIds((xs) => (xs.includes(it.id) ? xs : [...xs, it.id])); setStudio(null); },
   });
@@ -226,10 +260,12 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
             <Field label="Chú giải từ khó (mỗi dòng: từ: nghĩa)"><textarea className="tc-input" rows={3} value={d.gloss} onChange={(e) => setD({ ...d, gloss: e.target.value })} /></Field>
             <Field label="Ghi chú (chỉ thầy/cô thấy)"><input className="tc-input" value={d.note} maxLength={2000} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>
             <ErrorNote error={save.error} />
+            {saveItem.error && !studio ? <ErrorNote error={saveItem.error} /> : null}
           </div>
           <div className="dh-editor__qs">
             <div className="tc-row tc-wrap">
               <strong>Câu hỏi ({ids.length})</strong>
+              <LevelCounts items={listed} testId="dh-levels" />
               <span className="tc-ebar__spacer" />
               <Btn size="sm" icon="plus" onClick={() => setTypePick(true)} data-testid="dh-add-new">Soạn câu hỏi mới</Btn>
               <Btn size="sm" onClick={() => setPick(true)}>Chọn câu có sẵn</Btn>
@@ -245,6 +281,20 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
                         {it ? <TypeBadge type={it.type} /> : null}
                         <button type="button" className="qp-items__text" onClick={() => it && setStudio({ item: it, isNew: false })}>{it ? shorten(it.prompt.text, 100) : <span className="tc-muted">Đang tải…</span>}</button>
                         {it ? <span className="qp-items__flags">{it.hint?.trim() ? <span className="tc-chip">Gợi ý</span> : null}{it.explanation?.trim() ? <span className="tc-chip">Lời giải</span> : null}</span> : null}
+                        {it ? (
+                          <select
+                            className={cx('tc-input dh-lvsel', levelOf(it) ? `dh-lv--${levelOf(it)}` : 'dh-lv--none')}
+                            value={levelOf(it) ?? ''}
+                            disabled={lvBusy === it.id}
+                            onChange={(e) => e.target.value && changeLevel(it, Number(e.target.value) as ExamLevel)}
+                            aria-label={`Mức độ câu ${i + 1}`}
+                            title="Mức độ (đổi là lưu ngay)"
+                            data-testid="dh-level"
+                          >
+                            {!levelOf(it) ? <option value="">Chưa có mức</option> : null}
+                            {EXAM_LEVELS.map((l) => <option key={l} value={l}>M{l} · {EXAM_LEVEL_HINT[l]}</option>)}
+                          </select>
+                        ) : null}
                         <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} lên`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
                         <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} xuống`} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>↓</Btn>
                         <Btn size="sm" kind="ghost" icon="close" aria-label={`Bỏ câu ${i + 1} khỏi bài đọc`} onClick={() => setIds((xs) => xs.filter((x) => x !== id))} />

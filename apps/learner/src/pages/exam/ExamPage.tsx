@@ -2,12 +2,14 @@
  * Làm bài kiểm tra trực tuyến: màn nội quy → làm bài (đồng hồ cả bài, bảng câu, đánh dấu xem lại, tự lưu) → nộp → kết quả
  * (theo cài đặt của thầy/cô). Chống gian lận NHẸ, thân thiện: ghi lại rời màn hình / thoát toàn màn hình / chặn dán ở ô gõ /
  * mở trùng — chỉ để thầy/cô xem, không trừ điểm, không doạ em.
+ * Đề có câu đọc hiểu: câu cùng bài đọc đứng liền nhau; em đọc hết bài đọc rồi mới làm câu của bài (như gói câu hỏi).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { AnyResponse, ExamEssayFile, ExamSession, ExamStudentResult, IntegrityEvent, Item } from '@openedu/contracts';
-import { examKeys, useExamService, useMyExamResult } from '@openedu/data';
+import { groupByPassage, orderByPassage, type AnyResponse, type ExamEssayFile, type ExamSession, type ExamStudentResult, type IntegrityEvent, type Item, type Passage } from '@openedu/contracts';
+import { examKeys, useExamService, useMyExamResult, usePassagesForItems } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
+import { PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
@@ -102,7 +104,43 @@ export default function ExamPage() {
     return () => { off = true; };
   }, [examId, me.id, svc, load]);
 
-  const items = s?.items ?? [];
+  // Đọc hiểu: bài đọc của các câu; câu cùng bài đọc đứng liền nhau (cùng thứ tự với kết quả).
+  const rawItems = useMemo(() => s?.items ?? [], [s]);
+  const ids = useMemo(() => rawItems.map((i) => i.id), [rawItems]);
+  const psq = usePassagesForItems(ids);
+  const items = useMemo(() => {
+    const ps = psq.data ?? [];
+    if (!ps.length) return rawItems;
+    const by = new Map(rawItems.map((i) => [i.id, i] as const));
+    return orderByPassage(ids, ps).map((id) => by.get(id)!).filter(Boolean);
+  }, [rawItems, ids, psq.data]);
+  const passageOf = useMemo(() => {
+    const m = new Map<string, Passage>();
+    for (const p of psq.data ?? []) for (const id of p.itemIds) if (!m.has(id)) m.set(id, p);
+    return m;
+  }, [psq.data]);
+  const groups = useMemo(() => groupByPassage(items, psq.data ?? []), [items, psq.data]);
+  const layout = useReadingLayout();
+  const [read, setRead] = useState<Record<string, true>>({});
+  const [sheet, setSheet] = useState(false);
+  const readKey = s ? `oe.ex.read.${s.attemptId}` : '';
+  useEffect(() => {
+    if (!s || !psq.data) return;
+    const r: Record<string, true> = {};
+    try { for (const k of JSON.parse(sessionStorage.getItem(readKey) ?? '[]') as string[]) r[k] = true; } catch { /* bỏ qua */ }
+    // làm tiếp bài đang dở: bài đọc đã có câu trả lời coi như đã đọc
+    for (const p of psq.data) if (p.itemIds.some((id) => s.answers[id]?.response !== null && s.answers[id]?.response !== undefined)) r[p.id] = true;
+    setRead((x) => ({ ...r, ...x }));
+  }, [s, psq.data, readKey]);
+  const markRead = (pid: string): void => {
+    setRead((x) => {
+      const n = { ...x, [pid]: true as const };
+      try { sessionStorage.setItem(readKey, JSON.stringify(Object.keys(n))); } catch { /* bỏ qua */ }
+      return n;
+    });
+    enteredAt.current = Date.now();
+    window.scrollTo?.({ top: 0 });
+  };
   const essays = s?.essays ?? [];
   const total = items.length + essays.length;
   const cur = items[idx];
@@ -264,7 +302,7 @@ export default function ExamPage() {
   };
 
   /* ---------- giao diện ---------- */
-  if (phase === 'loading') return <LoadingScreen label="Đang mở bài kiểm tra" />;
+  if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && psq.isPending)) return <LoadingScreen label="Đang mở bài kiểm tra" />;
   if (phase === 'error') return <ErrorState message={err} onRetry={() => nav('/')} extra={null} />;
 
   if (phase === 'intro' && intro) {
@@ -328,6 +366,23 @@ export default function ExamPage() {
   const flaggedCount = items.filter((it) => flags[it.id]).length;
   const curId = cur?.id ?? '';
   const low = left < 5 * 60_000;
+  const curP = cur ? passageOf.get(cur.id) : undefined;
+  const gate = !!curP && !read[curP.id];
+  const split = !!curP && !gate && layout === 'split';
+  const hasPassages = groups.some((g) => !!g.passage);
+  const navBtn = (it: Item, i: number) => (
+    <button key={it.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
+      aria-label={`Câu ${i + 1}${answered(it, resp[it.id]) ? ', đã làm' : ', chưa làm'}${flags[it.id] ? ', xem lại sau' : ''}`}
+      className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${flags[it.id] ? 'is-flag' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
+  );
+  const essayBtns = essays.map((e, k) => {
+    const i = items.length + k;
+    return (
+      <button key={e.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
+        aria-label={`Câu ${i + 1} tự luận${essayDone(e.id) ? ', đã làm' : ', chưa làm'}`}
+        className={`is-essay ${essayDone(e.id) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
+    );
+  });
   return (
     <div className="ln-ex-take" onPaste={blockPaste} onDrop={blockPaste} onCopy={blockPaste} onCut={blockPaste}>
       <header className="ln-ex-bar">
@@ -338,8 +393,16 @@ export default function ExamPage() {
       </header>
       {other ? <div className="ln-alert ln-ex-other" role="status"><Icon name="hint" size={22} /> Bài này đang mở ở máy hoặc tab khác. Em chỉ làm ở một nơi thôi nhé.</div> : null}
       {nudge ? <div className="ln-alert ln-ex-nudge" role="status" onClick={() => setNudge(null)}><Icon name="hint" size={22} /> {nudge}</div> : null}
-      <div className="ln-ex-main">
+      <div className={`ln-ex-main${split ? ' is-split' : ''}`}>
+        {gate && curP ? (
+          <div className="ln-qp-gatewrap" data-testid="exam-reading-gate">
+            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} />
+          </div>
+        ) : null}
+        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc" data-testid="exam-passage"><PassageView passage={curP} /></aside> : null}
+        {!gate ? (
         <section className="ln-ex-q" aria-label={`Câu ${idx + 1}`}>
+          {curP && layout === 'stack' ? <PassageBar passage={curP} onOpen={() => setSheet(true)} /> : null}
           <div className="ln-ex-q__head">
             <span className="ln-ex-q__no">Câu {idx + 1}<small>/{total}</small>{curEssay ? <em className="ln-ex-q__tag"> · tự luận</em> : null}</span>
             <span className="ln-ex-q__pts">{String(curEssay ? curEssay.points : s.points[curId] ?? 1).replace('.', ',')} điểm</span>
@@ -363,26 +426,30 @@ export default function ExamPage() {
               : <Button size="lg" onClick={() => { leaveQuestion(); setConfirm(true); }}>Xong — Nộp bài</Button>}
           </footer>
         </section>
-        <aside className="ln-ex-nav" aria-label="Bảng câu hỏi">
+        ) : null}
+        {/* Điện thoại: đang đọc bài thì ẩn bảng câu cho bài đọc chiếm trọn màn hình. */}
+        <aside className={`ln-ex-nav${gate && layout === 'stack' ? ' is-reading' : ''}`} aria-label="Bảng câu hỏi">
           <p className="ln-ex-nav__sum">Đã làm <b>{done}</b>/{total}</p>
-          <div className="ln-ex-grid">
-            {items.map((it, i) => (
-              <button key={it.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
-                aria-label={`Câu ${i + 1}${answered(it, resp[it.id]) ? ', đã làm' : ', chưa làm'}${flags[it.id] ? ', xem lại sau' : ''}`}
-                className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${flags[it.id] ? 'is-flag' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
-            ))}
-            {essays.map((e, k) => {
-              const i = items.length + k;
-              return (
-                <button key={e.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
-                  aria-label={`Câu ${i + 1} tự luận${essayDone(e.id) ? ', đã làm' : ', chưa làm'}`}
-                  className={`is-essay ${essayDone(e.id) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
-              );
-            })}
-          </div>
+          {hasPassages ? (
+            <>
+              {groups.map((g) => (
+                <div key={g.start} className="ln-qp-navgroup">
+                  <p className="ln-qp-navlabel">{g.passage ? `📖 ${g.passage.title}` : 'Câu khác'}</p>
+                  <div className="ln-ex-grid">{g.items.map((it, k) => navBtn(it, g.start + k))}</div>
+                </div>
+              ))}
+              {essays.length ? <div className="ln-qp-navgroup"><p className="ln-qp-navlabel">Tự luận</p><div className="ln-ex-grid">{essayBtns}</div></div> : null}
+            </>
+          ) : (
+            <div className="ln-ex-grid">
+              {items.map((it, i) => navBtn(it, i))}
+              {essayBtns}
+            </div>
+          )}
           <p className="ln-ex-legend"><i className="is-done" /> đã làm <i className="is-flag" /> xem lại</p>
         </aside>
       </div>
+      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} /> : null}
       {confirm ? (
         <div className="ln-ex-scrim" role="dialog" aria-modal="true" aria-label="Nộp bài">
           <div className="ln-ex-confirm">

@@ -68,3 +68,14 @@ Lớp **4A** (`c-4a`, GV `cothu`), 8 HS `hai4a1 … thao4a8` (mật khẩu 12345
 ~2 tuần lịch sử tổng hợp tất định (`seed/synthetic-4a.ts`): Hải giỏi đều · Lan & Vy hổng phân số do chưa vững quy đồng ·
 Khoa & Thảo hay quên nhớ · Mai so sánh số thập phân theo độ dài (thử sức lớp 5) · Tuấn tiến bộ, đã qua 2 chặng ôn "Rút gọn
 phân số" (ôn lại đến hạn hôm nay) · Nam yếu số lớp triệu, làm tròn. Bài giao: "Phân số" (lớp 4). Bài lớp 5 "Số thập phân".
+
+## 5. Bài làm & kết quả (SQL 33)
+- Hồ sơ học sinh có thẻ **Bài làm & kết quả** (3 tab): *Gói câu hỏi / Đọc hiểu* (số câu, số lần làm, điểm cao nhất / gần nhất,
+  *Chờ chấm N câu*, 📖 = có bài đọc), *Đề kiểm tra* (đã nộp / đang làm / chưa làm, điểm thang 10, *Chờ chấm tự luận*),
+  *Ôn thi* (số lần, điểm cao nhất). Mỗi dòng mở trang theo dõi / chấm của bài đó.
+- Kiểu: `StudentResults` (`packages/contracts/src/profile.ts`); hook `useStudentResults(studentId)` gọi
+  `studentHistory(studentId)` của ba dịch vụ (`QPackService`, `ExamService`, `OnThiService`).
+- Supabase: RPC `v2.student_results(p_student)` — chỉ thầy/cô của em (hoặc quản trị); ba dịch vụ dùng chung một lần gọi
+  (`packages/data/src/results/supabase.ts`, nhớ 5 giây). Chưa chạy SQL 33 → thẻ báo cần chạy SQL 33, phần còn lại của hồ sơ vẫn chạy.
+- Bài làm từng câu vẫn lưu ở `qpack_answers`, `exam_answers`, `onthi_answers` như trước (không đổi).
+

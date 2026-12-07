@@ -34,6 +34,8 @@ const exam: Exam = {
   essays: [{ id: 'tl1', prompt: 'Giải bài toán có lời văn.', points: 2, guide: 'Lời giải 0,5 đ; phép tính 1 đ; đáp số 0,5 đ', allowText: true, allowFiles: true, lines: 6 }],
 };
 
+const setup0 = defaultPrintSetup(exam, { schoolName: 'Trường Tiểu học Hoà Bình' });
+
 describe('trộn mã đề', () => {
   const cfg = cleanCodesConfig({ count: 6, first: 101, shuffle: 'part', shuffleOptions: true, seed: 42 }, exam);
   const codes = buildCodes(exam, cfg, items);
@@ -142,5 +144,54 @@ describe('ngân hàng đề: lọc + nhân bản', () => {
     expect(c.paper).toEqual(exam.paper);
     expect(c.essays).toEqual(exam.essays);
     expect(copyExamFor({ ...c, id: 'ex-9' }, 'c8', { status: 'draft', openAt: 'x', closeAt: 'y' }).setup?.copyOf).toBe('ex-1');
+  });
+});
+
+describe('đề có bài đọc (đọc hiểu)', () => {
+  // Bài đọc gồm 2 câu trắc nghiệm của đề (lấy 2 câu TN đầu tiên đề A, đặt cách xa nhau trong đề).
+  const tn = paper.A.filter((s) => s.itemId && s.qtype === 'tn');
+  const tl = paper.A.filter((s) => s.itemId && s.qtype === 'tl');
+  const [a, b] = [tn[0]!, tn[tn.length - 1]!];
+  const psg = { id: 'ps1', title: 'Mùa gặt', genre: 'van-xuoi' as const, body: 'Đoạn một.\nĐoạn hai.', subject: 'tieng-viet' as const, grade: 4 as const, topics: [], itemIds: [b.itemId!, a.itemId!], glossary: [{ term: 'gặt', meaning: 'cắt lúa' }] };
+  const scattered = { ...paper, A: [a, ...tn.slice(1, -1), b, ...tl] };
+  it('câu cùng bài đọc đứng liền nhau ở chỗ câu đầu tiên, theo thứ tự trong bài đọc; phần nào giữ phần đó', async () => {
+    const { groupSlotsByPassage } = await import('../exam');
+    const out = groupSlotsByPassage(scattered.A, [psg]);
+    expect(out.slice(0, 2).map((s) => s.itemId)).toEqual([b.itemId, a.itemId]);
+    expect(out.map((s) => s.id).sort()).toEqual(scattered.A.map((s) => s.id).sort());
+    expect(out.slice(-tl.length).every((s) => s.qtype === 'tl')).toBe(true);
+    expect(groupSlotsByPassage(scattered.A, [])).toBe(scattered.A);
+  });
+  it('đề in: bài đọc in trước câu đầu tiên của bài, có dòng dẫn "từ câu … đến câu …"; Word có bài đọc', async () => {
+    const { passageLead } = await import('../exam');
+    const doc = buildPaperDoc(exam, scattered.A, items, setup0, 'A', 'Đề A', undefined, [psg]);
+    const qs = doc.parts[0]!.questions;
+    const first = qs[0]!;
+    expect(first.kind === 'item' && first.passage).toMatchObject({ title: 'Mùa gặt', from: 1, to: 2, blocks: [['Đoạn một.'], ['Đoạn hai.']] });
+    expect(qs.slice(1).some((q) => q.kind === 'item' && q.passage)).toBe(false);
+    expect(passageLead((first as { passage: Parameters<typeof passageLead>[0] }).passage)).toBe('Đọc bài sau và trả lời các câu từ 1 đến 2:');
+    const bytes = await buildExamDocx({ setup: setup0, papers: [doc], keys: [buildKeyDoc(doc, items, exam.essays, true)], title: exam.title });
+    const xml = strFromU8(unzipSync(bytes)['word/document.xml']!);
+    expect(xml).toContain('Mùa gặt');
+    expect(xml).toContain('Đọc bài sau và trả lời các câu từ 1 đến 2:');
+    expect(xml).toContain('cắt lúa');
+  });
+  it('mã đề: trộn xong câu cùng bài đọc vẫn liền nhau; số câu gốc theo đề gốc đã nhóm', () => {
+    const ex = { ...exam, paper: scattered };
+    const cfg = cleanCodesConfig({ count: 4, first: 101, shuffle: 'part', seed: 9 }, ex);
+    for (const c of buildCodes(ex, cfg, items, [psg])) {
+      const i = c.slots.findIndex((s) => s.itemId === b.itemId);
+      expect(c.slots[i + 1]?.itemId).toBe(a.itemId);
+    }
+    const bn = baseNumbers(ex, 'A', [psg]);
+    expect([bn[b.id], bn[a.id]]).toEqual([1, 2]);
+  });
+  it('câu "Trả lời viết" → câu tự luận của đề (hướng dẫn chấm = đáp án mẫu + ý cần có)', async () => {
+    const { essayFromItem } = await import('../exam');
+    const it = { id: 'or1', type: 'OPEN_RESPONSE', grade: 4, subject: 'tieng-viet', prompt: { text: 'Em thích hình ảnh nào? Vì sao?' }, payload: { lines: 3 }, key: { sample: 'Em thích cánh đồng.', criteria: 'Nêu hình ảnh ½ đ; lí do ½ đ.' } } as unknown as Item;
+    const e = essayFromItem(it, 1, 'Mùa gặt');
+    expect(e.prompt).toBe('(Dựa vào bài đọc “Mùa gặt”) Em thích hình ảnh nào? Vì sao?');
+    expect(e.guide).toBe('Đáp án mẫu: Em thích cánh đồng.\nÝ cần có / cách cho điểm: Nêu hình ảnh ½ đ; lí do ½ đ.');
+    expect([e.points, e.lines, e.allowText, e.allowFiles]).toEqual([1, 6, true, false]);
   });
 });

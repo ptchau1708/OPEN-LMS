@@ -25,7 +25,14 @@ export type ItemType =
   | 'RECORD_READ'
   | 'MATH_MANIPULATIVE'
   | 'POLL'
-  | 'TRUE_FALSE_MULTI';
+  | 'TRUE_FALSE_MULTI'
+  | 'OPEN_RESPONSE';
+
+/** Dạng không chấm tự động (thầy/cô xem / chấm). OPEN_RESPONSE: thầy/cô chấm điểm (gói câu hỏi). */
+export const UNGRADED_TYPE_LIST: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'];
+/** Dạng thầy/cô chấm điểm tay (tính vào điểm khi đã chấm). */
+export const TEACHER_GRADED_TYPES: ItemType[] = ['OPEN_RESPONSE'];
+export const OPEN_RESPONSE_MAX = 2000;
 
 /** Một lựa chọn / thẻ / từ. `image` là URL hoặc "emoji:🐟" (hiển thị emoji cỡ lớn). */
 export interface Choice {
@@ -99,6 +106,11 @@ export interface PayloadMap {
   POLL: { options: Choice[] };
   /** 2–6 nhận định; với mỗi nhận định HS chọn Đúng hoặc Sai. */
   TRUE_FALSE_MULTI: { statements: Choice[] };
+  /**
+   * Trả lời viết (thầy/cô chấm): HS gõ câu trả lời 1–vài câu. maxChars ≤ 2000 (mặc định 600);
+   * minWords: nhắc em viết đủ ý (không chặn nộp); lines: số dòng chấm khi in đề (mặc định 3).
+   */
+  OPEN_RESPONSE: { placeholder?: string; minWords?: number; maxChars?: number; lines?: number };
 }
 
 /* ---------- đáp án theo dạng ---------- */
@@ -132,6 +144,8 @@ export interface KeyMap {
   POLL: null;
   /** id nhận định → true (Đúng) / false (Sai). */
   TRUE_FALSE_MULTI: { truth: Record<string, boolean> } & KeyExtras;
+  /** Đáp án mẫu + ý cần có / cách cho điểm (chỉ thầy/cô thấy; HS thấy đáp án mẫu khi bài cho xem đáp án). */
+  OPEN_RESPONSE: { sample?: string; criteria?: string } | null;
 }
 
 /* ---------- câu trả lời theo dạng ---------- */
@@ -153,6 +167,7 @@ export interface ResponseMap {
   MATH_MANIPULATIVE: { value: number };
   POLL: { choice: string };
   TRUE_FALSE_MULTI: { picks: Record<string, boolean> };
+  OPEN_RESPONSE: { text: string };
 }
 
 export interface ItemBase<T extends ItemType = ItemType> {
@@ -200,6 +215,8 @@ export interface ActivityMeta {
   graded: boolean;
   /** true = dạng mới thêm cho tiểu học trong OPEN-EDU. */
   isNew: boolean;
+  /** Thầy/cô chấm điểm tay (không chấm tự động nhưng có tính điểm). */
+  teacherGraded?: boolean;
 }
 
 export const ACTIVITY_TYPES: ActivityMeta[] = [
@@ -220,4 +237,5 @@ export const ACTIVITY_TYPES: ActivityMeta[] = [
   { type: 'MATH_MANIPULATIVE', label: 'Đồ dùng toán', description: 'Que tính, đồng hồ kim.', graded: true, isNew: true },
   { type: 'POLL', label: 'Thăm dò ý kiến', description: 'Không chấm; cả lớp cùng chọn khi trình chiếu.', graded: false, isNew: true },
   { type: 'TRUE_FALSE_MULTI', label: 'Đúng – Sai nhiều ý', description: 'Mỗi nhận định chọn Đúng hoặc Sai (2–6 ý).', graded: true, isNew: true },
+  { type: 'OPEN_RESPONSE', label: 'Trả lời viết (GV chấm)', description: 'Em viết câu trả lời bằng câu văn; thầy/cô chấm điểm, nhận xét.', graded: false, isNew: true, teacherGraded: true },
 ];

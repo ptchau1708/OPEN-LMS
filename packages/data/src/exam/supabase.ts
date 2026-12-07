@@ -23,13 +23,17 @@ import type {
   GenerateResult,
   IntegrityEvent,
   Item,
+  Passage,
 } from '@openedu/contracts';
+import { orderByPassage } from '@openedu/contracts';
+import { fetchStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
 import { generatePaper, slotCandidates } from './matrix';
 import { buildExamReport } from './report';
 import { studentResultView } from './scoring';
 import { arrangeForStudent, arrangeIds } from './shuffle';
+import { getDocHieuService } from '../dochieu/service';
 import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
 import { essayFileKind } from './essay';
 
@@ -94,12 +98,13 @@ const fromExamRow = (r: Row): Exam => ({
 });
 
 /** Kết quả (exam_my_result / grade exam-finalize) → ExamStudentResult. */
-export function fromResultJson(j: Row | null): ExamStudentResult | null {
+export function fromResultJson(j: Row | null, passages: Passage[] = []): ExamStudentResult | null {
   if (!j) return null;
   const base = { examId: String(j.examId), title: String(j.title ?? ''), submittedAt: (j.submittedAt as string | null) ?? null };
   if (!j.released) return { ...base, released: false };
   const results = ((j.results ?? []) as { itemId: string; correct: boolean }[]).map((r) => ({ itemId: r.itemId, slotId: '', correct: !!r.correct, score: r.correct ? 1 : 0, earned: 0, points: 0 }));
-  const order = arrangeIds((j.entries ?? []) as { id: string; qtype: 'tn' | 'tl' }[], Number(j.seed) >>> 0);
+  // Câu cùng bài đọc đứng liền nhau (như lúc em làm bài).
+  const order = orderByPassage(arrangeIds((j.entries ?? []) as { id: string; qtype: 'tn' | 'tl' }[], Number(j.seed) >>> 0), passages);
   // Phần máy chấm lấy từ kết quả từng câu (earned / points) nếu server gửi; tự luận cộng ở studentResultView.
   const essays = Array.isArray(j.essays) ? (j.essays as Row[]).map((e) => ({ id: String(e.id), points: Number(e.points) || 0 })) as ExamEssay[] : [];
   if (essays.length) {
@@ -112,6 +117,9 @@ export function fromResultJson(j: Row | null): ExamStudentResult | null {
 
 export class SupabaseExamService implements ExamService {
   constructor(private ds: DataSource) {}
+  async studentHistory(studentId: string) {
+    return (await fetchStudentResults(studentId)).exams;
+  }
   private db(): Promise<V2Client> {
     return getSupabaseClient();
   }
@@ -273,10 +281,16 @@ export class SupabaseExamService implements ExamService {
     const sb = await this.db();
     const { data, error } = await sb.functions.invoke('grade', { body: { action: 'exam-finalize', attemptId } });
     if (error) throw await fnError(error, SUBMIT_TEXT);
-    return fromResultJson(data as Row)!;
+    return fromResultJson(data as Row, await this.passagesOf(data as Row))!;
   }
   async getMyResult(examId: string): Promise<ExamStudentResult | null> {
-    return fromResultJson(await this.rpc<Row | null>('exam_my_result', { p_exam: examId }, 'Chưa tải được kết quả.'));
+    const j = await this.rpc<Row | null>('exam_my_result', { p_exam: examId }, 'Chưa tải được kết quả.');
+    return fromResultJson(j, await this.passagesOf(j));
+  }
+  /** Bài đọc của các câu trong kết quả (để đánh số câu đúng như lúc em làm). Lỗi → bỏ qua. */
+  private async passagesOf(j: Row | null): Promise<Passage[]> {
+    const ids = ((j?.entries ?? []) as { id: string }[]).map((e) => e.id).filter(Boolean);
+    return ids.length ? getDocHieuService(this.ds).forItems(ids).catch(() => []) : [];
   }
   async uploadEssayFile(attemptId: string, essayId: string, file: Blob, name: string): Promise<ExamEssayFile> {
     const kind = essayFileKind(file.type, name);

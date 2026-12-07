@@ -136,7 +136,7 @@ const MAX_EVENTS = 6000;
 /** Bộ nhớ đệm mức thành thạo theo HS: tính lại khi có sự kiện mới / đổi câu hỏi, hoặc sau 60 giây. */
 const MASTERY_TTL_MS = 60_000;
 const MAX_LIVE = 20;
-export const UNGRADED_TYPES: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL'];
+export const UNGRADED_TYPES: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'];
 const CONTENT_TOKEN = '{{CONTENT_ORIGIN}}';
 
 export interface DemoOptions {

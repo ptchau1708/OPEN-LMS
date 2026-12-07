@@ -9,11 +9,12 @@ import {
   type Item,
   type QPackSettings,
   type ScoreResult,
+  TEACHER_GRADED_TYPES,
 } from '@openedu/contracts';
 import { isComplete, scoreItem } from '@openedu/activity-engine';
 import { DemoDataSource } from '../demo/DemoDataSource';
 import { MemoryStorage } from '../storage';
-import { getQPackService, qpackGrade, qpackSuggestTopics, qpackTopicsFor, fmtScore10 } from '../qpack';
+import { applyItemGrades, getQPackService, qpackGrade, qpackSuggestTopics, qpackTopicsFor, fmtScore10 } from '../qpack';
 import { QPACK_SEED } from '../qpack/seed';
 import { rightAnswer } from '../onthi/seed';
 
@@ -49,8 +50,14 @@ describe('Gói câu hỏi — chấm điểm thang 10', () => {
       const g = qpackGrade({
         itemIds: p.itemIds, items: new Map(list.map((i) => [i.id, i] as const)),
         answers: Object.fromEntries(list.map((i) => [i.id, { response: rightAnswer(i) }])), score: scoreItem, isComplete,
+        manual: (i) => TEACHER_GRADED_TYPES.includes(i.type),
       });
-      expect(g.score, p.id).toBe(10);
+      const manual = list.filter((i) => TEACHER_GRADED_TYPES.includes(i.type));
+      expect(g.pending, p.id).toBe(manual.length);
+      // Câu viết chờ thầy/cô chấm; chấm trọn điểm → đủ 10.
+      const full = applyItemGrades(g.items, Object.fromEntries(manual.map((i) => [i.id, { fraction: 1 }])), (t) => TEACHER_GRADED_TYPES.includes(t as Item['type']));
+      expect(full.score, p.id).toBe(10);
+      expect(full.pending, p.id).toBe(0);
       expect(list.every((i) => !!i.hint && !!i.explanation), `${p.id}: câu mẫu có gợi ý + lời giải`).toBe(true);
     }
     expect(fmtScore10(8.5)).toBe('8,5');
@@ -199,5 +206,58 @@ describe('Gói câu hỏi — chế độ demo', () => {
     const t = tasks.find((x) => x.kind === 'qpack');
     expect([t?.assignmentId, t?.targetId]).toEqual(['as-5a-qpack', 'qp-toan5-stp']);
     expect(t?.subtitle).toMatch(/10 câu · 15 phút/);
+  });
+});
+
+describe('Gói câu hỏi — thầy/cô chấm tay (câu viết, sửa kết quả máy chấm)', () => {
+  const mk = () => new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
+  const MANUAL = (t: string) => TEACHER_GRADED_TYPES.includes(t as Item['type']);
+  const base = [
+    { itemId: 'a', type: 'MCQ', answered: true, correct: false, fraction: 0, earned: 0, points: 5 },
+    { itemId: 'w', type: 'OPEN_RESPONSE', answered: true, correct: false, fraction: 0, earned: 0, points: 5, pending: true },
+  ] as const;
+
+  it('applyItemGrades: làm tròn bội ¼, nhận xét, về máy chấm', () => {
+    const g = applyItemGrades([...base], { w: { fraction: 0.7, comment: ' Ý đúng ' }, a: { fraction: 1 } }, MANUAL);
+    expect([g.score, g.correct, g.wrong, g.pending]).toEqual([8.8, 1, 1, 0]);
+    expect(g.items[1]).toMatchObject({ fraction: 0.75, earned: 3.75, manual: true, comment: 'Ý đúng' });
+    const back = applyItemGrades(g.items, { w: { fraction: null }, a: { fraction: null } }, MANUAL);
+    expect([back.score, back.pending, back.wrong]).toEqual([0, 1, 1]);
+    expect(back.items.some((x) => x.manual || x.comment)).toBe(false);
+  });
+
+  it('demo: chấm câu viết → điểm mới, HS thấy nhận xét; hồ sơ học sinh có bài làm', async () => {
+    const ds = mk();
+    await ds.signIn('thayquang', '123456');
+    const svc = getQPackService(ds);
+    const rep = await svc.report('as-5a-dochieu');
+    const phuc = rep.students.find((x) => x.studentId === 'u-phuc5a3')!;
+    expect(phuc.pending).toBe(1);
+    const [row] = await svc.studentAttempts('as-5a-dochieu', 'u-phuc5a3');
+    expect(row.pending).toBe(1);
+    const before = await svc.result(row.attemptId);
+    expect(before.pending).toBe(1);
+    await expect(svc.gradeItems(row.attemptId, { 'khong-co': { fraction: 1 } })).rejects.toThrow(/không thuộc bài làm/);
+    const after = await svc.gradeItems(row.attemptId, { 'dh-tv5-lua-6': { fraction: 1, comment: 'Em viết rất ý nghĩa!' } });
+    expect(after.pending ?? 0).toBe(0);
+    expect(after.score).toBeGreaterThan(before.score);
+    expect((await svc.report('as-5a-dochieu')).students.find((x) => x.studentId === 'u-phuc5a3')!.pending ?? 0).toBe(0);
+    // Câu em bỏ trống, thầy/cô tính đúng: tỉ lệ đúng từng câu không vượt 100%.
+    const skipped = after.items.find((x) => !x.answered && x.points > 0)!;
+    await svc.gradeItems(row.attemptId, { [skipped.itemId]: { fraction: 1 } });
+    expect((await svc.report('as-5a-dochieu')).itemStats.every((x) => x.correct <= x.done)).toBe(true);
+    // Hồ sơ: gói đọc hiểu có trong "Bài làm & kết quả", có cờ bài đọc.
+    const { getStudentResults } = await import('../results');
+    const res = await getStudentResults(ds, 'u-phuc5a3');
+    const dh = res.packs.find((x) => x.assignmentId === 'as-5a-dochieu')!;
+    expect([dh.reading, dh.attempts, dh.best, dh.pending ?? 0]).toEqual([true, 1, 10, 0]); // câu viết + câu bỏ trống đã chấm trọn
+    expect(Array.isArray(res.exams) && Array.isArray(res.onthi)).toBe(true);
+    // HS xem lại: thấy nhận xét của thầy/cô.
+    await ds.signOut();
+    await ds.signIn('phuc5a3', '123456');
+    const mine = await svc.result(row.attemptId);
+    expect(mine.items.find((x) => x.itemId === 'dh-tv5-lua-6')?.comment).toBe('Em viết rất ý nghĩa!');
+    await expect(svc.gradeItems(row.attemptId, { 'dh-tv5-lua-6': { fraction: 0 } })).rejects.toThrow(/thầy\/cô/);
+    await expect(getStudentResults(ds, 'u-phuc5a3')).rejects.toThrow(/thầy\/cô/);
   });
 });

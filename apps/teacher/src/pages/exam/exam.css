@@ -206,3 +206,13 @@
 .ex-dup__classes { border: 1px solid var(--p-line); border-radius: 10px; padding: 8px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
 .ex-dup__classes legend { font-weight: 600; padding: 0 4px; }
 .ex-dates--row { flex-direction: row; flex-wrap: wrap; }
+/* Bài đọc trên đề in (đọc hiểu) */
+.ex-psg { margin: 8px 0 6px; }
+.ex-psg__lead { margin: 0 0 4px; }
+.ex-psg__title { margin: 0 0 4px; text-align: center; }
+.ex-psg__body { margin: 0; }
+.ex-psg__para { margin: 0 0 3px; text-indent: 8mm; text-align: justify; }
+.ex-psg__body.is-tho { padding-left: 30mm; }
+.ex-psg__stanza { margin: 0 0 6px; }
+.ex-psg__author { margin: 2px 0 0; text-align: right; }
+.ex-psg__gloss { margin: 4px 0 0; font-size: 0.92em; }

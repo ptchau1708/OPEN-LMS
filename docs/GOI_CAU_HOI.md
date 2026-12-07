@@ -77,7 +77,19 @@ gợi ý, lời giải); *Cho làm thêm* (+1 lượt). Từng câu: tỉ lệ �
 ## Chấm điểm
 Thang 10: mỗi câu có chấm được `10 / số câu chấm được` điểm, **có điểm từng phần** (ghép cặp, nhiều ý…: theo tỉ lệ đúng).
 Câu không chấm (vẽ, ghi âm, bình chọn) không tính điểm; làm rồi coi như đúng. Câu chưa làm xong là bỏ trống. Làm tròn 1 chữ số.
+Câu **"Trả lời viết"** (`OPEN_RESPONSE`, thầy/cô chấm) có tính điểm: nộp xong là *chờ chấm* (`pending` trong kết quả từng câu,
+không tính đúng / sai), thầy/cô chấm 0 · ¼ · ½ · ¾ · trọn điểm.
 Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/functions/grade/qpack.ts` (server) — sửa thì sửa cả hai.
+
+### Chấm tay — SQL 33
+- Trang theo dõi bài giao: cột *Trạng thái* có *Chờ chấm N câu*; nút **Chấm bài** mở sẵn câu chờ chấm. Mỗi câu có ô chấm:
+  câu viết → 0 · ¼ · ½ · ¾ · trọn điểm (kèm *Ý cần có*); câu máy chấm → *Tính đúng / Tính sai / ¼ ½ ¾*; nhận xét cho em
+  (≤ 1000 kí tự); *Bỏ điểm đã chấm / Về kết quả máy chấm*. Lưu xong chuyển sang câu chờ chấm tiếp theo.
+- RPC `v2.qpack_grade_items(p_attempt, p_grades)` (thầy/cô của lớp / người giao / quản trị; chỉ bài đã nộp; câu phải thuộc bài;
+  điểm 0–1, làm tròn bội ¼) → tính lại điểm, đúng / sai / bỏ trống / chờ chấm bằng `v2._qpack_rescore`
+  (= `applyItemGrades` ở TS). Lần làm, kết quả, báo cáo có thêm `pending`. Excel *Từng em* có cột *Câu chờ chấm*.
+- HS: trang kết quả có *Chờ thầy/cô chấm N*, câu chờ chấm ghi "Thầy/cô sẽ đọc và chấm câu này", câu có nhận xét hiện ô
+  *Thầy/cô nhận xét*.
 
 ## Kĩ thuật
 - Kiểu dữ liệu: `packages/contracts/src/qpack.ts` (`QPack`, `QPackSettings`, `qpackCanReveal`, `qpackAllowed`, `hintLeak`…).
@@ -97,6 +109,6 @@ Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/func
   `e2e/goi-cau-hoi.spec.ts`.
 
 ## Triển khai
-1. Supabase → SQL Editor: chạy `28_goi-cau-hoi.sql`.
+1. Supabase → SQL Editor: chạy `28_goi-cau-hoi.sql` (và `33_doc-hieu-cham-tay.sql` cho câu viết + chấm tay).
 2. `trien-khai-ham.bat` (Edge Function `grade` có thêm `qpack-finalize`).
 3. Đẩy mã lên GitHub (`day-len-github.bat`) → Vercel tự dựng lại hai app; mở app bấm Ctrl+Shift+R.

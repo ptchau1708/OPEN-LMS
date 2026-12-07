@@ -68,3 +68,24 @@
 .qp-rvpsg { border: 1px dashed #f0702a; border-radius: 10px; background: var(--p-surface); }
 .qp-rvpsg > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
 .qp-rvpsg__kid { margin: 0 8px 8px; border-radius: 12px; padding: 12px; max-height: 60vh; overflow: auto; }
+
+/* Chấm tay: câu viết thầy/cô chấm + sửa kết quả máy chấm (SQL 33) */
+.qp-pend { margin-left: 6px; }
+.ot-work__list .qp-pend-t { color: var(--tc-warn); font-weight: 600; }
+.qp-rvwrap { display: grid; gap: 8px; }
+.qp-rvsum { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.ot-review > li.is-pend { border-left-color: var(--p-accent); background: var(--p-accent-soft); }
+.qp-manual { color: var(--p-accent); font-weight: 600; }
+.qp-grade { margin: 0 12px 10px; padding: 10px 12px; border: 1px dashed var(--p-accent); border-radius: 8px; display: grid; gap: 8px; background: var(--p-surface); }
+.qp-grade__key { margin: 0; font-size: 14px; }
+.qp-pre { white-space: pre-line; }
+.qp-grade__steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.qp-step { min-height: 36px; padding: 4px 12px; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.qp-step small { font-weight: 400; color: var(--p-muted); }
+.qp-step--sm { padding: 4px 10px; }
+.qp-step.is-on { border-color: var(--p-accent); background: var(--p-accent); color: #fff; }
+.qp-step.is-on small { color: inherit; opacity: .85; }
+.qp-step:focus-visible { outline: 3px solid var(--p-accent); outline-offset: 2px; }
+.qp-grade__cmt { display: grid; gap: 4px; }
+.qp-grade__cmt textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--p-line); border-radius: 8px; font: inherit; resize: vertical; background: var(--p-surface); color: var(--p-ink); }
+.qp-grade__act { align-items: center; gap: 10px; flex-wrap: wrap; }

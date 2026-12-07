@@ -7,7 +7,7 @@ import { useParams, useSearchParams } from 'react-router';
 import type { Exam, ExamCodesConfig, ExamPrintSetup, ExamShuffleMode, Item } from '@openedu/contracts';
 import {
   CODES_MAX, MARGIN_LABEL, baseNumbers, buildCodes, buildKeyDoc, buildPaperDoc, cleanCodesConfig, cleanPrintSetup, codeItems, codesAnswerTable,
-  useExam, useItemsByIds, useSaveExam, useSchoolSettings, type KeyDoc, type PaperDoc,
+  useExam, useItemsByIds, usePassagesForItems, useSaveExam, useSchoolSettings, type KeyDoc, type PaperDoc,
 } from '@openedu/data';
 import { Btn, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { downloadBytes } from '../itembank/lib';
@@ -30,6 +30,9 @@ export default function ExamPrint() {
   const save = useSaveExam();
   const ids = useMemo(() => (exam ? [...exam.paper.A, ...exam.paper.B].map((s) => s.itemId).filter((x): x is string => !!x) : []), [exam]);
   const items = useItemsByIds(ids);
+  // Đọc hiểu: bài đọc in trước câu đầu tiên của bài; câu cùng bài đọc đứng liền nhau (cả mã đề).
+  const psq = usePassagesForItems(ids);
+  const passages = psq.data;
   const [print, setPrint] = useState<ExamPrintSetup | null>(null);
   const [codes, setCodes] = useState<ExamCodesConfig | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -48,22 +51,23 @@ export default function ExamPrint() {
 
   const built = useMemo(() => {
     if (!exam || !print || !codes || !map) return null;
+    const ps = passages ?? [];
     const base = (v: 'A' | 'B'): Built => {
-      const paper = buildPaperDoc(exam, exam.paper[v], map, print, v, `Đề ${v}`);
+      const paper = buildPaperDoc(exam, exam.paper[v], map, print, v, `Đề ${v}`, undefined, ps);
       return { code: v, paper, key: buildKeyDoc(paper, map, exam.essays, print.keyGuide), items: map };
     };
-    const bn = baseNumbers(exam, codes.base);
-    const papers = buildCodes(exam, codes, map);
+    const bn = baseNumbers(exam, codes.base, ps);
+    const papers = buildCodes(exam, codes, map, ps);
     const coded: Built[] = papers.map((c) => {
       const its = codeItems(c, map);
-      const paper = buildPaperDoc(exam, c.slots, its, print, c.code, `Mã đề ${c.code}`, bn);
+      const paper = buildPaperDoc(exam, c.slots, its, print, c.code, `Mã đề ${c.code}`, bn, ps);
       return { code: c.code, paper, key: buildKeyDoc(paper, its, exam.essays, print.keyGuide), items: its };
     });
     const summary = codesAnswerTable(papers.map((c, i) => ({ code: c.code, slots: c.slots, items: coded[i]!.items })));
     return { A: base('A'), B: base('B'), coded, summary };
-  }, [exam, print, codes, map]);
+  }, [exam, print, codes, map, passages]);
 
-  if (eq.isLoading || items.isLoading || !print || !codes) return <div className="tc-page"><Loading /></div>;
+  if (eq.isLoading || items.isLoading || (ids.length > 0 && psq.isLoading) || !print || !codes) return <div className="tc-page"><Loading /></div>;
   if (!exam) return <div className="tc-page"><ErrorNote error={eq.error ?? new Error('Không tìm thấy đề.')} /></div>;
   if (!built) return <div className="tc-page"><Loading /></div>;
 

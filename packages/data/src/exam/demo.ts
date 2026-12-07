@@ -24,6 +24,8 @@ import {
   type IntegrityEvent,
   type Item,
   type Profile,
+  type StudentExamResult,
+  orderByPassage,
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { loadScorer } from '../live/types';
@@ -35,6 +37,7 @@ import { attemptDeadline, buildExamReport, examAppliesTo, latestAttempts, studen
 import { combineEssays, rescoreAttempt, scoreAttempt, studentResultView, type ExamScoreFn } from './scoring';
 import { cleanEssayAnswer, cleanEssayPoints, essayErrors, essayFileKind, publicEssays } from './essay';
 import { arrangeForStudent, arrangeIds, attemptSeed, rng } from './shuffle';
+import { getDocHieuService } from '../dochieu/service';
 
 const KX = { meta: 'exam.meta', matrices: 'exam.matrices', exams: 'exam.exams', attempts: 'exam.attempts', sessions: 'exam.sessions' } as const;
 const SEED_V = 2;
@@ -416,9 +419,11 @@ export class DemoExamService implements ExamService {
     return done;
   }
 
-  private resultFor(exam: Exam, a: ExamAttempt): ExamStudentResult {
+  private async resultFor(exam: Exam, a: ExamAttempt): Promise<ExamStudentResult> {
     const released = exam.resultsPolicy === 'immediate' || !!exam.releasedAt;
-    const order = arrangeIds(variantSlots(exam, a).map((x) => ({ id: x.itemId!, qtype: x.qtype })), a.seed);
+    const ids = arrangeIds(variantSlots(exam, a).map((x) => ({ id: x.itemId!, qtype: x.qtype })), a.seed);
+    // Câu cùng bài đọc đứng liền nhau (như lúc em làm bài).
+    const order = orderByPassage(ids, ids.length ? await getDocHieuService(this.ds).forItems(ids).catch(() => []) : []);
     return studentResultView({ examId: exam.id, title: exam.title, submittedAt: a.submittedAt }, released,
       a.results ? { results: a.results, score: a.score ?? 0, maxScore: a.maxScore ?? 0, ...(a.score10 !== undefined ? { score10: a.score10 } : {}) } : null, order,
       exam.essays?.length ? { list: exam.essays, ...(a.essayGrades ? { grades: a.essayGrades } : {}) } : undefined);
@@ -438,6 +443,31 @@ export class DemoExamService implements ExamService {
     await this.finalizeOverdue(s, exam, now);
     const a = latestAttempts(this.attempts(s).filter((x) => x.examId === examId && x.studentId === me.id)).get(me.id);
     return a && a.status === 'submitted' ? this.resultFor(exam, a) : null;
+  }
+
+  async studentHistory(studentId: string): Promise<StudentExamResult[]> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    const classes = await this.ds.listClasses();
+    const mineClasses = new Set(classes.filter((c) => c.studentIds.includes(studentId)).map((c) => c.id));
+    const canSee = (e: Exam) => me.role === 'admin' || e.createdBy === me.id || classes.some((c) => c.id === e.classId && c.teacherId === me.id);
+    const out: (StudentExamResult & { at: string })[] = [];
+    for (const e of this.exams(s)) {
+      if (!canSee(e)) continue;
+      await this.finalizeOverdue(s, e, now);
+      const at = this.attempts(s).filter((a) => a.examId === e.id && a.studentId === studentId).sort((a, b) => b.attemptNo - a.attemptNo)[0];
+      if (!at && !(e.status === 'published' && mineClasses.has(e.classId) && examAppliesTo(e, studentId))) continue;
+      out.push({
+        examId: e.id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}),
+        status: !at ? 'chua-lam' : at.status === 'submitted' ? 'da-nop' : 'dang-lam',
+        ...(at ? { attemptNo: at.attemptNo } : {}),
+        ...(at?.score !== undefined ? { score: at.score } : {}), ...(at?.maxScore !== undefined ? { maxScore: at.maxScore } : {}),
+        ...(at?.score10 !== undefined && at?.score10 !== null ? { score10: at.score10 } : {}), ...(at?.essayPending ? { essayPending: true } : {}),
+        ...(at?.submittedAt ? { submittedAt: at.submittedAt } : {}), openAt: e.openAt, closeAt: e.closeAt,
+        at: at?.submittedAt ?? at?.startedAt ?? e.openAt,
+      });
+    }
+    return out.sort((x, y) => y.at.localeCompare(x.at)).slice(0, 40).map(({ at: _at, ...r }) => { void _at; return r; });
   }
 
   async examScores(studentId: string): Promise<ExamScoreEntry[]> {

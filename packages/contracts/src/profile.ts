@@ -7,7 +7,7 @@ import type { Grade } from './items';
 import type { Passport, Profile, Wallet } from './users';
 import type { SubjectId } from './subjects';
 import type { StudentWorkSummary, Tt27Level } from './assess';
-import type { AttendanceSummary, BehaviorSummary, Tt27Evaluation } from './engagement';
+import type { AttendanceSummary, BehaviorSummary, Tt27Evaluation, Tt27TermId } from './engagement';
 
 export interface SubjectMasterySummary {
   subject: SubjectId;
@@ -130,4 +130,65 @@ export interface ParentSummary {
   strengths: string[];
   /** Bài làm viết mới nhất đã duyệt: một câu + một gợi ý ở nhà. */
   work: { title: string; level: Tt27Level; sentence: string; tip: string; at: string } | null;
+}
+
+/* ---------- Hồ sơ học sinh › Bài làm & kết quả (RPC v2.student_results; docs/STUDENT_PROFILE_API.md) ---------- */
+
+/** Một bài giao gói câu hỏi (kể cả Đọc hiểu) của em. */
+export interface StudentPackResult {
+  assignmentId: string;
+  title: string;
+  subject: SubjectId;
+  /** Gói có bài đọc (Đọc hiểu). */
+  reading?: boolean;
+  questions: number;
+  openAt?: string;
+  dueAt?: string;
+  /** Số lần đã nộp. */
+  attempts: number;
+  /** Điểm cao nhất / lần gần nhất (thang 10). */
+  best?: number;
+  last?: number;
+  lastAt?: string;
+  /** Số câu viết đang chờ thầy/cô chấm (mọi lần nộp). */
+  pending?: number;
+  inProgress?: boolean;
+}
+
+/** Một đề kiểm tra em được giao. */
+export interface StudentExamResult {
+  examId: string;
+  title: string;
+  subject: SubjectId;
+  termId?: Tt27TermId;
+  status: 'chua-lam' | 'dang-lam' | 'da-nop';
+  attemptNo?: number;
+  score?: number;
+  maxScore?: number;
+  /** Điểm thang 10 (TT27). */
+  score10?: number;
+  /** Còn câu tự luận chưa chấm. */
+  essayPending?: boolean;
+  submittedAt?: string;
+  openAt?: string;
+  closeAt?: string;
+}
+
+/** Một bài luyện Ôn thi em đã làm. */
+export interface StudentOnThiResult {
+  setId: string;
+  /** Bài giao gần nhất có bài luyện này (nếu em làm theo bài giao). */
+  assignmentId?: string;
+  title: string;
+  style: 'tn' | 'vio';
+  attempts: number;
+  best: number;
+  maxScore: number;
+  lastAt?: string;
+}
+
+export interface StudentResults {
+  packs: StudentPackResult[];
+  exams: StudentExamResult[];
+  onthi: StudentOnThiResult[];
 }

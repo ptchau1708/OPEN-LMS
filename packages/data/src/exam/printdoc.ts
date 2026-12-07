@@ -4,6 +4,8 @@
  */
 import {
   EXAM_LEVEL_LABEL,
+  orderByPassage,
+  passageBlocks,
   schoolYearOf,
   subjectName,
   type Choice,
@@ -14,6 +16,8 @@ import {
   type ExamQType,
   type ExamSlot,
   type Item,
+  type Passage,
+  type PassageGenre,
   type SchoolSettings,
   type Tt27TermId,
 } from '@openedu/contracts';
@@ -84,6 +88,10 @@ export function itemBlocks(item: Item): PrintBlock[] {
         : [{ k: 'line', segs: [{ t: 'Vẽ kim đồng hồ. Giờ: ' }, { dots: 'short' }] }];
     case 'TRUE_FALSE_MULTI':
       return [{ k: 'list', marker: 'a', lines: item.payload.statements.map((c): PrintSeg[] => [{ t: `${ct(c)} ` }, { t: '(Đ / S) ' }, { dots: 'short' }]) }];
+    case 'OPEN_RESPONSE': {
+      const n = Math.max(2, Math.min(10, item.payload.lines ?? 3));
+      return Array.from({ length: n }, (): PrintBlock => ({ k: 'line', segs: [{ dots: 'long' }] }));
+    }
     default:
       return [];
   }
@@ -127,6 +135,8 @@ export function itemKeyText(item: Item): string {
       return String(item.key?.value ?? '');
     case 'TRUE_FALSE_MULTI':
       return item.payload.statements.map((c, i) => `${PRINT_LETTERS[i]?.toLowerCase() ?? i + 1}) ${item.key?.truth[c.id] === true ? 'Đ' : item.key?.truth[c.id] === false ? 'S' : '?'}`).join(', ');
+    case 'OPEN_RESPONSE':
+      return [item.key?.sample ? `Đáp án mẫu: ${item.key.sample}` : '', item.key?.criteria ? `Ý cần có: ${item.key.criteria}` : ''].filter(Boolean).join('\n') || '(GV chấm)';
     default:
       return '';
   }
@@ -229,8 +239,24 @@ export interface PrintHead {
   codeLabel: string;
 }
 
+/** Bài đọc in trước câu đầu tiên của bài trong mỗi phần (đề đọc hiểu). */
+export interface PrintPassage {
+  id: string;
+  title: string;
+  author?: string;
+  genre: PassageGenre;
+  /** Đoạn văn / khổ thơ (mỗi phần tử là các dòng). */
+  blocks: string[][];
+  glossary: { term: string; meaning: string }[];
+  /** "Đọc bài sau và trả lời câu hỏi từ câu {from} đến câu {to}". */
+  from: number;
+  to: number;
+  /** Bài đọc đã in ở phần trước → chỉ in dòng nhắc, không in lại nội dung. */
+  repeat?: boolean;
+}
+
 export type PrintQuestion =
-  | { kind: 'item'; no: number; points: number; level: ExamLevel; qtype: ExamQType; itemId: string; stem: string; image?: string; blocks: PrintBlock[]; baseNo?: number }
+  | { kind: 'item'; no: number; points: number; level: ExamLevel; qtype: ExamQType; itemId: string; stem: string; image?: string; blocks: PrintBlock[]; baseNo?: number; passage?: PrintPassage }
   | { kind: 'essay'; no: number; points: number; essayId: string; stem: string; image?: string; lines: number };
 
 export interface PrintPart {
@@ -278,8 +304,25 @@ export function printHead(exam: Pick<Exam, 'subject' | 'grade' | 'durationMin'>,
 }
 
 /**
+ * Câu cùng bài đọc đứng liền nhau trong từng phần (TN / TL), ở chỗ câu đầu tiên của bài; phần nào giữ chỗ phần đó.
+ * Dùng cho đề in, mã đề và số câu gốc để mọi nơi đánh số giống nhau.
+ */
+export function groupSlotsByPassage(slots: ExamSlot[], passages: Passage[] | undefined): ExamSlot[] {
+  if (!passages?.length) return slots;
+  const out = slots.slice();
+  for (const qt of ['tn', 'tl'] as const) {
+    const pos = slots.map((s, i) => (s.itemId && s.qtype === qt ? i : -1)).filter((i) => i >= 0);
+    const bySlot = new Map(pos.map((i) => [slots[i]!.itemId!, slots[i]!]));
+    const order = orderByPassage(pos.map((i) => slots[i]!.itemId!), passages);
+    order.forEach((id, k) => { out[pos[k]!] = bySlot.get(id)!; });
+  }
+  return out;
+}
+
+/**
  * Đề in: Phần I trắc nghiệm, Phần II tự luận (câu tự luận ngắn rồi câu tự luận dài GV chấm).
  * `slots` theo thứ tự in (đề gốc hoặc mã đề); `items` đã đảo đáp án nếu là mã đề.
+ * `passages` (đọc hiểu): câu cùng bài đọc đứng liền nhau; bài đọc in ngay trước câu đầu tiên của bài.
  */
 export function buildPaperDoc(
   exam: Pick<Exam, 'subject' | 'grade' | 'durationMin' | 'essays'>,
@@ -289,8 +332,9 @@ export function buildPaperDoc(
   code: string,
   codeLabel: string,
   baseNo?: Record<string, number>,
+  passages?: Passage[],
 ): PaperDoc {
-  const used = slots.filter((s) => s.itemId);
+  const used = groupSlotsByPassage(slots, passages).filter((s) => s.itemId);
   let no = 0;
   const q = (s: ExamSlot): PrintQuestion => {
     const it = items[s.itemId!];
@@ -302,6 +346,7 @@ export function buildPaperDoc(
   };
   const tn = used.filter((s) => s.qtype === 'tn').map(q);
   const tl: PrintQuestion[] = used.filter((s) => s.qtype === 'tl').map(q);
+  attachPassages([tn, tl], passages);
   const essays = exam.essays ?? [];
   for (const e of essays) tl.push({ kind: 'essay', no: ++no, points: e.points, essayId: e.id, stem: e.prompt, ...(isUrl(e.image) ? { image: e.image } : {}), lines: e.lines ?? setup.essayLines });
   const parts: PrintPart[] = [];
@@ -309,6 +354,41 @@ export function buildPaperDoc(
   if (tn.length) parts.push({ title: `PHẦN ${ROMAN[parts.length]}. TRẮC NGHIỆM`, points: pts(tn), questions: tn });
   if (tl.length) parts.push({ title: `PHẦN ${ROMAN[parts.length]}. TỰ LUẬN`, points: pts(tl), questions: tl });
   return { code, head: printHead(exam, setup, codeLabel), parts, total: r2(used.reduce((a, s) => a + s.points, 0) + essayMax(essays)) };
+}
+
+/** Gắn bài đọc vào câu đầu tiên của mỗi bài trong từng phần (phần sau chỉ nhắc lại tên bài). */
+function attachPassages(parts: PrintQuestion[][], passages: Passage[] | undefined): void {
+  if (!passages?.length) return;
+  const of = new Map<string, Passage>();
+  for (const p of passages) for (const id of p.itemIds) if (!of.has(id)) of.set(id, p);
+  const printed = new Set<string>();
+  for (const list of parts) {
+    list.forEach((x, i) => {
+      if (x.kind !== 'item') return;
+      const p = of.get(x.itemId);
+      if (!p) return;
+      const prev = list[i - 1];
+      if (prev?.kind === 'item' && of.get(prev.itemId)?.id === p.id) return;
+      let to = x.no;
+      for (let j = i + 1; j < list.length; j++) {
+        const y = list[j]!;
+        if (y.kind !== 'item' || of.get(y.itemId)?.id !== p.id) break;
+        to = y.no;
+      }
+      x.passage = {
+        id: p.id, title: p.title, ...(p.author ? { author: p.author } : {}), genre: p.genre,
+        blocks: passageBlocks(p).map((b) => b.lines), glossary: p.glossary ?? [], from: x.no, to,
+        ...(printed.has(p.id) ? { repeat: true } : {}),
+      };
+      printed.add(p.id);
+    });
+  }
+}
+
+/** Dòng dẫn trước bài đọc trên đề in. */
+export function passageLead(p: PrintPassage): string {
+  const range = p.from === p.to ? `câu ${p.from}` : `các câu từ ${p.from} đến ${p.to}`;
+  return p.repeat ? `Dựa vào bài đọc “${p.title}” ở trên, em trả lời ${range}.` : `Đọc bài sau và trả lời ${range}:`;
 }
 
 /** Phiếu đáp án + hướng dẫn chấm cho một đề / mã đề (cùng cách đánh số với buildPaperDoc). */

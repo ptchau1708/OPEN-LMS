@@ -5,3 +5,4 @@ export * from './prompt.ts';
 export * from './validate.ts';
 export * from './samples.ts';
 export * from './mockGrader.ts';
+export * from './batchAssign.ts';

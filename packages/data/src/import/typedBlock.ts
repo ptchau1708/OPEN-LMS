@@ -51,6 +51,7 @@ const KIND_NAMES: [TypedKind, string[]][] = [
   ['RECORD_READ', ['doc to', 'ghi am', 'luyen doc']],
   ['MATH_MANIPULATIVE', ['que tinh', 'dong ho', 'do dung hoc toan']],
   ['POLL', ['tham do', 'binh chon', 'khao sat']],
+  ['OPEN_RESPONSE', ['tra loi viet', 'tu luan', 'tu luan ngan', 'viet cau tra loi', 'gv cham', 'giao vien cham', 'cau hoi mo', 'tra loi bang cau van']],
 ];
 const KIND_INDEX = new Map<string, TypedKind>();
 for (const a of ACTIVITY_TYPES) KIND_INDEX.set(fold(a.label.replace(/\(mới\)/, '')), a.type);
@@ -73,7 +74,8 @@ export const isTypedBlock = (lines: string[]): boolean => lines.some((l) => TYPE
 
 type Field =
   | 'answer' | 'hint' | 'expl' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'passage' | 'bank' | 'listen' | 'lang'
-  | 'sentence' | 'seconds' | 'sticks' | 'clock' | 'choices' | 'regions' | 'colors' | 'note' | 'extra';
+  | 'sentence' | 'seconds' | 'sticks' | 'clock' | 'choices' | 'regions' | 'colors' | 'note' | 'extra'
+  | 'sample' | 'criteria' | 'minWords';
 const FIELDS: [Field, string[]][] = [
   ['answer', ['dap an', 'dap an dung', 'd a', 'da', 'ket qua', 'dap so', 'thu tu dung']],
   ['hint', ['goi y', 'huong dan', 'goi y cach lam', 'huong dan cach lam', 'cach lam']],
@@ -95,6 +97,9 @@ const FIELDS: [Field, string[]][] = [
   ['regions', ['vung dung', 'vung cham']],
   ['colors', ['mau', 'mau to']],
   ['note', ['ghi chu', 'luu y', 'chu y']],
+  ['sample', ['dap an mau', 'bai mau', 'cau tra loi mau', 'tra loi mau', 'goi y tra loi']],
+  ['criteria', ['y can co', 'cac y can co', 'cach cho diem', 'tieu chi', 'tieu chi cham', 'huong dan cham', 'bieu diem']],
+  ['minWords', ['so tu toi thieu', 'it nhat', 'toi thieu']],
   ['extra', ['the nhieu', 'tu nhieu', 'the gay nhieu', 'khong thuoc nhom nao', 'the khong thuoc nhom nao']],
 ];
 const FIELD_INDEX = new Map<string, Field>();
@@ -159,7 +164,7 @@ function scan(lines: string[]): Parsed {
     }
     // dòng nối tiếp
     if (last === 'prompt' || (last === null && !p.kind && !p.options.length)) p.prompt.push(l.replace(MARKS, ''));
-    else if (last === 'passage' || last === 'expl' || last === 'hint') p.fields[last] = `${p.fields[last] ?? ''}\n${l}`.trim();
+    else if (last === 'passage' || last === 'expl' || last === 'hint' || last === 'sample' || last === 'criteria') p.fields[last] = `${p.fields[last] ?? ''}\n${l}`.trim();
     else if (last === 'option' && p.options.length) p.options[p.options.length - 1].text += ` ${l}`;
     else p.prompt.push(l.replace(MARKS, ''));
   }
@@ -394,6 +399,20 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
     case 'DRAW':
       item = { ...base, type: 'DRAW', payload: {}, key: null };
       break;
+    case 'OPEN_RESPONSE': {
+      const sample = (F.sample ?? answer).trim();
+      const criteria = (F.criteria ?? '').trim();
+      const mw = Math.round(num((F.minWords ?? '').replace(/[^\d.,]/g, '')) ?? 0);
+      item = {
+        ...base,
+        prompt: { text: prompt },
+        type: 'OPEN_RESPONSE',
+        payload: { ...(mw > 0 ? { minWords: Math.min(300, mw) } : {}) },
+        key: sample || criteria ? { ...(sample ? { sample } : {}), ...(criteria ? { criteria } : {}) } : null,
+      } as Item;
+      if (!sample && !criteria) notes.push('Nên có "Đáp án mẫu: …" hoặc "Ý cần có: …" để thầy/cô chấm cho thống nhất');
+      break;
+    }
     case 'MATH_MANIPULATIVE': {
       if (F.clock !== undefined) {
         const m = F.clock.match(/(\d{1,2})\s*(?:giờ|h|:|g)\s*(\d{1,2})?/i);

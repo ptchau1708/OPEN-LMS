@@ -18,7 +18,7 @@ import { checkAnsweredAt, classifyError, newClientId, OfflineError } from './pol
 import { setOfflineController, type OfflineController } from './registry';
 import type { AnyOutboxOp, OfflineStore, SyncReport } from './types';
 
-const UNGRADED: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL'];
+const UNGRADED: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'];
 const DEGRADED_MS = 30_000;
 
 export interface OfflineAwareOptions {

@@ -64,10 +64,28 @@ Theo dõi bài giao → xem bài làm của từng em: bài đọc hiện ở đ
   RPC: `passage_list`, `passage_get`, `passage_save`, `passage_delete` (thầy/cô; sửa bài của mình, quản trị sửa mọi bài),
   `passages_for_items` (mọi người dùng đã đăng nhập — bài đọc không có đáp án, không trả người tạo / ghi chú; ≤ 300 câu).
 - Chấm điểm không đổi (Edge Function `grade` chấm từng câu như cũ).
-- Demo: `packages/data/src/dochieu/demo.ts`; bài đọc mẫu “Mùa gặt ở quê em” (lớp 5, 5 câu) và “Hạt mưa” (thơ, lớp 3, 3 câu);
+- Demo: `packages/data/src/dochieu/demo.ts`; bài đọc mẫu “Mùa gặt ở quê em” (lớp 5, 6 câu — câu 6 "Trả lời viết") và “Hạt mưa” (thơ, lớp 3, 3 câu);
   bài giao mẫu *Đọc hiểu: Mùa gặt ở quê em* cho lớp 5A.
 - Hiển thị: `packages/activity-engine/src/reading` (`PassageView`, `ReadingGate`, `PassageBar`, `PassageSheet`, `useReadingLayout`).
 - Kiểm thử: `packages/data/src/__tests__/dochieu.test.ts`, `supabase/tests/database/doc_hieu.test.sql`, `e2e/doc-hieu.spec.ts`.
+
+## Câu "Trả lời viết", mức độ, chấm tay — SQL 33
+- **Dạng câu mới `OPEN_RESPONSE` — "Trả lời viết (GV chấm)"**: HS gõ câu trả lời bằng câu văn (tối đa 2000 kí tự, đếm số chữ,
+  nhắc "nên viết từ N chữ"). Thầy/cô soạn *Đáp án mẫu* + *Ý cần có / cách cho điểm*. Dùng được ở Đọc hiểu, gói câu hỏi,
+  ngân hàng; nhập từ Word bằng dòng `Dạng: Trả lời viết`, `Đáp án mẫu: …`, `Ý cần có: …`, `Số từ tối thiểu: …`
+  (đã có ví dụ trong mẫu Word chung và mẫu Word đọc hiểu). **Chỉ nhận chữ** — muốn HS chụp ảnh bài làm thì dùng
+  *Phần tự luận* của Đề kiểm tra (nút **Lấy từ ngân hàng** chép câu "Trả lời viết" sang câu tự luận của đề).
+- Câu viết **có tính điểm**; nộp xong là *Chờ chấm* (không tính sai). Thầy/cô chấm ở **Giao bài › bài giao › Chấm bài**:
+  0 · ¼ · ½ · ¾ · trọn điểm + nhận xét; câu máy chấm cũng sửa được (*Tính đúng / Tính sai / ¼ ½ ¾ / Về kết quả máy chấm*).
+  Máy tính lại điểm thang 10; HS thấy điểm mới và nhận xét khi xem lại bài.
+- **Mức độ từng câu** (M1 Nhận biết · M2 Kết nối · M3 Vận dụng — `difficulty` + thẻ `muc:1|2|3`): thẻ bài đọc và hộp soạn
+  hiện số câu mỗi mức; đổi mức ngay trong danh sách câu (lưu luôn); *Xem như HS* ghi mức cạnh số câu.
+- **Đề kiểm tra có bài đọc**: câu cùng bài đọc đứng liền nhau (cả khi xáo câu / trộn mã đề); HS làm trực tuyến phải đọc hết bài
+  trước (như gói câu hỏi); bản in và Word in bài đọc ngay trước câu đầu tiên của bài, kèm dòng "Đọc bài sau và trả lời các câu
+  từ … đến …" (phần sau chỉ nhắc tên bài).
+- Mã: `packages/activity-engine/src/types/OPEN_RESPONSE/`, `packages/data/src/qpack/scoring.ts › applyItemGrades`
+  (= SQL `v2._qpack_rescore`), `exam/printdoc.ts › groupSlotsByPassage, attachPassages`, `exam/essay.ts › essayFromItem`.
+  Kiểm thử: `supabase/tests/database/doc_hieu_cham_tay.test.sql` (30), `qpack.test.ts`, `examCodes.test.ts`, `e2e/doc-hieu.spec.ts`.
 
 ## Chưa làm (giai đoạn sau)
 - Ghi âm giọng đọc mẫu của thầy/cô cho bài đọc (hiện dùng giọng đọc của máy).

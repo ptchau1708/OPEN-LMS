@@ -4,7 +4,7 @@
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { Item, Passage, QPackResult, QPackState } from '@openedu/contracts';
+import type { Item, Passage, QPackItemResult, QPackResult, QPackState } from '@openedu/contracts';
 import { fmtScore10, useItemsByIds, usePassagesForItems, useQPackResult, useQPackState } from '@openedu/data';
 import { ActivityView } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
@@ -40,7 +40,9 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
   const [open, setOpen] = useState<string | null>(null);
   const [onlyWrong, setOnlyWrong] = useState(!r.canReveal);
   const good = r.score >= 8;
-  const msg = r.score >= 10 ? 'Tuyệt vời! Em làm đúng hết rồi!'
+  const pend = r.pending ?? 0;
+  const msg = pend ? `Em đã nộp bài! Còn ${pend} câu viết thầy/cô sẽ chấm sau, điểm có thể tăng thêm.`
+    : r.score >= 10 ? 'Tuyệt vời! Em làm đúng hết rồi!'
     : good ? 'Em làm tốt lắm! Xem lại câu chưa đúng nhé.'
       : r.score >= 5 ? 'Em đã cố gắng! Xem lại các câu chưa đúng rồi làm lại nhé.'
         : 'Mình cùng xem lại bài nhé. Em làm lại sẽ tốt hơn!';
@@ -59,7 +61,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
           {r.best > 0 ? <span className="is-star"><Icon name="trophy" size={18} /> Cao nhất {fmtScore10(r.best)}</span> : null}
           <span><Icon name="clock" size={18} /> {fmtTime(r.durationMs)}</span>
         </p>
-        <p className="ln-ot-score__counts"><span>Đúng <b>{r.correct}</b></span><span>Chưa đúng <b>{r.wrong}</b></span><span>Bỏ trống <b>{r.skipped}</b></span></p>
+        <p className="ln-ot-score__counts"><span>Đúng <b>{r.correct}</b></span><span>Chưa đúng <b>{r.wrong}</b></span><span>Bỏ trống <b>{r.skipped}</b></span>{pend ? <span className="is-pend" data-testid="qp-pending">Chờ thầy/cô chấm <b>{pend}</b></span> : null}</p>
         {s ? <p className="ln-qp-reveal" data-testid="qp-result-reveal"><Icon name="eye" size={20} /> {revealLine(s)}</p> : null}
         <div className="ln-ex-introact">
           {canAgain ? (
@@ -81,7 +83,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
           const pgHead = pg && passageOf.get(list[li - 1]?.itemId ?? '')?.id !== pg.id;
           const it = itemsQ.data?.[x.itemId];
           const isOpen = open === x.itemId;
-          const state = x.correct ? 'Đúng' : !x.answered ? 'Bỏ trống' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
+          const state = x.pending ? 'Chờ thầy/cô chấm' : x.correct ? 'Đúng' : !x.answered && !x.manual ? 'Bỏ trống' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
           return (
             <Fragment key={x.itemId}>
             {pgHead && pg ? (
@@ -92,14 +94,14 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
                 </details>
               </li>
             ) : null}
-            <li className={`ln-ot-review__row ${x.correct ? 'is-ok' : x.answered ? 'is-try' : 'is-skip'}`}>
+            <li className={`ln-ot-review__row ${x.pending ? 'is-pend' : x.correct ? 'is-ok' : x.answered || x.manual ? 'is-try' : 'is-skip'}`}>
               <button type="button" className="ln-ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
                 <span className="ln-ot-review__no">Câu {no}</span>
                 <span className="ln-ot-review__type">{typeLabel(x.type)}</span>
-                <span className="ln-ot-review__state">{state}{x.points ? ` · ${fmtScore10(x.earned)}/${fmtScore10(x.points)}` : ''}</span>
+                <span className="ln-ot-review__state">{state}{x.points && !x.pending ? ` · ${fmtScore10(x.earned)}/${fmtScore10(x.points)}` : ''}{x.comment ? ' 💬' : ''}</span>
                 <Icon name="chevron" size={20} className="ln-ot-review__chev" />
               </button>
-              {isOpen ? (it ? <ReviewItem item={it} r={r} showHint={!!s?.settings.showHints} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
+              {isOpen ? (it ? <ReviewItem item={it} r={r} showHint={!!s?.settings.showHints} res={x} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
             </li>
             </Fragment>
           );
@@ -109,7 +111,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
   );
 }
 
-function ReviewItem({ item, r, showHint }: { item: Item; r: QPackResult; showHint: boolean }) {
+function ReviewItem({ item, r, showHint, res }: { item: Item; r: QPackResult; showHint: boolean; res: QPackItemResult }) {
   const me = useMe();
   const settings = resolveSettings(me);
   // Chỉ dùng đáp án / lời giải do server trả về khi được xem; bỏ mọi đáp án có sẵn ở câu.
@@ -122,6 +124,8 @@ function ReviewItem({ item, r, showHint }: { item: Item; r: QPackResult; showHin
   return (
     <div className="ln-ot-review__body">
       <ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} />
+      {res.pending ? <p className="ln-qp-pend"><Icon name="clock" size={18} /> Thầy/cô sẽ đọc và chấm câu này.</p> : null}
+      {res.comment ? <div className="ln-qp-cmt" data-testid="qp-comment"><b>Thầy/cô nhận xét</b><p>{res.comment}</p></div> : null}
       {hint ? <p className="ln-qp-hint"><Icon name="hint" size={18} /> <span><b>Gợi ý cách làm:</b> {hint}</span></p> : null}
       {expl ? <div className="ln-qp-expl" data-testid="qp-expl"><b>Lời giải chi tiết</b><p>{expl}</p></div> : null}
       {!r.canReveal ? <p className="k-muted">Chưa đến lúc xem đáp án của bài này.</p> : null}

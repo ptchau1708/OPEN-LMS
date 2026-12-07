@@ -4,7 +4,7 @@ import { buildSeed, SEED_ITEMS } from '../seed';
 
 const seed = buildSeed(new Date('2026-11-06T10:00:00'));
 const itemById = new Map(seed.items.map((i) => [i.id, i]));
-const UNGRADED: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL'];
+const UNGRADED: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'];
 
 function blankIds(passage: string): string[] {
   return [...passage.matchAll(/\{\{\s*([A-Za-z0-9_-]+)\s*\}\}/g)].map((m) => m[1]);
@@ -160,11 +160,13 @@ function correctResponse(it: Item): AnyResponse {
       return { choice: it.payload.options[0].id };
     case 'TRUE_FALSE_MULTI':
       return { picks: { ...it.key!.truth } };
+    case 'OPEN_RESPONSE':
+      return { text: it.key?.sample ?? 'Câu trả lời của em.' };
   }
 }
 
 describe('nội dung mẫu', () => {
-  it('≥ 40 item, đủ 17 dạng, lớp 1–3, id không trùng', () => {
+  it('≥ 40 item, đủ 18 dạng, lớp 1–3, id không trùng', () => {
     expect(SEED_ITEMS.length).toBeGreaterThanOrEqual(40);
     expect(new Set(SEED_ITEMS.map((i) => i.id)).size).toBe(SEED_ITEMS.length);
     for (const t of ACTIVITY_TYPES) expect(SEED_ITEMS.some((i) => i.type === t.type), t.type).toBe(true);

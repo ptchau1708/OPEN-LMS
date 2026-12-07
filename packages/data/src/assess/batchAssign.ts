@@ -3,7 +3,10 @@
  *   - Tệp đặt tên trùng tên một em ("Nguyen Van An.pdf", "03_Nguyễn Văn An - trang 2.jpg") → gán cả tệp cho em đó.
  *   - Còn lại: lần lượt theo danh sách lớp, mỗi em `perStudent` trang (bỏ em đã có ảnh trong lượt này).
  */
-import { foldVietnamese } from '../text';
+/** Bỏ dấu tiếng Việt (chép từ ../text để thư mục assess vẫn THUẦN, chép được sang Edge Function). */
+function foldVietnamese(s: string): string {
+  return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+}
 
 const norm = (s: string): string => foldVietnamese(s).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 

@@ -22,7 +22,7 @@ export const QPACK_SEED: QPack[] = [
   {
     ...by, id: 'qp-tv5-doc-hieu', title: 'Đọc hiểu: Mùa gặt ở quê em', subject: 'tieng-viet', grade: 5,
     topics: ['Đọc'],
-    itemIds: ['dh-tv5-lua-1', 'dh-tv5-lua-2', 'dh-tv5-lua-3', 'dh-tv5-lua-4', 'dh-tv5-lua-5', 'ot-tv5-dong-nghia', 'ot-tv5-so-sanh'],
+    itemIds: ['dh-tv5-lua-1', 'dh-tv5-lua-2', 'dh-tv5-lua-3', 'dh-tv5-lua-4', 'dh-tv5-lua-5', 'dh-tv5-lua-6', 'ot-tv5-dong-nghia', 'ot-tv5-so-sanh'],
   },
 ];
 
@@ -31,4 +31,6 @@ export const QPACK_SEED_RUNS: [string, string, number, number, number[]][] = [
   ['u-ngan5a2', 'as-5a-qpack', 2880, 12, [1, 3, 5, 7]],
   ['u-ngan5a2', 'as-5a-qpack', 600, 10, [2, 5]],
   ['u-phuc5a3', 'as-5a-qpack', 1200, 14, [0, 4, 6]],
+  ['u-ngan5a2', 'as-5a-dochieu', 240, 11, [6]],
+  ['u-phuc5a3', 'as-5a-dochieu', 180, 13, [1]],
 ];

@@ -86,3 +86,13 @@
 .ln-ex-essres { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; text-align: left; }
 .ln-ex-essres li { background: var(--k-card); border: 2px solid var(--k-line); border-radius: 12px; padding: 10px 12px; }
 .ln-ex-essres p { margin: 4px 0 0; }
+
+/* Đề có bài đọc (đọc hiểu): bài đọc cạnh câu hỏi trên màn rộng, thanh bài đọc trên điện thoại (như gói câu hỏi). */
+.ln-qp-gatewrap { min-width: 0; }
+.ln-ex-main.is-split { max-width: 1440px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ln-ex-main.is-split .ln-qp-psg { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 76px; max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px); overflow: auto; border-radius: var(--k-radius); }
+.ln-ex-main.is-split .ln-ex-q { grid-column: 2; }
+.ln-ex-main.is-split .ln-ex-nav { grid-column: 2; position: static; }
+.ln-qp-navgroup + .ln-qp-navgroup { margin-top: 10px; }
+.ln-qp-navlabel { margin: 0 0 6px; font-size: var(--k-fs-small); font-weight: 800; color: var(--k-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln-ex-nav.is-reading { display: none; }

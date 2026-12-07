@@ -95,3 +95,15 @@ câu khác mức ô gắn nhãn "khác mức ô". Ngân hàng chỉ tải khi m�
 Trang Đề kiểm tra: tìm tên (không dấu), lọc môn / lớp / kì / năm học (theo giờ mở đề) / trạng thái (`filterExams`, `examFacets`).
 "Nhân bản / giao lớp khác" (và "Giao thêm lớp" ở trang Soạn): chọn nhiều lớp → mỗi lớp một bản sao (`copyExamFor`: id mới, bỏ danh sách HS riêng,
 chưa công bố, `setup.copyOf` = đề gốc), giữ hoặc đặt giờ mới, lưu nháp hoặc giao ngay. Kết quả từng lớp tách riêng.
+
+## 11. Đề có bài đọc (đọc hiểu) + câu tự luận từ ngân hàng — SQL 33
+- Câu thuộc một bài đọc (mục Đọc hiểu) đứng liền nhau trong từng phần (TN / TL), ở chỗ câu đầu tiên của bài, theo thứ tự trong
+  bài đọc: `groupSlotsByPassage` dùng chung cho đề in, mã đề (`buildCodes(…, passages)`), số câu gốc (`baseNumbers(…, passages)`).
+- Bản in / Word: `PrintQuestion.passage` gắn vào câu đầu tiên của mỗi bài trong mỗi phần — dòng dẫn (`passageLead`), tên bài,
+  đoạn văn (thụt đầu dòng) hoặc khổ thơ, tác giả, chú giải; phần sau chỉ nhắc "Dựa vào bài đọc … ở trên".
+- Làm trực tuyến: `ExamPage` sắp lại câu theo bài đọc (`orderByPassage` sau `arrangeForStudent`), bắt đọc hết bài trước
+  (`ReadingGate`), màn rộng bài đọc bên trái, điện thoại có thanh *Xem lại bài đọc*; bảng câu nhóm theo bài đọc.
+  Kết quả đánh số cùng thứ tự (`fromResultJson(j, passages)`, `resultFor` ở demo).
+- Câu "Trả lời viết" (`OPEN_RESPONSE`) không vào ô ma trận (`EXAM_EXCLUDED_TYPES`); nút **Lấy từ ngân hàng** ở Phần tự luận
+  chép câu đó thành câu tự luận dài (`essayFromItem`: đề bài + "(Dựa vào bài đọc …)", hướng dẫn chấm = đáp án mẫu + ý cần có).
+

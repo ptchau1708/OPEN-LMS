@@ -84,19 +84,19 @@ export function TypePickerDialog({ open, onClose, onPick }: { open: boolean; onC
 }
 
 /** Chọn item trong ngân hàng: tìm kiếm + lọc + xem trước. */
-export function ItemPickerDialog({ open, onClose, onPick, grade, subject }: { open: boolean; onClose: () => void; onPick: (it: Item) => void; grade?: Grade; subject?: SubjectId }) {
+export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: initialType, title }: { open: boolean; onClose: () => void; onPick: (it: Item) => void; grade?: Grade; subject?: SubjectId; type?: ItemType; title?: string }) {
   const [search, setSearch] = useState('');
   const [sub, setSub] = useState<SubjectId | ''>(subject ?? '');
   const focus = useFocusGrade().grade;
   const [gr, setGr] = useState<Grade | 0>(grade ?? focus);
-  const [type, setType] = useState<ItemType | ''>('');
+  const [type, setType] = useState<ItemType | ''>(initialType ?? '');
   const [sel, setSel] = useState<Item | null>(null);
   const q = useItems({ ...(sub ? { subject: sub } : {}), ...(gr ? { grade: gr } : {}), ...(type ? { type } : {}), ...(search.trim() ? { search: search.trim() } : {}) });
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Chọn hoạt động từ ngân hàng"
+      title={title ?? 'Chọn hoạt động từ ngân hàng'}
       full
       footer={<><span className="tc-muted tc-small">{q.data ? `${q.data.length} hoạt động` : ''}</span><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" disabled={!sel} onClick={() => sel && onPick(sel)}>Dùng hoạt động này</Btn></>}
     >

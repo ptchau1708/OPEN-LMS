@@ -72,6 +72,7 @@ export function checkItem(item: Item): ItemCheck {
     case 'DRAW':
     case 'RECORD_READ':
     case 'POLL':
+    case 'OPEN_RESPONSE':
       break;
     default:
       missingAnswer = item.key == null;

@@ -96,7 +96,7 @@ async function handleRemediation(admin: Admin, userId: string, body: Record<stri
 
 const ITEM_TYPES: ReadonlySet<string> = new Set<ItemType>([
   'MCQ', 'MCQ_MULTIPLE', 'MATCHING', 'ORDERING', 'DRAG_DROP', 'SHORT_ANSWER', 'SENTENCE_SCRAMBLE', 'WORD_CLASSIFY',
-  'FILL_IN_PASSAGE', 'INLINE_DROPDOWN', 'LISTEN_CHOOSE', 'HOTSPOT', 'DRAW', 'RECORD_READ', 'MATH_MANIPULATIVE', 'POLL', 'TRUE_FALSE_MULTI',
+  'FILL_IN_PASSAGE', 'INLINE_DROPDOWN', 'LISTEN_CHOOSE', 'HOTSPOT', 'DRAW', 'RECORD_READ', 'MATH_MANIPULATIVE', 'POLL', 'TRUE_FALSE_MULTI', 'OPEN_RESPONSE',
 ]);
 
 /** Hình vẽ (DRAW) gửi dạng dataUrl nên cho phép thân yêu cầu tới ~600 KB. */

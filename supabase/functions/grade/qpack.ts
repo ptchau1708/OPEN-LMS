@@ -18,6 +18,8 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 /** Dạng không chấm: không tính vào điểm, làm rồi coi như "đúng". */
 const UNGRADED = new Set(['DRAW', 'RECORD_READ', 'POLL']);
+/** Dạng thầy/cô chấm (Trả lời viết): có tính điểm, đã viết → chờ chấm. */
+const MANUAL = new Set(['OPEN_RESPONSE']);
 
 export interface QPackItemResult {
   itemId: string;
@@ -27,6 +29,7 @@ export interface QPackItemResult {
   fraction: number;
   earned: number;
   points: number;
+  pending?: boolean;
 }
 
 /** Giống hệt packages/data/src/qpack/scoring.ts › qpackGrade. */
@@ -36,7 +39,7 @@ export function qpackGrade(x: {
   answers: Map<string, AnyResponse | undefined>;
   score: (i: Item, r: AnyResponse) => ScoreResult;
   isComplete: (i: Item, r: AnyResponse) => boolean;
-}): { score: number; correct: number; wrong: number; skipped: number; items: QPackItemResult[] } {
+}): { score: number; correct: number; wrong: number; skipped: number; pending: number; items: QPackItemResult[] } {
   const gradedIds = x.itemIds.filter((id) => { const it = x.items.get(id); return !!it && !UNGRADED.has(String(it.type)); });
   const points = gradedIds.length ? 10 / gradedIds.length : 0;
   const out: QPackItemResult[] = [];
@@ -44,6 +47,7 @@ export function qpackGrade(x: {
   let correct = 0;
   let wrong = 0;
   let skipped = 0;
+  let pending = 0;
   for (const id of x.itemIds) {
     const it = x.items.get(id);
     const resp = x.answers.get(id);
@@ -56,16 +60,21 @@ export function qpackGrade(x: {
       }
     }
     const isGraded = !!it && gradedIds.includes(id);
+    const isManual = !!it && isGraded && MANUAL.has(String(it.type));
     const fraction = answered && res.graded ? Math.max(0, Math.min(1, Number(res.score) || 0)) : 0;
     const ok = answered && !!res.graded && !!res.correct;
     const earned = isGraded ? r2(fraction * points) : 0;
     if (!answered) skipped++;
+    else if (isManual) pending++;
     else if (ok || (!isGraded && answered)) correct++;
     else wrong++;
     total += isGraded ? fraction * points : 0;
-    out.push({ itemId: id, type: it ? String(it.type) : 'MCQ', answered, correct: ok || (!isGraded && answered), fraction, earned, points: isGraded ? r2(points) : 0 });
+    out.push({
+      itemId: id, type: it ? String(it.type) : 'MCQ', answered, correct: ok || (!isGraded && answered), fraction, earned, points: isGraded ? r2(points) : 0,
+      ...(isManual && answered ? { pending: true } : {}),
+    });
   }
-  return { score: r1(total), correct, wrong, skipped, items: out };
+  return { score: r1(total), correct, wrong, skipped, pending, items: out };
 }
 
 export async function handleQPackFinalize(admin: AdminClient, caller: Caller, body: Row): Promise<unknown> {

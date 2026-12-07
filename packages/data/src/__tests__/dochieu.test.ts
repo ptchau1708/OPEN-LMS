@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByPassage, orderByPassage, passageBlocks, passageError, passageLength, passageSpeech, passageWords, type Passage } from '@openedu/contracts';
+import { groupByPassage, orderByPassage, passageBlocks, passageError, passageLength, passageSpeech, passageWords, TEACHER_GRADED_TYPES, type Item, type Passage } from '@openedu/contracts';
 import { isComplete, scoreItem } from '@openedu/activity-engine';
 import { DemoDataSource } from '../demo/DemoDataSource';
 import { MemoryStorage } from '../storage';
@@ -46,7 +46,8 @@ describe('Đọc hiểu — chế độ demo', () => {
         expect(!!it.hint && !!it.explanation, it.id).toBe(true);
         const r = rightAnswer(it);
         expect(r, it.id).toBeTruthy();
-        expect(isComplete(it, r!) && scoreItem(it, r!).correct, it.id).toBe(true);
+        // Câu "Trả lời viết" do thầy/cô chấm: chỉ cần viết xong là đủ.
+        expect(isComplete(it, r!) && (TEACHER_GRADED_TYPES.includes(it.type) || scoreItem(it, r!).correct), it.id).toBe(true);
       }
     }
   });
@@ -72,17 +73,19 @@ describe('Đọc hiểu — chế độ demo', () => {
 });
 
 describe('Đọc hiểu — đọc tệp', () => {
-  it('mẫu Word đọc hiểu: 2 bài đọc (văn xuôi + thơ), 6 câu đều sẵn sàng, có gói, câu thuộc đúng bài đọc', async () => {
+  it('mẫu Word đọc hiểu: 2 bài đọc (văn xuôi + thơ), 7 câu đều sẵn sàng (có câu viết thầy/cô chấm), có gói, câu thuộc đúng bài đọc', async () => {
     const { buildDocHieuTemplateDocx, docxToText, parseQuestionText, draftStatus } = await import('../import');
     const res = parseQuestionText(docxToText(buildDocHieuTemplateDocx()).text, { grade: 5, subject: 'toan' }, 'docx');
-    expect(res.drafts).toHaveLength(6);
-    expect(res.drafts.map(draftStatus)).toEqual(Array(6).fill('ready'));
+    expect(res.drafts).toHaveLength(7);
+    expect(res.drafts.map(draftStatus)).toEqual(Array(7).fill('ready'));
     expect(res.drafts.every((d) => d.item.subject === 'tieng-viet' && d.item.grade === 4)).toBe(true);
-    expect(res.drafts.map((d) => d.passage?.title)).toEqual([...Array(4).fill('Buổi sáng ở chợ quê'), 'Cánh diều', 'Cánh diều']);
+    expect(res.drafts.map((d) => d.passage?.title)).toEqual([...Array(5).fill('Buổi sáng ở chợ quê'), 'Cánh diều', 'Cánh diều']);
+    const or = res.drafts[4].item as Extract<Item, { type: 'OPEN_RESPONSE' }>;
+    expect([or.type, or.difficulty, !!or.key?.sample, !!or.key?.criteria]).toEqual(['OPEN_RESPONSE', 'van-dung', true, true]);
     expect(res.drafts.every((d) => d.pack?.title === 'Đọc hiểu tuần 12 (ví dụ)' && d.pack.topics?.join() === 'Đọc')).toBe(true);
     const p1 = res.drafts[0].passage!;
     expect([p1.genre, p1.author, p1.glossary?.length, p1.body.split('\n').length]).toEqual(['van-xuoi', 'Theo OPEN-EDU', 2, 4]);
-    const p2 = res.drafts[5].passage!;
+    const p2 = res.drafts[6].passage!;
     expect([p2.genre, p2.body.split('\n\n').length]).toEqual(['tho', 2]);
     expect(res.drafts[2].item.type === 'SHORT_ANSWER' && res.drafts[2].item.key?.accepted).toEqual(['thưa dần', 'ít người dần', 'vắng dần']);
     expect(res.drafts.every((d) => !!d.item.hint && !!d.item.explanation)).toBe(true);

@@ -25,7 +25,7 @@ import {
 import { hashString, seededOrder } from './shuffle';
 
 /** Dạng không chấm tự động — không đưa vào đề. */
-export const EXAM_EXCLUDED_TYPES: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL'];
+export const EXAM_EXCLUDED_TYPES: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'];
 /** Dạng tự luận ngắn (HS gõ). Còn lại là trắc nghiệm. */
 export const EXAM_TL_TYPES: ItemType[] = ['SHORT_ANSWER', 'FILL_IN_PASSAGE'];
 
@@ -47,6 +47,23 @@ export function itemLevel(item: Pick<Item, 'difficulty' | 'tags'>): { level: Exa
 /** Gắn mức bằng thẻ (thay thẻ `muc:` cũ). */
 export function withLevelTag<T extends Pick<Item, 'tags'>>(item: T, level: ExamLevel): T {
   return { ...item, tags: [...(item.tags ?? []).filter((t) => !/^m[uứ]c:/i.test(t)), `muc:${level}`] };
+}
+
+/** Đặt mức cho câu: ghi cả `difficulty` lẫn thẻ `muc:` (thẻ được ưu tiên khi đọc). */
+export const LEVEL_DIFFICULTY: Record<ExamLevel, NonNullable<Item['difficulty']>> = { 1: 'nhan-biet', 2: 'ket-noi', 3: 'van-dung' };
+export function setItemLevel<T extends Pick<Item, 'tags' | 'difficulty'>>(item: T, level: ExamLevel): T {
+  return { ...withLevelTag(item, level), difficulty: LEVEL_DIFFICULTY[level] };
+}
+
+/** Đếm số câu theo mức (câu chưa ghi mức đếm riêng). */
+export function levelCounts(items: Pick<Item, 'difficulty' | 'tags'>[]): { 1: number; 2: number; 3: number; none: number } {
+  const out = { 1: 0, 2: 0, 3: 0, none: 0 };
+  for (const it of items) {
+    const l = itemLevel(it);
+    if (l.inferred) out.none++;
+    else out[l.level]++;
+  }
+  return out;
 }
 
 export function itemQType(item: Pick<Item, 'type' | 'payload'>): ExamQType | null {

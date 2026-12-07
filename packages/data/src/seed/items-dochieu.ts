@@ -56,6 +56,17 @@ export const DOCHIEU_ITEMS: Item[] = [
     explanation: 'Đoạn 1 có "những bông lúa óng ả" — "óng ả" là từ láy (lặp âm đầu và có tiếng vần giống nhau).',
   },
   {
+    ...tv5, id: 'dh-tv5-lua-6', type: 'OPEN_RESPONSE', difficulty: 'van-dung', skills: ['TV5.DOC.DOC-HIEU-SAU'],
+    prompt: { text: 'Lời dặn của bà ở cuối bài giúp em hiểu điều gì? Em sẽ làm gì để thể hiện điều đó? (Viết 1–2 câu)' },
+    payload: { minWords: 12, maxChars: 600, lines: 3, placeholder: 'Em viết câu trả lời ở đây…' },
+    key: {
+      sample: 'Lời bà giúp em hiểu hạt gạo làm ra rất vất vả nhờ công sức của người nông dân. Em sẽ ăn hết cơm, không bỏ phí thức ăn.',
+      criteria: 'Nêu được ý: hạt gạo do công sức / mồ hôi người làm ra, cần quý trọng — ½ điểm.\nNêu được một việc làm cụ thể (ăn hết cơm, không lãng phí…), viết thành câu — ½ điểm.',
+    },
+    hint: 'Đọc lại lời bà ở cuối bài, rồi nghĩ đến bữa cơm hằng ngày của em.',
+    explanation: 'Câu này thầy/cô chấm. Bài đạt khi nêu được: hạt gạo làm ra nhờ công sức người nông dân nên cần quý trọng, kèm một việc làm cụ thể của em.',
+  },
+  {
     ...tv3, id: 'dh-tv3-mua-1', type: 'MCQ', difficulty: 'nhan-biet', skills: ['TV3.DOC.DOC-HIEU-Y-CHINH'],
     prompt: { text: 'Trong khổ thơ 1, hạt mưa rơi xuống đâu?' },
     payload: { options: [{ id: 'a', text: 'Mái nhà và sân gạch' }, { id: 'b', text: 'Ruộng lúa' }, { id: 'c', text: 'Dòng sông' }] },
@@ -92,7 +103,7 @@ export const PASSAGE_SEED: Passage[] = [
       'Chiều tối, những xe lúa nặng trĩu nối nhau về làng. Sân nhà em thơm nức mùi rơm mới. Bà xoa đầu em: "Mỗi hạt gạo là bao giọt mồ hôi, cháu ăn phải nhớ đến người làm ra nó."',
     ].join('\n'),
     glossary: [{ term: 'canh tư', meaning: 'khoảng thời gian từ 1 đến 3 giờ sáng' }, { term: 'liềm', meaning: 'dụng cụ có lưỡi cong để cắt lúa' }],
-    itemIds: ['dh-tv5-lua-1', 'dh-tv5-lua-2', 'dh-tv5-lua-3', 'dh-tv5-lua-4', 'dh-tv5-lua-5'],
+    itemIds: ['dh-tv5-lua-1', 'dh-tv5-lua-2', 'dh-tv5-lua-3', 'dh-tv5-lua-4', 'dh-tv5-lua-5', 'dh-tv5-lua-6'],
   },
   {
     id: 'ps-tv3-hat-mua', title: 'Hạt mưa', author: 'OPEN-EDU', genre: 'tho', subject: 'tieng-viet', grade: 3,

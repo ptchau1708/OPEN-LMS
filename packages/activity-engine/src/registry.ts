@@ -17,6 +17,7 @@ import * as RECORD_READ from './types/RECORD_READ/index';
 import * as MATH_MANIPULATIVE from './types/MATH_MANIPULATIVE/index';
 import * as POLL from './types/POLL/index';
 import * as TRUE_FALSE_MULTI from './types/TRUE_FALSE_MULTI/index';
+import * as OPEN_RESPONSE from './types/OPEN_RESPONSE/index';
 
 export const REGISTRY: { [K in ItemType]: TypeModule<K> } = {
   MCQ: MCQ as unknown as TypeModule<'MCQ'>,
@@ -36,4 +37,5 @@ export const REGISTRY: { [K in ItemType]: TypeModule<K> } = {
   MATH_MANIPULATIVE: MATH_MANIPULATIVE as unknown as TypeModule<'MATH_MANIPULATIVE'>,
   POLL: POLL as unknown as TypeModule<'POLL'>,
   TRUE_FALSE_MULTI: TRUE_FALSE_MULTI as unknown as TypeModule<'TRUE_FALSE_MULTI'>,
+  OPEN_RESPONSE: OPEN_RESPONSE as unknown as TypeModule<'OPEN_RESPONSE'>,
 };

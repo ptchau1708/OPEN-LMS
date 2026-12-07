@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { spaGo, teacherLogin, watchErrors } from './helpers';
 
-test('Ngân hàng: tải mẫu Word đủ các dạng, tải lên lại → 20 câu đủ 17 dạng, lưu vào ngân hàng; môn học CT 2018', async ({ page }) => {
+test('Ngân hàng: tải mẫu Word đủ các dạng, tải lên lại → 21 câu đủ 18 dạng (có câu trả lời viết thầy/cô chấm), lưu vào ngân hàng; môn học CT 2018', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
   await spaGo(page, '/ngan-hang');
@@ -21,10 +21,11 @@ test('Ngân hàng: tải mẫu Word đủ các dạng, tải lên lại → 20 c
   expect(file.suggestedFilename()).toBe('mau-cau-hoi-word.docx');
   const path = await file.path();
   await page.getByTestId('qb-file').setInputFiles({ name: 'mau-cau-hoi-word.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: (await import('node:fs')).readFileSync(path) });
-  await expect(page.getByTestId('qb-row')).toHaveCount(20);
-  await expect(page.getByTestId('qb-save')).toContainText('19 câu');
+  await expect(page.getByTestId('qb-row')).toHaveCount(21);
+  await expect(page.getByTestId('qb-row').filter({ hasText: 'Vì sao chúng ta cần giữ gìn vệ sinh trường lớp' })).toBeVisible();
+  await expect(page.getByTestId('qb-save')).toContainText('20 câu');
   await page.getByTestId('qb-save').click();
-  await expect(page.getByText(/Đã lưu 19 câu/)).toBeVisible();
+  await expect(page.getByText(/Đã lưu 20 câu/)).toBeVisible();
   w.expectClean();
 });
 

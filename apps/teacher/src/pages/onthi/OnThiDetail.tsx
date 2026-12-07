@@ -192,7 +192,7 @@ function BankPicker({ grade, subject, have, onClose, onAdd }: { grade: OnThiSet[
   const q = useItems({ grade, subject });
   const [pick, setPick] = useState<string[]>([]);
   const [type, setType] = useState('');
-  const list = (q.data ?? []).filter((i) => !have.includes(i.id) && (!type || i.type === type) && !['DRAW', 'RECORD_READ', 'POLL'].includes(i.type));
+  const list = (q.data ?? []).filter((i) => !have.includes(i.id) && (!type || i.type === type) && !['DRAW', 'RECORD_READ', 'POLL', 'OPEN_RESPONSE'].includes(i.type));
   const types = [...new Set((q.data ?? []).map((i) => i.type))];
   return (
     <Dialog open onClose={onClose} title={`Thêm câu từ ngân hàng (${SUBJECTS[subject]?.name ?? subject} lớp ${grade})`} wide

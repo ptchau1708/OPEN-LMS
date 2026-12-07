@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Grade, QPackInput, QPackService, SubjectId } from '@openedu/contracts';
+import type { Grade, QPackInput, QPackItemGrade, QPackService, SubjectId } from '@openedu/contracts';
 import { useDataSource } from '../react';
 import { getQPackService } from './service';
 
@@ -54,6 +54,21 @@ export function useGrantQPack() {
   return useMutation({
     mutationFn: (x: { assignmentId: string; studentId: string; add?: number }) => s.grant(x.assignmentId, x.studentId, x.add ?? 1),
     onSuccess: (_d, x) => qc.invalidateQueries({ queryKey: qpackKeys.report(x.assignmentId) }),
+  });
+}
+
+/** Thầy/cô chấm câu viết / sửa kết quả máy chấm của một lần làm. */
+export function useGradeQPackItems() {
+  const s = useQPackService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (x: { attemptId: string; assignmentId: string; grades: Record<string, QPackItemGrade> }) => s.gradeItems(x.attemptId, x.grades),
+    onSuccess: (r, x) => {
+      qc.setQueryData(qpackKeys.result(x.attemptId), r);
+      void qc.invalidateQueries({ queryKey: qpackKeys.report(x.assignmentId) });
+      void qc.invalidateQueries({ queryKey: ['qpack', 'attempts', x.assignmentId] });
+      void qc.invalidateQueries({ queryKey: ['student-results'] });
+    },
   });
 }
 

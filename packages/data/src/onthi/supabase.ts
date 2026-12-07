@@ -25,6 +25,7 @@ import type {
   OnThiStyle,
 } from '@openedu/contracts';
 import { ONTHI_GRACE_MS, ONTHI_PRACTICE_SIZE } from '@openedu/contracts';
+import { fetchStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
 import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
@@ -104,6 +105,9 @@ export function fromProgressJson(r: Row): OnThiProgress {
 
 export class SupabaseOnThiService implements OnThiService {
   constructor(private ds: DataSource) {}
+  async studentHistory(studentId: string) {
+    return (await fetchStudentResults(studentId)).onthi;
+  }
   private db(): Promise<V2Client> {
     return getSupabaseClient();
   }

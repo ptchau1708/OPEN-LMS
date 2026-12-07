@@ -66,6 +66,8 @@ tr.ot-worst td { background: var(--tc-warn-soft); }
 .ot-review > li.is-no { border-left-color: var(--tc-warn); }
 .ot-review__head { width: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
 .ot-review__kid { padding: 10px; border-top: 1px solid var(--p-line); }
+/* KidShell mặc định cao 100% → trong danh sách xem lại sẽ tràn đè lên câu bên dưới. */
+.k-shell.ot-review__kid, .k-shell.qp-rvpsg__kid { min-height: 0; }
 @media (max-width: 900px) { .ot-work { grid-template-columns: minmax(0, 1fr); } }
 
 /* Giao bài ôn: chọn nhanh, nhắc nhở, gia hạn riêng, tổng hợp vòng (SQL 32) */

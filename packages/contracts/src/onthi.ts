@@ -10,6 +10,7 @@
  */
 import type { AnyResponse, Grade, Item, ItemType } from './items';
 import type { SubjectId } from './subjects';
+import type { StudentOnThiResult } from './profile';
 
 export type OnThiStyle = 'tn' | 'vio';
 
@@ -339,6 +340,8 @@ export interface OnThiAttemptRow {
 }
 
 export interface OnThiService {
+  /** Hồ sơ học sinh: các bài luyện ôn thi một em đã làm (thầy/cô). */
+  studentHistory(studentId: string): Promise<StudentOnThiResult[]>;
   /* Thầy/cô */
   listSets(filter?: { style?: OnThiStyle; grade?: Grade }): Promise<OnThiSet[]>;
   saveSet(input: OnThiSetInput): Promise<OnThiSet>;

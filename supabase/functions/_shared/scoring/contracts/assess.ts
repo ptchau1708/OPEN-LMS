@@ -37,13 +37,32 @@ export interface RubricCriterion {
   skills?: string[];
 }
 
+/**
+ * Cách đánh giá của bộ tiêu chí: 'diem' = tính điểm theo thang (mặc định) · 'muc' = KHÔNG tính điểm, chỉ đánh giá mức
+ * Hoàn thành tốt / Hoàn thành / Chưa hoàn thành (hợp tiểu học, TT27). Với 'muc', máy vẫn giữ điểm nội bộ (thang 10)
+ * để tính mức từ các tiêu chí, nhưng mọi màn hình chỉ hiện mức.
+ */
+export type RubricScoring = 'diem' | 'muc';
+
+export const RUBRIC_SCORING_LABEL: Record<RubricScoring, string> = {
+  diem: 'Tính điểm',
+  muc: 'Không tính điểm (chỉ đánh giá mức)',
+};
+
+/** Bộ tiêu chí không tính điểm (chỉ mức T/H/C)? */
+export function isNoScore(r: Pick<Rubric, 'scoring'> | null | undefined): boolean {
+  return r?.scoring === 'muc';
+}
+
 export interface Rubric {
   id: string;
   title: string;
   subject: SubjectId;
   grade: Grade;
-  /** Thang điểm, mặc định 10. */
+  /** Thang điểm, mặc định 10 (với scoring 'muc': thang nội bộ, không hiện). */
   maxScore: number;
+  /** Mặc định 'diem'. */
+  scoring?: RubricScoring;
   criteria: RubricCriterion[];
   /** Bài giải / bài văn mẫu (HS không đọc được ở Supabase). */
   modelAnswer?: string;
@@ -115,6 +134,8 @@ export interface Submission {
   status: SubmissionStatus;
   /** Lỗi khi chấm (status 'error'), tiếng Việt. */
   error?: string;
+  /** GV đã xoá ảnh bài làm (giữ mức, điểm, nhận xét) cho nhẹ dung lượng. */
+  filesClearedAt?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -246,6 +267,8 @@ export interface StudentWorkEntry {
   /** GV đã sửa bản AI? */
   edited: boolean;
   mock?: boolean;
+  /** Bộ tiêu chí không tính điểm → chỉ hiện mức. */
+  noScore?: boolean;
 }
 
 export interface StudentWorkSummary {

@@ -18,12 +18,17 @@ export const TYPE_LABEL: Partial<Record<ItemType, string>> = {
   LISTEN_CHOOSE: 'Nghe và chọn',
   MATH_MANIPULATIVE: 'Đồ dùng toán',
   HOTSPOT: 'Chạm vào hình',
+  OPEN_RESPONSE: 'Viết câu trả lời',
+  DRAW: 'Vẽ',
+  RECORD_READ: 'Đọc to',
+  POLL: 'Bình chọn',
 };
 export const typeLabel = (t: ItemType) => TYPE_LABEL[t] ?? t;
 
 export const TYPE_ICON: Partial<Record<ItemType, IconName>> = {
   MCQ: 'check', MCQ_MULTIPLE: 'check', SHORT_ANSWER: 'pencil', FILL_IN_PASSAGE: 'pencil', MATCHING: 'puzzle', ORDERING: 'drag',
   SENTENCE_SCRAMBLE: 'drag', WORD_CLASSIFY: 'puzzle', DRAG_DROP: 'drag', INLINE_DROPDOWN: 'menu', TRUE_FALSE_MULTI: 'check', LISTEN_CHOOSE: 'speaker',
+  OPEN_RESPONSE: 'pencil',
 };
 
 export const STYLE_PATH: Record<OnThiStyle, string> = { tn: 'trang-nguyen', vio: 'vioedu' };

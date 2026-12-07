@@ -50,6 +50,8 @@ export function rightAnswer(it: Item): AnyResponse | null {
       return { blanks: { ...(k.blanks as Record<string, string>) } };
     case 'TRUE_FALSE_MULTI':
       return { picks: { ...(k.truth as Record<string, boolean>) } };
+    case 'OPEN_RESPONSE':
+      return typeof k.sample === 'string' && k.sample ? { text: k.sample } : null;
     case 'MATH_MANIPULATIVE':
       return { value: Number(k.value) };
     default:

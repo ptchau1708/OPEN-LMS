@@ -33,6 +33,7 @@ export const WORD_TEMPLATE_EXAMPLES: { label: string; lines: string[] }[] = [
   { label: 'Thăm dò ý kiến', lines: ['Câu 18: Em thích hoạt động trải nghiệm nào nhất?', 'Dạng: Thăm dò ý kiến', 'A. Trồng cây', 'B. Tham quan bảo tàng', 'C. Làm đồ thủ công', 'Hướng dẫn: Câu này không có đúng sai, em chọn theo ý thích.', 'Môn: Hoạt động trải nghiệm', 'Lớp: 3'] },
   { label: 'Đúng – Sai nhiều ý', lines: ['Câu 19: Cho số thập phân 7,08. Mỗi nhận định sau đúng hay sai?', 'Dạng: Đúng – Sai nhiều ý', 'a) Phần nguyên của số là 7.', 'b) Chữ số 8 ở hàng phần mười.', 'c) 7,08 bé hơn 7,1.', 'd) 7,08 = 7,080.', 'Đáp án: Đ, S, Đ, Đ', 'Hướng dẫn: Xác định hàng của từng chữ số rồi so sánh.', 'Lời giải:', 'Ý a: Đúng — phần nguyên là 7.', 'Ý b: Sai — chữ số 8 ở hàng phần trăm.', 'Ý c: Đúng — 7,08 < 7,10.', 'Ý d: Đúng — thêm chữ số 0 vào cuối phần thập phân, số không đổi.', 'Môn: Toán', 'Lớp: 5'] },
   { label: 'Phân loại từ (có thẻ nhiễu)', lines: ['Câu 20: Xếp các từ vào nhóm thích hợp. Có một từ không thuộc nhóm nào.', 'Dạng: Phân loại từ', 'Nhóm Từ chỉ màu sắc: đỏ thắm, xanh lơ', 'Nhóm Từ chỉ hình dáng: tròn xoe, cao vút', 'Thẻ nhiễu: hoặc', 'Hướng dẫn: Từ chỉ màu sắc cho biết màu; từ chỉ hình dáng cho biết hình dạng.', 'Lời giải: “hoặc” là kết từ, không chỉ màu sắc hay hình dáng nên không thuộc nhóm nào.', 'Môn: Tiếng Việt', 'Lớp: 4'] },
+  { label: 'Trả lời viết (thầy/cô chấm)', lines: ['Câu 21: Vì sao chúng ta cần giữ gìn vệ sinh trường lớp? Em hãy viết 2–3 câu trả lời.', 'Dạng: Trả lời viết', 'Đáp án mẫu: Giữ gìn vệ sinh trường lớp giúp lớp học sạch đẹp, thoáng mát. Chúng em học tập khoẻ mạnh, vui vẻ hơn.', 'Ý cần có: nêu được ích lợi cho sức khoẻ (½ điểm); nêu được ích lợi cho việc học hoặc vẻ đẹp trường lớp (½ điểm).', 'Số từ tối thiểu: 15', 'Hướng dẫn: Nghĩ xem lớp học sạch sẽ thì em thấy thế nào.', 'Mức độ: Vận dụng', 'Môn: Đạo đức', 'Lớp: 3'] },
 ];
 
 type Example = { label: string; lines: string[] };
@@ -207,7 +208,7 @@ const PACK_GUIDE: Para[] = [
   { kind: 'note', text: 'Đầu mỗi gói: dòng "Tên gói: …" (tên chủ đề / bài / nhóm bài) và dòng "Mạch kiến thức: …" (1–3 mạch, ngăn bằng dấu chấm phẩy, ghi đúng tên mạch trong Danh mục kĩ năng). Môn, Lớp ghi một lần là dùng cho các gói sau.' },
   { kind: 'note', text: 'Mỗi câu: "Câu N: <đề>" (gõ số bằng tay, mỗi gói đánh số lại từ Câu 1), các lựa chọn A. B. C. D. (bỏ trống nếu là câu điền), "Đáp án: …" để máy chấm.' },
   { kind: 'note', text: '"Hướng dẫn: …" chỉ nhắc CÁCH LÀM, không ghi đáp án (học sinh bấm nút Gợi ý khi làm bài). "Lời giải:" rồi viết từng bước ở các dòng ngay dưới (học sinh xem sau khi nộp, khi bài giao cho xem đáp án). Dòng lời giải không bắt đầu bằng "A.", "a)", "Đáp số:".' },
-  { kind: 'note', text: 'Muốn đủ 17 dạng (nối cặp, kéo thả, điền đoạn văn…): thêm dòng "Dạng: …" dưới đề như "Mẫu Word đủ các dạng".' },
+  { kind: 'note', text: 'Muốn đủ 18 dạng (nối cặp, kéo thả, điền đoạn văn…): thêm dòng "Dạng: …" dưới đề như "Mẫu Word đủ các dạng".' },
 ];
 
 /** Tệp mẫu Word gói câu hỏi (Toán 5, hai gói). */
@@ -269,6 +270,14 @@ export const DOCHIEU_TEMPLATE_LINES: string[] = [
   'Hướng dẫn: Đọc kĩ câu cuối, chú ý cụm từ sau chữ "mang theo".',
   'Lời giải: Câu cuối: "Người về mang theo cả cái tình quê mộc mạc, ấm áp." Chọn B.',
   'Mức độ: Vận dụng',
+  '',
+  'Câu 5: Em thích hình ảnh nào nhất trong bài? Vì sao? (viết 2–3 câu)',
+  'Dạng: Trả lời viết',
+  'Đáp án mẫu: Em thích hình ảnh hàng xôi của bà cụ nghi ngút khói. Vì hình ảnh đó làm em nhớ mùi xôi thơm và thấy chợ quê thật ấm áp.',
+  'Ý cần có: nêu đúng một hình ảnh có trong bài (½ điểm); nêu được lí do hợp lí (½ điểm).',
+  'Gợi ý: Đọc lại đoạn tả các hàng quà giữa chợ.',
+  'Lời giải: Thầy/cô chấm. Câu trả lời đạt khi nêu một hình ảnh có trong bài và nói được vì sao em thích.',
+  'Mức độ: Vận dụng',
   'Hết bài đọc',
   '',
   'Bài đọc: Cánh diều',
@@ -309,6 +318,7 @@ const DOCHIEU_GUIDE: Para[] = [
   { kind: 'note', text: 'Mỗi bài đọc: dòng "Bài đọc: <tên bài>", dòng "Thể loại: Văn xuôi | Thơ | Văn bản thông tin" (bỏ trống thì máy tự đoán), rồi nội dung — văn xuôi mỗi đoạn một dòng; thơ mỗi câu thơ một dòng, các khổ cách nhau một dòng trống.' },
   { kind: 'note', text: 'Cuối bài: dòng nguồn "(Theo …)" hoặc "(Trích …)". Từ khó: dòng "Chú giải:" rồi mỗi dòng "- từ: nghĩa".' },
   { kind: 'note', text: 'Sau bài đọc là các câu hỏi "Câu 1:", "Câu 2:"… (mỗi bài đọc đánh số lại từ Câu 1) với Đáp án, Hướng dẫn (gợi ý cách làm, không ghi đáp án), Lời giải. Kết thúc bài đọc bằng dòng "Hết bài đọc".' },
+  { kind: 'note', text: 'Câu hỏi học sinh tự viết câu trả lời (thầy/cô chấm): thêm dòng "Dạng: Trả lời viết", rồi "Đáp án mẫu: …" và "Ý cần có: …" (cách cho điểm). Máy không tự chấm câu này — thầy/cô chấm ở trang theo dõi bài giao.' },
   { kind: 'note', text: 'Dòng "Tên gói:" ở đầu (không bắt buộc): tải lên là có luôn gói câu hỏi để giao cho học sinh. Học sinh sẽ phải đọc hết bài trước rồi mới làm câu hỏi.' },
 ];
 

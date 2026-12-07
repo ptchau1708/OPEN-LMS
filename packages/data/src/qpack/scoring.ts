@@ -2,8 +2,10 @@
  * Chấm một lần làm gói câu hỏi (thuần — dùng ở demo; bản Deno giống hệt ở supabase/functions/grade/qpack.ts).
  * Thang 10: mỗi câu có chấm được 10 / (số câu có chấm) điểm, có điểm từng phần (ScoreResult.score 0..1).
  * Câu không chấm (vẽ, ghi âm, bình chọn) không tính vào điểm. Câu chưa làm xong (isComplete = false) là bỏ qua.
+ * Câu thầy/cô chấm (Trả lời viết, `manual`): có tính điểm; đã viết → "chờ chấm" (0 điểm tới khi chấm), chưa viết → bỏ trống.
+ * Thầy/cô chấm / sửa từng câu: `applyItemGrades` (bản SQL: v2._qpack_rescore).
  */
-import type { AnyResponse, Item, QPackItemResult, ScoreResult } from '@openedu/contracts';
+import type { AnyResponse, Item, QPackItemGrade, QPackItemResult, ScoreResult } from '@openedu/contracts';
 
 export const r1 = (x: number) => Math.round(x * 10) / 10;
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -13,6 +15,8 @@ export interface QPackGraded {
   correct: number;
   wrong: number;
   skipped: number;
+  /** Câu viết chờ thầy/cô chấm. */
+  pending: number;
   items: QPackItemResult[];
 }
 
@@ -24,6 +28,8 @@ export function qpackGrade(x: {
   isComplete: (i: Item, r: AnyResponse | undefined) => boolean;
   /** Dạng không chấm (DRAW, RECORD_READ, POLL). */
   ungraded?: (i: Item) => boolean;
+  /** Dạng thầy/cô chấm (OPEN_RESPONSE): tính điểm, chờ chấm. */
+  manual?: (i: Item) => boolean;
 }): QPackGraded {
   const get = (id: string) => (x.items instanceof Map ? x.items.get(id) : x.items[id]);
   const gradedIds = x.itemIds.filter((id) => { const it = get(id); return !!it && !(x.ungraded?.(it) ?? false); });
@@ -33,6 +39,7 @@ export function qpackGrade(x: {
   let correct = 0;
   let wrong = 0;
   let skipped = 0;
+  let pending = 0;
   for (const id of x.itemIds) {
     const it = get(id);
     const resp = x.answers[id]?.response ?? undefined;
@@ -45,16 +52,61 @@ export function qpackGrade(x: {
       }
     }
     const isGraded = !!it && gradedIds.includes(id);
+    const isManual = !!it && isGraded && (x.manual?.(it) ?? false);
     const fraction = answered && res.graded ? Math.max(0, Math.min(1, Number(res.score) || 0)) : 0;
     const ok = answered && res.graded && res.correct;
     const earned = isGraded ? r2(fraction * points) : 0;
     if (!answered) skipped++;
+    else if (isManual) pending++;
     else if (ok || (!isGraded && answered)) correct++;
     else wrong++;
     total += isGraded ? fraction * points : 0;
-    out.push({ itemId: id, type: it?.type ?? 'MCQ', answered, correct: ok || (!isGraded && answered), fraction, earned, points: isGraded ? r2(points) : 0 });
+    out.push({
+      itemId: id, type: it?.type ?? 'MCQ', answered, correct: ok || (!isGraded && answered), fraction, earned, points: isGraded ? r2(points) : 0,
+      ...(isManual && answered ? { pending: true } : {}),
+    });
   }
-  return { score: r1(total), correct, wrong, skipped, items: out };
+  return { score: r1(total), correct, wrong, skipped, pending, items: out };
+}
+
+/** Tỉ lệ điểm hợp lệ khi thầy/cô chấm: làm tròn về bội 0,25 trong 0..1. */
+export function cleanGradeFraction(f: number): number {
+  if (!Number.isFinite(f)) throw new Error('Điểm câu không hợp lệ.');
+  return Math.max(0, Math.min(1, Math.round(f * 4) / 4));
+}
+
+/**
+ * Thầy/cô chấm câu viết / sửa kết quả máy chấm (giống v2._qpack_rescore). `fraction: null` = về kết quả máy chấm.
+ * Tính lại điểm thang 10, số câu đúng / sai / bỏ trống / chờ chấm.
+ */
+export function applyItemGrades(items: QPackItemResult[], grades: Record<string, QPackItemGrade>, manualTypes: (type: string) => boolean): Omit<QPackGraded, 'items'> & { items: QPackItemResult[] } {
+  const next = items.map((r): QPackItemResult => {
+    const g = grades[r.itemId];
+    if (!g || r.points <= 0) return r;
+    const isManualType = manualTypes(r.type);
+    const base: QPackItemResult = { itemId: r.itemId, type: r.type, answered: r.answered, correct: r.correct, fraction: r.fraction, earned: r.earned, points: r.points };
+    const auto = r.autoFraction ?? (isManualType ? 0 : r.fraction);
+    if (g.fraction === null) {
+      // Về kết quả máy chấm (câu viết thì về "chờ chấm").
+      return { ...base, fraction: auto, earned: r2(auto * r.points), correct: !isManualType && auto >= 1, ...(isManualType && r.answered ? { pending: true } : {}) };
+    }
+    const f = cleanGradeFraction(g.fraction);
+    const comment = g.comment?.trim() ? g.comment.trim().slice(0, 1000) : '';
+    return { ...base, fraction: f, earned: r2(f * r.points), correct: f >= 1, manual: true, autoFraction: auto, ...(comment ? { comment } : {}) };
+  });
+  let correct = 0;
+  let wrong = 0;
+  let skipped = 0;
+  let pending = 0;
+  let total = 0;
+  for (const r of next) {
+    total += r.earned;
+    if (!r.answered && !r.manual) skipped++;
+    else if (r.pending) pending++;
+    else if (r.correct) correct++;
+    else wrong++;
+  }
+  return { score: r1(Math.max(0, Math.min(10, total))), correct, wrong, skipped, pending, items: next };
 }
 
 /** Điểm thang 10 hiển thị kiểu Việt Nam: 8,5 · 10 · 7,3. */

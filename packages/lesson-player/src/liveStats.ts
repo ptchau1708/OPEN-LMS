@@ -73,7 +73,7 @@ export function computeLiveStats(item: Item, responses: LiveResponse[]): LiveSta
   const opts = optionsOf(item);
   const keyIds = correctIds(item);
   const isPoll = item.type === 'POLL';
-  const ungradedType = isPoll || item.type === 'DRAW' || item.type === 'RECORD_READ';
+  const ungradedType = isPoll || item.type === 'DRAW' || item.type === 'RECORD_READ' || item.type === 'OPEN_RESPONSE';
 
   let correct = 0;
   let known = 0;

@@ -840,3 +840,9 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
   .tc-cmdk__foot { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tc-cmdk { animation: none; } }
+
+/* Hồ sơ học sinh › Bài làm & kết quả (SQL 33) */
+.tc-res-pend { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--p-accent-soft); color: var(--p-ink); }
+.tc-res-chip { margin-left: 6px; }
+.tc-res-ok { color: var(--tc-ok, #15803d); }
+.tc-res-no { color: var(--tc-warn); }

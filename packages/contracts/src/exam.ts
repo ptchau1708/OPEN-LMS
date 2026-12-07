@@ -9,6 +9,7 @@ import type { AnyResponse, Grade, Item } from './items';
 import type { SubjectId } from './subjects';
 import type { Tt27TermId } from './engagement';
 import type { Profile } from './users';
+import type { StudentExamResult } from './profile';
 
 export type ExamLevel = 1 | 2 | 3;
 export const EXAM_LEVELS: ExamLevel[] = [1, 2, 3];
@@ -450,6 +451,8 @@ export interface ExamCodePaper {
  * Demo: localStorage (chung kho với DemoDataSource). Supabase: bảng v2.exam_* + RPC exam_* + Edge Function grade (action exam-finalize).
  */
 export interface ExamService {
+  /** Hồ sơ học sinh: các đề kiểm tra của một em (thầy/cô). */
+  studentHistory(studentId: string): Promise<StudentExamResult[]>;
   /* ma trận */
   listMatrices(): Promise<ExamMatrix[]>;
   saveMatrix(m: ExamMatrix): Promise<ExamMatrix>;
