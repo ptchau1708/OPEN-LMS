@@ -6,10 +6,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { groupByPassage, type AnyResponse, type Item, type Passage, type QPackSession } from '@openedu/contracts';
-import { qpackKeys, usePassagesForItems, useQPackService } from '@openedu/data';
+import { groupByPassage, type AnyResponse, type Item, type Passage, type PassageVersion, type QPackSession } from '@openedu/contracts';
+import { qpackKeys, useMyNote, useMyReads, usePassagesForItems, useQPackService, useSaveNote, useSaveRead } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
-import { blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type PassageFocus } from '@openedu/activity-engine/reading';
+import { blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type FluencyProps, type GuidedReading, type PassageFocus } from '@openedu/activity-engine/reading';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen } from '../../components/Common';
@@ -29,7 +29,7 @@ export default function QPackRoom() {
   const { id = '' } = useParams();
   const me = useMe();
   const settings = resolveSettings(me);
-  const assist = useMemo(() => ({ listen: !!settings.listenAlong, easy: !!settings.easyRead }), [settings.listenAlong, settings.easyRead]);
+  const assist = useMemo(() => ({ listen: !!settings.listenAlong, easy: !!settings.easyRead, simple: !!settings.simpleText }), [settings.listenAlong, settings.easyRead, settings.simpleText]);
   const [sp] = useSearchParams();
   const fixFrom = sp.get('sua');
   const [kept, setKept] = useState<Set<string>>(new Set());
@@ -176,6 +176,24 @@ export default function QPackRoom() {
   };
   /* ---------- bằng chứng: "Câu trả lời ở đoạn N" ---------- */
   const [focus, setFocus] = useState<PassageFocus | null>(null);
+  /* ---------- Đợt 2: ghi chép đọc (hướng dẫn đọc, sơ đồ ý) + luyện đọc to của bài đọc đang làm ---------- */
+  const curPass = cur ? passageOf.get(cur.id) : undefined;
+  const isGate = !!curPass && !read[curPass.id];
+  const wantsNote = !!curPass && isGate && !!(curPass.guide || curPass.organizer);
+  const noteQ = useMyNote(curPass?.id, id, wantsNote);
+  const saveNote = useSaveNote();
+  const verRef = useRef<Record<string, PassageVersion>>({});
+  const readsQ = useMyReads(curPass?.id, !!curPass?.fluency);
+  const saveRead = useSaveRead();
+  const guided: GuidedReading | undefined = curPass && wantsNote ? {
+    note: noteQ.data ?? null,
+    onNote: (patch) => saveNote.mutate({ passageId: curPass.id, assignmentId: id, version: verRef.current[curPass.id] ?? 'full', ...patch }),
+  } : undefined;
+  const fluency: FluencyProps | undefined = curPass?.fluency ? {
+    grade: curPass.grade,
+    history: readsQ.data ?? [],
+    onSave: (x) => saveRead.mutateAsync({ passageId: curPass.id, assignmentId: id, ...x }),
+  } : undefined;
 
   /* ---------- đồng hồ, tự nộp ---------- */
   useEffect(() => {
@@ -249,10 +267,13 @@ export default function QPackRoom() {
       <div className={`ln-ex-main${split ? ' is-split' : ''}`}>
         {gate && curP ? (
           <div className="ln-qp-gatewrap">
-            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} assist={assist} />
+            {wantsNote && noteQ.isLoading ? <LoadingScreen label="Đang mở bài đọc" /> : (
+              <ReadingGate key={curP.id} passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} assist={assist}
+                guided={guided} fluency={fluency} onVersion={(v) => { verRef.current[curP.id] = v; }} />
+            )}
           </div>
         ) : null}
-        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc"><PassageView passage={curP} assist={assist} focus={focus} /></aside> : null}
+        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc"><PassageView passage={curP} assist={assist} focus={focus} fluency={fluency} /></aside> : null}
         {!gate ? (
         <section className="ln-ex-q" aria-label={`Câu ${idx + 1}`}>
           {curP && layout === 'stack' ? <PassageBar passage={curP} onOpen={() => setSheet(true)} /> : null}
@@ -304,7 +325,7 @@ export default function QPackRoom() {
           <p className="ln-ex-legend"><i className="is-done" /> đã làm</p>
         </aside>
       </div>
-      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} assist={assist} focus={focus} /> : null}
+      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} assist={assist} focus={focus} fluency={fluency} /> : null}
       {confirm ? (
         <div className="ln-ex-scrim" role="dialog" aria-modal="true" aria-label="Nộp bài">
           <div className="ln-ex-confirm">

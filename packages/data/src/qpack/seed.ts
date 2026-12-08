@@ -1,6 +1,6 @@
 /**
  * Gói câu hỏi mẫu (demo): hai gói Toán 5 từ câu có sẵn trong ngân hàng (có gợi ý + lời giải) và một gói đọc hiểu Tiếng Việt 5.
- * Bài giao mẫu 'as-5a-qpack', 'as-5a-dochieu' nằm ở seed/index.ts (lớp 5A, Thầy Quang).
+ * Bài giao mẫu 'as-5a-qpack', 'as-5a-dochieu', 'as-5a-ech' nằm ở seed/index.ts (lớp 5A, Thầy Quang).
  */
 import type { QPack } from '@openedu/contracts';
 
@@ -24,6 +24,11 @@ export const QPACK_SEED: QPack[] = [
     topics: ['Đọc'],
     itemIds: ['dh-tv5-lua-1', 'dh-tv5-lua-2', 'dh-tv5-lua-3', 'dh-tv5-lua-4', 'dh-tv5-lua-5', 'dh-tv5-lua-6', 'ot-tv5-dong-nghia', 'ot-tv5-so-sanh'],
   },
+  {
+    ...by, id: 'qp-tv5-vong-doi-ech', title: 'Đọc hiểu: Vòng đời của ếch', subject: 'tieng-viet', grade: 5,
+    topics: ['Đọc'],
+    itemIds: ['dh-tv5-ech-1', 'dh-tv5-ech-2', 'dh-tv5-ech-3', 'dh-tv5-ech-4'],
+  },
 ];
 
 /** [học sinh, bài giao, cách đây (phút), làm trong (phút), vị trí câu bỏ trống]. */
@@ -33,4 +38,6 @@ export const QPACK_SEED_RUNS: [string, string, number, number, number[]][] = [
   ['u-phuc5a3', 'as-5a-qpack', 1200, 14, [0, 4, 6]],
   ['u-ngan5a2', 'as-5a-dochieu', 240, 11, [6]],
   ['u-phuc5a3', 'as-5a-dochieu', 180, 13, [1]],
+  ['u-ngan5a2', 'as-5a-ech', 260, 8, []],
+  ['u-phuc5a3', 'as-5a-ech', 180, 10, [1, 3]],
 ];

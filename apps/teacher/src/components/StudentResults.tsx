@@ -6,7 +6,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
-  READING_SKILL_HINT, READING_SKILL_LABEL, skillPct, SKILL_WEAK, SUBJECTS, TT27_TERM_LABEL, type Profile, type ReadingSkillStat, type StudentExamResult,
+  FLUENCY_LEVEL_LABEL, FLUENCY_NORM, fluencyLevel, READING_SKILL_HINT, READING_SKILL_LABEL, skillPct, SKILL_WEAK, SUBJECTS, TT27_TERM_LABEL, type FluencyRead, type Profile,
+  type ReadingSkillStat, type StudentExamResult,
   type StudentPackResult, type StudentSettings,
 } from '@openedu/contracts';
 import { fmtScore10, useStudentResults, useUpdateSettings } from '@openedu/data';
@@ -51,6 +52,7 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
         </p>
       ) : null}
       {d?.skills?.length && tab === 'goi' ? <ReadingSkillBars skills={d.skills} /> : null}
+      {d?.fluency?.length && tab === 'goi' ? <FluencyTrend reads={d.fluency} /> : null}
       {q.isLoading ? <Loading /> : q.error ? <ErrorNote error={q.error} onRetry={() => void q.refetch()} /> : !d ? null : tab === 'goi' ? (
         !d.packs.length ? <p className="tc-muted tc-small">Em chưa được giao gói câu hỏi nào.</p> : (
           <div className="tc-tablewrap">
@@ -151,9 +153,10 @@ function ReadingSkillBars({ skills }: { skills: ReadingSkillStat[] }) {
   );
 }
 
-const SUPPORTS: { key: 'listenAlong' | 'easyRead'; label: string; desc: string }[] = [
+const SUPPORTS: { key: 'listenAlong' | 'easyRead' | 'simpleText'; label: string; desc: string }[] = [
   { key: 'listenAlong', label: 'Hỗ trợ nghe', desc: 'Bài đọc mở sẵn "Nghe và dò theo": máy đọc từng câu (chậm hơn), câu đang đọc sáng màu để em dò theo.' },
   { key: 'easyRead', label: 'Dễ đọc', desc: 'Bài đọc chữ thưa, dòng ngắn, nền dịu mắt (em vẫn tự tắt được trên máy của em).' },
+  { key: 'simpleText', label: 'Đọc bản dễ trước', desc: 'Bài đọc có bản dễ (bài đọc hai mức) thì em mở bản dễ trước; em vẫn chuyển sang bản đầy đủ được.' },
 ];
 
 /** Thầy/cô bật hỗ trợ đọc cho em (đọc chậm, khó khăn về đọc). */
@@ -161,7 +164,7 @@ export function ReadingSupportCard({ student }: { student: Profile }) {
   const upd = useUpdateSettings();
   const [cur, setCur] = useState<Partial<StudentSettings>>(() => ({ ...(student.settings ?? {}) }));
   const [saved, setSaved] = useState('');
-  const flip = (k: 'listenAlong' | 'easyRead') => {
+  const flip = (k: 'listenAlong' | 'easyRead' | 'simpleText') => {
     const v = !cur[k];
     const label = SUPPORTS.find((x) => x.key === k)!.label;
     setCur((c) => ({ ...c, [k]: v }));
@@ -185,5 +188,32 @@ export function ReadingSupportCard({ student }: { student: Profile }) {
       {saved ? <p className="tc-small tc-ok" role="status">{saved}</p> : null}
       <ErrorNote error={upd.error} />
     </section>
+  );
+}
+
+/** Tốc độ đọc to gần đây (mới trước) so với chuẩn lớp. */
+function FluencyTrend({ reads }: { reads: FluencyRead[] }) {
+  const list = reads.slice(0, 8);
+  const first = reads[reads.length - 1];
+  const last = reads[0];
+  return (
+    <div className="tc-res-skills" data-testid="profile-fluency">
+      <h3 className="tc-h3">Đọc to <span className="tc-muted tc-small">({reads.length} lần gần đây{first && last && reads.length > 1 ? ` · từ ${first.rate} → ${last.rate} tiếng/phút` : ''})</span></h3>
+      <ul className="tc-res-flu">
+        {list.map((r) => {
+          const g = r.grade ?? 5;
+          const v = r.correctRate ?? r.rate;
+          const lv = fluencyLevel(v, g);
+          return (
+            <li key={r.id}>
+              <span>{new Date(r.createdAt).toLocaleDateString('vi-VN')} · {r.passageTitle ?? 'Bài đọc'}{r.version === 'simple' ? ' (bản dễ)' : ''}</span>
+              <b>{r.rate} tiếng/phút</b>
+              <span className="tc-small">{r.correctRate !== undefined ? `${r.correctRate} tiếng đúng/phút` : 'chưa chấm'}</span>
+              <span className={cx('qp-flu-lv', `is-${lv}`)} title={`Chuẩn lớp ${g}: ${FLUENCY_NORM[g][0]}–${FLUENCY_NORM[g][1]} tiếng/phút`}>{FLUENCY_LEVEL_LABEL[lv]}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

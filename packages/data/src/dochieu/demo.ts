@@ -2,12 +2,12 @@
  * Đọc hiểu ở chế độ demo: bài đọc lưu trong kho localStorage của DemoDataSource (khóa `dochieu.*`).
  * Câu hỏi là câu thường của ngân hàng demo; bài đọc giữ danh sách câu theo thứ tự.
  */
-import { cleanEvidence, passageError, uid, type DataSource, type DocHieuService, type Passage, type PassageEvidence, type PassageFilter, type PassageInput, type Profile } from '@openedu/contracts';
+import { cleanEvidence, cleanGuide, cleanOrganizer, organizerError, passageBlocks, passageError, uid, type DataSource, type DocHieuService, type Passage, type PassageEvidence, type PassageFilter, type PassageInput, type Profile } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 
 export const DK = { meta: 'dochieu.meta', passages: 'dochieu.passages' } as const;
-const SEED_V = 2;
+const SEED_V = 4;
 const friendly = (m: string) => Object.assign(new Error(m), { friendly: true });
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
@@ -90,6 +90,21 @@ export class DemoDocHieuService implements DocHieuService {
     };
     const ev = cleanEvidence({ ...out, evidence: input.evidence });
     if (Object.keys(ev).length) out.evidence = ev;
+    // Đợt 2 (như SQL 35)
+    if (input.simpleBody?.trim()) out.simpleBody = input.simpleBody.replace(/\r/g, '').trim();
+    const guide = cleanGuide(input.guide, passageBlocks(out).length);
+    if (guide) out.guide = guide;
+    if (input.organizer) {
+      const org = cleanOrganizer(input.organizer);
+      if (!org) throw friendly(organizerError(input.organizer) ?? 'Sơ đồ ý chưa đủ.');
+      out.organizer = org;
+    }
+    if (input.fluency) out.fluency = true;
+    if (input.modelAudio && /^(mau\/|blob:|data:)/.test(input.modelAudio)) {
+      out.modelAudio = input.modelAudio;
+      // bản demo: giọng mẫu là bản ghi trong bộ nhớ trình duyệt (mất khi tải lại trang)
+      if (!input.modelAudio.startsWith('mau/')) out.modelAudioUrl = input.modelAudio;
+    }
     writeJson(s, DK.passages, [...list.filter((x) => x.id !== id), out]);
     return this.withPacks(s, out);
   }
@@ -112,6 +127,12 @@ export class DemoDocHieuService implements DocHieuService {
       const blocks = Object.entries(evidence ?? {}).filter(([, e]) => e.blocks?.length).map(([k, e]) => [k, { blocks: [...e.blocks] }] as const);
       return { ...rest, ...(blocks.length ? { evidence: Object.fromEntries(blocks) } : {}) } as Passage;
     });
+  }
+  /** Bài đọc đầy đủ theo id (luyện đọc to demo đếm tiếng, kiểm tra bài có bật đọc to). */
+  async fullPassage(id: string): Promise<Passage | undefined> {
+    const { s } = await this.kv();
+    const p = this.all(s).find((x) => x.id === id);
+    return p ? clone(p) : undefined;
   }
   /** Bằng chứng đầy đủ (đoạn + câu trích) của các câu — gói câu hỏi demo dùng khi em được xem đáp án. */
   async evidenceFor(itemIds: string[]): Promise<Record<string, PassageEvidence>> {

@@ -31,7 +31,7 @@ export { PLANS_4A, correctResponse as syntheticCorrectResponse } from './synthet
 export { SEED_RUBRICS, WORK_TASK_IDS } from './work';
 
 /** Tăng khi đổi nội dung mẫu: máy đã lưu bản cũ sẽ được tạo lại. */
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 
 /** Đặt trong baseUrl; DemoDataSource thay bằng VITE_CONTENT_ORIGIN lúc đọc. */
 export const CONTENT_ORIGIN_TOKEN = '{{CONTENT_ORIGIN}}';
@@ -127,6 +127,11 @@ export function buildSeed(now: Date = new Date()): SeedData {
     {
       id: 'as-5a-dochieu', targetType: 'qpack', targetId: 'qp-tv5-doc-hieu', title: 'Đọc hiểu: Mùa gặt ở quê em', classId: 'c-5a', studentIds: [], openAt: at(now, 2, 7, 30),
       dueAt: due(5), createdBy: 'u-thayquang', qpack: { timeLimitMin: 20, maxAttempts: 0, showHints: true, reveal: 'each' },
+    },
+    // Đọc hiểu Đợt 2: đọc có hướng dẫn (đoán, ý chính, sơ đồ trình tự, tự đặt câu hỏi), bản dễ, luyện đọc to.
+    {
+      id: 'as-5a-ech', targetType: 'qpack', targetId: 'qp-tv5-vong-doi-ech', title: 'Đọc hiểu: Vòng đời của ếch', classId: 'c-5a', studentIds: [], openAt: at(now, 1, 7, 30),
+      dueAt: due(6), createdBy: 'u-thayquang', qpack: { timeLimitMin: 0, maxAttempts: 0, showHints: true, reveal: 'each' },
     },
   ];
 

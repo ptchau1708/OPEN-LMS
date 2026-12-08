@@ -1,7 +1,8 @@
 import type { Item, Passage } from '@openedu/contracts';
 
 /**
- * Đọc hiểu mẫu (bài đọc do OPEN-EDU tự viết): 1 bài văn xuôi lớp 5, 1 bài thơ lớp 3.
+ * Đọc hiểu mẫu (bài đọc do OPEN-EDU tự viết): 1 bài văn xuôi lớp 5, 1 bài thơ lớp 3, 1 văn bản thông tin lớp 5
+ * (Vòng đời của ếch — đủ các phần Đợt 2: hướng dẫn đọc, sơ đồ trình tự, bản dễ, luyện đọc to).
  * Câu hỏi là câu thường của ngân hàng; bài đọc giữ danh sách câu (PASSAGE_SEED.itemIds).
  */
 const tv5 = { subject: 'tieng-viet', grade: 5 } as const;
@@ -90,6 +91,39 @@ export const DOCHIEU_ITEMS: Item[] = [
     hint: 'Hình ảnh so sánh thường có từ "như", "là", "tựa".',
     explanation: '"Hạt mưa như hạt ngọc" so sánh hạt mưa với hạt ngọc bằng từ "như".',
   },
+  /* ---- Vòng đời của ếch (văn bản thông tin, Đợt 2) ---- */
+  {
+    ...tv5, id: 'dh-tv5-ech-1', type: 'MCQ', difficulty: 'nhan-biet', skills: ['TV5.DOC.DOC-HIEU-SAU'], tags: ['kn:tim'],
+    prompt: { text: 'Trứng ếch nở thành con gì?' },
+    payload: { options: [{ id: 'a', text: 'Ếch con' }, { id: 'b', text: 'Nòng nọc' }, { id: 'c', text: 'Cá con' }, { id: 'd', text: 'Con nhái' }] },
+    key: { correct: 'b' },
+    hint: 'Đọc đoạn 3: sau khoảng một tuần, trứng nở thành gì?',
+    explanation: 'Đoạn 3: "Sau khoảng một tuần, trứng nở thành nòng nọc."',
+  },
+  {
+    ...tv5, id: 'dh-tv5-ech-2', type: 'MCQ', difficulty: 'ket-noi', skills: ['TV5.DOC.DOC-HIEU-SAU'], tags: ['kn:suy'],
+    prompt: { text: 'Vì sao nòng nọc chỉ sống được dưới nước?' },
+    payload: { options: [{ id: 'a', text: 'Vì nòng nọc có đuôi dài' }, { id: 'b', text: 'Vì nòng nọc thở bằng mang' }, { id: 'c', text: 'Vì nước ấm hơn trên bờ' }, { id: 'd', text: 'Vì nòng nọc rất nhỏ' }] },
+    key: { correct: 'b' },
+    hint: 'Đọc đoạn 3: nòng nọc thở bằng gì? Bộ phận ấy chỉ dùng được ở đâu?',
+    explanation: 'Nòng nọc thở bằng mang (đoạn 3); mang chỉ giúp thở dưới nước nên nòng nọc phải sống dưới nước.',
+  },
+  {
+    ...tv5, id: 'dh-tv5-ech-3', type: 'MCQ', difficulty: 'ket-noi', skills: ['TV5.DOC.DOC-HIEU-SAU'], tags: ['kn:tong'],
+    prompt: { text: 'Bài đọc được sắp xếp theo cách nào?' },
+    payload: { options: [{ id: 'a', text: 'Theo các giai đoạn lớn lên của ếch, cái trước cái sau' }, { id: 'b', text: 'So sánh ếch với cá' }, { id: 'c', text: 'Kể chuyện về một chú ếch tên Xanh' }, { id: 'd', text: 'Theo các mùa trong năm' }] },
+    key: { correct: 'a' },
+    hint: 'Để ý các từ "Đầu tiên", "Sau khoảng một tuần", "Tiếp theo", "Cuối cùng".',
+    explanation: 'Các từ "Đầu tiên – Sau đó – Tiếp theo – Cuối cùng" cho thấy bài viết theo trình tự các giai đoạn.',
+  },
+  {
+    ...tv5, id: 'dh-tv5-ech-4', type: 'MCQ', difficulty: 'van-dung', skills: ['TV5.DOC.DOC-HIEU-SAU'], tags: ['kn:danh'],
+    prompt: { text: 'Vì sao các giai đoạn này được gọi là "vòng đời"?' },
+    payload: { options: [{ id: 'a', text: 'Vì ếch hay nhảy vòng tròn' }, { id: 'b', text: 'Vì trứng ếch hình tròn' }, { id: 'c', text: 'Vì ếch trưởng thành lại đẻ trứng, bắt đầu lại từ đầu' }, { id: 'd', text: 'Vì ếch sống rất lâu' }] },
+    key: { correct: 'c' },
+    hint: 'Đọc câu cuối bài: ếch trưởng thành làm gì?',
+    explanation: 'Đoạn 5: ếch trưởng thành "lại đẻ trứng, bắt đầu một vòng đời mới" — các giai đoạn nối lại thành một vòng.',
+  },
 ];
 
 export const PASSAGE_SEED: Passage[] = [
@@ -110,6 +144,14 @@ export const PASSAGE_SEED: Passage[] = [
     ],
     background: 'Gặt lúa là cắt những bông lúa đã chín vàng, mang về phơi rồi lấy hạt làm gạo. Ở nhiều làng quê, mùa gặt vui như ngày hội.',
     warmup: true,
+    // Đợt 2: bản dễ (giữ 4 đoạn), luyện đọc to
+    simpleBody: [
+      'Tháng mười, lúa chín vàng. Cánh đồng như một tấm thảm vàng rất to. Bông lúa nặng hạt, ngả vào nhau khi gió thổi.',
+      'Bà em dậy rất sớm để nấu cơm. Trời vừa sáng, bố mẹ mang liềm ra đồng. Em đi theo, nhặt bông lúa rơi.',
+      'Cả cánh đồng vang tiếng liềm cắt lúa và tiếng cười nói. Trưa, cả nhà ngồi dưới gốc đa ăn cơm nắm. Em thấy cơm rất ngon.',
+      'Chiều tối, xe chở lúa về làng. Sân nhà em thơm mùi rơm mới. Bà dặn em: "Hạt gạo có mồ hôi của người làm ra nó."',
+    ].join('\n'),
+    fluency: true,
     evidence: {
       'dh-tv5-lua-1': { blocks: [1], quote: 'Cánh đồng trải rộng như một tấm thảm vàng khổng lồ' },
       'dh-tv5-lua-2': { blocks: [2], quote: 'Bà em dậy từ lúc gà gáy canh tư' },
@@ -139,11 +181,55 @@ export const PASSAGE_SEED: Passage[] = [
       'Cảm ơn bạn hạt mưa',
       'Cho đất trời thêm thương.',
     ].join('\n'),
+    fluency: true,
     evidence: {
       'dh-tv3-mua-1': { blocks: [1], quote: 'Lộp độp trên mái ngói' },
       'dh-tv3-mua-2': { blocks: [1, 2] },
       'dh-tv3-mua-3': { blocks: [2], quote: 'Hạt mưa như hạt ngọc' },
     },
     itemIds: ['dh-tv3-mua-1', 'dh-tv3-mua-2', 'dh-tv3-mua-3'],
+  },
+  {
+    id: 'ps-tv5-vong-doi-ech', title: 'Vòng đời của ếch', genre: 'thong-tin', subject: 'tieng-viet', grade: 5, topics: ['Đọc'],
+    body: [
+      'Ếch là loài vật sống được cả dưới nước và trên cạn. Từ một quả trứng nhỏ, ếch phải trải qua nhiều giai đoạn mới trở thành ếch trưởng thành.',
+      'Đầu tiên, ếch mẹ đẻ trứng thành từng đám dưới nước. Trứng ếch tròn, mềm, có lớp nhầy trong suốt bao quanh để bảo vệ.',
+      'Sau khoảng một tuần, trứng nở thành nòng nọc. Nòng nọc có đuôi dài, thở bằng mang và chỉ sống được dưới nước.',
+      'Tiếp theo, nòng nọc lớn dần, mọc hai chân sau rồi đến hai chân trước. Đuôi ngắn lại, mang mất dần và phổi hình thành.',
+      'Cuối cùng, đuôi tiêu biến hẳn, nòng nọc trở thành ếch con nhảy lên bờ. Ếch con lớn lên thành ếch trưởng thành rồi lại đẻ trứng, bắt đầu một vòng đời mới.',
+    ].join('\n'),
+    simpleBody: [
+      'Ếch sống được dưới nước và trên cạn. Ếch lớn lên qua nhiều giai đoạn.',
+      'Đầu tiên, ếch mẹ đẻ trứng dưới nước. Trứng tròn và mềm.',
+      'Sau một tuần, trứng nở thành nòng nọc. Nòng nọc có đuôi, thở bằng mang, sống dưới nước.',
+      'Tiếp theo, nòng nọc mọc chân sau, rồi chân trước. Đuôi ngắn dần.',
+      'Cuối cùng, nòng nọc mất đuôi, thành ếch con nhảy lên bờ. Ếch lớn lên lại đẻ trứng.',
+    ].join('\n'),
+    glossary: [
+      { term: 'nòng nọc', meaning: 'con non của ếch, nhái, sống dưới nước, có đuôi' },
+      { term: 'mang', meaning: 'bộ phận giúp cá, nòng nọc thở dưới nước' },
+      { term: 'tiêu biến', meaning: 'mất dần đi, không còn nữa' },
+    ],
+    background: 'Vòng đời là các giai đoạn một con vật trải qua: từ lúc sinh ra, lớn lên, đến lúc sinh con.',
+    guide: {
+      predict: true,
+      mainIdeas: {
+        '2': { right: 'Ếch mẹ đẻ trứng dưới nước', wrong: ['Nòng nọc mọc chân', 'Ếch con nhảy lên bờ'] },
+        '4': {},
+      },
+      ownQuestion: true,
+    },
+    organizer: {
+      kind: 'trinh-tu',
+      steps: ['Ếch mẹ đẻ trứng dưới nước', 'Trứng nở thành nòng nọc', 'Nòng nọc mọc chân, đuôi ngắn lại', 'Ếch con nhảy lên bờ'],
+    },
+    fluency: true,
+    evidence: {
+      'dh-tv5-ech-1': { blocks: [3], quote: 'Sau khoảng một tuần, trứng nở thành nòng nọc.' },
+      'dh-tv5-ech-2': { blocks: [3], quote: 'thở bằng mang và chỉ sống được dưới nước' },
+      'dh-tv5-ech-3': { blocks: [2, 3, 4, 5] },
+      'dh-tv5-ech-4': { blocks: [5], quote: 'lại đẻ trứng, bắt đầu một vòng đời mới' },
+    },
+    itemIds: ['dh-tv5-ech-1', 'dh-tv5-ech-2', 'dh-tv5-ech-3', 'dh-tv5-ech-4'],
   },
 ];

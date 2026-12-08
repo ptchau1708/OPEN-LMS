@@ -56,7 +56,7 @@ describe('Đọc hiểu — chế độ demo', () => {
     const ds = make();
     await ds.signIn('thayquang', '123456');
     const svc = getDocHieuService(ds);
-    expect((await svc.list({ grade: 5 })).map((p) => p.id)).toEqual(['ps-tv5-mua-gat']);
+    expect((await svc.list({ grade: 5 })).map((p) => p.id).sort()).toEqual(['ps-tv5-mua-gat', 'ps-tv5-vong-doi-ech']);
     const p = await svc.save({ title: 'Bài mới', genre: 'thong-tin', body: 'Một.\nHai.', subject: 'tieng-viet', grade: 5, topics: ['Đọc'], itemIds: ['ot-tv5-l-n'] });
     expect(p.createdByName).toBe('Thầy Quang');
     await expect(svc.save({ title: 'Lấn', genre: 'van-xuoi', body: 'x', subject: 'tieng-viet', grade: 5, topics: [], itemIds: ['dh-tv5-lua-1'] })).rejects.toThrow(/Mùa gặt ở quê em/);
@@ -189,5 +189,74 @@ describe('Đọc hiểu — hỗ trợ đọc (bằng chứng, câu, kĩ năng �
     const [kid] = await svc.forItems(['dh-tv5-lua-1']);
     expect(kid!.evidence?.['dh-tv5-lua-1']).toEqual({ blocks: [1] });
     expect([kid!.warmup, kid!.background?.length ? 'có' : 'không']).toEqual([true, 'có']);
+  });
+});
+
+describe('Đọc hiểu — Đợt 2 (hướng dẫn đọc, sơ đồ ý, bài đọc hai mức, luyện đọc to)', () => {
+  it('làm sạch hướng dẫn đọc và sơ đồ ý (giống SQL 35)', async () => {
+    const c = await import('@openedu/contracts');
+    expect(c.cleanGuide({ predict: true, ownQuestion: false, mainIdeas: { '1': { right: ' Ý  một ', wrong: ['Sai', 'Ý một', '', 'S2', 'S3', 'S4'] }, '2': {}, '9': { right: 'x' } } }, 3))
+      .toEqual({ predict: true, mainIdeas: { '1': { right: 'Ý một', wrong: ['Sai', 'S2', 'S3'] }, '2': {} } });
+    expect(c.cleanGuide({ predict: false }, 3)).toBeUndefined();
+    expect(c.guideStops({ mainIdeas: { '3': {}, '1': {} } })).toEqual([1, 3]);
+    expect(c.cleanOrganizer({ kind: 'trinh-tu', steps: ['Gặt', '  '] })).toBeUndefined();
+    expect(c.organizerError({ kind: 'trinh-tu', steps: ['Gặt'] })).toMatch(/2–6 bước/);
+    expect(c.cleanOrganizer({ kind: 'so-sanh', sides: ['Mèo', ''], traits: [{ text: 'a', side: 'a' }, { text: 'b', side: 'b' }] })).toBeUndefined();
+    expect(c.cleanOrganizer({ kind: 'nguyen-nhan', pairs: [{ cause: 'Trời mưa', effect: 'Đất ướt' }, { cause: 'Nắng', effect: 'Lúa chín' }, { cause: 'x', effect: '' }] }))
+      .toEqual({ kind: 'nguyen-nhan', pairs: [{ cause: 'Trời mưa', effect: 'Đất ướt' }, { cause: 'Nắng', effect: 'Lúa chín' }] });
+    expect(c.cleanOrganizer({ kind: 'so-sanh', sides: [' Mèo ', 'Chó'], traits: [{ text: 'Bốn chân', side: 'ca-hai' }, { text: 'Kêu meo', side: 'x' as 'a' }] }))
+      .toEqual({ kind: 'so-sanh', sides: ['Mèo', 'Chó'], traits: [{ text: 'Bốn chân', side: 'ca-hai' }, { text: 'Kêu meo', side: 'a' }] });
+  });
+
+  it('bài đọc hai mức + tốc độ đọc theo chuẩn CT 2018', async () => {
+    const c = await import('@openedu/contracts');
+    const p = { body: 'A b.\nC d.', simpleBody: 'A.\nC.', genre: 'van-xuoi' as const };
+    expect(c.passageText(p, 'simple')).toBe('A.\nC.');
+    expect(c.passageText({ body: 'X' }, 'simple')).toBe('X');
+    expect(c.simpleMatches(p)).toBe(true);
+    expect(c.simpleMatches({ ...p, simpleBody: 'Một đoạn.' })).toBe(false);
+    expect(c.fluencyRate(24, 15)).toBe(96);
+    expect([c.fluencyTooFast(24, 5), c.fluencyTooFast(24, 6), c.fluencyTooFast(139, 30)]).toEqual([true, false, true]); // > 250 tiếng/phút
+    expect([c.fluencyLevel(92, 5), c.fluencyLevel(75, 5), c.fluencyLevel(60, 5), c.fluencyLevel(70, 3)]).toEqual(['dat', 'gan', 'luyen', 'dat']);
+    expect(c.passageWords({ body: 'Tháng mười, lúa chín rộ. – “Hết” …' })).toBe(6); // khớp v2._syllables
+  });
+
+  it('demo: em đọc to (đếm tiếng theo bản em đọc), ghi chép đọc; thầy/cô xem, chấm', async () => {
+    const ds = new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
+    await ds.signIn('khang5a1', '123456');
+    const { getReadingService } = await import('../reading');
+    const rs = getReadingService(ds);
+    const [mg] = await getDocHieuService(ds).forItems(['dh-tv5-lua-1']);
+    expect([mg!.fluency, !!mg!.simpleBody, mg!.guide, mg!.organizer]).toEqual([true, true, undefined, undefined]);
+    const [p] = await getDocHieuService(ds).forItems(['dh-tv5-ech-1']);
+    expect([p!.fluency, !!p!.simpleBody, p!.organizer?.kind, Object.keys(p!.guide?.mainIdeas ?? {})]).toEqual([true, true, 'trinh-tu', ['2', '4']]);
+    expect((await import('@openedu/contracts')).simpleMatches(p!)).toBe(true);
+    const r1 = await rs.saveRead({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'full', seconds: 60, self: 2 });
+    const { passageWords } = await import('@openedu/contracts');
+    expect([r1.syllables, r1.rate]).toEqual([passageWords(p!), passageWords(p!)]);
+    const r2 = await rs.saveRead({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'simple', seconds: 30 });
+    expect(r2.syllables).toBe(passageWords({ body: p!.simpleBody! }));
+    await expect(rs.saveRead({ passageId: p!.id, version: 'full', seconds: 2 })).rejects.toThrow(/3 giây/);
+    await expect(rs.saveRead({ passageId: p!.id, version: 'full', seconds: 20 })).rejects.toThrow(/nhanh quá/);
+    expect((await rs.myReads(p!.id)).map((x) => x.id)).toEqual([r2.id, r1.id]);
+    await rs.saveNote({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'simple', prediction: ' Bài nói về  con ếch ', mainIdeas: { '2': { pick: 'Nòng nọc mọc chân' }, '9': { text: 'x' } } });
+    const n = await rs.saveNote({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'simple', mainIdeas: { '4': { text: 'Nòng nọc mọc chân, mất đuôi' } }, ownQuestion: 'Ếch sống được bao lâu?', organizer: { correct: 4, total: 4, tries: 2 } });
+    expect(n).toMatchObject({ prediction: 'Bài nói về con ếch', version: 'simple', ownQuestion: 'Ếch sống được bao lâu?', organizer: { correct: 4, total: 4, tries: 2 } });
+    expect(n.mainIdeas).toEqual({ '2': { pick: 'Nòng nọc mọc chân', ok: false }, '4': { text: 'Nòng nọc mọc chân, mất đuôi' } });
+    expect((await rs.saveNote({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'full', mainIdeas: { '2': { pick: 'Ếch mẹ đẻ trứng dưới nước' } } })).mainIdeas?.['2']).toEqual({ pick: 'Ếch mẹ đẻ trứng dưới nước', ok: true });
+    expect((await rs.myNote(p!.id, 'as-5a-ech'))?.ownQuestion).toBe('Ếch sống được bao lâu?');
+    await expect(rs.report('as-5a-ech')).rejects.toThrow(/thầy\/cô/);
+    await ds.signOut();
+    await ds.signIn('thayquang', '123456');
+    const rep = await rs.report('as-5a-ech');
+    // 3 lần đọc + 2 ghi chép mẫu (Bảo Ngân, Hồng Phúc) + của Minh Khang
+    expect([rep.reads.length, rep.notes.length, rep.notes.find((x) => x.studentId === r1.studentId)?.studentName]).toEqual([5, 3, 'Minh Khang']);
+    expect(rep.reads.filter((x) => x.studentName === 'Bảo Ngân').map((x) => x.rate)).toEqual([95, 78]);
+    const g = await rs.gradeRead(r1.id, { errors: 10, rating: { ngat: 2 }, comment: ' Đọc rõ ' });
+    expect([g.correctRate, g.rating, g.comment]).toEqual([g.syllables - 10, { ngat: 2 }, 'Đọc rõ']);
+    await expect(rs.gradeRead(r1.id, { errors: 9999 })).rejects.toThrow(/không quá/);
+    expect((await rs.studentReads(r1.studentId)).length).toBe(2);
+    const { getStudentResults } = await import('../results');
+    expect((await getStudentResults(ds, r1.studentId)).fluency?.length).toBe(2);
   });
 });

@@ -21,6 +21,7 @@ import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../componen
 import { ItemPreview } from '../../components/items';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
 import { HintExplain, qpackSettingsText } from './packs';
+import { FluencySection, NotesSection, SupportButton } from './ReadingPractice';
 import { ShareLinkButton } from '../../components/ShareLink';
 import '../onthi/onthi.css';
 import './qpack.css';
@@ -38,6 +39,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
   const q = useQPackReport(id, { live: true });
   const grant = useGrantQPack();
   const items = useItemsByIds(q.data?.pack.itemIds ?? []);
+  const psg = usePassagesForItems(q.data?.pack.itemIds ?? []);
   const [view, setView] = useState<QPackReportRow | null>(null);
   const [openQ, setOpenQ] = useState<string | null>(null);
   if (q.isLoading) return <div className="tc-page"><Loading /></div>;
@@ -131,6 +133,8 @@ export default function AssignTrack({ user }: { user: Profile }) {
       </section>
 
       <ReadingSkills r={r} byId={byId} />
+      <FluencySection assignmentId={r.assignmentId} passages={psg.data ?? []} students={r.students} />
+      <NotesSection assignmentId={r.assignmentId} passages={psg.data ?? []} students={r.students} />
 
       <section className="tc-card tc-card--flush">
         <div className="tc-card__head ot-pad"><h2 className="ot-h2">Từng câu <span className="tc-muted tc-small">(lần làm tốt nhất của mỗi em)</span></h2></div>
@@ -232,6 +236,7 @@ function ReadingSkills({ r, byId }: { r: QPackReport; byId: Record<string, Item>
                   <li key={g.skill}>
                     <span className={cx('dh-kn', `dh-kn--${g.skill}`)}>{READING_SKILL_LABEL[g.skill]}</span> <b>{g.students.length} em:</b> {g.students.map((x) => `${x.name} (${x.pct}%)`).join(', ')}
                     <p className="tc-small tc-muted">{SUPPORT_TIP[g.skill]}</p>
+                    <SupportButton students={g.students} />
                   </li>
                 ))}
               </ul>

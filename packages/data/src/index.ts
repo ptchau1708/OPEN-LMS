@@ -34,6 +34,7 @@ export * from './onthi';
 export * from './qpack';
 export * from './results';
 export * from './dochieu';
+export * from './reading';
 export * from './luutru';
 export * from './badges';
 export { reportClientError, installClientErrorHandlers, readClientErrors, isChunkLoadError, toClientError, type ClientApp, type ClientErrorEntry } from './clientErrors';

@@ -139,9 +139,69 @@ khung 4 quá trình đọc của PIRLS) — chi tiết ở báo cáo nghiên c�
 - Kiểm thử: `supabase/tests/database/doc_hieu_ho_tro.test.sql` (25), `packages/data/src/__tests__/dochieu.test.ts`,
   `packages/activity-engine/src/reading/model.test.ts`, `e2e/ho-tro-doc.spec.ts`.
 
+## Đợt 2 — SQL 35: chiến lược đọc, sơ đồ ý, bài đọc hai mức, luyện đọc to
+Căn cứ: báo cáo nghiên cứu đã gửi thầy (đọc lặp lại có giọng mẫu để tăng tốc độ và độ chính xác; dạy chiến lược đọc — đoán,
+nêu ý chính, tự đặt câu hỏi; dạy cấu trúc văn bản bằng sơ đồ ý; bài đọc vừa sức cho em đọc chậm; đọc trên giấy với văn bản
+thông tin). Chuẩn tốc độ đọc thành tiếng theo Chương trình GDPT 2018 môn Tiếng Việt: lớp 1 40–60, lớp 2 60–70, lớp 3 70–80,
+lớp 4 80–90, lớp 5 90–100 tiếng/phút (`FLUENCY_NORM`).
+
+**Học sinh** (gói câu hỏi; bài đọc mẫu *Vòng đời của ếch*, lớp 5A có đủ các phần):
+- **Đoán trước khi đọc** (bài bật): đọc tên bài (và tranh), viết điều em đoán; *Em chưa đoán được* để bỏ qua.
+- **Dừng nêu ý chính sau đoạn N**: bài đọc hiện đến đoạn N rồi dừng. Thầy/cô cho sẵn ý đúng + 1–3 ý chưa đúng → em chọn
+  (sai: "đọc lại đoạn N rồi chọn lại"; sai 2 lần thì hiện ý đúng); để trống ý đúng → em tự viết một câu. Xong mới đọc tiếp.
+- **Đọc từng đoạn** (nút 📄 khi bài không có điểm dừng): mỗi lần hiện một đoạn, *Đọc đoạn tiếp theo ↓* (máy nhớ).
+- **Sơ đồ ý** sau khi đọc, có giới thiệu kiểu bài + **từ báo hiệu**: *Trình tự* (chạm thẻ xếp vào ô 1, 2, 3…), *So sánh*
+  (chạm đặc điểm rồi chạm cột *Chỉ A · Cả hai · Chỉ B*), *Nguyên nhân – kết quả* (chạm nguyên nhân rồi kết quả). Kiểm tra → ô sai
+  đỏ → *Sửa ô sai*; sai 3 lần thì máy hiện đáp án. Ghi lại số ô đúng lần đầu và số lần kiểm tra.
+- **Sau khi đọc**: em đoán *Đúng / Gần đúng / Khác*; **tự đặt một câu hỏi** về bài (gợi ý mở đầu *Vì sao…? Điều gì…? Nếu…?*).
+- **Bản dễ** (bài đọc hai mức): nút *Bản dễ · Bản đầy đủ* trên bài đọc; em có cài đặt *Đọc bản dễ trước* thì mở bản dễ. Bản dễ giữ
+  đúng số đoạn thì "Câu trả lời ở đoạn N" và điểm dừng ý chính vẫn dùng được; lệch số đoạn thì bản dễ không có hai phần đó.
+- **🎙 Đọc to** (bài bật; trên bài đọc và ở trang kết quả *Luyện đọc to*): nghe thầy/cô đọc mẫu (chưa có thì nghe máy đọc) →
+  *Bắt đầu đọc và ghi âm* (hoặc *Không ghi âm, chỉ bấm giờ*; máy không có micro / trang không https thì chỉ bấm giờ) →
+  *Em đọc xong* → "Em đọc N tiếng trong … → X tiếng/phút" + **thước tốc độ** so với chuẩn lớp (*Đạt chuẩn · Gần đạt (≥ 80% cận
+  dưới) · Cần luyện thêm*) → em tự đánh giá (*Đọc trôi chảy · Vấp vài chỗ · Còn vấp nhiều*) → *Nghe lại giọng em* → *Gửi thầy/cô*.
+  Lịch sử các lần đọc + "tiến bộ N tiếng/phút". Số tiếng đếm theo bản em đọc (đầy đủ / bản dễ).
+  Bấm *Em đọc xong* dưới 3 giây hoặc nhanh hơn 250 tiếng/phút (`FLUENCY_MAX_RATE` — em chưa đọc hết bài) thì không lưu, mời đọc lại.
+- Trang **Tôi** có thêm *Đọc bản dễ trước*.
+
+**Thầy/cô**:
+- Soạn bài đọc có 4 mục gập (mục đang dùng mở sẵn): **Bài đọc hai mức — bản dễ** (đếm đoạn, chữ; nhắc khi lệch số đoạn) ·
+  **Luyện đọc to** (bật; **giọng đọc mẫu**: ghi âm ngay hoặc tải tệp âm thanh ≤ 10 MB) · **Hướng dẫn đọc** (đoán trước khi đọc,
+  tự đặt câu hỏi, chọn đoạn dừng nêu ý chính + ý đúng / ý chưa đúng) · **Sơ đồ ý** (trình tự 2–6 bước; so sánh: 2 sự vật +
+  2–8 đặc điểm; nguyên nhân – kết quả 2–5 cặp; nhắc khi thiếu).
+- *Xem như HS* › **Thử các bước đọc như học sinh** (không lưu gì).
+- **In bài đọc** (nút *In* trên thẻ bài đọc, `/doc-hieu/:id/in`): bản đầy đủ hoặc bản dễ; kèm hướng dẫn đọc (ô đoán, dòng "Đoạn N
+  nói về: …", dòng tự đặt câu hỏi), giải nghĩa từ khó, sơ đồ ý để điền trên giấy.
+- **Giao bài**: thời gian làm bài ít hơn mức cần cho em đọc chậm (`readingMinutes`: đọc ~70% cận dưới chuẩn, 1,5 lượt, +1 phút
+  mỗi câu) → nhắc "nên cho ít nhất N phút hoặc không giới hạn" + nút *Đặt N phút*.
+- **Theo dõi bài giao**: phần **Đọc to** (từng em: số lần, gần nhất, tốt nhất, mức, đã chấm chưa; *Nghe & chấm*: nghe bản ghi, nhập
+  **số tiếng đọc sai / bỏ sót** → *tiếng đọc đúng / phút*, *Ngắt nghỉ*, *Diễn cảm* (Tốt / Đạt / Cần cố gắng), nhận xét; *Bỏ bản
+  ghi*) · phần **Ghi chép đọc** (dự đoán, ý chính từng đoạn — số em chọn đúng ngay lần đầu và em chọn sai gì, câu em tự viết; sơ đồ
+  ý; **câu hỏi các em tự đặt** — *Sao chép* để cả lớp thảo luận) · nhóm cần hỗ trợ có nút **Bật bản dễ + hỗ trợ nghe cho nhóm này**.
+- **Hồ sơ học sinh**: *Hỗ trợ đọc* có thêm *Đọc bản dễ trước* (`settings.simpleText`); *Bài làm & kết quả* có **Đọc to** (các lần
+  gần đây, từ … → … tiếng/phút, mức so chuẩn, tiếng đúng/phút khi đã chấm).
+
+**Dữ liệu** — SQL 35 (`supabase/migrations/20261210000001_v2_doc_hieu_dot2.sql`, cần SQL 34; tệp dán:
+`supabase-sql/35_doc-hieu-dot-2.sql`, chạy xong báo "SQL 35 OK"):
+- `v2.passages`: `simple_body`, `guide jsonb` (`{ predict, ownQuestion, mainIdeas: { "<số đoạn>": { right?, wrong? } } }`),
+  `organizer jsonb` (`{ kind: 'trinh-tu'|'so-sanh'|'nguyen-nhan', steps | sides+traits | pairs }`), `fluency`, `model_audio`.
+  `passage_save` làm sạch (`v2._clean_guide`, `v2._clean_organizer` = TS `cleanGuide`, `cleanOrganizer`). HS đang làm bài nhận
+  ý đúng chưa trộn lẫn ý sai (máy chấm ý chính ở máy chủ).
+- Kho âm thanh **`doc-to`** (riêng tư, ≤ 10 MB): `hs/<id em>/…` (em ghi; em, thầy/cô của em, quản trị nghe), `mau/<id thầy/cô>/…`
+  (giọng mẫu). Mỗi bài máy giữ **3 bản ghi mới nhất** của em (`FLUENCY_KEEP_AUDIO`), bản cũ bỏ tệp, giữ số liệu.
+- `v2.fluency_reads` + RPC `fluency_save` (đếm tiếng ở máy chủ: `v2._syllables` = TS `passageWords`; 3 giây – 15 phút;
+  ≤ 250 tiếng/phút; ≤ 30 lần mỗi bài), `fluency_mine`, `fluency_grade`, `fluency_forget_audio`, `fluency_of_student`.
+- `v2.reading_notes` (mỗi em × bài đọc × bài giao một dòng, gộp theo từng phần) + `reading_note_save`, `reading_note_mine`;
+  `reading_report(p_assignment)` cho thầy/cô (đọc to + ghi chép của bài giao).
+- Chưa chạy SQL 35: bài đọc vẫn lưu phần cũ, app báo cần chạy SQL 35; luyện đọc to / ghi chép báo cần chạy SQL 35.
+- Mã: `packages/contracts/src/dochieu.ts` (Đợt 2), `packages/activity-engine/src/reading/guided.tsx` (đoán, ý chính, sơ đồ, sau khi
+  đọc, `FluencyPanel`), `recorder.ts` (ghi âm), `index.tsx › ReadingGate`; `packages/data/src/reading/` (`ReadingPracticeService`,
+  demo + Supabase); `apps/teacher/src/pages/dochieu/Dot2Fields.tsx`, `PassagePrint.tsx`, `pages/qpack/ReadingPractice.tsx`.
+- Kiểm thử: `supabase/tests/database/doc_hieu_dot2.test.sql` (40), `packages/data/src/__tests__/dochieu.test.ts`,
+  `packages/activity-engine/src/reading/guided.test.ts`, `e2e/doc-hieu-dot2.spec.ts`.
+
 ## Chưa làm (giai đoạn sau)
-- Đợt 2 (theo báo cáo nghiên cứu): đọc to có ghi âm + thầy/cô nghe chấm lưu loát, bài đọc 2–3 mức độ khó cho cùng chủ đề,
-  câu hỏi trong lúc đọc (dừng giữa bài), tổ chức đọc theo nhóm / đọc đối tác.
-- Ghi âm giọng đọc mẫu của thầy/cô cho bài đọc (hiện dùng giọng đọc của máy).
+- Tổ chức đọc theo nhóm / đọc đối tác (hai em đọc cho nhau nghe, chấm chéo).
+- Bài đọc 3 mức (hiện có 2 mức: đầy đủ + bản dễ).
 - Bài đọc có ảnh minh hoạ tải lên (trường `image` đã có, chưa có ô tải ảnh).
-- Nhập bài đọc từ mẫu Excel.
+- Nhập bài đọc từ mẫu Excel; mẫu Word chưa có dòng cho bản dễ / sơ đồ ý (soạn trong app).

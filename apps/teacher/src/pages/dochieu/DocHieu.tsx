@@ -4,13 +4,18 @@
  *   - Danh sách bài đọc: lọc lớp, thể loại, độ dài, tìm; xem như học sinh; sửa; tạo gói & giao; xoá.
  *   - Tải lên từ Word / dán đề (mẫu Word đọc hiểu); soạn bài đọc mới (nội dung, chú giải, câu hỏi theo thứ tự).
  *   - Mức độ từng câu (M1 Nhận biết · M2 Kết nối · M3 Vận dụng): xem số câu mỗi mức, đổi mức ngay trong danh sách câu.
+ *   - Đợt 2 (Dot2Fields.tsx): bản dễ (bài đọc hai mức), luyện đọc to + giọng mẫu, hướng dẫn đọc, sơ đồ ý; in bài đọc.
  *   - Hỗ trợ đọc: "Em cần biết" (kiến thức nền), khởi động từ ngữ, bằng chứng từng câu (đoạn + câu trích),
  *     kĩ năng đọc từng câu (Tìm thông tin · Suy luận · Hiểu ý, tổng hợp · Đánh giá, liên hệ) + nhắc khi bộ câu lệch.
  */
 import { useMemo, useState } from 'react';
+import { FluencyField, GuideField, OrganizerField, SimpleField, type Dot2State } from './Dot2Fields';
 import { useNavigate } from 'react-router';
 import {
   cleanEvidence,
+  cleanGuide,
+  cleanOrganizer,
+  organizerError,
   EXAM_LEVEL_HINT,
   EXAM_LEVELS,
   foldQuote,
@@ -43,9 +48,9 @@ import {
   type QPack,
 } from '@openedu/contracts';
 import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
-import { PassageView } from '@openedu/activity-engine/reading';
+import { PassageView, ReadingGate } from '@openedu/activity-engine/reading';
 import { KidShell } from '@openedu/ui';
-import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
+import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, ItemStudio, newItemOfType, TypeBadge, TypePickerDialog } from '../../components/items';
 import { useFocusGrade } from '../../lib/focusGrade';
 import { cx, relTime, shorten } from '../../lib/format';
@@ -175,6 +180,7 @@ export default function DocHieu() {
                 <Btn size="sm" kind="primary" icon="check" disabled={!p.itemIds.length} onClick={() => setPack(p)} data-testid="dh-assign" title="Tạo gói câu hỏi từ bài đọc rồi giao cho học sinh">Tạo gói & giao</Btn>
                 <Btn size="sm" icon="eye" onClick={() => setView(p)} data-testid="dh-view">Xem như HS</Btn>
                 <Btn size="sm" icon="pencil" onClick={() => setEdit(p)} data-testid="dh-edit">Sửa</Btn>
+                <Btn size="sm" kind="ghost" icon="book" onClick={() => nav(`/doc-hieu/${encodeURIComponent(p.id)}/in`)} data-testid="dh-print" title="In bài đọc cho học sinh đọc trên giấy">In</Btn>
                 <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đọc ${p.title}`} onClick={() => setAsk(p.id)} />
               </div>
               {ask === p.id ? (
@@ -213,10 +219,25 @@ function PackFromPassage({ passage, onClose, onSaved }: { passage: Passage; onCl
 /** Xem như học sinh: bài đọc rồi các câu hỏi. */
 function PreviewDialog({ passage, onClose }: { passage: Passage; onClose: () => void }) {
   const items = useItemsByIds(passage.itemIds);
+  const steps = !!(passage.warmup || passage.guide || passage.organizer);
+  const [trial, setTrial] = useState(false);
+  const [trialKey, setTrialKey] = useState(0);
   return (
     <Dialog open full title={`Xem như học sinh — ${passage.title}`} onClose={onClose}>
+      {steps || passage.fluency ? (
+        <div className="tc-row tc-wrap dh-preview__mode">
+          <Seg label="Chế độ xem" value={trial ? 'thu' : 'xem'} onChange={(v) => { setTrial(v === 'thu'); setTrialKey((k) => k + 1); }}
+            options={[{ value: 'xem', label: 'Bài đọc và câu hỏi' }, { value: 'thu', label: 'Thử các bước đọc như học sinh' }]} />
+          {trial ? <span className="tc-small tc-muted">Thử thôi — không lưu gì.</span> : null}
+        </div>
+      ) : null}
       <div className="dh-preview">
-        <KidShell className="dh-preview__psg" bigText={passage.grade <= 2}><PassageView passage={passage} /></KidShell>
+        <KidShell className="dh-preview__psg" bigText={passage.grade <= 2}>
+          {trial ? (
+            <ReadingGate key={trialKey} passage={passage} questions={passage.itemIds.length} onDone={() => setTrial(false)}
+              guided={{ note: null, onNote: () => undefined }} fluency={passage.fluency ? { grade: passage.grade, history: [], onSave: async () => undefined } : undefined} />
+          ) : <PassageView passage={passage} fluency={passage.fluency ? { grade: passage.grade, history: [], onSave: async () => undefined } : undefined} />}
+        </KidShell>
         <div className="dh-preview__qs">
           {items.isLoading ? <Loading /> : passage.itemIds.map((id, i) => {
             const it = items.data?.[id];
@@ -251,6 +272,10 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
     bg: passage?.background ?? '', warm: !!passage?.warmup,
   });
   const [ev, setEv] = useState<Record<string, PassageEvidence>>(() => passage?.evidence ?? {});
+  const [d2, setD2] = useState<Dot2State>(() => ({
+    simple: passage?.simpleBody ?? '', fluency: !!passage?.fluency, audio: passage?.modelAudio ?? '', audioUrl: passage?.modelAudioUrl ?? '',
+    guide: passage?.guide ?? {}, ...(passage?.organizer ? { org: passage.organizer } : {}),
+  }));
   const [evOpen, setEvOpen] = useState<string | null>(null);
   const [ids, setIds] = useState<string[]>(passage?.itemIds ?? []);
   const loaded = useItemsByIds(ids);
@@ -261,11 +286,15 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
   const [studio, setStudio] = useState<{ item: Item; isNew: boolean } | null>(null);
   const [preview, setPreview] = useState(false);
   const glossary = d.gloss.split('\n').map((l) => l.match(/^[-*•]?\s*([^:：]{1,60}?)\s*[:：]\s*(.+)$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => ({ term: m[1]!.trim(), meaning: m[2]!.trim() }));
-  const bad = passageError({ title: d.title, body: d.body, itemIds: ids, topics: [], background: d.bg }) ?? (ids.length ? null : 'Thêm ít nhất 1 câu hỏi cho bài đọc.');
+  const bad = passageError({ title: d.title, body: d.body, itemIds: ids, topics: [], background: d.bg }) ?? (ids.length ? null : 'Thêm ít nhất 1 câu hỏi cho bài đọc.')
+    ?? (d2.org ? organizerError(d2.org) : null);
   const move = (i: number, dir: -1 | 1) => setIds((xs) => { const n = [...xs]; const j = i + dir; if (j < 0 || j >= n.length) return xs; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
   const draftPassage: Passage = {
     id: passage?.id ?? 'preview', title: d.title || 'Bài đọc', author: d.author || undefined, genre: d.genre, body: d.body, subject: 'tieng-viet', grade: d.grade, topics: [], itemIds: ids, glossary,
     ...(d.bg.trim() ? { background: d.bg.trim() } : {}), ...(d.warm ? { warmup: true } : {}),
+    ...(d2.simple.trim() ? { simpleBody: d2.simple } : {}), ...(d2.fluency ? { fluency: true } : {}), ...(d2.audioUrl ? { modelAudioUrl: d2.audioUrl } : {}),
+    ...(cleanGuide(d2.guide, passageBlocks({ body: d.body, genre: d.genre }).length) ? { guide: cleanGuide(d2.guide, passageBlocks({ body: d.body, genre: d.genre }).length) } : {}),
+    ...(cleanOrganizer(d2.org) ? { organizer: cleanOrganizer(d2.org) } : {}),
   };
   const dBlocks = passageBlocks(draftPassage);
   const unit = d.genre === 'tho' ? 'khổ' : 'đoạn';
@@ -275,6 +304,8 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
     ...(d.author.trim() ? { author: d.author.trim() } : {}), ...(glossary.length ? { glossary } : {}), ...(d.note.trim() ? { note: d.note.trim() } : {}),
     ...(d.bg.trim() ? { background: d.bg.trim() } : {}), warmup: d.warm && glossary.length >= 2,
     evidence: cleanEvidence({ body: d.body, genre: d.genre, itemIds: ids, evidence: ev }),
+    ...(d2.simple.trim() ? { simpleBody: d2.simple } : {}), fluency: d2.fluency, ...(d2.fluency && d2.audio ? { modelAudio: d2.audio } : {}),
+    guide: cleanGuide(d2.guide, dBlocks.length) ?? {}, ...(cleanOrganizer(d2.org) ? { organizer: cleanOrganizer(d2.org) } : {}),
   }, { onSuccess: onSaved });
   /* bằng chứng của câu: bật / tắt đoạn, câu trích (tự chọn đoạn chứa câu trích khi chưa chọn) */
   const toggleBlock = (id: string, no: number) => setEv((m) => {
@@ -338,6 +369,10 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
             <Field label="Em cần biết — kiến thức nền (không bắt buộc)" help="2–3 câu giúp học sinh hiểu bối cảnh trước khi đọc (ví dụ: gặt lúa là gì). Hiện trên đầu bài đọc, có nút nghe.">
               <textarea className="tc-input" rows={2} maxLength={PASSAGE_BACKGROUND_MAX} value={d.bg} onChange={(e) => setD({ ...d, bg: e.target.value })} data-testid="dh-background" />
             </Field>
+            <SimpleField genre={d.genre} body={d.body} value={d2.simple} onChange={(v) => setD2({ ...d2, simple: v })} />
+            <FluencyField on={d2.fluency} audioUrl={d2.audioUrl} onToggle={(v) => setD2({ ...d2, fluency: v })} onAudio={(path, url) => setD2({ ...d2, audio: path, audioUrl: url })} />
+            <GuideField blocks={dBlocks} unit={unit} value={d2.guide} onChange={(g) => setD2({ ...d2, guide: g })} />
+            <OrganizerField value={d2.org} onChange={(o) => setD2((x) => ({ ...x, org: o }))} />
             <Field label="Ghi chú (chỉ thầy/cô thấy)"><input className="tc-input" value={d.note} maxLength={2000} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>
             <ErrorNote error={save.error} />
             {saveItem.error && !studio ? <ErrorNote error={saveItem.error} /> : null}

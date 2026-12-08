@@ -44,6 +44,18 @@ export interface Passage {
   warmup?: boolean;
   /** Bằng chứng của từng câu hỏi (theo id câu). */
   evidence?: Record<string, PassageEvidence>;
+  /** Bản dễ (bài đọc hai mức): câu ngắn, từ quen — nên giữ đúng số đoạn như bản đầy đủ. SQL 35. */
+  simpleBody?: string;
+  /** Hướng dẫn đọc: đoán nội dung, ý chính sau đoạn, tự đặt câu hỏi. SQL 35. */
+  guide?: ReadingGuide;
+  /** Sơ đồ cấu trúc văn bản (trình tự / so sánh / nguyên nhân – kết quả) HS điền sau khi đọc. SQL 35. */
+  organizer?: TextOrganizer;
+  /** Luyện đọc to: HS ghi âm đọc bài, máy tính tiếng/phút, thầy/cô nghe chấm. SQL 35. */
+  fluency?: boolean;
+  /** Giọng đọc mẫu của thầy/cô (đường dẫn trong kho doc-to). */
+  modelAudio?: string;
+  /** Link nghe giọng mẫu (có hạn, app tự tạo khi tải bài đọc). */
+  modelAudioUrl?: string;
   subject: SubjectId;
   grade: Grade;
   /** Mạch kiến thức (0–3). */
@@ -59,7 +71,7 @@ export interface Passage {
   packs?: number;
 }
 
-export type PassageInput = Omit<Passage, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'packs'> & { id?: string };
+export type PassageInput = Omit<Passage, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'packs' | 'modelAudioUrl'> & { id?: string };
 
 export const PASSAGE_MAX_CHARS = 20_000;
 export const PASSAGE_MAX_ITEMS = 30;
@@ -67,6 +79,8 @@ export const PASSAGE_BACKGROUND_MAX = 600;
 export const EVIDENCE_QUOTE_MAX = 300;
 /** Số cặp tối đa của trò khởi động từ ngữ. */
 export const WARMUP_MAX_PAIRS = 6;
+export const GUIDE_TEXT_MAX = 200;
+export const NOTE_TEXT_MAX = 300;
 
 /** Đoạn (văn xuôi) hoặc khổ thơ, đánh số từ 1. */
 export interface PassageBlock {
@@ -370,4 +384,245 @@ export interface DocHieuService {
   remove(id: string): Promise<void>;
   /** Bài đọc của các câu (ai đăng nhập cũng gọi được; bài đọc không có đáp án). */
   forItems(itemIds: string[]): Promise<Passage[]>;
+}
+
+
+/* ============================ Đợt 2: hướng dẫn đọc, sơ đồ ý, bài đọc hai mức, luyện đọc to ============================ */
+
+/** Ý chính sau một đoạn: có `right` (+ `wrong`) → em chọn; để trống → em tự viết một câu. */
+export interface MainIdeaCheck {
+  right?: string;
+  wrong?: string[];
+}
+/** Hướng dẫn đọc (chiến lược trong lúc đọc). Khoá của mainIdeas là số đoạn / khổ ("1", "2"…). */
+export interface ReadingGuide {
+  /** Trước khi đọc: đọc tên bài (và tranh), đoán bài nói về điều gì; đọc xong em tự kiểm tra lại. */
+  predict?: boolean;
+  mainIdeas?: Record<string, MainIdeaCheck>;
+  /** Đọc xong: em tự đặt một câu hỏi về bài. */
+  ownQuestion?: boolean;
+}
+
+export type TextStructure = 'trinh-tu' | 'so-sanh' | 'nguyen-nhan';
+export const TEXT_STRUCTURES: readonly TextStructure[] = ['trinh-tu', 'so-sanh', 'nguyen-nhan'];
+export const TEXT_STRUCTURE_LABEL: Record<TextStructure, string> = { 'trinh-tu': 'Trình tự', 'so-sanh': 'So sánh', 'nguyen-nhan': 'Nguyên nhân – kết quả' };
+export const TEXT_STRUCTURE_HINT: Record<TextStructure, string> = {
+  'trinh-tu': 'Các việc, các bước diễn ra lần lượt cái trước, cái sau.',
+  'so-sanh': 'Hai sự vật có điểm giống nhau và điểm khác nhau.',
+  'nguyen-nhan': 'Vì sao một việc xảy ra và việc đó dẫn tới điều gì.',
+};
+/** Từ báo hiệu của từng kiểu cấu trúc — dạy HS nhận ra cách bài được viết. */
+export const TEXT_STRUCTURE_SIGNALS: Record<TextStructure, string[]> = {
+  'trinh-tu': ['đầu tiên', 'trước hết', 'sau đó', 'tiếp theo', 'cuối cùng'],
+  'so-sanh': ['giống', 'khác', 'cũng', 'còn', 'nhưng', 'hơn'],
+  'nguyen-nhan': ['vì', 'do', 'nên', 'cho nên', 'vì vậy', 'nhờ'],
+};
+export type TraitSide = 'a' | 'b' | 'ca-hai';
+/** Sơ đồ ý của bài đọc. */
+export interface TextOrganizer {
+  kind: TextStructure;
+  /** trình tự: các bước theo đúng thứ tự (2–6). */
+  steps?: string[];
+  /** so sánh: tên hai sự vật + các đặc điểm (2–8). */
+  sides?: [string, string];
+  traits?: { text: string; side: TraitSide }[];
+  /** nguyên nhân – kết quả: các cặp (2–5). */
+  pairs?: { cause: string; effect: string }[];
+}
+export const ORGANIZER_LIMITS = { steps: [2, 6], traits: [2, 8], pairs: [2, 5], text: 160, side: 40 } as const;
+
+/** Sơ đồ ý đủ để HS làm (null = hợp lệ), hoặc lời nhắc. */
+export function organizerError(o: TextOrganizer | undefined | null): string | null {
+  if (!o) return null;
+  const t = (x?: string) => String(x ?? '').trim();
+  if (o.kind === 'trinh-tu') {
+    const n = (o.steps ?? []).filter((x) => t(x)).length;
+    return n < 2 || n > 6 ? 'Sơ đồ trình tự cần 2–6 bước.' : null;
+  }
+  if (o.kind === 'so-sanh') {
+    if (!t(o.sides?.[0]) || !t(o.sides?.[1])) return 'Sơ đồ so sánh cần tên hai sự vật.';
+    const n = (o.traits ?? []).filter((x) => t(x.text)).length;
+    return n < 2 || n > 8 ? 'Sơ đồ so sánh cần 2–8 đặc điểm.' : null;
+  }
+  if (o.kind === 'nguyen-nhan') {
+    const n = (o.pairs ?? []).filter((x) => t(x.cause) && t(x.effect)).length;
+    return n < 2 || n > 5 ? 'Sơ đồ nguyên nhân – kết quả cần 2–5 cặp.' : null;
+  }
+  return 'Kiểu sơ đồ không hợp lệ.';
+}
+
+/** Làm sạch sơ đồ ý để lưu (bỏ ô trống, cắt độ dài); không đủ → undefined. */
+export function cleanOrganizer(o: TextOrganizer | undefined | null): TextOrganizer | undefined {
+  if (!o || !TEXT_STRUCTURES.includes(o.kind)) return undefined;
+  const t = (x?: string, n: number = ORGANIZER_LIMITS.text) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  let out: TextOrganizer;
+  if (o.kind === 'trinh-tu') out = { kind: o.kind, steps: (o.steps ?? []).map((x) => t(x)).filter(Boolean).slice(0, 6) };
+  else if (o.kind === 'so-sanh') out = { kind: o.kind, sides: [t(o.sides?.[0], ORGANIZER_LIMITS.side), t(o.sides?.[1], ORGANIZER_LIMITS.side)], traits: (o.traits ?? []).map((x) => ({ text: t(x.text), side: (['a', 'b', 'ca-hai'] as TraitSide[]).includes(x.side) ? x.side : 'a' })).filter((x) => x.text).slice(0, 8) };
+  else out = { kind: o.kind, pairs: (o.pairs ?? []).map((x) => ({ cause: t(x.cause), effect: t(x.effect) })).filter((x) => x.cause && x.effect).slice(0, 5) };
+  return organizerError(out) ? undefined : out;
+}
+
+/** Làm sạch hướng dẫn đọc (đoạn trong khoảng 1..số đoạn; câu ≤ 200 kí tự; tối đa 3 ý sai). Rỗng → undefined. */
+export function cleanGuide(g: ReadingGuide | undefined | null, blocks: number): ReadingGuide | undefined {
+  if (!g) return undefined;
+  const t = (x?: string) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, GUIDE_TEXT_MAX);
+  const mi: Record<string, MainIdeaCheck> = {};
+  for (const [k, v] of Object.entries(g.mainIdeas ?? {})) {
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 1 || n > blocks) continue;
+    const right = t(v?.right);
+    const wrong = (v?.wrong ?? []).map((x) => t(x)).filter((x) => x && x !== right).slice(0, 3);
+    mi[String(n)] = right ? { right, ...(wrong.length ? { wrong } : {}) } : {};
+  }
+  const out: ReadingGuide = { ...(g.predict ? { predict: true } : {}), ...(Object.keys(mi).length ? { mainIdeas: mi } : {}), ...(g.ownQuestion ? { ownQuestion: true } : {}) };
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Các đoạn có dừng lại nêu ý chính (tăng dần). */
+export const guideStops = (g: ReadingGuide | undefined): number[] => Object.keys(g?.mainIdeas ?? {}).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
+
+/** Bản đọc của em: đầy đủ hoặc bản dễ. */
+export type PassageVersion = 'full' | 'simple';
+/** Nội dung theo bản (không có bản dễ thì dùng bản đầy đủ). */
+export const passageText = (p: Pick<Passage, 'body' | 'simpleBody'>, v: PassageVersion): string => (v === 'simple' && p.simpleBody?.trim() ? p.simpleBody : p.body);
+/** Bản dễ giữ đúng số đoạn như bản đầy đủ (để chỉ đoạn, ý chính, bằng chứng còn đúng). */
+export const simpleMatches = (p: Pick<Passage, 'body' | 'simpleBody' | 'genre'>): boolean =>
+  !p.simpleBody?.trim() || passageBlocks({ body: p.simpleBody, genre: p.genre }).length === passageBlocks(p).length;
+
+/* ---------- luyện đọc to ---------- */
+
+/** Tốc độ đọc thành tiếng theo Chương trình GDPT 2018 môn Tiếng Việt (tiếng / phút). */
+export const FLUENCY_NORM: Record<Grade, [number, number]> = { 1: [40, 60], 2: [60, 70], 3: [70, 80], 4: [80, 90], 5: [90, 100] };
+export type FluencyLevel = 'dat' | 'gan' | 'luyen';
+export const FLUENCY_LEVEL_LABEL: Record<FluencyLevel, string> = { dat: 'Đạt chuẩn', gan: 'Gần đạt', luyen: 'Cần luyện thêm' };
+/** Tiếng / phút (làm tròn). */
+export const fluencyRate = (syllables: number, seconds: number): number => (seconds > 0 ? Math.round((syllables * 60) / seconds) : 0);
+/** Quá tốc độ này (tiếng / phút) là em bấm dừng khi chưa đọc hết bài — không lưu (máy chủ cũng chặn, SQL 35). */
+export const FLUENCY_MAX_RATE = 250;
+/** Em bấm dừng sớm (chưa đọc hết bài)? */
+export const fluencyTooFast = (syllables: number, seconds: number): boolean => syllables * 60 > FLUENCY_MAX_RATE * seconds;
+/** Mức so với chuẩn lớp: ≥ cận dưới → đạt; ≥ 80% cận dưới → gần đạt. */
+export function fluencyLevel(rate: number, grade: Grade): FluencyLevel {
+  const lo = FLUENCY_NORM[grade]?.[0] ?? 90;
+  return rate >= lo ? 'dat' : rate >= lo * 0.8 ? 'gan' : 'luyen';
+}
+/**
+ * Thời gian nên cho một bài có bài đọc (phút): em đọc chậm đọc được ~70% cận dưới chuẩn lớp, đọc kĩ ~1,5 lượt
+ * (đọc trên màn hình chậm và khó hơn trên giấy), cộng 1 phút mỗi câu hỏi.
+ */
+export function readingMinutes(syllables: number, grade: Grade, questions: number): number {
+  const lo = FLUENCY_NORM[grade]?.[0] ?? 90;
+  return Math.ceil((syllables / (lo * 0.7)) * 1.5 + questions);
+}
+export const FLUENCY_MIN_SECONDS = 3;
+export const FLUENCY_MAX_SECONDS = 900;
+export const FLUENCY_KEEP_AUDIO = 3;
+/** Tự đánh giá của em: 1 vấp nhiều · 2 vấp vài chỗ · 3 trôi chảy. */
+export const FLUENCY_SELF_LABEL: Record<1 | 2 | 3, string> = { 1: 'Còn vấp nhiều', 2: 'Vấp vài chỗ', 3: 'Đọc trôi chảy' };
+/** Thầy/cô chấm (1–3): ngắt nghỉ đúng dấu câu, đọc diễn cảm. */
+export interface FluencyRating {
+  ngat?: 1 | 2 | 3;
+  cam?: 1 | 2 | 3;
+}
+export const FLUENCY_RATING_LABEL = { ngat: 'Ngắt nghỉ', cam: 'Diễn cảm' } as const;
+export const FLUENCY_SCALE_LABEL: Record<1 | 2 | 3, string> = { 1: 'Chưa đạt', 2: 'Đạt', 3: 'Tốt' };
+
+export interface FluencyRead {
+  id: string;
+  studentId: string;
+  studentName?: string;
+  passageId: string;
+  passageTitle?: string;
+  /** Lớp của bài đọc (so với chuẩn tốc độ). */
+  grade?: Grade;
+  assignmentId?: string;
+  version: PassageVersion;
+  seconds: number;
+  /** Số tiếng của bản em đọc. */
+  syllables: number;
+  /** Tiếng / phút. */
+  rate: number;
+  audioPath?: string;
+  audioUrl?: string;
+  self?: 1 | 2 | 3;
+  /** Số tiếng đọc sai / bỏ sót (thầy/cô đếm). */
+  errors?: number;
+  /** Tiếng đọc đúng / phút (khi thầy/cô đã đếm lỗi). */
+  correctRate?: number;
+  rating?: FluencyRating;
+  comment?: string;
+  gradedAt?: string;
+  createdAt: string;
+}
+export interface FluencyInput {
+  passageId: string;
+  assignmentId?: string;
+  version: PassageVersion;
+  seconds: number;
+  self?: 1 | 2 | 3;
+  /** Bản ghi âm (không gửi = chỉ bấm giờ, không lưu giọng). */
+  audio?: Blob;
+}
+export interface FluencyGrade {
+  errors?: number | null;
+  rating?: FluencyRating | null;
+  comment?: string | null;
+}
+
+/* ---------- ghi chép đọc của em (chiến lược đọc + sơ đồ ý) ---------- */
+export type PredictCheck = 'dung' | 'gan' | 'khac';
+export const PREDICT_CHECK_LABEL: Record<PredictCheck, string> = { dung: 'Đúng như em đoán', gan: 'Gần đúng', khac: 'Khác em đoán' };
+export interface MainIdeaAnswer {
+  /** Ý em chọn (khi có đáp án) — đúng / sai. */
+  pick?: string;
+  ok?: boolean;
+  /** Ý em tự viết. */
+  text?: string;
+}
+export interface OrganizerResult {
+  correct: number;
+  total: number;
+  /** Số lần kiểm tra. */
+  tries: number;
+}
+export interface ReadingNote {
+  studentId: string;
+  studentName?: string;
+  passageId: string;
+  assignmentId?: string;
+  version: PassageVersion;
+  prediction?: string;
+  predictCheck?: PredictCheck;
+  mainIdeas?: Record<string, MainIdeaAnswer>;
+  organizer?: OrganizerResult;
+  ownQuestion?: string;
+  updatedAt?: string;
+}
+export type ReadingNoteInput = Omit<ReadingNote, 'studentId' | 'studentName' | 'updatedAt'>;
+
+/** Đọc to + ghi chép đọc của một bài giao (thầy/cô). */
+export interface ReadingReport {
+  reads: FluencyRead[];
+  notes: ReadingNote[];
+}
+
+/** Luyện đọc to + ghi chép đọc (SQL 35). */
+export interface ReadingPracticeService {
+  /** Em lưu một lần đọc to (tải bản ghi lên nếu có; giữ 3 bản ghi mới nhất mỗi bài). */
+  saveRead(input: FluencyInput): Promise<FluencyRead>;
+  /** Các lần đọc to của em với một bài đọc (mới trước). */
+  myReads(passageId: string): Promise<FluencyRead[]>;
+  /** Em lưu ghi chép đọc (đoán nội dung, ý chính, sơ đồ ý, câu hỏi tự đặt). */
+  saveNote(note: ReadingNoteInput): Promise<ReadingNote>;
+  myNote(passageId: string, assignmentId?: string): Promise<ReadingNote | null>;
+  /** Thầy/cô: đọc to + ghi chép của bài giao (gói câu hỏi). */
+  report(assignmentId: string): Promise<ReadingReport>;
+  /** Thầy/cô chấm một lần đọc to. */
+  gradeRead(id: string, g: FluencyGrade): Promise<FluencyRead>;
+  /** Xoá bản ghi âm (em hoặc thầy/cô); số liệu tốc độ vẫn giữ. */
+  forgetAudio(id: string): Promise<void>;
+  /** Hồ sơ học sinh: các lần đọc to gần đây (thầy/cô). */
+  studentReads(studentId: string): Promise<FluencyRead[]>;
+  /** Thầy/cô tải giọng đọc mẫu → đường dẫn để lưu vào bài đọc. */
+  uploadModelAudio(audio: Blob): Promise<{ path: string; url: string }>;
 }

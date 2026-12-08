@@ -3,11 +3,12 @@
  * Đáp án + lời giải chi tiết chỉ hiện khi bài giao cho xem (theo cài đặt của thầy/cô).
  * Đọc hiểu: mỗi câu có "Câu trả lời ở đoạn N" + đoạn văn (câu trích tô màu khi được xem đáp án).
  * "Sửa các câu chưa đúng": làm lượt mới, các câu đã đúng điền sẵn (QPackRoom ?sua=).
+ * Luyện đọc to (bài đọc có bật): đọc lặp lại 2–3 lần ngay tại trang kết quả.
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { Item, Passage, QPackItemResult, QPackResult, QPackState } from '@openedu/contracts';
-import { fmtScore10, useItemsByIds, usePassagesForItems, useQPackResult, useQPackState } from '@openedu/data';
+import { fmtScore10, useItemsByIds, useMyReads, usePassagesForItems, useQPackResult, useQPackState, useSaveRead } from '@openedu/data';
 import { ActivityView } from '@openedu/activity-engine';
 import { EvidenceView, PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
@@ -83,6 +84,8 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
         </div>
       </section>
 
+      {(psq.data ?? []).filter((p) => p.fluency).map((p) => <FluencyPractice key={p.id} passage={p} assignmentId={r.assignmentId} />)}
+
       <h2 className="ln-h2 ln-ot-h">Xem lại bài{r.canReveal ? ' — có đáp án và lời giải' : ''}</h2>
       <label className="ln-ot-check"><input type="checkbox" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} /> Chỉ hiện câu chưa đúng và câu bỏ trống</label>
       {list.length === 0 ? <p className="k-muted">Em làm đúng hết rồi!</p> : null}
@@ -118,6 +121,29 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
         })}
       </ol>
     </div>
+  );
+}
+
+/** Luyện đọc to lại bài đọc (đọc lặp lại giúp đọc trôi chảy và hiểu bài hơn). */
+function FluencyPractice({ passage, assignmentId }: { passage: Passage; assignmentId: string }) {
+  const me = useMe();
+  const settings = resolveSettings(me);
+  const [open, setOpen] = useState(false);
+  const reads = useMyReads(passage.id);
+  const save = useSaveRead();
+  return (
+    <section className="ln-qp-flu" aria-label={`Luyện đọc to: ${passage.title}`} data-testid="qp-fluency">
+      <p>
+        🎙 <b>Luyện đọc to “{passage.title}”</b> — đọc lại 2–3 lần, em sẽ đọc trôi chảy và hiểu bài hơn.
+        {reads.data?.[0] ? <> Lần gần nhất: <b>{reads.data[0].rate} tiếng/phút</b>.</> : null}
+      </p>
+      {open ? (
+        <PassageView passage={passage} headingLevel={3} openFluency assist={{ listen: !!settings.listenAlong, easy: !!settings.easyRead, simple: !!settings.simpleText }}
+          fluency={{ grade: passage.grade, history: reads.data ?? [], onSave: (x) => save.mutateAsync({ passageId: passage.id, assignmentId, ...x }) }} />
+      ) : (
+        <Button size="lg" variant="secondary" icon={<Icon name="mic" size={22} />} onClick={() => { sfx.tap(); setOpen(true); }} data-testid="qp-fluency-open">Luyện đọc to</Button>
+      )}
+    </section>
   );
 }
 

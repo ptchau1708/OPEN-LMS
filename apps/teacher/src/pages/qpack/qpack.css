@@ -104,3 +104,21 @@
 .qp-skl-groups li { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--p-line); }
 .qp-skl-groups li p { margin: 4px 0 0; }
 @media (max-width: 640px) { .qp-skl { grid-template-columns: minmax(0, 1fr) auto; } .qp-skl .qp-bar { grid-column: 1 / -1; } }
+
+/* Theo dõi bài giao › Đọc to, Ghi chép đọc (Đợt 2) */
+.qp-flu-table td { vertical-align: middle; }
+.qp-flu-detail > td { background: var(--p-bg); }
+.qp-flu-reads { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.qp-flu-read { padding: 10px; border-radius: 10px; border: 1px solid var(--p-line); background: var(--p-surface); display: grid; gap: 6px; }
+.qp-flu-read__head { margin: 0; }
+.qp-flu-read__audio audio { height: 36px; max-width: 100%; }
+.qp-flu-grade { align-items: flex-end; }
+.qp-flu-grade .tc-field { margin: 0; }
+.qp-flu-grade__n .tc-input { width: 7em; }
+.qp-flu-grade__c { flex: 1 1 220px; }
+.qp-notes__psg { display: grid; gap: 6px; padding-bottom: 12px; }
+.qp-notes__block { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--p-line); }
+.qp-notes__block > summary { cursor: pointer; }
+.qp-notes__block ul { margin: 6px 0; padding-left: 1.2em; }
+.qp-notes__block p { margin: 4px 0; }
+.qp-support-btn { display: inline-flex; flex-direction: column; gap: 4px; margin-top: 6px; }

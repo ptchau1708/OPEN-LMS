@@ -66,6 +66,10 @@ gợi ý, lời giải); *Cho làm thêm* (+1 lượt). Từng câu: tỉ lệ �
 *Xuất Excel*: trang “Từng em” và “Từng câu”. Thẻ bài trên trang Giao bài hiện điểm cao nhất từng em.
 Gói có câu gắn **kĩ năng đọc** (`kn:`): thêm phần *Kĩ năng đọc* — tỉ lệ đúng từng kĩ năng của cả lớp, bảng từng em,
 **gợi ý nhóm cần hỗ trợ** (dưới 50%) kèm cách giúp; Excel thêm trang “Kĩ năng đọc” (SQL 34, docs/DOC_HIEU.md › Hỗ trợ đọc).
+Gói có bài đọc bật luyện đọc to / hướng dẫn đọc / sơ đồ ý (SQL 35, docs/DOC_HIEU.md › Đợt 2): thêm phần **Đọc to** (nghe bản
+ghi, chấm tiếng đọc sai → tiếng đúng/phút, ngắt nghỉ, diễn cảm, nhận xét) và **Ghi chép đọc** (dự đoán, ý chính, sơ đồ ý, câu hỏi
+em tự đặt); nhóm cần hỗ trợ có nút *Bật bản dễ + hỗ trợ nghe cho nhóm này*. Khi giao, thời gian ít hơn mức em đọc chậm cần
+(theo độ dài bài đọc) thì nhắc và gợi ý số phút.
 
 ## Học sinh
 - Trang Hôm nay có nhiệm vụ “n câu · m phút · điểm cao nhất · còn k lượt”; thông báo *Bài mới* mở thẳng bài.

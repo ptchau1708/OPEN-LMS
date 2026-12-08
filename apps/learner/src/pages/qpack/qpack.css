@@ -88,3 +88,8 @@
 .ln-qp-cmt { margin-top: 10px; padding: 12px 14px; border-radius: var(--k-radius); background: var(--k-sky-soft); border-left: 6px solid var(--k-sky); }
 .ln-qp-cmt b { display: block; margin-bottom: 4px; }
 .ln-qp-cmt p { margin: 0; white-space: pre-line; line-height: 1.5; }
+
+/* Kết quả › luyện đọc to */
+.ln-qp-flu { margin: 12px 0; padding: 12px 14px; border-radius: var(--k-radius); background: #fff7e8; display: grid; gap: 10px; }
+.ln-qp-flu > p { margin: 0; line-height: 1.5; }
+.ln-qp-flu > button { justify-self: start; }

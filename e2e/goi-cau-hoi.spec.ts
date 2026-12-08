@@ -102,18 +102,19 @@ test.describe('Gói câu hỏi — thầy/cô', () => {
     // Lọc gói
     await page.getByRole('group', { name: 'Xem' }).getByRole('button', { name: /Gói câu hỏi/ }).click();
     const count = page.getByTestId('qp-filter-count');
-    // 3 gói mẫu lớp 5 (2 Toán + 1 đọc hiểu Tiếng Việt) + 2 gói vừa tải.
-    await expect(count).toHaveText('5/5 gói');
+    // 4 gói mẫu lớp 5 (2 Toán + 2 đọc hiểu Tiếng Việt) + 2 gói vừa tải.
+    await expect(count).toHaveText('6/6 gói');
     await page.getByTestId('qp-filter-q').fill('ti so');
-    await expect(count).toHaveText('2/5 gói');
+    await expect(count).toHaveText('2/6 gói');
     await page.getByTestId('qp-filter-q').fill('');
     await page.getByTestId('qp-filter-status').selectOption('assigned');
-    await expect(count).toHaveText('2/5 gói');
+    await expect(count).toHaveText('3/6 gói');
+    await expect(page.getByTestId('qp-row').filter({ hasText: 'Đọc hiểu: Vòng đời của ếch' })).toBeVisible();
     await expect(page.getByTestId('qp-row').filter({ hasText: 'Số thập phân — ôn tập' })).toBeVisible();
     await expect(page.getByTestId('qp-row').filter({ hasText: 'Đọc hiểu: Mùa gặt ở quê em' })).toBeVisible();
     await page.getByTestId('qp-filter-status').selectOption('');
     await page.getByTestId('qp-filter-topic').selectOption('Tỉ số. Tỉ số phần trăm');
-    await expect(count).toHaveText('2/5 gói');
+    await expect(count).toHaveText('2/6 gói');
     await page.getByTestId('qp-filter-sort').selectOption('name');
     await expect(page.getByTestId('qp-row').first()).toContainText('Bài 13. Tỉ số phần trăm');
     await shot(page, 'gv-goi-cau-hoi-loc-goi');

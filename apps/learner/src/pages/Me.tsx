@@ -21,6 +21,7 @@ const TOGGLES: { key: keyof StudentSettings; label: string; desc: string; icon: 
   { key: 'reducedMotion', label: 'Giảm chuyển động', desc: 'Ít hình động hơn cho dịu mắt', icon: 'settings' },
   { key: 'easyRead', label: 'Bài đọc dễ đọc', desc: 'Bài đọc hiểu: chữ thưa, dòng ngắn, nền dịu mắt', icon: 'book' },
   { key: 'listenAlong', label: 'Hỗ trợ nghe bài đọc', desc: 'Mở sẵn “Nghe và dò theo”: máy đọc từng câu, em nhìn chữ đọc theo', icon: 'speaker' },
+  { key: 'simpleText', label: 'Đọc bản dễ trước', desc: 'Bài đọc có bản dễ (câu ngắn, từ quen) thì mở bản dễ trước', icon: 'book' },
 ];
 
 export default function Me() {
@@ -45,6 +46,7 @@ export default function Me() {
     if (k === 'sound') { setSoundEnabled(v); if (v) sfx.correct(); } else sfx.tap();
     // bài đọc nhớ lựa chọn "Dễ đọc" trên máy — đổi ở đây thì bỏ lựa chọn cũ để theo cài đặt mới
     if (k === 'easyRead') { try { localStorage.removeItem('oe.reading.easy'); } catch { /* bỏ qua */ } }
+    if (k === 'simpleText') { try { localStorage.removeItem('oe.reading.simple'); } catch { /* bỏ qua */ } }
     update.mutate({ userId: me.id, settings: { [k]: v } }, { onError: () => toast('Chưa lưu được, em thử lại nhé!', 'try') });
   };
 

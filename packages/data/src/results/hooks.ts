@@ -3,6 +3,7 @@ import type { DataSource, StudentResults } from '@openedu/contracts';
 import { useDataSource } from '../react';
 import { getExamService } from '../exam/service';
 import { getOnThiService } from '../onthi/service';
+import { getReadingService } from '../reading/service';
 import { getQPackService } from '../qpack/service';
 
 export const studentResultsKey = (studentId?: string) => ['student-results', studentId] as const;
@@ -15,7 +16,8 @@ export async function getStudentResults(ds: DataSource, studentId: string): Prom
     getOnThiService(ds).studentHistory(studentId),
     getQPackService(ds).readingSkills(studentId).catch(() => []),
   ]);
-  return { packs, exams, onthi, ...(skills.length ? { skills } : {}) };
+  const fluency = await getReadingService(ds).studentReads(studentId).catch(() => []);
+  return { packs, exams, onthi, ...(skills.length ? { skills } : {}), ...(fluency.length ? { fluency } : {}) };
 }
 
 export function useStudentResults(studentId?: string) {

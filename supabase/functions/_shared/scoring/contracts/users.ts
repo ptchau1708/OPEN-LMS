@@ -36,6 +36,8 @@ export interface StudentSettings {
   listenAlong?: boolean;
   /** Chế độ dễ đọc mặc định: chữ thưa, dòng ngắn, nền dịu. Em vẫn tự tắt / bật được trên máy. */
   easyRead?: boolean;
+  /** Bài đọc hai mức: bài có bản dễ thì em đọc bản dễ trước (vẫn chuyển sang bản đầy đủ được). */
+  simpleText?: boolean;
 }
 
 export interface ClassInfo {

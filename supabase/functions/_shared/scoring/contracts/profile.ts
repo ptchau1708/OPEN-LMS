@@ -9,7 +9,7 @@ import type { Passport, Profile, Wallet } from './users.ts';
 import type { SubjectId } from './subjects.ts';
 import type { StudentWorkSummary, Tt27Level } from './assess.ts';
 import type { AttendanceSummary, BehaviorSummary, Tt27Evaluation, Tt27TermId } from './engagement.ts';
-import type { ReadingSkillStat } from './dochieu.ts';
+import type { FluencyRead, ReadingSkillStat } from './dochieu.ts';
 
 export interface SubjectMasterySummary {
   subject: SubjectId;
@@ -195,4 +195,6 @@ export interface StudentResults {
   onthi: StudentOnThiResult[];
   /** Kĩ năng đọc (câu gắn tag kn:…) gộp từ lần làm tốt nhất của mỗi bài giao gói câu hỏi. SQL 34. */
   skills?: ReadingSkillStat[];
+  /** Luyện đọc to: các lần đọc gần đây (mới trước). SQL 35. */
+  fluency?: FluencyRead[];
 }

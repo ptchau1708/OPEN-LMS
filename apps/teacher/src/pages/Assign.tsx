@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
-import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, useQPackReport, useQPacks, useStudents, useUpdateAssignment } from '@openedu/data';
+import { passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
+import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, usePassagesForItems, useQPackReport, useQPacks, useStudents, useUpdateAssignment } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
 import { Avatar, Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { cx, fmtDateTime, toLocalInput } from '../lib/format';
@@ -80,6 +80,9 @@ export default function Assign({ user }: { user: Profile }) {
   const pack = kind === 'qpack' ? qpacks.data?.find((p) => p.id === targetId) : undefined;
   // Chọn gói → thời gian gợi ý theo số câu.
   useEffect(() => { if (pack) setQs((s) => (s.timeLimitMin > 0 ? { ...s, timeLimitMin: qpackDefaultMinutes(pack.itemIds.length) } : s)); }, [pack]);
+  // Gói có bài đọc → tổng số chữ của các bài đọc (nhắc khi đặt giờ quá gắt).
+  const packPsg = usePassagesForItems(pack?.itemIds ?? []);
+  const reading = pack && packPsg.data?.length ? { syllables: packPsg.data.reduce((t, p) => t + passageWords(p), 0), grade: pack.grade } : undefined;
   const qsBad = kind === 'qpack' ? qpackSettingsError(qs) : null;
   const lessonById = useMemo(() => Object.fromEntries((lessons.data ?? []).map((l) => [l.id, l])), [lessons.data]);
 
@@ -112,7 +115,7 @@ export default function Assign({ user }: { user: Profile }) {
           </select>
           {kind === 'qpack' && qpacks.data && !qpacks.data.length ? <p className="tc-small tc-muted">Chưa có gói câu hỏi nào. Vào <Link to="/ngan-hang?xem=goi">Ngân hàng câu hỏi</Link> tải câu lên (bật “Lưu thành một gói”) hoặc chọn câu rồi tạo gói.</p> : null}
           {pack ? <p className="tc-small tc-muted" data-testid="qp-picked">{pack.itemIds.length} câu · mạch: {pack.topics.join(', ')} · <Link to="/ngan-hang?xem=goi">xem / sửa gói</Link></p> : null}
-          {kind === 'qpack' ? <QPackSettingsFields value={qs} onChange={setQs} questions={pack?.itemIds.length} /> : null}
+          {kind === 'qpack' ? <QPackSettingsFields value={qs} onChange={setQs} questions={pack?.itemIds.length} reading={reading} /> : null}
           {selectedLesson?.status === 'draft' ? <p className="tc-small tc-warn">Bài này còn là nháp — HS vẫn mở được, nhưng nên xuất bản trước khi giao.</p> : null}
           <Field label="Tên hiển thị cho HS"><input className="tc-input" value={title} placeholder={targets.find((t) => t.id === targetId)?.title ?? ''} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="2. Lớp">

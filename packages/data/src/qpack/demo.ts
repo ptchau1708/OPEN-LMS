@@ -41,7 +41,7 @@ import { applyItemGrades, qpackGrade } from './scoring';
 import { getDocHieuService } from '../dochieu/service';
 import { QK, type QAttempt, qpackTaskInfoFrom } from './store';
 
-const SEED_V = 2;
+const SEED_V = 3;
 const GRACE_MS = 30_000;
 const UNGRADED = new Set(['DRAW', 'RECORD_READ', 'POLL']);
 /** Dạng thầy/cô chấm (tính điểm, chờ chấm). */

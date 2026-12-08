@@ -68,3 +68,48 @@
 .dh-ev__chip.is-on { background: #2f6fed; border-color: #2f6fed; color: #fff; }
 .dh-ev__quote { flex: 1 1 100%; }
 .dh-warmcheck { display: flex; align-items: flex-start; gap: 8px; }
+
+/* Đợt 2: các mục gập trong hộp soạn */
+.dh-d2 { border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); }
+.dh-d2 > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; cursor: pointer; list-style: revert; }
+.dh-d2 > summary .tc-small { flex-basis: 100%; }
+.dh-d2__on { padding: 0 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; }
+.dh-d2__body { display: grid; gap: 8px; padding: 4px 12px 12px; }
+.dh-d2__audio { display: grid; gap: 6px; }
+.dh-d2__player { width: 100%; max-width: 420px; height: 36px; }
+.dh-d2__rec { color: #b42318; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dh-d2__stops { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.dh-d2__mi { display: grid; gap: 4px; padding-left: 26px; }
+.dh-d2__row { align-items: center; }
+.dh-d2__row .tc-input { flex: 1 1 180px; width: auto; }
+.dh-d2__sel { flex: 0 0 auto !important; width: auto !important; }
+.dh-d2__side { flex: 1 1 160px; width: auto; }
+.dh-preview__mode { margin: 0 0 10px; align-items: center; }
+
+/* In bài đọc */
+.dh-print__bar { align-items: center; margin: 0 0 12px; }
+.dh-paper { max-width: 760px; margin: 0 auto; padding: 24px 28px; background: #fff; color: #111; border: 1px solid var(--p-line); font-family: 'Times New Roman', Georgia, serif; font-size: 16pt; line-height: 1.6; }
+.dh-paper__kicker { margin: 0; font-size: 11pt; color: #555; }
+.dh-paper__title { margin: 4px 0 8px; font-size: 22pt; text-align: center; }
+.dh-paper__name { margin: 0 0 10px; font-size: 13pt; }
+.dh-paper__bg { margin: 0 0 10px; padding: 6px 10px; border: 1px dashed #999; font-size: 14pt; }
+.dh-paper__box { margin: 8px 0; font-size: 14pt; }
+.dh-paper__blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dh-paper__blocks > li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; break-inside: avoid; }
+.dh-paper__no { font-size: 12pt; font-weight: 700; color: #555; padding-top: 4px; }
+.dh-paper__blocks p { margin: 0; text-indent: 1.2em; }
+.dh-paper__blocks p.dh-paper__line { text-indent: 0; }
+.dh-paper__stop { text-indent: 0 !important; margin-top: 4px !important; font-size: 13pt; color: #333; }
+.dh-paper__author { text-align: right; font-style: italic; margin: 6px 0; }
+.dh-paper__gloss, .dh-paper__org { margin-top: 12px; font-size: 13pt; break-inside: avoid; }
+.dh-paper__gloss ul, .dh-paper__check { margin: 4px 0; padding-left: 1.2em; }
+.dh-paper__check { list-style: none; padding-left: 0; }
+.dh-paper__chips { font-style: italic; }
+.dh-paper__table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.dh-paper__table th, .dh-paper__table td { border: 1px solid #555; padding: 6px; vertical-align: top; }
+.dh-paper__table tbody tr td { height: 2.4em; }
+.dh-paper__dots { width: 4em; text-align: center; border: 0 !important; }
+@media print {
+  .dh-print .tc-noprint { display: none !important; }
+  .dh-paper { border: 0; padding: 0; max-width: none; }
+}

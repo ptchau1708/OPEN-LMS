@@ -11,6 +11,7 @@ import {
   hintLeak,
   qpackDefaultMinutes,
   qpackError,
+  readingMinutes,
   QPACK_MAX_TOPICS,
   QPACK_REVEAL_HELP,
   QPACK_REVEAL_LABEL,
@@ -380,7 +381,14 @@ export function qpackSettingsText(s: QPackSettings): string {
   ].join(' · ');
 }
 
-export function QPackSettingsFields({ value, onChange, questions }: { value: QPackSettings; onChange: (s: QPackSettings) => void; questions?: number }) {
+export function QPackSettingsFields({ value, onChange, questions, reading }: {
+  value: QPackSettings;
+  onChange: (s: QPackSettings) => void;
+  questions?: number;
+  /** Gói có bài đọc: tổng số chữ + lớp → nhắc khi đặt giờ quá gắt. */
+  reading?: { syllables: number; grade: Grade };
+}) {
+  const needMin = reading && reading.syllables > 0 ? readingMinutes(reading.syllables, reading.grade, questions ?? 0) : 0;
   const [mode, setMode] = useState<AttemptsMode>(() => modeOf(value.maxAttempts));
   const setAttempts = (m: AttemptsMode) => {
     setMode(m);
@@ -398,6 +406,13 @@ export function QPackSettingsFields({ value, onChange, questions }: { value: QPa
           <span className="tc-small">phút</span>
           <label className="tc-switch tc-small"><input type="checkbox" checked={noLimit} onChange={(e) => onChange({ ...value, timeLimitMin: e.target.checked ? 0 : qpackDefaultMinutes(questions ?? 10) })} /> Không giới hạn thời gian</label>
         </div>
+        {needMin && !noLimit && value.timeLimitMin < needMin ? (
+          <p className="tc-small tc-warn" data-testid="qp-time-warn">
+            Bài có bài đọc khoảng {reading!.syllables} chữ: em đọc chậm cần khoảng {needMin} phút để đọc kĩ và làm {questions ?? ''} câu. Đọc trên màn hình chậm và khó hơn trên giấy —
+            nên cho ít nhất {needMin} phút hoặc không giới hạn thời gian.
+            <button type="button" className="tc-linkbtn" onClick={() => onChange({ ...value, timeLimitMin: Math.min(180, needMin) })}>Đặt {Math.min(180, needMin)} phút</button>
+          </p>
+        ) : null}
       </GroupField>
       <GroupField label="Số lần làm">
         <div className="tc-row tc-wrap">

@@ -7,15 +7,23 @@
  *   WordWarmup        khởi động: nối từ khó với nghĩa trước khi đọc
  *   EvidenceView      xem lại: "Câu trả lời ở đoạn N" + đoạn văn có câu trích được tô
  *   useReadingLayout  tự nhận thiết bị: 'split' (màn hình ngang rộng — chia 2 cột) hoặc 'stack' (điện thoại, máy tính bảng dọc)
+ *   Đợt 2 (guided.tsx): bản dễ (bài đọc hai mức), đọc từng đoạn, đoán nội dung, ý chính sau đoạn, sơ đồ ý, tự đặt câu hỏi,
+ *                     luyện đọc to (ghi âm / bấm giờ → tiếng/phút so với chuẩn lớp)
  *   PassageSheet      xem lại bài đọc (ngăn kéo toàn màn hình trên điện thoại)
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
-import { PASSAGE_GENRE_LABEL, WARMUP_MAX_PAIRS, type Passage, type PassageEvidence } from '@openedu/contracts';
+import {
+  guideStops, PASSAGE_GENRE_LABEL, passageBlocks, passageText, passageWords, simpleMatches, WARMUP_MAX_PAIRS, type MainIdeaAnswer, type OrganizerResult,
+  type Passage, type PassageEvidence, type PassageVersion, type PredictCheck, type ReadingNote,
+} from '@openedu/contracts';
 import { hasVoice, Media, sfx, speak, SpeakButton, stopSpeaking, useSpeechOwner, voicesReady } from '@openedu/ui';
 import { buildPassageModel, type RSeg, type RSent } from './model';
+import { AfterStep, FluencyPanel, MainIdeaCheck, OrganizerTask, PredictStep, type FluencyProps } from './guided';
 import './reading.css';
 
 export { buildPassageModel } from './model';
+export { FluencyPanel, OrganizerTask, RateGauge, shuffleFixed, type FluencyProps } from './guided';
+export { fmtDuration, recordProblem, useAudioRecorder } from './recorder';
 
 const cx = (...a: (string | false | null | undefined)[]): string => a.filter(Boolean).join(' ');
 
@@ -37,8 +45,10 @@ export function useReadingLayout(): ReadingLayout {
 }
 
 /* ---------- lựa chọn đọc của em (nhớ trên máy, bọc try/catch; mọi bài đọc trên trang cùng đổi theo) ---------- */
-type PrefKey = 'size' | 'easy' | 'ruler' | 'rate';
-const PREF: Record<PrefKey, string> = { size: 'oe.reading.size', easy: 'oe.reading.easy', ruler: 'oe.reading.ruler', rate: 'oe.reading.rate' };
+type PrefKey = 'size' | 'easy' | 'ruler' | 'rate' | 'simple' | 'paged';
+const PREF: Record<PrefKey, string> = {
+  size: 'oe.reading.size', easy: 'oe.reading.easy', ruler: 'oe.reading.ruler', rate: 'oe.reading.rate', simple: 'oe.reading.simple', paged: 'oe.reading.paged',
+};
 const prefSubs = new Set<() => void>();
 function readPref(k: PrefKey): string | null {
   try { return localStorage.getItem(PREF[k]); } catch { return null; }
@@ -69,6 +79,8 @@ export interface ReadingAssist {
   listen?: boolean;
   /** Dễ đọc mặc định (em vẫn tự tắt được). */
   easy?: boolean;
+  /** Bài đọc hai mức: đọc bản dễ trước (em vẫn chuyển sang bản đầy đủ được). */
+  simple?: boolean;
 }
 
 /** Đoạn cần làm nổi: bằng chứng của câu đang làm / đang xem lại. Đổi `ping` → cuộn tới đoạn đó và nháy sáng. */
@@ -126,12 +138,22 @@ function useReadAlong(sentences: { text: string }[], rate: number) {
 }
 
 /* ---------- bài đọc ---------- */
-export function PassageView({ passage, className, headingLevel = 2, assist, focus }: {
+export function PassageView({ passage, className, headingLevel = 2, assist, focus, upTo, afterBlock, fluency, openFluency, onVersion }: {
   passage: Passage;
   className?: string;
   headingLevel?: 2 | 3;
   assist?: ReadingAssist;
   focus?: PassageFocus | null;
+  /** Chỉ hiện tới đoạn / khổ này (đọc từng đoạn, dừng nêu ý chính). */
+  upTo?: number;
+  /** Vẽ thêm ngay sau một đoạn (câu hỏi ý chính, nút đọc tiếp). */
+  afterBlock?: (no: number) => ReactNode;
+  /** Luyện đọc to (bài có bật): nút "Đọc to" + bảng ghi âm / bấm giờ. */
+  fluency?: FluencyProps;
+  /** Mở sẵn bảng luyện đọc to. */
+  openFluency?: boolean;
+  /** Bản em đang đọc (đầy đủ / bản dễ). */
+  onVersion?: (v: PassageVersion) => void;
 }) {
   const sizeP = Number(usePref('size') ?? 1);
   const size = sizeP >= 0 && sizeP < SIZES.length ? sizeP : 1;
@@ -141,11 +163,21 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
   const rateP = usePref('rate') as RateKey | null;
   const rateKey: RateKey = rateP && rateP in RATES ? rateP : assist?.listen ? 'vua' : 'thuong';
   const voice = useVoice();
+  const hasSimple = !!passage.simpleBody?.trim();
+  const simpleP = usePref('simple');
+  const version: PassageVersion = hasSimple && (simpleP === null ? !!assist?.simple : simpleP === '1') ? 'simple' : 'full';
+  const text = passageText(passage, version);
+  const onVer = useRef(onVersion);
+  onVer.current = onVersion;
+  useEffect(() => { onVer.current?.(version); }, [version, passage.id]);
+  const [fluOpen, setFluOpen] = useState(!!openFluency);
+  const canFluency = !!fluency && !!passage.fluency;
 
-  const evKey = (focus?.blocks ?? []).join(',');
+  // bản dễ khác số đoạn → không chỉ đoạn bằng chứng (số đoạn không khớp)
+  const evKey = version === 'full' || simpleMatches(passage) ? (focus?.blocks ?? []).join(',') : '';
   const model = useMemo(
-    () => buildPassageModel(passage, focus?.quote ? { quote: focus.quote, quoteBlocks: evKey ? evKey.split(',').map(Number) : [] } : {}),
-    [passage, focus?.quote, evKey],
+    () => buildPassageModel({ ...passage, body: text }, focus?.quote && evKey ? { quote: focus.quote, quoteBlocks: evKey.split(',').map(Number) } : {}),
+    [passage, text, focus?.quote, evKey],
   );
   const ra = useReadAlong(model.sentences, RATES[rateKey]);
   const poem = passage.genre === 'tho';
@@ -237,7 +269,21 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
           title="Chữ thưa, dòng ngắn, nền dịu mắt">Dễ đọc</button>
         <button type="button" className={cx('ae-rd-toggle', ruler && 'is-on')} aria-pressed={ruler} onClick={() => writePref('ruler', ruler ? '0' : '1')} data-testid="rd-ruler"
           title="Dải sáng giúp mắt đi theo từng dòng — di chuột hoặc chạm vào dòng đang đọc">Thước đọc</button>
+        {hasSimple ? (
+          <span className="ae-rd-seg" role="group" aria-label="Bản đọc">
+            <button type="button" aria-pressed={version === 'simple'} className={cx('ae-rd-toggle', version === 'simple' && 'is-on')} onClick={() => writePref('simple', '1')} data-testid="rd-ver-simple">Bản dễ</button>
+            <button type="button" aria-pressed={version === 'full'} className={cx('ae-rd-toggle', version === 'full' && 'is-on')} onClick={() => writePref('simple', '0')} data-testid="rd-ver-full">Bản đầy đủ</button>
+          </span>
+        ) : null}
+        {canFluency ? (
+          <button type="button" className={cx('ae-rd-toggle', fluOpen && 'is-on')} aria-pressed={fluOpen} onClick={() => { ra.stop(); setFluOpen((v) => !v); }} data-testid="rd-fluency">🎙 Đọc to</button>
+        ) : null}
       </div>
+      {canFluency && fluOpen ? (
+        <FluencyPanel passage={passage} version={version} syllables={passageWords({ body: text })} fluency={fluency!}
+          onListen={() => ra.play(0)} onClose={() => setFluOpen(false)} />
+      ) : null}
+      {hasSimple && version === 'simple' ? <p className="ae-rd-vernote" data-testid="rd-simple-note">📗 Em đang đọc <b>bản dễ</b>. Đọc xong, em thử đọc <b>bản đầy đủ</b> nhé.</p> : null}
       {assist?.listen && voice && !ra.active ? (
         <p className="ae-rd-tip" data-testid="rd-assist-tip">🎧 Bấm <b>Nghe và dò theo</b>: máy đọc từng câu, câu đang đọc sáng màu — em nhìn chữ và đọc thầm theo nhé.</p>
       ) : null}
@@ -251,7 +297,7 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
       <ol ref={blocksRef} className="ae-psg__blocks"
         onPointerMove={ruler ? (e) => { if (e.pointerType === 'mouse') moveRuler(e); } : undefined}
         onPointerDown={ruler ? moveRuler : undefined}>
-        {model.blocks.map((b) => (
+        {model.blocks.filter((b) => !upTo || b.no <= upTo).map((b) => [(
           <li key={b.no} className={cx('ae-psg__block', evBlocks.has(b.no) && 'is-evidence', flash === b.no && 'is-flash')} data-block={b.no}
             data-evidence={evBlocks.has(b.no) || undefined}>
             <span className="ae-psg__no" aria-label={poem ? `Khổ ${b.no}` : `Đoạn ${b.no}`}>{b.no}</span>
@@ -267,10 +313,10 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
               </div>
             ) : null}
           </li>
-        ))}
+        ), afterBlock?.(b.no) ? <li key={`a${b.no}`} className="ae-psg__after">{afterBlock(b.no)}</li> : null])}
         {ruler ? <li className="ae-ruler" aria-hidden="true" style={{ top: rulerY ?? 18 }} data-testid="rd-ruler-band" /> : null}
       </ol>
-      {passage.author ? <p className="ae-psg__author">({passage.author})</p> : null}
+      {passage.author && (!upTo || upTo >= model.blocks.length) ? <p className="ae-psg__author">({passage.author})</p> : null}
       {passage.glossary?.length ? (
         <section className="ae-psg__gloss" aria-label="Giải nghĩa từ khó">
           <strong>Giải nghĩa từ khó</strong> <span className="ae-psg__glosshint">(chạm vào từ gạch chân trong bài để xem nghĩa)</span>
@@ -359,23 +405,87 @@ export function WordWarmup({ passage, onDone }: { passage: Passage; onDone: () =
   );
 }
 
+/** Đọc có hướng dẫn (gói câu hỏi): ghi chép đọc của em + nơi lưu. */
+export interface GuidedReading {
+  note?: ReadingNote | null;
+  /** Lưu một phần ghi chép (dự đoán, ý chính đoạn, sơ đồ ý, câu hỏi tự đặt). */
+  onNote: (patch: { prediction?: string; predictCheck?: PredictCheck; mainIdeas?: Record<string, MainIdeaAnswer>; organizer?: OrganizerResult; ownQuestion?: string }) => void;
+}
+
+type GateStage = 'warm' | 'predict' | 'read' | 'organizer' | 'after';
+
 /**
  * Bắt buộc đọc trước khi làm câu hỏi: nút "Em đọc xong — làm câu hỏi" chỉ hiện khi đã cuộn tới cuối bài.
  * Bài có bật khởi động từ ngữ (≥ 2 từ chú giải) thì nối từ trước (`warmup={false}` để bỏ, ví dụ đề kiểm tra).
+ * `guided` (gói câu hỏi): thêm các bước của hướng dẫn đọc — đoán nội dung → đọc (dừng nêu ý chính sau đoạn) → sơ đồ ý →
+ * em đoán đúng không + tự đặt câu hỏi. Bước đã làm (có trong ghi chép) thì bỏ qua.
  * `questions`: số câu hỏi đi kèm (hiện ở cuối bài).
  */
-export function ReadingGate({ passage, questions, onDone, assist, warmup = true }: {
+export function ReadingGate({ passage, questions, onDone, assist, warmup = true, guided, fluency, onVersion }: {
   passage: Passage;
   questions: number;
   onDone: () => void;
   assist?: ReadingAssist;
   warmup?: boolean;
+  guided?: GuidedReading;
+  fluency?: FluencyProps;
+  onVersion?: (v: PassageVersion) => void;
 }) {
+  const note = guided?.note ?? null;
+  const g = guided ? passage.guide : undefined;
   const wantWarm = warmup && !!passage.warmup && (passage.glossary?.length ?? 0) >= 2;
-  const [warmed, setWarmed] = useState(!wantWarm);
+  const askPredict = !!g?.predict;
+  const askQuestion = !!g?.ownQuestion;
+  const stages = useMemo<GateStage[]>(() => [
+    ...(wantWarm ? (['warm'] as const) : []),
+    ...(askPredict && !note?.prediction ? (['predict'] as const) : []),
+    'read' as const,
+    ...(guided && passage.organizer && !note?.organizer ? (['organizer'] as const) : []),
+    ...((askPredict && !note?.predictCheck) || (askQuestion && !note?.ownQuestion) ? (['after'] as const) : []),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [passage.id, wantWarm, askPredict, askQuestion, !!guided]);
+  const [at, setAt] = useState(0);
+  const stage = stages[Math.min(at, stages.length - 1)]!;
+  const [prediction, setPrediction] = useState(note?.prediction ?? '');
+  const [version, setVersion] = useState<PassageVersion>('full');
+  const [doneStops, setDoneStops] = useState<Set<number>>(() => new Set(Object.keys(note?.mainIdeas ?? {}).map(Number)));
+  const pagedPref = usePref('paged') === '1';
+  const [page, setPage] = useState(1);
   const end = useRef<HTMLDivElement>(null);
   const [reached, setReached] = useState(false);
-  useEffect(() => { setWarmed(!wantWarm); }, [passage.id, wantWarm]);
+  useEffect(() => {
+    setAt(0);
+    setPage(1);
+    setDoneStops(new Set(Object.keys(note?.mainIdeas ?? {}).map(Number)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passage.id]);
+  const next = () => {
+    if (at + 1 >= stages.length) onDone();
+    else { setAt(at + 1); window.scrollTo?.({ top: 0 }); }
+  };
+
+  // đọc từng đoạn / dừng nêu ý chính
+  const nBlocks = passageBlocks({ body: passageText(passage, version), genre: passage.genre }).length;
+  const stops = guided && (version === 'full' || simpleMatches(passage)) ? guideStops(g).filter((n) => n <= nBlocks) : [];
+  const nextStop = stops.find((n) => !doneStops.has(n));
+  const limit = Math.min(nextStop ?? Infinity, pagedPref ? page : Infinity);
+  const upTo = Number.isFinite(limit) && limit < nBlocks ? limit : nextStop !== undefined && nextStop >= nBlocks ? nBlocks : undefined;
+  const allShown = upTo === undefined || (upTo >= nBlocks && nextStop === undefined);
+  const after = (no: number): ReactNode => {
+    if (stage !== 'read') return null;
+    if (nextStop === no && (upTo === no || (upTo === undefined && no === nBlocks))) {
+      const check = g?.mainIdeas?.[String(no)] ?? {};
+      return (
+        <MainIdeaCheck passageId={passage.id} block={no} poem={passage.genre === 'tho'} check={check}
+          onDone={(a) => { guided?.onNote({ mainIdeas: { [String(no)]: a } }); setDoneStops((d) => new Set(d).add(no)); setPage((p) => Math.max(p, no + 1)); }} />
+      );
+    }
+    if (pagedPref && upTo === no && no < nBlocks && nextStop !== no) {
+      return <button type="button" className="ae-gate__more" onClick={() => { sfx.tap(); setPage(no + 1); }} data-testid="read-next-block">Đọc {passage.genre === 'tho' ? 'khổ' : 'đoạn'} tiếp theo ↓</button>;
+    }
+    return null;
+  };
+
   useEffect(() => {
     setReached(false);
     const el = end.current;
@@ -384,21 +494,52 @@ export function ReadingGate({ passage, questions, onDone, assist, warmup = true 
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setReached(true); }, { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
-  }, [passage.id, warmed]);
-  if (!warmed) {
+  }, [passage.id, stage, allShown]);
+
+  if (stage === 'warm') {
     return (
       <section className="ae-gate" aria-label="Khởi động trước khi đọc" data-testid="reading-gate">
-        <WordWarmup passage={passage} onDone={() => { setWarmed(true); window.scrollTo?.({ top: 0 }); }} />
+        <WordWarmup passage={passage} onDone={next} />
       </section>
     );
   }
+  if (stage === 'predict') {
+    return (
+      <section className="ae-gate" aria-label="Đoán nội dung trước khi đọc" data-testid="reading-gate">
+        <PredictStep passage={passage} initial={prediction} onDone={(t) => { setPrediction(t); if (t) guided?.onNote({ prediction: t }); next(); }} />
+      </section>
+    );
+  }
+  if (stage === 'organizer' && passage.organizer) {
+    return (
+      <section className="ae-gate" aria-label="Sơ đồ ý của bài" data-testid="reading-gate">
+        <OrganizerTask passageId={passage.id} organizer={passage.organizer} onDone={(r) => { guided?.onNote({ organizer: r }); next(); }} />
+      </section>
+    );
+  }
+  if (stage === 'after') {
+    return (
+      <section className="ae-gate" aria-label="Sau khi đọc" data-testid="reading-gate">
+        <AfterStep prediction={prediction || note?.prediction} askPredict={askPredict && !note?.predictCheck} askQuestion={askQuestion && !note?.ownQuestion}
+          initialQuestion={note?.ownQuestion} onDone={(a) => { guided?.onNote(a); next(); }} />
+      </section>
+    );
+  }
+  const last = at + 1 >= stages.length;
   return (
     <section className="ae-gate" aria-label="Đọc bài trước khi làm câu hỏi" data-testid="reading-gate">
-      <p className="ae-gate__lead">Em đọc kĩ bài đọc dưới đây rồi mới làm <b>{questions} câu hỏi</b> nhé.</p>
-      <PassageView passage={passage} assist={assist} />
+      <p className="ae-gate__lead">
+        Em đọc kĩ bài đọc dưới đây rồi mới làm <b>{questions} câu hỏi</b> nhé.
+        {!stops.length ? (
+          <button type="button" className={cx('ae-rd-toggle', 'ae-gate__paged', pagedPref && 'is-on')} aria-pressed={pagedPref}
+            onClick={() => { writePref('paged', pagedPref ? '0' : '1'); setPage(1); }} data-testid="rd-paged">📄 Đọc từng đoạn</button>
+        ) : null}
+      </p>
+      <PassageView passage={passage} assist={assist} upTo={upTo} afterBlock={after} fluency={fluency}
+        onVersion={(v) => { setVersion(v); onVersion?.(v); }} />
       <div ref={end} className="ae-gate__end">
-        {reached ? (
-          <button type="button" className="ae-gate__go" onClick={onDone} data-testid="reading-done">Em đọc xong — làm câu hỏi</button>
+        {!allShown ? null : reached ? (
+          <button type="button" className="ae-gate__go" onClick={next} data-testid="reading-done">{last ? 'Em đọc xong — làm câu hỏi' : 'Em đọc xong — tiếp tục'}</button>
         ) : <p className="ae-gate__hint">Kéo xuống đọc hết bài nhé ↓</p>}
       </div>
     </section>
@@ -460,12 +601,13 @@ export function PassageBar({ passage, onOpen }: { passage: Passage; onOpen: () =
 }
 
 /** Xem lại bài đọc: lớp phủ toàn màn hình (điện thoại), đóng thì về đúng câu đang làm. */
-export function PassageSheet({ passage, backLabel, onClose, assist, focus }: {
+export function PassageSheet({ passage, backLabel, onClose, assist, focus, fluency }: {
   passage: Passage;
   backLabel: string;
   onClose: () => void;
   assist?: ReadingAssist;
   focus?: PassageFocus | null;
+  fluency?: FluencyProps;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -477,7 +619,7 @@ export function PassageSheet({ passage, backLabel, onClose, assist, focus }: {
   }, [onClose]);
   return (
     <div className="ae-sheet" role="dialog" aria-modal="true" aria-label={`Bài đọc: ${passage.title}`} data-testid="passage-sheet">
-      <div className="ae-sheet__body"><PassageView passage={passage} assist={assist} focus={focus} /></div>
+      <div className="ae-sheet__body"><PassageView passage={passage} assist={assist} focus={focus} fluency={fluency} /></div>
       <div className="ae-sheet__foot"><button ref={btn} type="button" className="ae-gate__go" onClick={onClose} data-testid="passage-sheet-close">{backLabel}</button></div>
     </div>
   );
