@@ -260,3 +260,62 @@ describe('Đọc hiểu — Đợt 2 (hướng dẫn đọc, sơ đồ ý, bài 
     expect((await getStudentResults(ds, r1.studentId)).fluency?.length).toBe(2);
   });
 });
+
+describe('Cách cho em đọc (SQL 36)', () => {
+  it('làm sạch, chọn cách đọc cho từng em (nhóm > hồ sơ em > cả lớp), cách đọc em thực nhận', async () => {
+    const c = await import('@openedu/contracts');
+    const cfg = c.cleanAssignmentReading({
+      all: { mode: 'huong-dan' },
+      groups: [
+        { id: 'g1', name: '  Nhóm   đọc chậm ', studentIds: ['s2', 's2', 'x9'], choice: { mode: 'ho-tro' } },
+        { name: '', studentIds: ['s2', 's3'], choice: { mode: 'doc-lap' } },
+        { name: 'Trống', studentIds: [], choice: { mode: 'doc-lap' } },
+        { name: 'Lạ', studentIds: ['s1'], choice: { mode: 'bay' } },
+      ],
+    }, new Set(['s1', 's2', 's3']));
+    expect(cfg.groups.map((g) => [g.name, g.studentIds])).toEqual([['Nhóm đọc chậm', ['s2']], ['Nhóm 2', ['s3']]]);
+    expect(cfg.keepProfile).toBe(true);
+    expect(c.resolveReading(cfg, 's2')).toEqual({ choice: { mode: 'ho-tro' }, source: 'nhom', group: 'Nhóm đọc chậm' });
+    expect(c.resolveReading(cfg, 's1', { mode: 'tuy-chinh', plan: { listen: 'auto' } as never }).source).toBe('ho-so');
+    expect(c.resolveReading({ ...cfg, keepProfile: false }, 's1', { mode: 'doc-lap' })).toEqual({ choice: { mode: 'huong-dan' }, source: 'ca-lop' });
+    expect(c.resolveReading(null, 's1')).toEqual({ choice: { mode: 'theo-bai' }, source: 'ca-lop' });
+    // cách đọc em thực nhận
+    expect(c.readingSetup({ mode: 'theo-bai' }, { simpleText: true, listenAlong: true })).toEqual({ simple: 'first', listen: 'auto', easy: false, hints: true, fluency: true });
+    const doc = c.readingSetup({ mode: 'doc-lap' }, { simpleText: true, listenAlong: true, easyRead: true });
+    expect([doc.simple, doc.listen, doc.easy, doc.hints, doc.fluency, doc.steps?.predict]).toEqual(['off', 'off', true, false, false, false]);
+    const ht = c.readingSetup({ mode: 'ho-tro' });
+    expect([ht.simple, ht.listen, ht.easy, ht.steps?.paged, ht.steps?.warmup, ht.steps?.predict]).toEqual(['first', 'auto', true, true, true, false]);
+    expect(c.readingSetup({ mode: 'huong-dan' }, { simpleText: true }).simple).toBe('first'); // "em tự chọn" theo hồ sơ em
+    expect(c.cleanReadingChoice({ mode: 'tuy-chinh', plan: { paged: true, listen: 'x' } })?.plan).toMatchObject({ paged: true, listen: 'offer', predict: true });
+    expect(c.readingChoiceText({ mode: 'tuy-chinh', plan: { ...c.READING_PRESETS['doc-lap'], paged: true } })).toBe('Tùy chỉnh: đọc từng đoạn');
+  });
+
+  it('demo: thầy/cô đặt cách đọc cho bài giao; em chỉ nhận cách đọc của mình', async () => {
+    const ds = new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
+    const { getReadingService } = await import('../reading');
+    const rs = getReadingService(ds);
+    await ds.signIn('phuc5a3', '123456');
+    expect(await rs.planMine('as-5a-ech')).toEqual({ choice: { mode: 'ho-tro' }, source: 'nhom' }); // mẫu: nhóm "Cần hỗ trợ đọc"
+    await expect(rs.planGet('as-5a-ech')).rejects.toThrow(/thầy\/cô/);
+    await ds.signOut();
+    await ds.signIn('khang5a1', '123456');
+    expect(await rs.planMine('as-5a-ech')).toEqual({ choice: { mode: 'huong-dan' }, source: 'ca-lop' });
+    expect((await rs.planMine('as-5a-dochieu')).choice.mode).toBe('theo-bai');
+    await ds.signOut();
+    await ds.signIn('thayquang', '123456');
+    expect((await rs.planGet('as-5a-ech'))?.groups[0]?.name).toBe('Cần hỗ trợ đọc');
+    const v = await rs.planSave('as-5a-dochieu', { all: { mode: 'doc-lap' }, keepProfile: true, groups: [{ id: 'a', name: 'Nghe', studentIds: ['u-khang5a1', 'u-an2a1'], choice: { mode: 'tuy-chinh', plan: { ...(await import('@openedu/contracts')).READING_PRESETS['doc-lap'], listen: 'auto' } } }] });
+    expect(v.groups[0]?.studentIds).toEqual(['u-khang5a1']); // bỏ em lớp khác
+    await ds.updateSettings('u-ngan5a2', { readingMode: { mode: 'ho-tro' } });
+    await ds.signOut();
+    await ds.signIn('ngan5a2', '123456');
+    expect(await rs.planMine('as-5a-dochieu')).toEqual({ choice: { mode: 'ho-tro' }, source: 'ho-so' });
+    await ds.signOut();
+    await ds.signIn('khang5a1', '123456');
+    expect((await rs.planMine('as-5a-dochieu')).choice.plan?.listen).toBe('auto');
+    await ds.signOut();
+    await ds.signIn('thayquang', '123456');
+    await rs.planSave('as-5a-dochieu', { all: { mode: 'theo-bai' }, keepProfile: true, groups: [] });
+    expect(await rs.planGet('as-5a-dochieu')).toBeNull();
+  });
+});

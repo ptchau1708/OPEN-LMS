@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
-import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, usePassagesForItems, useQPackReport, useQPacks, useStudents, useUpdateAssignment } from '@openedu/data';
+import { DEFAULT_ASSIGNMENT_READING, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
+import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, usePassagesForItems, useQPackReport, useQPacks, useSaveAssignmentReading, useStudents, useUpdateAssignment } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
 import { Avatar, Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { cx, fmtDateTime, toLocalInput } from '../lib/format';
@@ -9,6 +9,7 @@ import { ShareClassroomButton } from './bridge/ShareClassroom';
 import { ShareLinkButton, ShareLinkDialog, type ShareInfo, type ShareKind } from '../components/ShareLink';
 import { AssignmentDetail, LateField, RetryDialog, roundLabel, StudentChip, useAssignmentReports } from './assign/report';
 import { QPackSettingsFields, qpackSettingsText } from './qpack/packs';
+import { ReadingModeDialog, ReadingModeEditor, readingStudents } from '../components/ReadingMode';
 
 type Kind = 'lesson' | 'package' | 'qpack';
 
@@ -53,6 +54,8 @@ export default function Assign({ user }: { user: Profile }) {
   const [kind, setKind] = useState<Kind>(() => (params.get('goi') ? 'qpack' : 'lesson'));
   const [targetId, setTargetId] = useState(() => params.get('goi') ?? params.get('bai') ?? '');
   const [qs, setQs] = useState<QPackSettings>(QPACK_DEFAULT_SETTINGS);
+  const [rcfg, setRcfg] = useState<AssignmentReading>(DEFAULT_ASSIGNMENT_READING);
+  const saveReading = useSaveAssignmentReading();
   const [packQ, setPackQ] = useState('');
   const [title, setTitle] = useState('');
   const [all, setAll] = useState(true);
@@ -84,6 +87,8 @@ export default function Assign({ user }: { user: Profile }) {
   const packPsg = usePassagesForItems(pack?.itemIds ?? []);
   const reading = pack && packPsg.data?.length ? { syllables: packPsg.data.reduce((t, p) => t + passageWords(p), 0), grade: pack.grade } : undefined;
   const qsBad = kind === 'qpack' ? qpackSettingsError(qs) : null;
+  const hasReading = !!pack && !!packPsg.data?.length;
+  const pickedStudents = (students.data ?? []).filter((s) => all || picked.includes(s.id));
   const lessonById = useMemo(() => Object.fromEntries((lessons.data ?? []).map((l) => [l.id, l])), [lessons.data]);
 
   const submit = () => {
@@ -93,7 +98,15 @@ export default function Assign({ user }: { user: Profile }) {
     if (!t || !classId) return;
     create.mutate(
       { targetType: kind, targetId, title: title.trim() || t.title, classId, studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), createdBy: user.id, latePolicy: late, ...(kind === 'qpack' ? { qpack: qs } : {}) },
-      { onSuccess: (a) => { setOk(`Đã giao “${a.title}”.`); setJustMade(a); setTargetId(''); setTitle(''); } },
+      {
+        onSuccess: (a) => {
+          setOk(`Đã giao “${a.title}”.`); setJustMade(a); setTargetId(''); setTitle('');
+          // cách đọc lưu riêng (SQL 36); mặc định thì không cần lưu
+          if (kind === 'qpack' && hasReading && (rcfg.all.mode !== 'theo-bai' || !rcfg.keepProfile || rcfg.groups.length)) {
+            saveReading.mutate({ assignmentId: a.id, cfg: rcfg }, { onSuccess: () => setRcfg(DEFAULT_ASSIGNMENT_READING) });
+          } else setRcfg(DEFAULT_ASSIGNMENT_READING);
+        },
+      },
     );
   };
   const selectedLesson = kind === 'lesson' ? lessonById[targetId] : undefined;
@@ -116,6 +129,12 @@ export default function Assign({ user }: { user: Profile }) {
           {kind === 'qpack' && qpacks.data && !qpacks.data.length ? <p className="tc-small tc-muted">Chưa có gói câu hỏi nào. Vào <Link to="/ngan-hang?xem=goi">Ngân hàng câu hỏi</Link> tải câu lên (bật “Lưu thành một gói”) hoặc chọn câu rồi tạo gói.</p> : null}
           {pack ? <p className="tc-small tc-muted" data-testid="qp-picked">{pack.itemIds.length} câu · mạch: {pack.topics.join(', ')} · <Link to="/ngan-hang?xem=goi">xem / sửa gói</Link></p> : null}
           {kind === 'qpack' ? <QPackSettingsFields value={qs} onChange={setQs} questions={pack?.itemIds.length} reading={reading} /> : null}
+          {kind === 'qpack' && hasReading ? (
+            <div className="tc-field" data-testid="assign-reading">
+              <span className="tc-field__label">Cách cho em đọc <span className="tc-muted tc-small">(gói có bài đọc — tùy mục đích, tùy em)</span></span>
+              <ReadingModeEditor value={rcfg} onChange={setRcfg} students={readingStudents(pickedStudents)} />
+            </div>
+          ) : null}
           {selectedLesson?.status === 'draft' ? <p className="tc-small tc-warn">Bài này còn là nháp — HS vẫn mở được, nhưng nên xuất bản trước khi giao.</p> : null}
           <Field label="Tên hiển thị cho HS"><input className="tc-input" value={title} placeholder={targets.find((t) => t.id === targetId)?.title ?? ''} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="2. Lớp">
@@ -142,6 +161,7 @@ export default function Assign({ user }: { user: Profile }) {
           </div>
           <LateField value={late} onChange={setLate} />
           <ErrorNote error={create.error} />
+          {saveReading.error ? <div className="tc-small tc-warn" data-testid="assign-reading-error">Đã giao bài, nhưng chưa lưu được cách đọc: <ErrorNote error={saveReading.error} /> Thầy/cô mở Theo dõi › Đổi cách đọc để lưu lại.</div> : null}
           {ok ? (
             <div className="tc-alert tc-alert--ok tc-row tc-wrap">
               <span>{ok}</span>
@@ -213,6 +233,7 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
   const [late, setLate] = useState<LatePolicy>(a.latePolicy ?? 'allow');
   const [qs, setQs] = useState<QPackSettings>({ ...QPACK_DEFAULT_SETTINGS, ...(a.qpack ?? {}) });
   const isPack = a.targetType === 'qpack';
+  const [readingOpen, setReadingOpen] = useState(false);
   const bad = !title.trim() || (!all && !picked.length) || (!!dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime()) || (isPack && !!qpackSettingsError(qs));
   const submit = () => {
     const next: Assignment = { ...a, title: title.trim(), studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), latePolicy: late, ...(isPack ? { qpack: qs } : {}) };
@@ -245,6 +266,13 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
         </div>
         <LateField value={late} onChange={setLate} />
         {isPack ? <QPackSettingsFields value={qs} onChange={setQs} /> : null}
+        {isPack ? (
+          <div className="tc-row tc-wrap">
+            <Btn size="sm" icon="book" onClick={() => setReadingOpen(true)} data-testid="assign-edit-reading">Cách cho em đọc…</Btn>
+            <span className="tc-small tc-muted">Bài có bài đọc: chọn cách đọc cho cả lớp, nhóm riêng, giữ cách đọc trong hồ sơ em (lưu ngay).</span>
+          </div>
+        ) : null}
+        {readingOpen ? <ReadingModeDialog assignmentId={a.id} title={a.title} students={readingStudents(students.filter((s) => all || picked.includes(s.id)))} onClose={() => setReadingOpen(false)} /> : null}
         {dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime() ? <p className="tc-small tc-warn">Hạn nộp phải sau giờ mở.</p> : null}
         <ErrorNote error={save.error} />
       </div>

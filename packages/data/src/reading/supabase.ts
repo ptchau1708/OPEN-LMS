@@ -1,25 +1,29 @@
-import type { FluencyGrade, FluencyInput, FluencyRead, ReadingNote, ReadingNoteInput, ReadingPracticeService, ReadingReport } from '@openedu/contracts';
+import {
+  cleanAssignmentReading, cleanReadingChoice, THEO_BAI, type AssignmentReading, type FluencyGrade, type FluencyInput, type FluencyRead, type ReadingNote,
+  type ReadingNoteInput, type ReadingPracticeService, type ReadingReport, type ResolvedReading,
+} from '@openedu/contracts';
 import { getSupabaseClient } from '../supabase/client';
 import { AUDIO_MAX_BYTES, audioKind, FLUENCY_KEEP_AUDIO, fluencyOf, noteOf } from './shared';
 
 type Row = Record<string, unknown>;
 const BUCKET = 'doc-to';
 
-function err(e: unknown, fallback: string): Error {
+const NEED: Record<string, string> = { 35: '35_doc-hieu-dot-2.sql', 36: '36_cach-doc.sql' };
+function err(e: unknown, fallback: string, sql: 35 | 36 = 35): Error {
   const m = (e as { message?: string } | null)?.message;
   const code = (e as { code?: string } | null)?.code;
   if (code === 'PGRST202' || /could not find the function|bucket not found/i.test(m ?? '')) {
-    return Object.assign(new Error('Chức năng này cần chạy SQL 35 (35_doc-hieu-dot-2.sql) trong Supabase.'), { friendly: true });
+    return Object.assign(new Error(`Chức năng này cần chạy SQL ${sql} (${NEED[sql]}) trong Supabase.`), { friendly: true, needSql: sql });
   }
   return Object.assign(new Error(m && /[à-ỹ]/i.test(m) ? m : fallback), { friendly: true });
 }
 const rand = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 export class SupabaseReadingService implements ReadingPracticeService {
-  private async rpc<T>(fn: string, args: Row, fallback: string): Promise<T> {
+  private async rpc<T>(fn: string, args: Row, fallback: string, sql: 35 | 36 = 35): Promise<T> {
     const sb = await getSupabaseClient();
     const { data, error } = await sb.rpc(fn, args);
-    if (error) throw err(error, fallback);
+    if (error) throw err(error, fallback, sql);
     return data as T;
   }
   private async uid(): Promise<string> {
@@ -111,5 +115,19 @@ export class SupabaseReadingService implements ReadingPracticeService {
     const sb = await getSupabaseClient();
     const { data } = await sb.storage.from(BUCKET).createSignedUrl(path, 6 * 3600);
     return { path, url: data?.signedUrl ?? '' };
+  }
+
+  /* ---------- cách đọc (SQL 36) ---------- */
+  async planGet(assignmentId: string): Promise<AssignmentReading | null> {
+    const d = await this.rpc<unknown>('assignment_reading_get', { p_assignment: assignmentId }, 'Chưa tải được cách đọc của bài giao.', 36);
+    return d ? cleanAssignmentReading(d) : null;
+  }
+  async planSave(assignmentId: string, cfg: AssignmentReading): Promise<AssignmentReading> {
+    return cleanAssignmentReading(await this.rpc<unknown>('assignment_reading_save', { p_assignment: assignmentId, p: cfg }, 'Chưa lưu được cách đọc.', 36));
+  }
+  async planMine(assignmentId: string): Promise<ResolvedReading> {
+    const d = await this.rpc<{ choice?: unknown; source?: string } | null>('reading_plan_mine', { p_assignment: assignmentId }, 'Chưa tải được cách đọc.', 36);
+    const source = d?.source === 'nhom' || d?.source === 'ho-so' ? d.source : 'ca-lop';
+    return { choice: cleanReadingChoice(d?.choice) ?? THEO_BAI, source };
   }
 }

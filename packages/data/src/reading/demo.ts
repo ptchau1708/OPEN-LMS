@@ -3,7 +3,8 @@
  * trình duyệt (tải lại trang là mất — bản demo không lưu giọng nói).
  */
 import {
-  FLUENCY_KEEP_AUDIO, fluencyRate, fluencyTooFast, passageText, passageWords, uid, type DataSource, type FluencyGrade, type FluencyInput, type FluencyRead, type Passage,
+  cleanAssignmentReading, cleanReadingChoice, FLUENCY_KEEP_AUDIO, fluencyRate, fluencyTooFast, passageText, resolveReading, THEO_BAI,
+  type AssignmentReading, type ResolvedReading, passageWords, uid, type DataSource, type FluencyGrade, type FluencyInput, type FluencyRead, type Passage,
   type Profile, type ReadingNote, type ReadingNoteInput, type ReadingPracticeService, type ReadingReport,
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
@@ -12,8 +13,8 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 
 const friendly = (m: string) => Object.assign(new Error(m), { friendly: true });
 const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
-const RK = { reads: 'reading.reads', notes: 'reading.notes', meta: 'reading.meta' } as const;
-const READ_SEED_V = 1;
+const RK = { reads: 'reading.reads', notes: 'reading.notes', meta: 'reading.meta', plans: 'reading.plans' } as const;
+const READ_SEED_V = 2;
 /** Bản ghi trong bộ nhớ: id lần đọc → link blob. */
 const AUDIO = new Map<string, string>();
 /** Mới nhất trước; cùng thời điểm thì bản ghi sau (thêm sau) đứng trước. */
@@ -49,8 +50,10 @@ export class DemoReadingService implements ReadingPracticeService {
       });
     }
     const notes: ReadingNote[] = READING_SEED_NOTES.map(([agoMin, n]) => ({ ...n, studentName: nameOf(n.studentId), updatedAt: new Date(now.getTime() - agoMin * 60_000).toISOString() }));
+    const { READING_SEED_PLANS } = await import('./seed');
     writeJson(s, RK.reads, reads);
     writeJson(s, RK.notes, notes);
+    writeJson(s, RK.plans, READING_SEED_PLANS);
     writeJson(s, RK.meta, { v: READ_SEED_V, base });
   }
   private async me(): Promise<Profile> {
@@ -198,5 +201,37 @@ export class DemoReadingService implements ReadingPracticeService {
     await this.staff();
     const url = URL.createObjectURL(audio);
     return { path: url, url };
+  }
+
+  /* ---------- cách đọc (như SQL 36) ---------- */
+  private plans(s: KVStorage): Record<string, AssignmentReading> { return readJson<Record<string, AssignmentReading>>(s, RK.plans, {}); }
+  private async asg(assignmentId: string) {
+    const me = await this.me();
+    const a = (await this.ds.listAssignments({})).find((x) => x.id === assignmentId);
+    if (!a) throw friendly('Không tìm thấy bài được giao này.');
+    return { me, a };
+  }
+  async planGet(assignmentId: string): Promise<AssignmentReading | null> {
+    await this.staff();
+    await this.asg(assignmentId);
+    return this.plans(await this.kv())[assignmentId] ?? null;
+  }
+  async planSave(assignmentId: string, cfg: AssignmentReading): Promise<AssignmentReading> {
+    await this.staff();
+    const { a } = await this.asg(assignmentId);
+    if (a.targetType !== 'qpack') throw friendly('Cách đọc chỉ dùng cho bài giao gói câu hỏi.');
+    const students = a.studentIds.length ? a.studentIds : (await this.ds.listStudents(a.classId)).map((u) => u.id);
+    const v = cleanAssignmentReading(cfg, new Set(students));
+    const s = await this.kv();
+    const all = this.plans(s);
+    if (v.all.mode === 'theo-bai' && v.keepProfile && !v.groups.length) delete all[assignmentId];
+    else all[assignmentId] = v;
+    writeJson(s, RK.plans, all);
+    return v;
+  }
+  async planMine(assignmentId: string): Promise<ResolvedReading> {
+    const { me } = await this.asg(assignmentId);
+    const r = resolveReading(this.plans(await this.kv())[assignmentId] ?? null, me.id, cleanReadingChoice(me.settings?.readingMode));
+    return { choice: r.choice ?? THEO_BAI, source: r.source };
   }
 }

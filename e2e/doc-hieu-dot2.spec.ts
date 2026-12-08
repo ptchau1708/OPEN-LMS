@@ -34,6 +34,8 @@ test.describe('Đọc hiểu Đợt 2 — học sinh', () => {
     await learnerLogin(page, 'Minh Khang');
     await page.getByText(TITLE).first().click();
     await page.getByTestId('qp-start').click();
+    // bài giao chọn "Đọc có hướng dẫn" cho cả lớp → khởi động từ ngữ trước (bỏ qua ở bài này)
+    await page.getByTestId('warmup-skip').click();
 
     // 1. Trước khi đọc: đoán nội dung qua tên bài.
     const pred = page.getByTestId('predict-step');
@@ -150,9 +152,10 @@ test.describe('Đọc hiểu Đợt 2 — học sinh', () => {
     test('bản dễ: đếm tiếng theo bản dễ; ghi âm đọc to → nghe lại → gửi thầy/cô; bỏ qua đoán vẫn đọc tiếp được', async ({ page }) => {
       const w = watchErrors(page);
       await page.clock.install();
-      await learnerLogin(page, 'Thu Trang');
+      await learnerLogin(page, 'Minh Khang');
       await page.getByText(TITLE).first().click();
       await page.getByTestId('qp-start').click();
+      await page.getByTestId('warmup-skip').click();
       await page.getByTestId('predict-skip').click();
 
       const psg = page.getByTestId('reading-gate').getByTestId('passage-view');
@@ -205,6 +208,9 @@ test.describe('Đọc hiểu Đợt 2 — thầy/cô', () => {
     await expect(ngan).toContainText('Đạt chuẩn');
     await expect(ngan).toContainText('Chưa chấm');
     await expect(page.getByTestId('qp-fluency-table').locator('tr').filter({ hasText: 'Thu Trang' })).toContainText('Chưa đọc');
+    // cách đọc của bài giao: cả lớp đọc có hướng dẫn, nhóm "Cần hỗ trợ đọc"
+    await expect(page.getByTestId('rm-card')).toContainText('Đọc có hướng dẫn: 2 em');
+    await expect(page.getByTestId('rm-card')).toContainText('Đọc có hỗ trợ: 2 em (Hồng Phúc, Thu Trang)');
     await ngan.getByTestId('qp-flu-open').click();
     const reads = flu.getByTestId('qp-flu-read');
     await expect(reads).toHaveCount(2);
@@ -237,11 +243,10 @@ test.describe('Đọc hiểu Đợt 2 — thầy/cô', () => {
     const sup = page.getByTestId('qp-support');
     await expect(sup).toContainText('Hồng Phúc');
     await sup.getByTestId('qp-support-on').first().click();
-    await expect(sup.getByTestId('qp-support-on').first()).toHaveText('Đã bật cho 1 em');
+    await expect(sup.getByTestId('qp-support-on').first()).toHaveText('Đã đặt “Đọc có hỗ trợ” cho 1 em');
 
     await spaGo(page, '/hoc-sinh/u-phuc5a3');
-    await expect(page.getByTestId('support-simpleText')).toBeChecked();
-    await expect(page.getByTestId('support-listenAlong')).toBeChecked();
+    await expect(page.getByTestId('support-readingMode')).toHaveValue('ho-tro');
     await spaGo(page, '/hoc-sinh/u-ngan5a2');
     await expect(page.getByTestId('profile-fluency')).toContainText('2 lần gần đây · từ 78 → 95 tiếng/phút');
     await shot(page, 'gv-dot2-ho-so');

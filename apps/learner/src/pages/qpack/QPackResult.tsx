@@ -7,10 +7,10 @@
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { Item, Passage, QPackItemResult, QPackResult, QPackState } from '@openedu/contracts';
-import { fmtScore10, useItemsByIds, useMyReads, usePassagesForItems, useQPackResult, useQPackState, useSaveRead } from '@openedu/data';
+import { readingSetup, type Item, type Passage, type QPackItemResult, type QPackResult, type QPackState } from '@openedu/contracts';
+import { fmtScore10, useItemsByIds, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackResult, useQPackState, useSaveRead } from '@openedu/data';
 import { ActivityView } from '@openedu/activity-engine';
-import { EvidenceView, PassageView } from '@openedu/activity-engine/reading';
+import { assistFromSetup, EvidenceView, PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { resolveSettings, useMe } from '../../lib/util';
@@ -129,8 +129,12 @@ function FluencyPractice({ passage, assignmentId }: { passage: Passage; assignme
   const me = useMe();
   const settings = resolveSettings(me);
   const [open, setOpen] = useState(false);
-  const reads = useMyReads(passage.id);
+  const plan = useMyReadingPlan(assignmentId);
+  const setup = readingSetup(plan.data?.choice, { listenAlong: settings.listenAlong, easyRead: settings.easyRead, simpleText: settings.simpleText });
+  const reads = useMyReads(passage.id, setup.fluency);
   const save = useSaveRead();
+  // thầy/cô tắt luyện đọc to trong cách đọc của em (vd. đọc độc lập) → không hiện
+  if (plan.isPending || !setup.fluency) return null;
   return (
     <section className="ln-qp-flu" aria-label={`Luyện đọc to: ${passage.title}`} data-testid="qp-fluency">
       <p>
@@ -138,7 +142,7 @@ function FluencyPractice({ passage, assignmentId }: { passage: Passage; assignme
         {reads.data?.[0] ? <> Lần gần nhất: <b>{reads.data[0].rate} tiếng/phút</b>.</> : null}
       </p>
       {open ? (
-        <PassageView passage={passage} headingLevel={3} openFluency assist={{ listen: !!settings.listenAlong, easy: !!settings.easyRead, simple: !!settings.simpleText }}
+        <PassageView passage={passage} headingLevel={3} openFluency assist={assistFromSetup(setup)}
           fluency={{ grade: passage.grade, history: reads.data ?? [], onSave: (x) => save.mutateAsync({ passageId: passage.id, assignmentId, ...x }) }} />
       ) : (
         <Button size="lg" variant="secondary" icon={<Icon name="mic" size={22} />} onClick={() => { sfx.tap(); setOpen(true); }} data-testid="qp-fluency-open">Luyện đọc to</Button>

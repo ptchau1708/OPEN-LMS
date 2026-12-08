@@ -113,3 +113,4 @@
   .dh-print .tc-noprint { display: none !important; }
   .dh-paper { border: 0; padding: 0; max-width: none; }
 }
+.dh-preview__rm { align-items: center; gap: 6px; } .dh-preview__rm select { width: auto; }

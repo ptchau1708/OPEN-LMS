@@ -200,6 +200,46 @@ lớp 4 80–90, lớp 5 90–100 tiếng/phút (`FLUENCY_NORM`).
 - Kiểm thử: `supabase/tests/database/doc_hieu_dot2.test.sql` (40), `packages/data/src/__tests__/dochieu.test.ts`,
   `packages/activity-engine/src/reading/guided.test.ts`, `e2e/doc-hieu-dot2.spec.ts`.
 
+## Cách cho em đọc — SQL 36
+Thầy/cô chọn cách cho em đọc **tùy mục đích, tùy em** — ở ba chỗ:
+1. **Khi giao bài, cả lớp một cách** (trang Giao bài › gói có bài đọc › *Cách cho em đọc*).
+2. **Khi giao bài, nhóm riêng** trong cùng bài giao (tối đa 8 nhóm; mỗi em một nhóm; các em không thấy tên nhóm).
+3. **Trong hồ sơ em** (*Hồ sơ học sinh › Hỗ trợ đọc › Cách đọc mặc định của em*) — dùng cho mọi bài đọc.
+
+Em đọc theo cách nào: **nhóm riêng của bài giao** › **cách đọc riêng trong hồ sơ em** (khi bài giao để ô *"Em đã có cách đọc riêng
+trong hồ sơ thì giữ cách của em"* — mặc định bật) › **cách đọc của cả lớp**. Máy chủ chọn cho từng em (`v2._reading_resolve`
+= TS `resolveReading`); em chỉ nhận cách đọc của mình.
+
+| Phần | Theo bài đọc | Đọc có hướng dẫn | Đọc có hỗ trợ | Đọc độc lập (như kiểm tra) |
+|---|---|---|---|---|
+| Khởi động từ ngữ | nếu bài bật | ✓ | ✓ | – |
+| Đoán trước khi đọc | nếu bài bật | ✓ | – | – |
+| Dừng nêu ý chính | đoạn đã chọn | ✓ | ✓ | – |
+| Sơ đồ ý | nếu bài có | ✓ | ✓ | – |
+| Tự đặt câu hỏi | nếu bài bật | ✓ | – | – |
+| Đọc từng đoạn | em tự bật | em tự bật | mở sẵn | em tự bật |
+| Bản dễ | theo hồ sơ em | em tự chọn | mở bản dễ trước | không dùng |
+| Nghe máy đọc | theo hồ sơ em | có nút nghe | mở sẵn nghe và dò theo | tắt |
+| Dễ đọc | theo hồ sơ em | theo hồ sơ em | mở sẵn | theo hồ sơ em |
+| Gợi ý + chỉ đoạn có câu trả lời | theo bài giao | theo bài giao | theo bài giao | tắt |
+| Luyện đọc to | nếu bài bật | nếu bài bật | nếu bài bật | tắt |
+
+- **Tùy chỉnh**: bật / tắt từng phần ở bảng trên (bắt đầu từ cách đang chọn). Phần cần nội dung (chỗ dừng ý chính, sơ đồ ý, bản dễ,
+  đọc to, từ chú giải cho khởi động) chỉ có khi bài đọc đã soạn phần đó. "Em tự chọn / có nút nghe" vẫn theo hồ sơ em
+  (*Đọc bản dễ trước*, *Hỗ trợ nghe*); *Dễ đọc* của em luôn được giữ. Nghĩa từ khó (chạm vào từ) luôn có, như chú thích trong đề.
+- Trang Giao bài: bộ chọn cách đọc hiện khi gói có bài đọc, kèm danh sách *Các em sẽ đọc* (mỗi cách bao nhiêu em, em nào).
+  Bài đã giao: *Sửa › Cách cho em đọc…* hoặc trang **Theo dõi › Cách cho em đọc › Đổi cách đọc** (có tác dụng từ lần mở bài
+  tiếp theo; bài đã nộp giữ nguyên).
+- *Xem như HS* (mục Đọc hiểu) có ô **Cách đọc** để thử bài đọc theo từng cách.
+- Nhóm cần hỗ trợ (Theo dõi › Kĩ năng đọc) có nút **Cho nhóm này “Đọc có hỗ trợ” (các bài sau)** — đặt cách đọc mặc định trong
+  hồ sơ các em.
+- Dữ liệu: `v2.assignment_reading` (một dòng mỗi bài giao, chỉ đọc / ghi qua hàm; về mặc định thì xoá dòng),
+  RPC `assignment_reading_get / _save` (thầy/cô của lớp, quản trị), `reading_plan_mine` (em). Hồ sơ em:
+  `profiles.settings.readingMode` (`{ mode, plan? }`). Chưa chạy SQL 36: em đọc như "Theo bài đọc"; lưu cách đọc báo cần chạy SQL 36.
+- Mã: `packages/contracts/src/readingMode.ts`, `packages/data/src/reading/` (`planGet / planSave / planMine`),
+  `packages/activity-engine/src/reading/index.tsx` (`ReadingGate.steps`, `assistFromSetup`), `apps/teacher/src/components/ReadingMode.tsx`.
+- Kiểm thử: `supabase/tests/database/cach_doc.test.sql` (23), `packages/data/src/__tests__/dochieu.test.ts`, `e2e/cach-doc.spec.ts`.
+
 ## Chưa làm (giai đoạn sau)
 - Tổ chức đọc theo nhóm / đọc đối tác (hai em đọc cho nhau nghe, chấm chéo).
 - Bài đọc 3 mức (hiện có 2 mức: đầy đủ + bản dễ).

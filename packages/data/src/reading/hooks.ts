@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FluencyGrade, FluencyInput, ReadingNoteInput, ReadingPracticeService } from '@openedu/contracts';
+import type { AssignmentReading, FluencyGrade, FluencyInput, ReadingNoteInput, ReadingPracticeService } from '@openedu/contracts';
 import { useDataSource } from '../react';
 import { getReadingService } from './service';
 
@@ -9,6 +9,8 @@ export const readingKeys = {
   note: (passageId?: string, assignmentId?: string) => ['reading', 'note', passageId, assignmentId ?? ''] as const,
   report: (assignmentId?: string) => ['reading', 'report', assignmentId] as const,
   student: (studentId?: string) => ['reading', 'student', studentId] as const,
+  plan: (assignmentId?: string) => ['reading', 'plan', assignmentId] as const,
+  planMine: (assignmentId?: string) => ['reading', 'plan-mine', assignmentId] as const,
 };
 
 export function useReadingService(): ReadingPracticeService {
@@ -56,4 +58,22 @@ export function useStudentReads(studentId?: string) {
 export function useUploadModelAudio() {
   const s = useReadingService();
   return useMutation({ mutationFn: (b: Blob) => s.uploadModelAudio(b) });
+}
+/** Thầy/cô: cách đọc của bài giao (null = chưa đặt). */
+export function useAssignmentReading(assignmentId?: string, enabled = true) {
+  const s = useReadingService();
+  return useQuery({ queryKey: readingKeys.plan(assignmentId), queryFn: () => s.planGet(assignmentId as string), enabled: !!assignmentId && enabled });
+}
+export function useSaveAssignmentReading() {
+  const s = useReadingService();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { assignmentId: string; cfg: AssignmentReading }) => s.planSave(a.assignmentId, a.cfg),
+    onSuccess: (cfg, a) => qc.setQueryData(readingKeys.plan(a.assignmentId), cfg),
+  });
+}
+/** Em: cách đọc của em trong bài giao (lỗi / chưa chạy SQL 36 → app dùng "theo bài đọc"). */
+export function useMyReadingPlan(assignmentId?: string, enabled = true) {
+  const s = useReadingService();
+  return useQuery({ queryKey: readingKeys.planMine(assignmentId), queryFn: () => s.planMine(assignmentId as string), enabled: !!assignmentId && enabled, retry: false, staleTime: 60_000 });
 }

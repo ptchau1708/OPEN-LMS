@@ -84,6 +84,8 @@ phân số" (ôn lại đến hạn hôm nay) · Nam yếu số lớp triệu, l
 - **Hỗ trợ đọc**: thẻ *Hỗ trợ đọc* (`ReadingSupportCard`) bật `settings.listenAlong` / `settings.easyRead` của em
   (`useUpdateSettings`, RLS `profiles_update` cho thầy/cô của em — không cần SQL). App HS dùng ở mọi bài đọc.
   Đợt 2 thêm `settings.simpleText` (*Đọc bản dễ trước*: bài đọc có bản dễ thì mở bản dễ trước).
+  SQL 36 thêm `settings.readingMode` (`ReadingChoice`: *Cách đọc mặc định của em* — theo bài đọc / hướng dẫn / hỗ trợ / độc lập /
+  tùy chỉnh), máy chủ dùng khi bài giao giữ cách đọc riêng của em.
 - **Đọc to** (SQL 35): `StudentResults.fluency?: FluencyRead[]` (mới trước, tối đa 30: bài, bản đầy đủ / dễ, số tiếng, giây,
   `rate` tiếng/phút, `correctRate` khi thầy/cô đã đếm lỗi, `rating`, `comment`). `ReadingPracticeService.studentReads(studentId)`;
   Supabase: RPC `v2.fluency_of_student(p_student)` (thầy/cô của em, quản trị). Thẻ hiện xu hướng "từ … → … tiếng/phút" so chuẩn lớp.

@@ -7,11 +7,12 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   FLUENCY_LEVEL_LABEL, FLUENCY_NORM, fluencyLevel, READING_SKILL_HINT, READING_SKILL_LABEL, skillPct, SKILL_WEAK, SUBJECTS, TT27_TERM_LABEL, type FluencyRead, type Profile,
-  type ReadingSkillStat, type StudentExamResult,
+  cleanReadingChoice, readingChoiceText, THEO_BAI, type ReadingChoice, type ReadingSkillStat, type StudentExamResult,
   type StudentPackResult, type StudentSettings,
 } from '@openedu/contracts';
 import { fmtScore10, useStudentResults, useUpdateSettings } from '@openedu/data';
 import { ErrorNote, Loading, Seg } from './common';
+import { ModePicker } from './ReadingMode';
 import { cx, fmtDate, fmtDateTime } from '../lib/format';
 
 type Tab = 'goi' | 'de' | 'onthi';
@@ -164,6 +165,16 @@ export function ReadingSupportCard({ student }: { student: Profile }) {
   const upd = useUpdateSettings();
   const [cur, setCur] = useState<Partial<StudentSettings>>(() => ({ ...(student.settings ?? {}) }));
   const [saved, setSaved] = useState('');
+  const [mode, setModeState] = useState<ReadingChoice>(() => cleanReadingChoice(student.settings?.readingMode) ?? THEO_BAI);
+  const setMode = (c: ReadingChoice) => {
+    const prev = mode;
+    setModeState(c);
+    setSaved('');
+    upd.mutate({ userId: student.id, settings: { readingMode: c } }, {
+      onSuccess: () => setSaved(`Đã lưu: cách đọc mặc định — ${readingChoiceText(c)}. Em thấy thay đổi ở lần mở bài đọc tiếp theo.`),
+      onError: () => setModeState(prev),
+    });
+  };
   const flip = (k: 'listenAlong' | 'easyRead' | 'simpleText') => {
     const v = !cur[k];
     const label = SUPPORTS.find((x) => x.key === k)!.label;
@@ -177,6 +188,11 @@ export function ReadingSupportCard({ student }: { student: Profile }) {
   return (
     <section className="tc-card tc-noprint" data-testid="profile-reading-support">
       <header className="tc-card__head"><h2>Hỗ trợ đọc</h2><span className="tc-muted tc-small">Dùng cho bài đọc hiểu, đề kiểm tra có bài đọc</span></header>
+      <div className="tc-res-mode" data-testid="profile-reading-mode">
+        <p className="tc-res-mode__h"><b>Cách đọc mặc định của em</b> <small className="tc-muted">— dùng cho mọi bài đọc; khi giao bài thầy/cô vẫn đổi được (nhóm riêng, hoặc bỏ "giữ cách đọc riêng")</small></p>
+        <ModePicker compact value={mode} onChange={setMode} testId="support-readingMode" label="Cách đọc mặc định của em" />
+      </div>
+      <p className="tc-small tc-muted tc-res-mode__sub">Hỗ trợ thêm (dùng khi cách đọc là “Theo bài đọc”, hoặc phần đó để “em tự chọn / có nút nghe”):</p>
       <div className="tc-res-support">
         {SUPPORTS.map((x) => (
           <label key={x.key} className="tc-check tc-res-supportrow">

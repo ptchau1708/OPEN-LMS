@@ -13,6 +13,10 @@ import { FluencyField, GuideField, OrganizerField, SimpleField, type Dot2State }
 import { useNavigate } from 'react-router';
 import {
   cleanEvidence,
+  readingSetup,
+  READING_MODE_LABEL,
+  READING_MODES,
+  type ReadingModeKey,
   cleanGuide,
   cleanOrganizer,
   organizerError,
@@ -48,7 +52,7 @@ import {
   type QPack,
 } from '@openedu/contracts';
 import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
-import { PassageView, ReadingGate } from '@openedu/activity-engine/reading';
+import { assistFromSetup, PassageView, ReadingGate } from '@openedu/activity-engine/reading';
 import { KidShell } from '@openedu/ui';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, ItemStudio, newItemOfType, TypeBadge, TypePickerDialog } from '../../components/items';
@@ -219,24 +223,31 @@ function PackFromPassage({ passage, onClose, onSaved }: { passage: Passage; onCl
 /** Xem như học sinh: bài đọc rồi các câu hỏi. */
 function PreviewDialog({ passage, onClose }: { passage: Passage; onClose: () => void }) {
   const items = useItemsByIds(passage.itemIds);
-  const steps = !!(passage.warmup || passage.guide || passage.organizer);
   const [trial, setTrial] = useState(false);
   const [trialKey, setTrialKey] = useState(0);
+  // thử theo từng cách đọc (như khi giao bài)
+  const [mode, setMode] = useState<ReadingModeKey>('theo-bai');
+  const setup = readingSetup({ mode });
+  const flu = passage.fluency && setup.fluency ? { grade: passage.grade, history: [], onSave: async () => undefined } : undefined;
   return (
     <Dialog open full title={`Xem như học sinh — ${passage.title}`} onClose={onClose}>
-      {steps || passage.fluency ? (
-        <div className="tc-row tc-wrap dh-preview__mode">
-          <Seg label="Chế độ xem" value={trial ? 'thu' : 'xem'} onChange={(v) => { setTrial(v === 'thu'); setTrialKey((k) => k + 1); }}
-            options={[{ value: 'xem', label: 'Bài đọc và câu hỏi' }, { value: 'thu', label: 'Thử các bước đọc như học sinh' }]} />
-          {trial ? <span className="tc-small tc-muted">Thử thôi — không lưu gì.</span> : null}
-        </div>
-      ) : null}
+      <div className="tc-row tc-wrap dh-preview__mode">
+        <Seg label="Chế độ xem" value={trial ? 'thu' : 'xem'} onChange={(v) => { setTrial(v === 'thu'); setTrialKey((k) => k + 1); }}
+          options={[{ value: 'xem', label: 'Bài đọc và câu hỏi' }, { value: 'thu', label: 'Thử các bước đọc như học sinh' }]} />
+        <label className="tc-row dh-preview__rm">
+          <span className="tc-small">Cách đọc:</span>
+          <select className="tc-input" value={mode} onChange={(e) => { setMode(e.target.value as ReadingModeKey); setTrialKey((k) => k + 1); }} aria-label="Thử theo cách đọc" data-testid="dh-try-mode">
+            {READING_MODES.filter((m) => m !== 'tuy-chinh').map((m) => <option key={m} value={m}>{READING_MODE_LABEL[m]}</option>)}
+          </select>
+        </label>
+        {trial ? <span className="tc-small tc-muted">Thử thôi — không lưu gì.</span> : null}
+      </div>
       <div className="dh-preview">
         <KidShell className="dh-preview__psg" bigText={passage.grade <= 2}>
           {trial ? (
-            <ReadingGate key={trialKey} passage={passage} questions={passage.itemIds.length} onDone={() => setTrial(false)}
-              guided={{ note: null, onNote: () => undefined }} fluency={passage.fluency ? { grade: passage.grade, history: [], onSave: async () => undefined } : undefined} />
-          ) : <PassageView passage={passage} fluency={passage.fluency ? { grade: passage.grade, history: [], onSave: async () => undefined } : undefined} />}
+            <ReadingGate key={trialKey} passage={passage} questions={passage.itemIds.length} onDone={() => setTrial(false)} steps={setup.steps} assist={assistFromSetup(setup)}
+              guided={{ note: null, onNote: () => undefined }} fluency={flu} />
+          ) : <PassageView key={mode} passage={passage} assist={assistFromSetup(setup)} fluency={flu} />}
         </KidShell>
         <div className="dh-preview__qs">
           {items.isLoading ? <Loading /> : passage.itemIds.map((id, i) => {

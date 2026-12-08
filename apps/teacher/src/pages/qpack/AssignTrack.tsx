@@ -1,7 +1,7 @@
 /**
  * Theo dõi một bài giao gói câu hỏi (app GV): từng em (số lần, điểm cao nhất, lần gần nhất), cho làm thêm lượt,
  * xem bài làm từng câu (đáp án + lời giải), chấm câu viết / sửa kết quả máy chấm (kèm nhận xét), tỉ lệ đúng từng câu,
- * kĩ năng đọc (câu gắn kĩ năng: cả lớp, từng em, gợi ý nhóm cần hỗ trợ), xuất Excel. docs/GOI_CAU_HOI.md
+ * kĩ năng đọc (câu gắn kĩ năng: cả lớp, từng em, gợi ý nhóm cần hỗ trợ), cách cho em đọc (đổi được), xuất Excel. docs/GOI_CAU_HOI.md
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -13,8 +13,8 @@ import {
 import { ActivityView } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
 import {
-  bridge, fmtDuration, fmtScore10, slugId, useGradeQPackItems, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
-  useQPackStudentAttempts,
+  bridge, fmtDuration, fmtScore10, slugId, useClasses, useGradeQPackItems, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
+  useQPackStudentAttempts, useStudents,
 } from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
@@ -22,6 +22,7 @@ import { ItemPreview } from '../../components/items';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
 import { HintExplain, qpackSettingsText } from './packs';
 import { FluencySection, NotesSection, SupportButton } from './ReadingPractice';
+import { ReadingModeCard, readingStudents } from '../../components/ReadingMode';
 import { ShareLinkButton } from '../../components/ShareLink';
 import '../onthi/onthi.css';
 import './qpack.css';
@@ -33,13 +34,16 @@ function rowState(r: QPackReportRow, overdue: boolean): { text: string; tone: ''
 }
 
 export default function AssignTrack({ user }: { user: Profile }) {
-  void user;
   const { id = '' } = useParams();
   const nav = useNavigate();
   const q = useQPackReport(id, { live: true });
   const grant = useGrantQPack();
   const items = useItemsByIds(q.data?.pack.itemIds ?? []);
   const psg = usePassagesForItems(q.data?.pack.itemIds ?? []);
+  // lớp của bài giao (để biết cách đọc riêng trong hồ sơ từng em)
+  const classes = useClasses(user.role === 'admin' ? undefined : user.id);
+  const classId = classes.data?.find((c) => q.data?.students.some((s) => c.studentIds.includes(s.studentId)))?.id;
+  const classStudents = useStudents(psg.data?.length ? classId : undefined);
   const [view, setView] = useState<QPackReportRow | null>(null);
   const [openQ, setOpenQ] = useState<string | null>(null);
   if (q.isLoading) return <div className="tc-page"><Loading /></div>;
@@ -133,6 +137,11 @@ export default function AssignTrack({ user }: { user: Profile }) {
       </section>
 
       <ReadingSkills r={r} byId={byId} />
+      {psg.data?.length ? (
+        <ReadingModeCard assignmentId={r.assignmentId} title={r.title}
+          students={readingStudents((classStudents.data ?? []).filter((p) => r.students.some((s) => s.studentId === p.id)))
+            .concat(r.students.filter((s) => !(classStudents.data ?? []).some((p) => p.id === s.studentId)).map((s) => ({ id: s.studentId, name: s.name })))} />
+      ) : null}
       <FluencySection assignmentId={r.assignmentId} passages={psg.data ?? []} students={r.students} />
       <NotesSection assignmentId={r.assignmentId} passages={psg.data ?? []} students={r.students} />
 

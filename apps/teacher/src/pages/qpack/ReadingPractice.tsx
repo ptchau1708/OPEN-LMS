@@ -3,7 +3,7 @@
  *   FluencySection   Đọc to: từng em — số lần, tiếng/phút gần nhất / tốt nhất so với chuẩn lớp; nghe bản ghi, chấm số tiếng
  *                    đọc sai (→ tiếng đúng/phút), ngắt nghỉ, diễn cảm, nhận xét; bỏ bản ghi.
  *   NotesSection     Ghi chép đọc: dự đoán, ý chính từng đoạn (tỉ lệ chọn đúng lần đầu / câu em viết), sơ đồ ý, câu hỏi em tự đặt.
- *   SupportButton    bật "Đọc bản dễ trước" + "Hỗ trợ nghe" cho cả một nhóm học sinh.
+ *   SupportButton    đặt cách đọc mặc định "Đọc có hỗ trợ" (hồ sơ em) cho cả một nhóm học sinh.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -128,10 +128,11 @@ function ReadCard({ r, no }: { r: FluencyRead; no: number }) {
 }
 
 export function NotesSection({ assignmentId, passages, students }: { assignmentId: string; passages: Passage[]; students: QPackReportRow[] }) {
-  const guided = passages.filter((p) => p.guide || p.organizer);
-  const q = useReadingReport(assignmentId, guided.length > 0);
+  const q = useReadingReport(assignmentId, passages.length > 0);
   const [copied, setCopied] = useState(false);
   const notes = useMemo(() => q.data?.notes ?? [], [q.data]);
+  // bài đọc đã soạn hướng dẫn / sơ đồ, hoặc có ghi chép (cách đọc thầy/cô chọn bật bước đoán / tự đặt câu hỏi)
+  const guided = passages.filter((p) => p.guide || p.organizer || notes.some((n) => n.passageId === p.id));
   if (!guided.length) return null;
   const nameOf = (n: ReadingNote) => n.studentName ?? students.find((s) => s.studentId === n.studentId)?.name ?? '?';
   return (
@@ -144,7 +145,7 @@ export function NotesSection({ assignmentId, passages, students }: { assignmentI
         return (
           <div key={p.id} className="ot-pad qp-notes__psg">
             <h3 className="qp-skl-h3">“{p.title}”</h3>
-            {p.guide?.predict ? (
+            {p.guide?.predict || ns.some((n) => n.prediction) ? (
               <details className="qp-notes__block">
                 <summary><b>Dự đoán trước khi đọc</b> · {ns.filter((n) => n.prediction).length} em
                   {ns.some((n) => n.predictCheck) ? <> · {(['dung', 'gan', 'khac'] as const).map((k) => `${PREDICT_CHECK_LABEL[k].toLowerCase()} ${ns.filter((n) => n.predictCheck === k).length}`).join(', ')}</> : null}
@@ -175,7 +176,7 @@ export function NotesSection({ assignmentId, passages, students }: { assignmentI
                 <ul>{ns.filter((n) => n.organizer).map((n) => <li key={n.studentId}><b>{nameOf(n)}:</b> đúng {n.organizer!.correct}/{n.organizer!.total} lần đầu{n.organizer!.tries > 1 ? ` · kiểm tra ${n.organizer!.tries} lần` : ''}</li>)}</ul>
               </details>
             ) : null}
-            {p.guide?.ownQuestion ? (
+            {p.guide?.ownQuestion || qs.length ? (
               <div className="qp-notes__block" data-testid="qp-notes-questions">
                 <p><b>Câu hỏi các em tự đặt</b> ({qs.length}) — dùng để cả lớp thảo luận:</p>
                 <ul>{qs.map((n) => <li key={n.studentId}><b>{nameOf(n)}:</b> {n.ownQuestion}</li>)}</ul>
@@ -193,7 +194,7 @@ export function NotesSection({ assignmentId, passages, students }: { assignmentI
   );
 }
 
-/** Bật bản dễ + hỗ trợ nghe cho cả nhóm (cài đặt từng em; em vẫn tự đổi được). */
+/** Đặt cách đọc mặc định "Đọc có hỗ trợ" cho cả nhóm (hồ sơ từng em; dùng cho các bài đọc sau, đổi lại trong hồ sơ em). */
 export function SupportButton({ students }: { students: { studentId: string; name: string }[] }) {
   const upd = useUpdateSettings();
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
@@ -202,7 +203,7 @@ export function SupportButton({ students }: { students: { studentId: string; nam
     setState('busy');
     setErr(null);
     try {
-      for (const s of students) await upd.mutateAsync({ userId: s.studentId, settings: { simpleText: true, listenAlong: true } });
+      for (const s of students) await upd.mutateAsync({ userId: s.studentId, settings: { readingMode: { mode: 'ho-tro' } } });
       setState('done');
     } catch (e) {
       setErr(e);
@@ -212,8 +213,8 @@ export function SupportButton({ students }: { students: { studentId: string; nam
   return (
     <span className="qp-support-btn">
       <Btn size="sm" disabled={state !== 'idle'} onClick={() => void run()} data-testid="qp-support-on"
-        title="Bật &quot;Đọc bản dễ trước&quot; và &quot;Hỗ trợ nghe&quot; cho các em trong nhóm (đổi lại trong hồ sơ từng em)">
-        {state === 'busy' ? 'Đang bật…' : state === 'done' ? `Đã bật cho ${students.length} em` : 'Bật bản dễ + hỗ trợ nghe cho nhóm này'}
+        title="Các bài đọc sau: các em trong nhóm đọc bản dễ trước, nghe và dò theo, đọc từng đoạn, dễ đọc… (đổi lại trong hồ sơ từng em)">
+        {state === 'busy' ? 'Đang đặt…' : state === 'done' ? `Đã đặt “Đọc có hỗ trợ” cho ${students.length} em` : 'Cho nhóm này “Đọc có hỗ trợ” (các bài sau)'}
       </Btn>
       <ErrorNote error={err} />
     </span>

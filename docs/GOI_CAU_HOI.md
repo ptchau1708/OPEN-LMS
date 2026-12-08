@@ -70,6 +70,9 @@ Gói có bài đọc bật luyện đọc to / hướng dẫn đọc / sơ đồ
 ghi, chấm tiếng đọc sai → tiếng đúng/phút, ngắt nghỉ, diễn cảm, nhận xét) và **Ghi chép đọc** (dự đoán, ý chính, sơ đồ ý, câu hỏi
 em tự đặt); nhóm cần hỗ trợ có nút *Bật bản dễ + hỗ trợ nghe cho nhóm này*. Khi giao, thời gian ít hơn mức em đọc chậm cần
 (theo độ dài bài đọc) thì nhắc và gợi ý số phút.
+**Cách cho em đọc** (SQL 36, docs/DOC_HIEU.md › Cách cho em đọc): gói có bài đọc thì khi giao chọn *Theo bài đọc · Đọc có hướng
+dẫn · Đọc có hỗ trợ · Đọc độc lập (như kiểm tra) · Tùy chỉnh* cho cả lớp, thêm nhóm riêng, giữ / bỏ cách đọc riêng trong hồ sơ em;
+trang Theo dõi có thẻ *Cách cho em đọc* (mỗi cách bao nhiêu em) và nút *Đổi cách đọc*.
 
 ## Học sinh
 - Trang Hôm nay có nhiệm vụ “n câu · m phút · điểm cao nhất · còn k lượt”; thông báo *Bài mới* mở thẳng bài.

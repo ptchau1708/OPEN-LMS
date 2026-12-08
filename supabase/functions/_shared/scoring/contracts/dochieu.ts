@@ -7,6 +7,7 @@
  */
 import type { Grade, Item } from './items.ts';
 import type { SubjectId } from './subjects.ts';
+import type { AssignmentReading, ResolvedReading } from './readingMode.ts';
 
 export type PassageGenre = 'van-xuoi' | 'tho' | 'thong-tin';
 export const PASSAGE_GENRE_LABEL: Record<PassageGenre, string> = { 'van-xuoi': 'Văn xuôi', tho: 'Thơ', 'thong-tin': 'Văn bản thông tin' };
@@ -625,4 +626,9 @@ export interface ReadingPracticeService {
   studentReads(studentId: string): Promise<FluencyRead[]>;
   /** Thầy/cô tải giọng đọc mẫu → đường dẫn để lưu vào bài đọc. */
   uploadModelAudio(audio: Blob): Promise<{ path: string; url: string }>;
+  /** Thầy/cô: cách đọc của bài giao (null = chưa đặt → theo bài đọc + hồ sơ em). SQL 36. */
+  planGet(assignmentId: string): Promise<AssignmentReading | null>;
+  planSave(assignmentId: string, cfg: AssignmentReading): Promise<AssignmentReading>;
+  /** Em: cách đọc của em trong bài giao này (máy chủ chọn: nhóm riêng > hồ sơ em > cả lớp). */
+  planMine(assignmentId: string): Promise<ResolvedReading>;
 }

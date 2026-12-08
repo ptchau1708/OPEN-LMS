@@ -1,4 +1,5 @@
 import type { QPackSettings } from './qpack';
+import type { ReadingChoice } from './readingMode';
 import type { Grade } from './items';
 import type { MascotId } from './mascots';
 import type { SubjectId } from './subjects';
@@ -37,6 +38,8 @@ export interface StudentSettings {
   easyRead?: boolean;
   /** Bài đọc hai mức: bài có bản dễ thì em đọc bản dễ trước (vẫn chuyển sang bản đầy đủ được). */
   simpleText?: boolean;
+  /** Cách đọc mặc định của em (thầy/cô đặt trong hồ sơ; bài giao có thể đổi). Không có = theo bài đọc. */
+  readingMode?: ReadingChoice;
 }
 
 export interface ClassInfo {

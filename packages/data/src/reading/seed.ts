@@ -2,7 +2,7 @@
  * Mẫu luyện đọc to + ghi chép đọc (bản demo): bài "Vòng đời của ếch" giao lớp 5A ('as-5a-ech').
  * Bảo Ngân đọc 2 lần (tiến bộ), Hồng Phúc đọc bản dễ; cả hai đã ghi chép đọc (đoán, ý chính, sơ đồ, câu hỏi tự đặt).
  */
-import type { PassageVersion, ReadingNote } from '@openedu/contracts';
+import type { AssignmentReading, PassageVersion, ReadingNote } from '@openedu/contracts';
 
 /** [học sinh, bài đọc, bài giao, bản đọc, số giây, cách đây (phút), tự đánh giá] */
 export const READING_SEED_READS: [string, string, string, PassageVersion, number, number, (1 | 2 | 3)?][] = [
@@ -28,3 +28,21 @@ export const READING_SEED_NOTES: [number, Omit<ReadingNote, 'studentName' | 'upd
     ownQuestion: 'Ếch đẻ trứng ở đâu?',
   }],
 ];
+
+/**
+ * Cách đọc mẫu:
+ *   • "Vòng đời của ếch": cả lớp đọc có hướng dẫn; nhóm "Cần hỗ trợ đọc" (Hồng Phúc, Thu Trang) đọc có hỗ trợ.
+ *   • "Mùa gặt ở quê em": theo bài đọc; Bảo Ngân (đọc tốt) ở nhóm "Đọc độc lập" để đánh giá.
+ */
+export const READING_SEED_PLANS: Record<string, AssignmentReading> = {
+  'as-5a-ech': {
+    all: { mode: 'huong-dan' },
+    keepProfile: true,
+    groups: [{ id: 'g1', name: 'Cần hỗ trợ đọc', studentIds: ['u-phuc5a3', 'u-trang5a4'], choice: { mode: 'ho-tro' } }],
+  },
+  'as-5a-dochieu': {
+    all: { mode: 'theo-bai' },
+    keepProfile: true,
+    groups: [{ id: 'g1', name: 'Đọc độc lập', studentIds: ['u-ngan5a2'], choice: { mode: 'doc-lap' } }],
+  },
+};

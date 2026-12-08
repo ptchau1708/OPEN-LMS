@@ -3,13 +3,14 @@
  * nút Gợi ý cách làm (nếu bài cho xem), tự lưu từng câu, hết giờ tự nộp, nộp xong sang trang kết quả (thang 10).
  * Đọc hiểu: khi bài cho xem gợi ý, bấm Gợi ý ở câu có bằng chứng thấy thêm "Câu trả lời ở đoạn N" (bấm → bài đọc cuộn tới đoạn đó).
  * `?sua=<id lần trước>`: "Sửa các câu chưa đúng" — lần làm mới điền sẵn các câu đã đúng, mở ngay câu chưa đúng đầu tiên.
+ * Cách đọc (thầy/cô chọn cho bài giao / nhóm / hồ sơ em — SQL 36): bật / tắt các bước đọc, nghe, bản dễ, gợi ý, đọc to.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { groupByPassage, type AnyResponse, type Item, type Passage, type PassageVersion, type QPackSession } from '@openedu/contracts';
-import { qpackKeys, useMyNote, useMyReads, usePassagesForItems, useQPackService, useSaveNote, useSaveRead } from '@openedu/data';
+import { groupByPassage, guideStops, readingSetup, type AnyResponse, type Item, type Passage, type PassageVersion, type QPackSession } from '@openedu/contracts';
+import { qpackKeys, useMyNote, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackService, useSaveNote, useSaveRead } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
-import { blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type FluencyProps, type GuidedReading, type PassageFocus } from '@openedu/activity-engine/reading';
+import { assistFromSetup, blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type FluencyProps, type GuidedReading, type PassageFocus } from '@openedu/activity-engine/reading';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen } from '../../components/Common';
@@ -29,7 +30,6 @@ export default function QPackRoom() {
   const { id = '' } = useParams();
   const me = useMe();
   const settings = resolveSettings(me);
-  const assist = useMemo(() => ({ listen: !!settings.listenAlong, easy: !!settings.easyRead, simple: !!settings.simpleText }), [settings.listenAlong, settings.easyRead, settings.simpleText]);
   const [sp] = useSearchParams();
   const fixFrom = sp.get('sua');
   const [kept, setKept] = useState<Set<string>>(new Set());
@@ -105,6 +105,12 @@ export default function QPackRoom() {
   // Đọc hiểu: bài đọc của các câu; BẮT BUỘC đọc hết bài trước khi làm câu của bài đó.
   const ids = useMemo(() => items.map((i) => i.id), [items]);
   const psq = usePassagesForItems(ids);
+  // cách đọc của em trong bài giao này (lỗi / chưa chạy SQL 36 → theo bài đọc + hồ sơ em)
+  const planQ = useMyReadingPlan(id, !!psq.data?.length);
+  const choice = planQ.data?.choice;
+  const setup = useMemo(() => readingSetup(choice, { listenAlong: settings.listenAlong, easyRead: settings.easyRead, simpleText: settings.simpleText }),
+    [choice, settings.listenAlong, settings.easyRead, settings.simpleText]);
+  const assist = useMemo(() => assistFromSetup(setup), [setup]);
   const passageOf = useMemo(() => {
     const m = new Map<string, Passage>();
     for (const p of psq.data ?? []) for (const id of p.itemIds) if (!m.has(id)) m.set(id, p);
@@ -179,17 +185,21 @@ export default function QPackRoom() {
   /* ---------- Đợt 2: ghi chép đọc (hướng dẫn đọc, sơ đồ ý) + luyện đọc to của bài đọc đang làm ---------- */
   const curPass = cur ? passageOf.get(cur.id) : undefined;
   const isGate = !!curPass && !read[curPass.id];
-  const wantsNote = !!curPass && isGate && !!(curPass.guide || curPass.organizer);
+  const st = setup.steps;
+  const wantsNote = !!curPass && isGate && (st
+    ? st.predict || st.ownQuestion || (st.stops && guideStops(curPass.guide).length > 0) || (st.organizer && !!curPass.organizer)
+    : !!(curPass.guide || curPass.organizer));
   const noteQ = useMyNote(curPass?.id, id, wantsNote);
   const saveNote = useSaveNote();
   const verRef = useRef<Record<string, PassageVersion>>({});
-  const readsQ = useMyReads(curPass?.id, !!curPass?.fluency);
+  const fluOn = !!curPass?.fluency && setup.fluency;
+  const readsQ = useMyReads(curPass?.id, fluOn);
   const saveRead = useSaveRead();
   const guided: GuidedReading | undefined = curPass && wantsNote ? {
     note: noteQ.data ?? null,
     onNote: (patch) => saveNote.mutate({ passageId: curPass.id, assignmentId: id, version: verRef.current[curPass.id] ?? 'full', ...patch }),
   } : undefined;
-  const fluency: FluencyProps | undefined = curPass?.fluency ? {
+  const fluency: FluencyProps | undefined = curPass && fluOn ? {
     grade: curPass.grade,
     history: readsQ.data ?? [],
     onSave: (x) => saveRead.mutateAsync({ passageId: curPass.id, assignmentId: id, ...x }),
@@ -232,17 +242,18 @@ export default function QPackRoom() {
   useAutoSubmit(phase === 'taking' && !!s && left !== null && left <= 0, submit);
 
   /* ---------- giao diện ---------- */
-  if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && psq.isPending)) return <LoadingScreen label="Đang mở bài" />;
+  if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && (psq.isPending || (planQ.isPending && !!psq.data?.length)))) return <LoadingScreen label="Đang mở bài" />;
   if (phase === 'error') return <ErrorState message={err} onRetry={() => nav(back)} extra={null} />;
   if (!s || !cur) return <ErrorState message="Bài chưa có câu hỏi." onRetry={() => nav(back)} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;
   const low = left !== null && left < 60_000 * 2;
   const onChange = (v: AnyResponse) => { setResp((r) => ({ ...r, [cur.id]: v })); touch(cur.id); };
-  const hint = s.showHints ? cur.hint?.trim() : '';
+  const hintsOn = s.showHints && setup.hints;
+  const hint = hintsOn ? cur.hint?.trim() : '';
   const curP = passageOf.get(cur.id);
   const gate = !!curP && !read[curP.id];
-  const evBlocks = s.showHints && curP ? curP.evidence?.[cur.id]?.blocks ?? [] : [];
+  const evBlocks = hintsOn && curP ? curP.evidence?.[cur.id]?.blocks ?? [] : [];
   const showEvidence = () => {
     sfx.tap();
     setFocus({ blocks: evBlocks, ping: Date.now() });
@@ -269,7 +280,7 @@ export default function QPackRoom() {
           <div className="ln-qp-gatewrap">
             {wantsNote && noteQ.isLoading ? <LoadingScreen label="Đang mở bài đọc" /> : (
               <ReadingGate key={curP.id} passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} assist={assist}
-                guided={guided} fluency={fluency} onVersion={(v) => { verRef.current[curP.id] = v; }} />
+                guided={guided} fluency={fluency} steps={setup.steps} onVersion={(v) => { verRef.current[curP.id] = v; }} />
             )}
           </div>
         ) : null}

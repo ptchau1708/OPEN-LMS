@@ -24,6 +24,7 @@ export * from './parentHub';
 export * from './onthi';
 export * from './qpack';
 export * from './dochieu';
+export * from './readingMode';
 
 /** Tạo id ngắn, đủ duy nhất cho client (demo). */
 export function uid(prefix = ''): string {
