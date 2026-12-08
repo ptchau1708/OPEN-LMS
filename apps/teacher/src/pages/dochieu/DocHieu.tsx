@@ -4,12 +4,29 @@
  *   - Danh sách bài đọc: lọc lớp, thể loại, độ dài, tìm; xem như học sinh; sửa; tạo gói & giao; xoá.
  *   - Tải lên từ Word / dán đề (mẫu Word đọc hiểu); soạn bài đọc mới (nội dung, chú giải, câu hỏi theo thứ tự).
  *   - Mức độ từng câu (M1 Nhận biết · M2 Kết nối · M3 Vận dụng): xem số câu mỗi mức, đổi mức ngay trong danh sách câu.
+ *   - Hỗ trợ đọc: "Em cần biết" (kiến thức nền), khởi động từ ngữ, bằng chứng từng câu (đoạn + câu trích),
+ *     kĩ năng đọc từng câu (Tìm thông tin · Suy luận · Hiểu ý, tổng hợp · Đánh giá, liên hệ) + nhắc khi bộ câu lệch.
  */
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
+  cleanEvidence,
   EXAM_LEVEL_HINT,
   EXAM_LEVELS,
+  foldQuote,
+  itemSkill,
+  PASSAGE_BACKGROUND_MAX,
+  quoteBlock,
+  READING_SKILL_HINT,
+  READING_SKILL_LABEL,
+  READING_SKILL_SHORT,
+  READING_SKILLS,
+  skillCounts,
+  skillWarnings,
+  withSkillTag,
+  WARMUP_MAX_PAIRS,
+  type PassageEvidence,
+  type ReadingSkill,
   PASSAGE_GENRE_LABEL,
   PASSAGE_LENGTH_LABEL,
   passageBlocks,
@@ -52,11 +69,29 @@ function LevelCounts({ items, testId }: { items: Item[]; testId?: string }) {
   );
 }
 
-/** Mức của các câu trong thẻ bài đọc (tải câu theo bài). */
+/** Số câu mỗi kĩ năng đọc (thẻ nhỏ). */
+function SkillCounts({ items, testId }: { items: Item[]; testId?: string }) {
+  if (!items.length) return null;
+  const c = skillCounts(items);
+  return (
+    <span className="dh-kn-counts" data-testid={testId} title="Số câu theo kĩ năng đọc (khung PIRLS)">
+      {READING_SKILLS.map((k) => <span key={k} className={cx('dh-kn', `dh-kn--${k}`, !c[k] && 'is-zero')} title={READING_SKILL_HINT[k]}>{READING_SKILL_SHORT[k]} {c[k]}</span>)}
+      {c.none ? <span className="dh-kn dh-kn--none">Chưa gắn {c.none}</span> : null}
+    </span>
+  );
+}
+
+/** Nhắc khi bộ câu lệch kĩ năng. */
+function SkillWarnings({ items }: { items: Item[] }) {
+  const w = items.length ? skillWarnings(skillCounts(items)) : [];
+  return w.length ? <ul className="dh-kn-warn" data-testid="dh-skill-warn">{w.map((x) => <li key={x}>{x}</li>)}</ul> : null;
+}
+
+/** Mức + kĩ năng đọc của các câu trong thẻ bài đọc (tải câu theo bài). */
 function CardLevels({ ids }: { ids: string[] }) {
   const q = useItemsByIds(ids);
   const list = ids.map((id) => q.data?.[id]).filter((x): x is Item => !!x);
-  return <LevelCounts items={list} testId="dh-card-levels" />;
+  return <><LevelCounts items={list} testId="dh-card-levels" /> <SkillCounts items={list} testId="dh-card-skills" /></>;
 }
 
 const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -186,7 +221,18 @@ function PreviewDialog({ passage, onClose }: { passage: Passage; onClose: () => 
           {items.isLoading ? <Loading /> : passage.itemIds.map((id, i) => {
             const it = items.data?.[id];
             const lv = it ? levelOf(it) : null;
-            return it ? <section key={id} className="dh-preview__q"><h4>Câu {i + 1} <span className={cx('dh-lv', lv ? `dh-lv--${lv}` : 'dh-lv--none')}>{lv ? `M${lv} · ${EXAM_LEVEL_HINT[lv]}` : 'Chưa có mức'}</span></h4><ItemPreview item={it} compact /></section> : null;
+            const sk = it ? itemSkill(it) : undefined;
+            const ev = passage.evidence?.[id];
+            return it ? (
+              <section key={id} className="dh-preview__q">
+                <h4>
+                  Câu {i + 1} <span className={cx('dh-lv', lv ? `dh-lv--${lv}` : 'dh-lv--none')}>{lv ? `M${lv} · ${EXAM_LEVEL_HINT[lv]}` : 'Chưa có mức'}</span>
+                  {sk ? <span className={cx('dh-kn', `dh-kn--${sk}`)}>{READING_SKILL_LABEL[sk]}</span> : null}
+                  {ev?.blocks.length ? <span className="dh-kn dh-kn--ev">📍 {passage.genre === 'tho' ? 'khổ' : 'đoạn'} {ev.blocks.join(', ')}</span> : null}
+                </h4>
+                <ItemPreview item={it} compact />
+              </section>
+            ) : null;
           })}
         </div>
       </div>
@@ -202,7 +248,10 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
   const [d, setD] = useState({
     title: passage?.title ?? '', author: passage?.author ?? '', genre: passage?.genre ?? ('van-xuoi' as PassageGenre), grade: passage?.grade ?? defaultGrade,
     body: passage?.body ?? '', gloss: (passage?.glossary ?? []).map((g) => `${g.term}: ${g.meaning}`).join('\n'), note: passage?.note ?? '',
+    bg: passage?.background ?? '', warm: !!passage?.warmup,
   });
+  const [ev, setEv] = useState<Record<string, PassageEvidence>>(() => passage?.evidence ?? {});
+  const [evOpen, setEvOpen] = useState<string | null>(null);
   const [ids, setIds] = useState<string[]>(passage?.itemIds ?? []);
   const loaded = useItemsByIds(ids);
   const [extra, setExtra] = useState<Record<string, Item>>({});
@@ -212,18 +261,40 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
   const [studio, setStudio] = useState<{ item: Item; isNew: boolean } | null>(null);
   const [preview, setPreview] = useState(false);
   const glossary = d.gloss.split('\n').map((l) => l.match(/^[-*•]?\s*([^:：]{1,60}?)\s*[:：]\s*(.+)$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => ({ term: m[1]!.trim(), meaning: m[2]!.trim() }));
-  const bad = passageError({ title: d.title, body: d.body, itemIds: ids, topics: [] }) ?? (ids.length ? null : 'Thêm ít nhất 1 câu hỏi cho bài đọc.');
+  const bad = passageError({ title: d.title, body: d.body, itemIds: ids, topics: [], background: d.bg }) ?? (ids.length ? null : 'Thêm ít nhất 1 câu hỏi cho bài đọc.');
   const move = (i: number, dir: -1 | 1) => setIds((xs) => { const n = [...xs]; const j = i + dir; if (j < 0 || j >= n.length) return xs; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
-  const draftPassage: Passage = { id: passage?.id ?? 'preview', title: d.title || 'Bài đọc', author: d.author || undefined, genre: d.genre, body: d.body, subject: 'tieng-viet', grade: d.grade, topics: [], itemIds: ids, glossary };
+  const draftPassage: Passage = {
+    id: passage?.id ?? 'preview', title: d.title || 'Bài đọc', author: d.author || undefined, genre: d.genre, body: d.body, subject: 'tieng-viet', grade: d.grade, topics: [], itemIds: ids, glossary,
+    ...(d.bg.trim() ? { background: d.bg.trim() } : {}), ...(d.warm ? { warmup: true } : {}),
+  };
+  const dBlocks = passageBlocks(draftPassage);
+  const unit = d.genre === 'tho' ? 'khổ' : 'đoạn';
   const go = () => save.mutate({
     ...(passage ? { id: passage.id } : {}), title: d.title.trim(), genre: d.genre, body: d.body, subject: passage?.subject ?? 'tieng-viet', grade: d.grade,
     topics: passage?.topics?.length ? passage.topics : qpackResolveTopics(['Đọc'], 'tieng-viet', d.grade).topics, itemIds: ids,
     ...(d.author.trim() ? { author: d.author.trim() } : {}), ...(glossary.length ? { glossary } : {}), ...(d.note.trim() ? { note: d.note.trim() } : {}),
+    ...(d.bg.trim() ? { background: d.bg.trim() } : {}), warmup: d.warm && glossary.length >= 2,
+    evidence: cleanEvidence({ body: d.body, genre: d.genre, itemIds: ids, evidence: ev }),
   }, { onSuccess: onSaved });
+  /* bằng chứng của câu: bật / tắt đoạn, câu trích (tự chọn đoạn chứa câu trích khi chưa chọn) */
+  const toggleBlock = (id: string, no: number) => setEv((m) => {
+    const cur = m[id] ?? { blocks: [] };
+    const blocks = cur.blocks.includes(no) ? cur.blocks.filter((x) => x !== no) : [...cur.blocks, no].sort((a, b) => a - b);
+    return { ...m, [id]: { ...cur, blocks } };
+  });
+  const setQuote = (id: string, quote: string) => setEv((m) => {
+    const cur = m[id] ?? { blocks: [] };
+    const at = quoteBlock(draftPassage, quote);
+    return { ...m, [id]: { blocks: !cur.blocks.length && at ? [at] : cur.blocks, ...(quote ? { quote } : {}) } };
+  });
   const [lvBusy, setLvBusy] = useState<string | null>(null);
   const changeLevel = (it: Item, lv: ExamLevel) => {
     setLvBusy(it.id);
     saveItem.mutate(setItemLevel(it, lv), { onSuccess: (x) => setExtra((m) => ({ ...m, [x.id]: x })), onSettled: () => setLvBusy(null) });
+  };
+  const changeSkill = (it: Item, k: ReadingSkill | undefined) => {
+    setLvBusy(it.id);
+    saveItem.mutate({ ...it, tags: withSkillTag(it.tags, k) } as Item, { onSuccess: (x) => setExtra((m) => ({ ...m, [x.id]: x })), onSettled: () => setLvBusy(null) });
   };
   const listed = ids.map((id) => byId[id]).filter((x): x is Item => !!x);
   const saveStudio = () => studio && saveItem.mutate(studio.item, {
@@ -257,7 +328,16 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
               <textarea className="tc-input dh-body" rows={12} value={d.body} onChange={(e) => setD({ ...d, body: e.target.value })} data-testid="dh-body" />
             </Field>
             <p className="tc-small tc-muted">{passageWords(draftPassage)} chữ · {passageBlocks(draftPassage).length} {d.genre === 'tho' ? 'khổ' : 'đoạn'}</p>
-            <Field label="Chú giải từ khó (mỗi dòng: từ: nghĩa)"><textarea className="tc-input" rows={3} value={d.gloss} onChange={(e) => setD({ ...d, gloss: e.target.value })} /></Field>
+            <Field label="Chú giải từ khó (mỗi dòng: từ: nghĩa)" help="Học sinh chạm vào từ trong bài để xem nghĩa và nghe đọc.">
+              <textarea className="tc-input" rows={3} value={d.gloss} onChange={(e) => setD({ ...d, gloss: e.target.value })} data-testid="dh-gloss" />
+            </Field>
+            <label className="tc-check dh-warmcheck">
+              <input type="checkbox" checked={d.warm && glossary.length >= 2} disabled={glossary.length < 2} onChange={(e) => setD({ ...d, warm: e.target.checked })} data-testid="dh-warmup" />
+              <span>Khởi động từ ngữ trước khi đọc: học sinh nối từ khó với nghĩa {glossary.length < 2 ? '(cần ít nhất 2 từ chú giải)' : `(${Math.min(glossary.length, WARMUP_MAX_PAIRS)} cặp)`}</span>
+            </label>
+            <Field label="Em cần biết — kiến thức nền (không bắt buộc)" help="2–3 câu giúp học sinh hiểu bối cảnh trước khi đọc (ví dụ: gặt lúa là gì). Hiện trên đầu bài đọc, có nút nghe.">
+              <textarea className="tc-input" rows={2} maxLength={PASSAGE_BACKGROUND_MAX} value={d.bg} onChange={(e) => setD({ ...d, bg: e.target.value })} data-testid="dh-background" />
+            </Field>
             <Field label="Ghi chú (chỉ thầy/cô thấy)"><input className="tc-input" value={d.note} maxLength={2000} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>
             <ErrorNote error={save.error} />
             {saveItem.error && !studio ? <ErrorNote error={saveItem.error} /> : null}
@@ -266,14 +346,19 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
             <div className="tc-row tc-wrap">
               <strong>Câu hỏi ({ids.length})</strong>
               <LevelCounts items={listed} testId="dh-levels" />
+              <SkillCounts items={listed} testId="dh-skills" />
               <span className="tc-ebar__spacer" />
               <Btn size="sm" icon="plus" onClick={() => setTypePick(true)} data-testid="dh-add-new">Soạn câu hỏi mới</Btn>
               <Btn size="sm" onClick={() => setPick(true)}>Chọn câu có sẵn</Btn>
             </div>
+            <SkillWarnings items={listed} />
             {!ids.length ? <Empty icon="puzzle" title="Chưa có câu hỏi">Soạn câu hỏi mới hoặc chọn câu có sẵn.</Empty> : (
               <ol className="qp-items" data-testid="dh-items">
                 {ids.map((id, i) => {
                   const it = byId[id];
+                  const sk = it ? itemSkill(it) : undefined;
+                  const e = ev[id];
+                  const quoteMissing = !!e?.quote?.trim() && !foldQuote(dBlocks.map((b) => b.lines.join(' ')).join(' ')).includes(foldQuote(e.quote));
                   return (
                     <li key={id}>
                       <div className="qp-items__row">
@@ -295,9 +380,42 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
                             {EXAM_LEVELS.map((l) => <option key={l} value={l}>M{l} · {EXAM_LEVEL_HINT[l]}</option>)}
                           </select>
                         ) : null}
+                        {it ? (
+                          <select
+                            className={cx('tc-input dh-knsel', sk ? `dh-kn--${sk}` : 'dh-kn--none')}
+                            value={sk ?? ''}
+                            disabled={lvBusy === it.id}
+                            onChange={(ev2) => changeSkill(it, (ev2.target.value || undefined) as ReadingSkill | undefined)}
+                            aria-label={`Kĩ năng đọc câu ${i + 1}`}
+                            title={sk ? READING_SKILL_HINT[sk] : 'Kĩ năng đọc (đổi là lưu ngay)'}
+                            data-testid="dh-skill"
+                          >
+                            <option value="">Chưa gắn kĩ năng</option>
+                            {READING_SKILLS.map((k) => <option key={k} value={k}>{READING_SKILL_LABEL[k]}</option>)}
+                          </select>
+                        ) : null}
                         <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} lên`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Btn>
                         <Btn size="sm" kind="ghost" aria-label={`Đưa câu ${i + 1} xuống`} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>↓</Btn>
                         <Btn size="sm" kind="ghost" icon="close" aria-label={`Bỏ câu ${i + 1} khỏi bài đọc`} onClick={() => setIds((xs) => xs.filter((x) => x !== id))} />
+                      </div>
+                      <div className="dh-ev">
+                        <button type="button" className={cx('dh-ev__sum', !!(e?.blocks.length || e?.quote) && 'is-set')} aria-expanded={evOpen === id}
+                          onClick={() => setEvOpen(evOpen === id ? null : id)} data-testid="dh-ev-toggle">
+                          📍 {e?.blocks.length ? `Bằng chứng: ${unit} ${e.blocks.join(', ')}${e.quote ? ' + câu trích' : ''}` : e?.quote ? 'Bằng chứng: có câu trích' : 'Thêm bằng chứng (đoạn có câu trả lời)'}
+                        </button>
+                        {evOpen === id ? (
+                          <div className="dh-ev__form">
+                            <span className="tc-small">{unit === 'khổ' ? 'Khổ' : 'Đoạn'} có câu trả lời:</span>
+                            {dBlocks.length ? dBlocks.map((b) => {
+                              const on = !!e?.blocks.includes(b.no);
+                              return <button key={b.no} type="button" className={cx('dh-ev__chip', on && 'is-on')} aria-pressed={on} onClick={() => toggleBlock(id, b.no)} data-testid="dh-ev-block">{b.no}</button>;
+                            }) : <span className="tc-small tc-muted">(chưa có nội dung bài đọc)</span>}
+                            <input className="tc-input dh-ev__quote" placeholder="Câu chứa câu trả lời — chép đúng từ bài (không bắt buộc)" value={e?.quote ?? ''} maxLength={300}
+                              onChange={(x) => setQuote(id, x.target.value)} aria-label={`Câu trích bằng chứng câu ${i + 1}`} data-testid="dh-ev-quote" />
+                            {quoteMissing ? <span className="tc-small tc-warn">Không thấy câu này trong bài — kiểm tra lại chữ.</span> : null}
+                            <span className="tc-small tc-muted">Khi bài cho xem gợi ý, học sinh thấy “Câu trả lời ở {unit} …”; câu trích chỉ hiện khi xem đáp án.</span>
+                          </div>
+                        ) : null}
                       </div>
                     </li>
                   );

@@ -2,7 +2,7 @@
  * Nhập câu hỏi nhanh (tệp Excel/Word, dán văn bản, AI) — kiểu dùng chung.
  * Mọi nguồn đều cho ra DraftItem[] để GV soát ở MỘT màn hình rồi mới lưu vào ngân hàng.
  */
-import { uid, type GlossEntry, type Grade, type Item, type ItemBase, type PassageGenre, type SubjectId } from '@openedu/contracts';
+import { PASSAGE_BACKGROUND_MAX, uid, type GlossEntry, type Grade, type Item, type ItemBase, type PassageEvidence, type PassageGenre, type SubjectId } from '@openedu/contracts';
 
 export type DraftStatus = 'ready' | 'missing-answer' | 'review';
 export type DraftSource = 'text' | 'xlsx' | 'docx' | 'ai' | 'manual';
@@ -28,6 +28,8 @@ export interface DraftItem {
   pack?: DraftPack;
   /** Bài đọc (đọc hiểu) của câu: dòng "Bài đọc:" / đoạn văn trước Câu 1 / cột Mã bài đọc. Các câu cùng `key` chung một bài đọc. */
   passage?: DraftPassage;
+  /** Dòng "Bằng chứng:" của câu (đoạn chứa câu trả lời + câu trích) — lưu vào bài đọc khi lưu. */
+  evidence?: PassageEvidence;
 }
 
 /** Bài đọc đọc từ tệp. */
@@ -38,6 +40,8 @@ export interface DraftPassage {
   genre: PassageGenre;
   body: string;
   glossary?: GlossEntry[];
+  /** Dòng "Em cần biết:" / "Kiến thức nền:" của bài đọc. */
+  background?: string;
 }
 
 const AUTHOR_LINE = /^\(?\s*((?:theo|trích|trích từ|nguồn|sưu tầm)\b.*?)\s*\)?\.?$/i;
@@ -45,6 +49,7 @@ const GENRE_LINE = /^thể\s*loại\s*[:：]\s*(.+)$/i;
 const AUTHOR_FIELD = /^(?:tác\s*giả|nguồn)\s*[:：]\s*(.+)$/i;
 const GLOSS_HEAD = /^(?:chú\s*giải|giải\s*nghĩa(?:\s*từ)?|từ\s*ngữ|từ\s*khó)\s*[:：]?\s*(.*)$/i;
 const GLOSS_LINE = /^[-*•+]?\s*([^:：]{1,60}?)\s*[:：–—-]\s+(.+)$/;
+const BACKGROUND_LINE = /^(?:em\s*cần\s*biết|kiến\s*thức\s*nền)\s*[:：]\s*(.+)$/i;
 
 /** "thơ" / "văn xuôi" / "văn bản thông tin" → thể loại. */
 export function genreOf(v: string): PassageGenre | null {
@@ -65,8 +70,11 @@ export function passageFromText(text: string, title: string, key: string): Draft
   const glossary: GlossEntry[] = [];
   let genre: PassageGenre | null = null;
   let author: string | undefined;
+  let background: string | undefined;
   let inGloss = false;
   for (const l of lines) {
+    const bg = l.match(BACKGROUND_LINE);
+    if (bg) { background = bg[1].trim().slice(0, PASSAGE_BACKGROUND_MAX); continue; }
     const g = l.match(GENRE_LINE);
     if (g) { genre = genreOf(g[1]) ?? genre; continue; }
     const a = l.match(AUTHOR_FIELD);
@@ -101,7 +109,7 @@ export function passageFromText(text: string, title: string, key: string): Draft
   const g2 = genre ?? (looksPoem ? 'tho' : 'van-xuoi');
   // văn xuôi: bỏ dòng trống (mỗi dòng một đoạn); thơ: giữ một dòng trống giữa các khổ
   const text2 = g2 === 'tho' ? body.join('\n').replace(/\n{3,}/g, '\n\n') : nonEmpty.join('\n');
-  return { key, title: title.trim() || 'Bài đọc', genre: g2, body: text2, ...(author ? { author } : {}), ...(glossary.length ? { glossary } : {}) };
+  return { key, title: title.trim() || 'Bài đọc', genre: g2, body: text2, ...(author ? { author } : {}), ...(glossary.length ? { glossary } : {}), ...(background ? { background } : {}) };
 }
 
 /** Gói ghi trong tệp: tên + mạch kiến thức (chữ như tệp ghi; màn hình soát đối chiếu với danh mục mạch). */

@@ -1,11 +1,16 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   envDir: '../..',
   plugins: [
     react(),
+    // Ảnh xem trước link (og:image) cần địa chỉ đầy đủ: lấy VITE_LEARNER_URL (không có → đường dẫn tương đối).
+    {
+      name: 'oe-og-base',
+      transformIndexHtml: (html: string) => html.split('__OE_BASE__').join((loadEnv(mode, '../..', 'VITE_').VITE_LEARNER_URL ?? process.env.VITE_LEARNER_URL ?? '').trim().replace(/\/+$/, '')),
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -33,4 +38,4 @@ export default defineConfig({
   server: { port: 5173, host: true },
   preview: { port: 4173, host: true },
   build: { target: ['chrome87', 'safari14'], chunkSizeWarningLimit: 400 },
-});
+}));

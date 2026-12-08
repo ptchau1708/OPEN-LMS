@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { Profile, Role } from '@openedu/contracts';
 import { CatalogGate, handoffTo, useCurrentUser, useSignOut } from '@openedu/data';
+import { rememberFrom } from './lib/deepLink';
 import { Button, Icon, KidShell, Mascot, setSoundEnabled } from '@openedu/ui';
 import { ErrorState, LoadingScreen, Toasts } from './components/Common';
 import { UnlockCelebration } from './components/UnlockCelebration';
@@ -134,7 +135,11 @@ function Guard({ allow }: { allow: Role[] }) {
   if (q.isPending) return <LoadingScreen />;
   if (q.isError) return <ErrorState message="Chưa tải được tài khoản của em." onRetry={() => void q.refetch()} />;
   const me = q.data;
-  if (!me) return <Navigate to="/dang-nhap" replace state={{ from: loc.pathname + loc.search }} />;
+  if (!me) {
+    // Link bài thầy/cô gửi (Zalo…): nhớ cả khi trang đăng nhập tải lại, đăng nhập xong vào thẳng bài.
+    rememberFrom(loc.pathname + loc.search);
+    return <Navigate to="/dang-nhap" replace state={{ from: loc.pathname + loc.search }} />;
+  }
   if (me.role === 'teacher' || me.role === 'admin') return <TeacherHint me={me} />;
   // Mật khẩu tạm do thầy/cô cấp → đổi trước khi dùng tiếp (docs/MAT_KHAU.md).
   if (me.mustChangePassword) return <ForcedChange me={me} />;

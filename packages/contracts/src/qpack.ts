@@ -8,6 +8,7 @@
 import type { AnyResponse, Grade, Item, ItemType } from './items';
 import type { SubjectId } from './subjects';
 import type { StudentPackResult } from './profile';
+import type { PassageEvidence, ReadingSkillStat } from './dochieu';
 
 export interface QPack {
   id: string;
@@ -214,6 +215,8 @@ export interface QPackResult {
   /** Có khi được xem đáp án (HS theo cài đặt; thầy/cô luôn có). */
   keys?: Record<string, unknown>;
   explanations?: Record<string, string>;
+  /** Bằng chứng trong bài đọc (đoạn + câu trích) — có khi được xem đáp án. SQL 34. */
+  evidence?: Record<string, PassageEvidence>;
   canReveal: boolean;
   best: number;
 }
@@ -232,6 +235,8 @@ export interface QPackReportRow {
   inProgress: boolean;
   /** Số câu viết chờ chấm (mọi lần đã nộp của em). */
   pending?: number;
+  /** Kết quả từng câu ở lần làm tốt nhất (id câu → 0..1); câu chờ chấm không có. SQL 34. */
+  bestItems?: Record<string, number>;
 }
 
 export interface QPackReport {
@@ -258,6 +263,8 @@ export interface QPackService {
   /* thầy/cô */
   /** Hồ sơ học sinh: các bài giao gói câu hỏi / đọc hiểu của một em (thầy/cô). */
   studentHistory(studentId: string): Promise<StudentPackResult[]>;
+  /** Hồ sơ học sinh: kĩ năng đọc (câu gắn tag kn:…) gộp từ lần làm tốt nhất của mỗi bài giao (thầy/cô). SQL 34. */
+  readingSkills(studentId: string): Promise<ReadingSkillStat[]>;
   list(filter?: { subject?: SubjectId; grade?: Grade }): Promise<QPack[]>;
   get(id: string): Promise<QPack>;
   save(input: QPackInput): Promise<QPack>;

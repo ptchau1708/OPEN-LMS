@@ -89,3 +89,18 @@
 .qp-grade__cmt { display: grid; gap: 4px; }
 .qp-grade__cmt textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--p-line); border-radius: 8px; font: inherit; resize: vertical; background: var(--p-surface); color: var(--p-ink); }
 .qp-grade__act { align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Theo dõi bài giao › Kĩ năng đọc */
+.qp-skl-class { display: grid; gap: 8px; padding-top: 4px; padding-bottom: 10px; }
+.qp-skl { display: grid; grid-template-columns: minmax(9em, auto) 4.5em minmax(80px, 1fr) 3.5em; align-items: center; gap: 10px; }
+.qp-skl .dh-kn { justify-self: start; }
+.qp-skl b { text-align: right; font-variant-numeric: tabular-nums; }
+.qp-skl-table td.qp-skl-cell { font-variant-numeric: tabular-nums; font-weight: 600; }
+.qp-skl-table td.is-low { color: var(--tc-danger, #b91c1c); background: var(--tc-danger-soft, #fde8e8); }
+.qp-skl-table td.is-high { color: var(--tc-ok, #15803d); }
+.qp-skl-groups { padding-top: 10px; padding-bottom: 12px; }
+.qp-skl-h3 { margin: 0 0 6px; font-size: 15px; }
+.qp-skl-groups ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.qp-skl-groups li { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--p-line); }
+.qp-skl-groups li p { margin: 4px 0 0; }
+@media (max-width: 640px) { .qp-skl { grid-template-columns: minmax(0, 1fr) auto; } .qp-skl .qp-bar { grid-column: 1 / -1; } }

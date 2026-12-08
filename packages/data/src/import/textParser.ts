@@ -11,7 +11,7 @@
  *  - câu không có lựa chọn → Điền đáp án (có đáp án nếu đề ghi, không thì "thiếu đáp án")
  *  - khối không hiểu được → giữ nguyên chữ, đánh dấu "cần xem lại"
  */
-import type { Grade, Item, ItemBase, SubjectId } from '@openedu/contracts';
+import { parseEvidence, parseReadingSkill, withSkillTag, type Grade, type Item, type ItemBase, type PassageEvidence, type ReadingSkill, type SubjectId } from '@openedu/contracts';
 import { promptKey } from './dedupe';
 import { detectDocMeta, nearestGradeFor, parseDifficulty, parseGrade, parseSkills, parseSubject } from './meta';
 import { isTypedBlock, parseTypedBlock } from './typedBlock';
@@ -330,6 +330,8 @@ function draft(item: Item, source: DraftSource, raw: string, extra: Partial<Draf
 
 /** Dòng khai báo riêng của một câu: "Môn: …", "Lớp: …", "Mã kĩ năng: …", "Mức độ: …" (phải có dấu hai chấm). */
 const BLOCK_FIELD = /^(môn(?:\s*học)?|lớp|khối|mã\s*k[iỹĩy]\s*năng|k[iỹĩy]\s*năng|mã\s*yccđ|yccđ|mức\s*độ)\s*[:：]\s*(.+)$/i;
+/** Đọc hiểu: "Kĩ năng đọc: Suy luận", "Bằng chứng: đoạn 2 — “…”" (phải có dấu hai chấm). */
+const READ_FIELD = /^(k[iỹĩy]\s*năng\s*đọc|quá\s*trình\s*đọc|bằng\s*chứng|căn\s*cứ)\s*[:：]\s*(.+)$/i;
 
 function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, source: DraftSource, numbered: boolean): DraftItem[] {
   const raw = b.lines.join('\n').trim();
@@ -339,7 +341,21 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
   let bGrade: Grade | undefined;
   let bDiff: ItemBase['difficulty'] | undefined;
   let bSkillRaw = '';
+  let bRead: ReadingSkill | undefined;
+  let bEvidence: PassageEvidence | undefined;
   b.lines.forEach((l, i) => {
+    const rf = i > 0 ? l.match(READ_FIELD) : null;
+    if (rf) {
+      const k = rf[1].toLowerCase().normalize('NFC');
+      if (k.startsWith('bằng') || k.startsWith('căn')) {
+        const ev = parseEvidence(rf[2]);
+        if (ev) bEvidence = ev; else fieldNotes.push(`Không hiểu bằng chứng «${rf[2].trim()}»`);
+      } else {
+        bRead = parseReadingSkill(rf[2]);
+        if (!bRead) fieldNotes.push(`Không hiểu kĩ năng đọc «${rf[2].trim()}» (Tìm thông tin | Suy luận | Hiểu ý, tổng hợp | Đánh giá, liên hệ)`);
+      }
+      return;
+    }
     const fd = i > 0 ? l.match(BLOCK_FIELD) : null;
     if (!fd) return;
     const k = fd[1].toLowerCase().normalize('NFC');
@@ -379,7 +395,7 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
       if (ph() === 'options') gap = true;
       continue;
     }
-    if (li > 0 && BLOCK_FIELD.test(line)) {
+    if (li > 0 && (BLOCK_FIELD.test(line) || READ_FIELD.test(line))) {
       lastField = null;
       if (ph() === 'options') gap = true;
       continue;
@@ -460,9 +476,10 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
     if (expl) it.explanation = expl;
     if (bSkills?.codes.length) it.skills = bSkills.codes;
     else if (d.skills?.length && !it.skills?.length) it.skills = [...d.skills];
+    if (bRead) it.tags = withSkillTag(it.tags, bRead);
     const given = { ...(bDiff ?? difficulty ? { difficulty: true } : {}), ...(bSubject ? { subject: true } : {}), ...(bGrade ? { grade: true } : {}) };
     const notes = [...fieldNotes, ...(extra.notes ?? [])];
-    return draft(it, source, raw, { ...(Object.keys(given).length ? { given } : {}), ...extra, notes });
+    return draft(it, source, raw, { ...(Object.keys(given).length ? { given } : {}), ...(bEvidence ? { evidence: bEvidence } : {}), ...extra, notes });
   };
 
   if (!prompt && opts.length === 0) {

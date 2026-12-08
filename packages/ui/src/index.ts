@@ -16,7 +16,7 @@ export { Mascot, MascotBubble } from './mascots/Mascot';
 export type { MascotProps, MascotBubbleProps } from './mascots/Mascot';
 export { Media } from './components/Media';
 export type { MediaProps } from './components/Media';
-export { SpeakButton } from './components/SpeakButton';
+export { SpeakButton, useSpeechOwner } from './components/SpeakButton';
 export type { SpeakButtonProps } from './components/SpeakButton';
 export { StarCount, StarBurst, StarShape } from './components/Stars';
 export type { StarCountProps, StarBurstProps } from './components/Stars';

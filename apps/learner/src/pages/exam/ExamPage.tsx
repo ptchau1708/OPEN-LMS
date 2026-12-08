@@ -39,6 +39,8 @@ export default function ExamPage() {
   const { examId = '' } = useParams();
   const me = useMe();
   const settings = resolveSettings(me);
+  // hỗ trợ đọc của em (thầy/cô bật): nghe và dò theo, dễ đọc — đề kiểm tra vẫn dùng; không có khởi động từ ngữ, không chỉ đoạn
+  const assist = { listen: !!settings.listenAlong, easy: !!settings.easyRead };
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useExamService();
@@ -396,10 +398,10 @@ export default function ExamPage() {
       <div className={`ln-ex-main${split ? ' is-split' : ''}`}>
         {gate && curP ? (
           <div className="ln-qp-gatewrap" data-testid="exam-reading-gate">
-            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} />
+            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} assist={assist} warmup={false} />
           </div>
         ) : null}
-        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc" data-testid="exam-passage"><PassageView passage={curP} /></aside> : null}
+        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc" data-testid="exam-passage"><PassageView passage={curP} assist={assist} /></aside> : null}
         {!gate ? (
         <section className="ln-ex-q" aria-label={`Câu ${idx + 1}`}>
           {curP && layout === 'stack' ? <PassageBar passage={curP} onOpen={() => setSheet(true)} /> : null}
@@ -449,7 +451,7 @@ export default function ExamPage() {
           <p className="ln-ex-legend"><i className="is-done" /> đã làm <i className="is-flag" /> xem lại</p>
         </aside>
       </div>
-      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} /> : null}
+      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} assist={assist} /> : null}
       {confirm ? (
         <div className="ln-ex-scrim" role="dialog" aria-modal="true" aria-label="Nộp bài">
           <div className="ln-ex-confirm">

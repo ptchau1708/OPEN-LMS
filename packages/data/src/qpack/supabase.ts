@@ -19,6 +19,8 @@ import {
   type QPackSettings,
   type QPackState,
   type QPackTaskInfo,
+  type PassageEvidence,
+  type ReadingSkillStat,
 } from '@openedu/contracts';
 import { fetchStudentResults, forgetStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
@@ -65,6 +67,26 @@ function fromRow(r: Row): QPackAttemptRow {
   };
 }
 
+/** Bằng chứng trong bài đọc { id câu: { blocks, quote? } } (SQL 34). */
+function evidenceJson(v: Row): Record<string, PassageEvidence> {
+  const out: Record<string, PassageEvidence> = {};
+  for (const [k, e] of Object.entries(v)) {
+    const x = (e ?? {}) as Row;
+    const blocks = (Array.isArray(x.blocks) ? x.blocks : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    const quote = typeof x.quote === 'string' ? x.quote.trim() : '';
+    if (blocks.length || quote) out[k] = { blocks, ...(quote ? { quote } : {}) };
+  }
+  return out;
+}
+
+/** Kết quả từng câu (id → 0..1) của lần làm tốt nhất (SQL 34). */
+function bestItemsJson(v: unknown): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, f] of Object.entries(v as Row)) out[k] = Math.max(0, Math.min(1, num(f)));
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function fromResultJson(r: Row): QPackResult {
   return {
     attemptId: String(r.attemptId), assignmentId: String(r.assignmentId), title: String(r.title ?? ''), attemptNo: num(r.attemptNo),
@@ -81,6 +103,7 @@ export function fromResultJson(r: Row): QPackResult {
     responses: (r.responses ?? {}) as Record<string, AnyResponse>,
     ...(r.keys ? { keys: r.keys as Record<string, unknown> } : {}),
     ...(r.explanations ? { explanations: r.explanations as Record<string, string> } : {}),
+    ...(r.evidence && typeof r.evidence === 'object' && Object.keys(r.evidence).length ? { evidence: evidenceJson(r.evidence as Row) } : {}),
     canReveal: !!r.canReveal, best: num(r.best),
   };
 }
@@ -89,6 +112,9 @@ export class SupabaseQPackService implements QPackService {
   constructor(private ds: DataSource) {}
   async studentHistory(studentId: string) {
     return (await fetchStudentResults(studentId)).packs;
+  }
+  async readingSkills(studentId: string): Promise<ReadingSkillStat[]> {
+    return (await fetchStudentResults(studentId)).skills ?? [];
   }
   private db(): Promise<V2Client> {
     return getSupabaseClient();
@@ -131,6 +157,7 @@ export class SupabaseQPackService implements QPackService {
         studentId: String(r.studentId), name: String(r.name ?? ''), attempts: num(r.attempts), attemptsLeft: left(r.attemptsLeft), extra: num(r.extra),
         ...(r.best !== undefined && r.best !== null ? { best: num(r.best) } : {}), ...(r.last !== undefined && r.last !== null ? { last: num(r.last), lastAt: String(r.lastAt ?? '') } : {}),
         inProgress: !!r.inProgress, ...(num(r.pending) ? { pending: num(r.pending) } : {}),
+        ...(bestItemsJson(r.bestItems) ? { bestItems: bestItemsJson(r.bestItems) } : {}),
       })),
       itemStats: ((j.itemStats ?? []) as Row[]).map((x) => ({ itemId: String(x.itemId), type: x.type as QPackItemResult['type'], done: num(x.done), correct: num(x.correct) })),
     };

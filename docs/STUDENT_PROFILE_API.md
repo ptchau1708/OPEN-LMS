@@ -78,4 +78,9 @@ phân số" (ôn lại đến hạn hôm nay) · Nam yếu số lớp triệu, l
 - Supabase: RPC `v2.student_results(p_student)` — chỉ thầy/cô của em (hoặc quản trị); ba dịch vụ dùng chung một lần gọi
   (`packages/data/src/results/supabase.ts`, nhớ 5 giây). Chưa chạy SQL 33 → thẻ báo cần chạy SQL 33, phần còn lại của hồ sơ vẫn chạy.
 - Bài làm từng câu vẫn lưu ở `qpack_answers`, `exam_answers`, `onthi_answers` như trước (không đổi).
+- **Kĩ năng đọc** (SQL 34): `StudentResults.skills: ReadingSkillStat[]` (`{ skill: 'tim'|'suy'|'tong'|'danh', total, score }`) —
+  câu gắn tag `kn:…` ở lần làm tốt nhất của mỗi bài giao gói câu hỏi (bỏ câu chờ chấm). `QPackService.readingSkills(studentId)`;
+  Supabase lấy từ `student_results.skills`. Thẻ hiện thanh tỉ lệ đúng từng kĩ năng + "Cần luyện thêm".
+- **Hỗ trợ đọc**: thẻ *Hỗ trợ đọc* (`ReadingSupportCard`) bật `settings.listenAlong` / `settings.easyRead` của em
+  (`useUpdateSettings`, RLS `profiles_update` cho thầy/cô của em — không cần SQL). App HS dùng ở mọi bài đọc.
 

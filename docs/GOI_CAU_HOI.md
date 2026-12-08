@@ -64,6 +64,8 @@ Bài chỉ 1 lượt: không chọn được (dùng “khi đã hết lượt”
 Từng em: số lần (đã làm / được làm, +lượt thêm), điểm cao nhất, lần gần nhất, trạng thái; *Xem bài* (từng lần, từng câu kèm đáp án,
 gợi ý, lời giải); *Cho làm thêm* (+1 lượt). Từng câu: tỉ lệ đúng (lần làm tốt nhất của mỗi em), bấm để xem câu + lời giải.
 *Xuất Excel*: trang “Từng em” và “Từng câu”. Thẻ bài trên trang Giao bài hiện điểm cao nhất từng em.
+Gói có câu gắn **kĩ năng đọc** (`kn:`): thêm phần *Kĩ năng đọc* — tỉ lệ đúng từng kĩ năng của cả lớp, bảng từng em,
+**gợi ý nhóm cần hỗ trợ** (dưới 50%) kèm cách giúp; Excel thêm trang “Kĩ năng đọc” (SQL 34, docs/DOC_HIEU.md › Hỗ trợ đọc).
 
 ## Học sinh
 - Trang Hôm nay có nhiệm vụ “n câu · m phút · điểm cao nhất · còn k lượt”; thông báo *Bài mới* mở thẳng bài.
@@ -73,6 +75,8 @@ gợi ý, lời giải); *Cho làm thêm* (+1 lượt). Từng câu: tỉ lệ �
   nút **Gợi ý** (khi bài cho xem), tự lưu từng câu, hết giờ tự nộp (thử lại giãn dần khi mất mạng).
 - Kết quả (`/ket-qua/:attemptId`): điểm **thang 10**, đúng / chưa đúng / bỏ trống, điểm cao nhất; xem lại từng câu —
   đáp án + **lời giải chi tiết** chỉ khi được xem.
+- **Sửa các câu chưa đúng** (còn lượt, có câu đúng và câu chưa đúng): lượt mới `/lam?sua=<lần trước>` điền sẵn các câu đã đúng,
+  mở ngay câu chưa đúng đầu tiên; nút *Làm lại từ đầu* vẫn còn. Câu đọc hiểu có bằng chứng: bấm *Gợi ý* thấy “Câu trả lời ở đoạn N”.
 
 ## Chấm điểm
 Thang 10: mỗi câu có chấm được `10 / số câu chấm được` điểm, **có điểm từng phần** (ghép cặp, nhiều ý…: theo tỉ lệ đúng).

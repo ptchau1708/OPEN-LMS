@@ -1,11 +1,15 @@
 /**
  * Hồ sơ học sinh › Bài làm & kết quả: các bài giao gói câu hỏi / đọc hiểu, đề kiểm tra, ôn thi của em
- * (RPC v2.student_results — SQL 33). Mỗi dòng mở đúng trang theo dõi / chấm của bài đó.
+ * (RPC v2.student_results — SQL 33; kĩ năng đọc — SQL 34). Mỗi dòng mở đúng trang theo dõi / chấm của bài đó.
+ * Hỗ trợ đọc (ReadingSupportCard): thầy/cô bật "Hỗ trợ nghe" / "Dễ đọc" cho em (lưu trong cài đặt của em).
  */
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { SUBJECTS, TT27_TERM_LABEL, type StudentExamResult, type StudentPackResult } from '@openedu/contracts';
-import { fmtScore10, useStudentResults } from '@openedu/data';
+import {
+  READING_SKILL_HINT, READING_SKILL_LABEL, skillPct, SKILL_WEAK, SUBJECTS, TT27_TERM_LABEL, type Profile, type ReadingSkillStat, type StudentExamResult,
+  type StudentPackResult, type StudentSettings,
+} from '@openedu/contracts';
+import { fmtScore10, useStudentResults, useUpdateSettings } from '@openedu/data';
 import { ErrorNote, Loading, Seg } from './common';
 import { cx, fmtDate, fmtDateTime } from '../lib/format';
 
@@ -46,6 +50,7 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
           ✍ Còn bài chờ thầy/cô chấm: {[pendingPacks ? `${pendingPacks} gói câu hỏi` : '', pendingExams ? `${pendingExams} đề kiểm tra` : ''].filter(Boolean).join(', ')}.
         </p>
       ) : null}
+      {d?.skills?.length && tab === 'goi' ? <ReadingSkillBars skills={d.skills} /> : null}
       {q.isLoading ? <Loading /> : q.error ? <ErrorNote error={q.error} onRetry={() => void q.refetch()} /> : !d ? null : tab === 'goi' ? (
         !d.packs.length ? <p className="tc-muted tc-small">Em chưa được giao gói câu hỏi nào.</p> : (
           <div className="tc-tablewrap">
@@ -118,6 +123,67 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
           </div>
         )
       )}
+    </section>
+  );
+}
+
+/** Kĩ năng đọc của em (câu gắn kĩ năng, lần làm tốt nhất của mỗi bài giao). */
+function ReadingSkillBars({ skills }: { skills: ReadingSkillStat[] }) {
+  const weak = skills.filter((x) => x.total > 0 && x.score / x.total < SKILL_WEAK);
+  return (
+    <div className="tc-res-skills" data-testid="profile-reading-skills">
+      <h3 className="tc-h3">Kĩ năng đọc <span className="tc-muted tc-small">(các bài đọc hiểu — lần làm tốt nhất mỗi bài)</span></h3>
+      <ul>
+        {skills.map((x) => {
+          const pct = skillPct(x);
+          return (
+            <li key={x.skill} title={READING_SKILL_HINT[x.skill]}>
+              <span className={cx('dh-kn', `dh-kn--${x.skill}`)}>{READING_SKILL_LABEL[x.skill]}</span>
+              <span className={cx('tc-res-bar', pct < 50 && 'is-low')} aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+              <b>{pct}%</b>
+              <small className="tc-muted">{x.total} câu</small>
+            </li>
+          );
+        })}
+      </ul>
+      {weak.length ? <p className="tc-small tc-warn">Cần luyện thêm: {weak.map((x) => READING_SKILL_LABEL[x.skill].toLowerCase()).join(', ')}.</p> : null}
+    </div>
+  );
+}
+
+const SUPPORTS: { key: 'listenAlong' | 'easyRead'; label: string; desc: string }[] = [
+  { key: 'listenAlong', label: 'Hỗ trợ nghe', desc: 'Bài đọc mở sẵn "Nghe và dò theo": máy đọc từng câu (chậm hơn), câu đang đọc sáng màu để em dò theo.' },
+  { key: 'easyRead', label: 'Dễ đọc', desc: 'Bài đọc chữ thưa, dòng ngắn, nền dịu mắt (em vẫn tự tắt được trên máy của em).' },
+];
+
+/** Thầy/cô bật hỗ trợ đọc cho em (đọc chậm, khó khăn về đọc). */
+export function ReadingSupportCard({ student }: { student: Profile }) {
+  const upd = useUpdateSettings();
+  const [cur, setCur] = useState<Partial<StudentSettings>>(() => ({ ...(student.settings ?? {}) }));
+  const [saved, setSaved] = useState('');
+  const flip = (k: 'listenAlong' | 'easyRead') => {
+    const v = !cur[k];
+    const label = SUPPORTS.find((x) => x.key === k)!.label;
+    setCur((c) => ({ ...c, [k]: v }));
+    setSaved('');
+    upd.mutate({ userId: student.id, settings: { [k]: v } }, {
+      onSuccess: () => setSaved(`Đã lưu: ${label} — ${v ? 'bật' : 'tắt'}. Em thấy thay đổi ở lần mở bài đọc tiếp theo.`),
+      onError: () => setCur((c) => ({ ...c, [k]: !v })),
+    });
+  };
+  return (
+    <section className="tc-card tc-noprint" data-testid="profile-reading-support">
+      <header className="tc-card__head"><h2>Hỗ trợ đọc</h2><span className="tc-muted tc-small">Dùng cho bài đọc hiểu, đề kiểm tra có bài đọc</span></header>
+      <div className="tc-res-support">
+        {SUPPORTS.map((x) => (
+          <label key={x.key} className="tc-check tc-res-supportrow">
+            <input type="checkbox" checked={!!cur[x.key]} disabled={upd.isPending} onChange={() => flip(x.key)} data-testid={`support-${x.key}`} />
+            <span><b>{x.label}</b><br /><small className="tc-muted">{x.desc}</small></span>
+          </label>
+        ))}
+      </div>
+      {saved ? <p className="tc-small tc-ok" role="status">{saved}</p> : null}
+      <ErrorNote error={upd.error} />
     </section>
   );
 }

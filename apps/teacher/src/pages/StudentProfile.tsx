@@ -12,7 +12,7 @@ import { useRemediate } from '../lib/remediate';
 import { DuelStatsBlock } from '../components/DuelStats';
 import { ExternalActivitiesCard } from '../components/ExternalActivities';
 import { StudentNotesCard } from '../components/StudentNotes';
-import { StudentResultsCard } from '../components/StudentResults';
+import { ReadingSupportCard, StudentResultsCard } from '../components/StudentResults';
 import { ProfileDash } from './ProfileDash';
 
 const KIND_LABEL: Record<TimelineKind, string> = { lesson: 'Bài giảng', practice: 'Luyện tập', arena: 'Leo tháp', live: 'Lớp trực tiếp', reward: 'Phần thưởng', remediation: 'Ôn tập', work: 'Bài làm', behavior: 'Thi đua' };
@@ -147,6 +147,7 @@ export default function StudentProfile({ user }: { user: Profile }) {
       </section>
 
       <StudentResultsCard studentId={studentId} />
+      <ReadingSupportCard key={s.id} student={s} />
       <WorkSection p={p} />
       <div className="tc-grid2">
         <BehaviorSection p={p} />

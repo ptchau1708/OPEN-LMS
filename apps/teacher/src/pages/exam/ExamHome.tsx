@@ -7,6 +7,7 @@ import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead } from '../../comp
 import { fmtDateTime } from '../../lib/format';
 import { ExamTabs, fmtPoints } from './shared';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
+import { ShareLinkButton } from '../../components/ShareLink';
 import { DuplicateDialog } from './DuplicateDialog';
 
 export default function ExamHome({ user }: { user: Profile }) {
@@ -92,6 +93,7 @@ export default function ExamHome({ user }: { user: Profile }) {
                           <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/in`)}>Bản in</Btn>
                           <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/sua`)}>Soạn</Btn>
                           <Btn size="sm" onClick={() => { setMsg(null); setDup(e); }} data-testid="exam-dup">Nhân bản / giao lớp khác</Btn>
+                          {e.status === 'published' ? <ShareLinkButton compact info={{ kind: 'exam', id: e.id, title: e.title, openAt: e.openAt, dueAt: e.closeAt, note: `${e.durationMin} phút, ${e.maxAttempts > 1 ? `làm tối đa ${e.maxAttempts} lần` : 'làm một lần'}` }} /> : null}
                           {e.status === 'published' ? <ShareClassroomButton kind="exam" id={e.id} title={e.title} compact /> : null}
                           <Btn size="sm" kind="primary" onClick={() => nav(`/de-kiem-tra/${e.id}/ket-qua`)}>Kết quả</Btn>
                           <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá đề ${e.title}`} title="Xoá đề" onClick={() => setAskDel(e.id)} data-testid="exam-delete" />

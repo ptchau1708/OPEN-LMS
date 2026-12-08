@@ -32,6 +32,10 @@ export interface StudentSettings {
   autoRead: boolean;
   sound: boolean;
   reducedMotion: boolean;
+  /** Hỗ trợ nghe (thầy/cô bật cho em đọc chậm): bài đọc mở sẵn thanh "Nghe và dò theo", tốc độ đọc chậm hơn. */
+  listenAlong?: boolean;
+  /** Chế độ dễ đọc mặc định: chữ thưa, dòng ngắn, nền dịu. Em vẫn tự tắt / bật được trên máy. */
+  easyRead?: boolean;
 }
 
 export interface ClassInfo {

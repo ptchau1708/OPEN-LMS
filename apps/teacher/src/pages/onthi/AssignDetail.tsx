@@ -13,6 +13,7 @@ import { Icon, KidShell } from '@openedu/ui';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { fmtDateTime, toLocalInput, typeLabel } from '../../lib/format';
 import { AssignDialog } from './AssignDialog';
+import { ShareLinkButton } from '../../components/ShareLink';
 import { STYLE_LABEL } from './OnThiHome';
 import './onthi.css';
 
@@ -106,6 +107,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
         actions={<>
           <Btn icon="back" onClick={() => nav('/on-thi')}>Danh sách</Btn>
           <Btn icon="bell" kind="primary" disabled={busy || !waiting.length || Date.now() < Date.parse(a.openAt)} onClick={() => doRemind()} title="Gửi thông báo cho các em chưa xong" data-testid="ot-asg-remind-all">Nhắc em chưa xong ({waiting.length})</Btn>
+          <ShareLinkButton info={{ kind: 'onthi', id: a.id, title: a.title, openAt: a.openAt, dueAt: a.dueAt ?? null, note: `${a.setIds.length} vòng, ${a.unlock === 'pass' ? 'đạt vòng trước mới mở vòng sau' : 'nộp vòng trước là mở vòng sau'}`, students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />
           <Btn icon="upload" onClick={exportXlsx} disabled={!n} data-testid="ot-asg-xlsx">Xuất Excel</Btn>
           {mine ? <Btn icon="settings" onClick={() => setEdit(true)}>Sửa</Btn> : null}
           {mine ? <Btn kind="ghost" icon="trash" onClick={() => setAskDel(true)}>Xoá</Btn> : null}

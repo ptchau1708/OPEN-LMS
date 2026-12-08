@@ -846,3 +846,56 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-res-chip { margin-left: 6px; }
 .tc-res-ok { color: var(--tc-ok, #15803d); }
 .tc-res-no { color: var(--tc-warn); }
+
+/* Chia sẻ link bài đã giao (nhóm Zalo / gửi riêng / QR) */
+.tc-share { display: grid; gap: 14px; }
+.tc-share__warn { margin: 0; }
+.tc-share__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; }
+.tc-share__left { display: grid; gap: 10px; min-width: 0; }
+.tc-share__h { margin: 0; font-size: 15px; }
+.tc-share__linkrow { display: flex; gap: 8px; align-items: center; }
+.tc-share__link { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.tc-share__msg { display: grid; gap: 4px; }
+.tc-share__msg textarea { resize: vertical; line-height: 1.45; }
+.tc-share__qr { margin: 0; display: grid; gap: 6px; justify-items: center; max-width: 190px; text-align: center; padding: 10px; border: 1px solid var(--p-line); border-radius: 10px; background: #fff; }
+.tc-share__qr figcaption { color: #444; }
+.tc-share__people { display: grid; gap: 8px; border-top: 1px solid var(--p-line); padding-top: 12px; }
+.tc-share__peoplehead { justify-content: space-between; align-items: center; }
+.tc-share__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; max-height: 38vh; overflow: auto; }
+.tc-share__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--p-line); border-radius: 8px; }
+.tc-share__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .tc-share__main { grid-template-columns: minmax(0, 1fr); } .tc-share__qr { justify-self: center; } }
+
+/* Chip kĩ năng đọc (Tìm thông tin · Suy luận · Hiểu ý, tổng hợp · Đánh giá, liên hệ) — Đọc hiểu, theo dõi bài giao, hồ sơ học sinh */
+.dh-kn-counts { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dh-kn { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.6; background: var(--p-bg); color: var(--p-ink); border: 1px dashed var(--p-line); }
+.dh-kn--tim { background: #eef6ff; border-color: #a9c8ee; color: #1f4f8a; }
+.dh-kn--suy { background: #f4effe; border-color: #c8b6f0; color: #5b3aa6; }
+.dh-kn--tong { background: #eaf7f4; border-color: #a6dccf; color: #11695a; }
+.dh-kn--danh { background: #fdf0f3; border-color: #efb7c4; color: #9b2747; }
+.dh-kn--none { background: #fff6d8; border-color: #ecd690; color: #7a5a00; }
+.dh-kn--ev { background: #fff8e0; border-color: #e7cf7a; color: #6b5200; }
+.dh-kn.is-zero { opacity: .55; }
+@media (prefers-color-scheme: dark) {
+  .dh-kn--tim { background: #132842; border-color: #34598a; color: #a9cbf5; }
+  .dh-kn--suy { background: #261b42; border-color: #5a4596; color: #cdb9ff; }
+  .dh-kn--tong { background: #0f2e28; border-color: #2c6d60; color: #95e0cf; }
+  .dh-kn--danh { background: #3a1621; border-color: #85384f; color: #f6b3c5; }
+  .dh-kn--none, .dh-kn--ev { background: #3a3110; border-color: #74621e; color: #f1dc8c; }
+}
+
+
+/* Hồ sơ học sinh › kĩ năng đọc, hỗ trợ đọc */
+.tc-res-skills { margin: 4px 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--p-line); }
+.tc-res-skills .tc-h3 { margin: 0 0 6px; }
+.tc-res-skills ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.tc-res-skills li { display: grid; grid-template-columns: minmax(9em, auto) minmax(80px, 1fr) 3.2em 4em; gap: 10px; align-items: center; }
+.tc-res-skills li .dh-kn { justify-self: start; }
+.tc-res-skills li b { text-align: right; font-variant-numeric: tabular-nums; }
+.tc-res-bar { display: block; height: 8px; border-radius: 999px; background: var(--tc-surface-2); overflow: hidden; }
+.tc-res-bar i { display: block; height: 100%; background: var(--tc-ok); border-radius: 999px; }
+.tc-res-bar.is-low i { background: var(--tc-warn); }
+.tc-res-skills p { margin: 6px 0 0; }
+.tc-res-support { display: grid; gap: 8px; }
+.tc-res-supportrow { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--p-line); cursor: pointer; }
+.tc-res-supportrow input { margin-top: 4px; }

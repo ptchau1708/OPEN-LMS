@@ -2,7 +2,7 @@
  * Hồ sơ học sinh › Bài làm & kết quả — bản Supabase: một RPC v2.student_results (SQL 33) cho cả ba phần
  * (gói câu hỏi / đọc hiểu, đề kiểm tra, ôn thi). Ba dịch vụ gọi chung một lần (nhớ 5 giây theo em).
  */
-import type { StudentExamResult, StudentOnThiResult, StudentPackResult, StudentResults } from '@openedu/contracts';
+import { READING_SKILLS, type ReadingSkill, type StudentExamResult, type StudentOnThiResult, type StudentPackResult, type StudentResults } from '@openedu/contracts';
 import { getSupabaseClient } from '../supabase/client';
 
 type Row = Record<string, unknown>;
@@ -45,7 +45,9 @@ function onthi(r: Row): StudentOnThiResult {
 /** Chuyển kết quả RPC sang kiểu chung (dùng cả trong kiểm thử). */
 export function fromStudentResultsJson(d: Row | null): StudentResults {
   const arr = (v: unknown) => (Array.isArray(v) ? (v as Row[]) : []);
-  return { packs: arr(d?.packs).map(pack), exams: arr(d?.exams).map(exam), onthi: arr(d?.onthi).map(onthi) };
+  const skills = arr(d?.skills).filter((x) => READING_SKILLS.includes(x.skill as ReadingSkill))
+    .map((x) => ({ skill: x.skill as ReadingSkill, total: Number(x.total ?? 0) || 0, score: Number(x.score ?? 0) || 0 }));
+  return { packs: arr(d?.packs).map(pack), exams: arr(d?.exams).map(exam), onthi: arr(d?.onthi).map(onthi), ...(skills.length ? { skills } : {}) };
 }
 
 export function fetchStudentResults(studentId: string): Promise<StudentResults> {

@@ -19,6 +19,8 @@ const TOGGLES: { key: keyof StudentSettings; label: string; desc: string; icon: 
   { key: 'autoRead', label: 'Tự đọc đề bài', desc: 'Máy đọc to đề bài khi mở câu hỏi', icon: 'speaker' },
   { key: 'sound', label: 'Âm thanh và rung', desc: 'Tiếng “ting” khi đúng, nhạc khi nhận sao, rung nhẹ trên điện thoại Android', icon: 'star' },
   { key: 'reducedMotion', label: 'Giảm chuyển động', desc: 'Ít hình động hơn cho dịu mắt', icon: 'settings' },
+  { key: 'easyRead', label: 'Bài đọc dễ đọc', desc: 'Bài đọc hiểu: chữ thưa, dòng ngắn, nền dịu mắt', icon: 'book' },
+  { key: 'listenAlong', label: 'Hỗ trợ nghe bài đọc', desc: 'Mở sẵn “Nghe và dò theo”: máy đọc từng câu, em nhìn chữ đọc theo', icon: 'speaker' },
 ];
 
 export default function Me() {
@@ -41,6 +43,8 @@ export default function Me() {
   const flip = (k: keyof StudentSettings) => {
     const v = !s[k];
     if (k === 'sound') { setSoundEnabled(v); if (v) sfx.correct(); } else sfx.tap();
+    // bài đọc nhớ lựa chọn "Dễ đọc" trên máy — đổi ở đây thì bỏ lựa chọn cũ để theo cài đặt mới
+    if (k === 'easyRead') { try { localStorage.removeItem('oe.reading.easy'); } catch { /* bỏ qua */ } }
     update.mutate({ userId: me.id, settings: { [k]: v } }, { onError: () => toast('Chưa lưu được, em thử lại nhé!', 'try') });
   };
 
@@ -89,7 +93,7 @@ export default function Me() {
         <h2 className="ln-h2">Cài đặt của em</h2>
         <div className="ln-toggle-list k-card">
           {TOGGLES.map((t) => (
-            <button key={t.key} type="button" role="switch" aria-checked={s[t.key]} className={`ln-toggle${s[t.key] ? ' is-on' : ''}`} onClick={() => flip(t.key)} disabled={update.isPending}>
+            <button key={t.key} type="button" role="switch" aria-checked={!!s[t.key]} className={`ln-toggle${s[t.key] ? ' is-on' : ''}`} onClick={() => flip(t.key)} disabled={update.isPending}>
               <span className="ln-toggle__icon"><Icon name={t.icon} size={26} /></span>
               <span className="ln-toggle__text"><strong>{t.label}</strong><span>{t.desc}</span></span>
               <span className="ln-switch" aria-hidden="true"><i /></span>

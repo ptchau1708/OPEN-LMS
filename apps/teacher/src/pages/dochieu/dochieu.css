@@ -52,3 +52,19 @@
 /* Hàng câu hỏi trong soạn bài đọc: chữ đề bài rộng, chip + mức xuống dòng khi chật. */
 .dh-editor__qs .qp-items__row { flex-wrap: wrap; row-gap: 4px; }
 .dh-editor__qs .qp-items__text { flex: 1 1 60%; min-width: 12em; }
+
+/* Kĩ năng đọc trong soạn bài đọc */
+.dh-preview__q h4 .dh-kn { margin-left: 6px; vertical-align: middle; }
+.dh-knsel { width: auto; min-width: 0; padding: 2px 6px; font-size: 13px; font-weight: 600; border-radius: 6px; }
+.dh-kn-warn { margin: 0; padding: 8px 12px 8px 28px; border-radius: 10px; background: var(--tc-warn-soft, #fef3c7); color: var(--tc-warn, #b45309); font-size: 13px; line-height: 1.5; }
+
+/* Bằng chứng từng câu */
+.dh-ev { padding: 2px 0 6px 30px; }
+.dh-ev__sum { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 13px; color: var(--p-muted); cursor: pointer; text-align: left; }
+.dh-ev__sum.is-set { color: var(--p-ink); font-weight: 600; }
+.dh-ev__sum:hover { text-decoration: underline; }
+.dh-ev__form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: var(--p-bg); border: 1px solid var(--p-line); }
+.dh-ev__chip { min-width: 34px; min-height: 32px; border-radius: 8px; border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.dh-ev__chip.is-on { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+.dh-ev__quote { flex: 1 1 100%; }
+.dh-warmcheck { display: flex; align-items: flex-start; gap: 8px; }

@@ -97,3 +97,97 @@ describe('Đọc hiểu — đọc tệp', () => {
     expect(r.drafts.map((d) => d.passage?.genre ?? '-')).toEqual(['tho', '-']);
   });
 });
+
+describe('Đọc hiểu — hỗ trợ đọc (bằng chứng, câu, kĩ năng đọc)', () => {
+  it('chia câu giữ nguyên chữ; câu đọc to theo đoạn / dòng thơ', async () => {
+    const { splitSentences, passageSentences } = await import('@openedu/contracts');
+    const line = 'Tháng mười, lúa chín rộ. Bà nói: "Con ăn đi!" Giá 3.5 nghìn… Hết';
+    const parts = splitSentences(line);
+    expect(parts.join('')).toBe(line);
+    expect(parts.map((x) => x.trim())).toEqual(['Tháng mười, lúa chín rộ.', 'Bà nói: "Con ăn đi!"', 'Giá 3.5 nghìn…', 'Hết']);
+    expect(splitSentences('')).toEqual([]);
+    const s = passageSentences(P({ body: 'A một. A hai.\nB một.' }));
+    expect(s.map((x) => [x.block, x.text])).toEqual([[1, 'A một.'], [1, 'A hai.'], [2, 'B một.']]);
+    expect(passageSentences(P({ genre: 'tho', body: 'Dòng một\nDòng hai\n\nDòng ba' })).map((x) => x.block)).toEqual([1, 1, 2]);
+  });
+
+  it('bằng chứng: dò câu trích, làm sạch, đọc dòng "Bằng chứng:"', async () => {
+    const { quoteBlock, cleanEvidence, parseEvidence } = await import('@openedu/contracts');
+    const p = P({ body: 'Một hai ba.\nBà em dậy từ lúc   gà gáy.\nHết.', itemIds: ['a', 'b', 'c'] });
+    expect(quoteBlock(p, '“bà em dậy từ lúc gà gáy”')).toBe(2);
+    expect(quoteBlock(p, 'không có')).toBe(0);
+    expect(cleanEvidence({ ...p, evidence: { a: { blocks: [3, 3, 9, 1], quote: '  x   y ' }, b: { blocks: [] }, z: { blocks: [1] } } })).toEqual({ a: { blocks: [1, 3], quote: 'x y' } });
+    expect(parseEvidence('đoạn 2')).toEqual({ blocks: [2] });
+    expect(parseEvidence('Đoạn 2, 4')).toEqual({ blocks: [2, 4] });
+    expect(parseEvidence('khổ 1–2')).toEqual({ blocks: [1, 2] });
+    expect(parseEvidence('đoạn 4 — “Mỗi hạt gạo là bao giọt mồ hôi.”')).toEqual({ blocks: [4], quote: 'Mỗi hạt gạo là bao giọt mồ hôi.' });
+    expect(parseEvidence('đoạn 3: Mùi xôi đỗ thơm lừng')).toEqual({ blocks: [3], quote: 'Mùi xôi đỗ thơm lừng' });
+    expect(parseEvidence('"Lúa chín vàng"')).toEqual({ blocks: [], quote: 'Lúa chín vàng' });
+    expect(parseEvidence('  ')).toBeNull();
+  });
+
+  it('kĩ năng đọc: tag kn:…, đọc chữ thầy/cô ghi, đếm, nhắc lệch, gộp kết quả, nhóm cần hỗ trợ', async () => {
+    const c = await import('@openedu/contracts');
+    expect(c.itemSkill({ tags: ['muc:1', 'kn:suy'] })).toBe('suy');
+    expect(c.itemSkill({ tags: ['kn:xyz'] })).toBeUndefined();
+    expect(c.withSkillTag(['muc:2', 'kn:tim'], 'danh')).toEqual(['muc:2', 'kn:danh']);
+    expect(c.withSkillTag(['kn:tim'], undefined)).toEqual([]);
+    expect(['Tìm thông tin', 'suy luận', 'Hiểu ý, tổng hợp', 'Đánh giá, liên hệ', '2', 'kn:tong', 'linh tinh'].map(c.parseReadingSkill))
+      .toEqual(['tim', 'suy', 'tong', 'danh', 'suy', 'tong', undefined]);
+    const counts = c.skillCounts([{ tags: ['kn:tim'] }, { tags: ['kn:tim'] }, { tags: ['kn:tim'] }, { tags: ['kn:tim'] }, {}]);
+    expect(counts).toEqual({ tim: 4, suy: 0, tong: 0, danh: 0, none: 1 });
+    const w = c.skillWarnings(counts);
+    expect(w.some((x) => /Còn 1 câu/.test(x)) && w.some((x) => /60%/.test(x)) && w.some((x) => /suy luận/.test(x)) && w.some((x) => /đánh giá/.test(x))).toBe(true);
+    expect(c.skillWarnings({ tim: 1, suy: 1, tong: 1, danh: 1, none: 0 })).toEqual([]);
+    expect(c.skillWarnings({ tim: 0, suy: 0, tong: 0, danh: 0, none: 3 })[0]).toMatch(/Chưa gắn/);
+    const skillOf = (id: string) => (({ a: 'tim', b: 'tim', d: 'suy' }) as Record<string, import('@openedu/contracts').ReadingSkill>)[id];
+    const st = c.skillStats({ a: 1, b: 0.5, d: 0, x: 1 }, skillOf);
+    expect(st).toEqual([{ skill: 'tim', total: 2, score: 1.5 }, { skill: 'suy', total: 1, score: 0 }]);
+    expect(c.skillPct(st[0]!)).toBe(75);
+    const groups = c.skillSupportGroups([
+      { studentId: 's1', name: 'An', stats: st },
+      { studentId: 's2', name: 'Bình', stats: [{ skill: 'suy', total: 2, score: 1.5 }, { skill: 'tim', total: 2, score: 0.5 }] },
+    ]);
+    expect(groups.map((g) => [g.skill, g.students.map((s) => `${s.name} ${s.pct}`)])).toEqual([['tim', ['Bình 25']], ['suy', ['An 0']]]);
+  });
+
+  it('mẫu Word: "Em cần biết", "Kĩ năng đọc", "Bằng chứng" đọc được', async () => {
+    const { buildDocHieuTemplateDocx, docxToText, parseQuestionText } = await import('../import');
+    const { itemSkill } = await import('@openedu/contracts');
+    const res = parseQuestionText(docxToText(buildDocHieuTemplateDocx()).text, { grade: 5, subject: 'toan' }, 'docx');
+    expect(res.drafts.map((d) => itemSkill(d.item))).toEqual(['tim', 'tim', 'suy', 'tong', 'danh', 'tim', 'suy']);
+    expect(res.drafts.map((d) => d.evidence?.blocks.join(',') ?? '-')).toEqual(['1', '3', '4', '4', '-', '1', '2']);
+    expect(res.drafts[0].evidence?.quote).toBe('Trời vừa hửng sáng, con đường đất dẫn ra chợ quê đã rộn ràng tiếng nói cười.');
+    expect(res.drafts[0].passage?.background).toMatch(/^Chợ quê là nơi/);
+    expect(res.drafts[0].passage?.body.split('\n')).toHaveLength(4);
+    expect(res.drafts.every((d) => d.notes.length === 0)).toBe(true);
+    expect(res.drafts.every((d) => !/Kĩ năng đọc|Bằng chứng/.test(d.item.prompt.text))).toBe(true);
+  });
+
+  it('demo: HS chỉ thấy số đoạn; kết quả có câu trích khi được xem đáp án; báo cáo + hồ sơ có kĩ năng đọc', async () => {
+    const ds = new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
+    await ds.signIn('thayquang', '123456');
+    const svc = getDocHieuService(ds);
+    const full = (await svc.list({ grade: 5 }))[0]!;
+    expect([full.warmup, !!full.background, full.evidence?.['dh-tv5-lua-1']?.quote]).toEqual([true, true, 'Cánh đồng trải rộng như một tấm thảm vàng khổng lồ']);
+    const saved = await svc.save({ ...full, evidence: { ...full.evidence, 'dh-tv5-lua-6': { blocks: [9, 4] }, 'khong-co': { blocks: [1] } } });
+    expect([saved.evidence?.['dh-tv5-lua-6'], saved.evidence?.['khong-co']]).toEqual([{ blocks: [4] }, undefined]);
+    const { getQPackService } = await import('../qpack');
+    const q = getQPackService(ds);
+    const rep = await q.report('as-5a-dochieu');
+    const phuc = rep.students.find((x) => x.studentId === 'u-phuc5a3')!;
+    expect(phuc.bestItems?.['dh-tv5-lua-1']).toBe(1);
+    expect(phuc.bestItems && 'dh-tv5-lua-6' in phuc.bestItems).toBe(false); // câu viết chờ chấm
+    const [row] = await q.studentAttempts('as-5a-dochieu', 'u-phuc5a3');
+    expect((await q.result(row!.attemptId)).evidence?.['dh-tv5-lua-4']?.quote).toMatch(/^Mỗi hạt gạo/);
+    const skills = await q.readingSkills('u-phuc5a3');
+    expect(skills.map((s) => s.skill)).toEqual(['tim', 'suy', 'tong', 'danh']);
+    const { getStudentResults } = await import('../results');
+    expect((await getStudentResults(ds, 'u-phuc5a3')).skills).toEqual(skills);
+    await ds.signOut();
+    await ds.signIn('khang5a1', '123456');
+    const [kid] = await svc.forItems(['dh-tv5-lua-1']);
+    expect(kid!.evidence?.['dh-tv5-lua-1']).toEqual({ blocks: [1] });
+    expect([kid!.warmup, kid!.background?.length ? 'có' : 'không']).toEqual([true, 'có']);
+  });
+});

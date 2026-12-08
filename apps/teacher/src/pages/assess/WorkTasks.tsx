@@ -7,6 +7,7 @@ import { ClassPicker, QUEUE_TABS, useClassPick, useRoster } from '../../lib/asse
 import { fmtDateTime, shorten, toLocalInput } from '../../lib/format';
 import { RubricEditor, blankRubric } from './Rubrics';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
+import { ShareLinkButton } from '../../components/ShareLink';
 import { useFocusGrade } from '../../lib/focusGrade';
 
 const COUNT_COLS: { label: string; status: SubmissionStatus[]; tone?: string }[] = [
@@ -147,6 +148,7 @@ export default function WorkTasks({ user }: { user: Profile }) {
                     <Link className="tc-btn" to={`/cham-bai?lop=${classId}&bai=${t.id}&tab=${QUEUE_TABS[0].id}`}>Xem bài nộp</Link>
                     <Link className="tc-btn" to={`/bai-nop?lop=${classId}&bai=${t.id}`} title="Tải bài làm cả lớp kèm bảng chấm, tải lên bảng chấm, xoá ảnh cho nhẹ dung lượng">Tải bài làm / bảng chấm</Link>
                     <Btn icon="pencil" onClick={() => setEdit(t)}>Sửa</Btn>
+                    <ShareLinkButton info={{ kind: 'work', id: t.id, title: t.title, dueAt: t.dueAt ?? null }} />
                     <ShareClassroomButton kind="work" id={t.id} title={t.title} compact />
                     <span className="tc-ebar__spacer" />
                     <Btn kind="danger" icon="trash" aria-label={`Xóa ${t.title}`} onClick={() => setConfirm(t.id)} />

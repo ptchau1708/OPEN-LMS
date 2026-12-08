@@ -21,7 +21,7 @@
  *   Chạm vào hình                  : đề + "Vùng đúng: …" (ghi chú); ảnh và vùng chạm thêm ở bước soát (Sửa chi tiết)
  * Dòng chung (mọi dạng): Hướng dẫn: / Gợi ý: (cách làm), Lời giải: / Giải thích: (nhiều dòng được), Mức độ:, Môn:, Lớp:, Mã kĩ năng:
  */
-import { ACTIVITY_TYPES, uid, type Choice, type Item, type ItemType } from '@openedu/contracts';
+import { ACTIVITY_TYPES, parseEvidence, parseReadingSkill, uid, withSkillTag, type Choice, type Item, type ItemType } from '@openedu/contracts';
 import { foldVietnamese } from '../text';
 import { parseDifficulty, parseGrade, parseSkills, parseSubject } from './template';
 import { resolveChoiceAnswer } from './textParser';
@@ -75,7 +75,7 @@ export const isTypedBlock = (lines: string[]): boolean => lines.some((l) => TYPE
 type Field =
   | 'answer' | 'hint' | 'expl' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'passage' | 'bank' | 'listen' | 'lang'
   | 'sentence' | 'seconds' | 'sticks' | 'clock' | 'choices' | 'regions' | 'colors' | 'note' | 'extra'
-  | 'sample' | 'criteria' | 'minWords';
+  | 'sample' | 'criteria' | 'minWords' | 'readSkill' | 'evidence';
 const FIELDS: [Field, string[]][] = [
   ['answer', ['dap an', 'dap an dung', 'd a', 'da', 'ket qua', 'dap so', 'thu tu dung']],
   ['hint', ['goi y', 'huong dan', 'goi y cach lam', 'huong dan cach lam', 'cach lam']],
@@ -100,6 +100,8 @@ const FIELDS: [Field, string[]][] = [
   ['sample', ['dap an mau', 'bai mau', 'cau tra loi mau', 'tra loi mau', 'goi y tra loi']],
   ['criteria', ['y can co', 'cac y can co', 'cach cho diem', 'tieu chi', 'tieu chi cham', 'huong dan cham', 'bieu diem']],
   ['minWords', ['so tu toi thieu', 'it nhat', 'toi thieu']],
+  ['readSkill', ['ki nang doc', 'ky nang doc', 'qua trinh doc']],
+  ['evidence', ['bang chung', 'can cu', 'dan chung']],
   ['extra', ['the nhieu', 'tu nhieu', 'the gay nhieu', 'khong thuoc nhom nao', 'the khong thuoc nhom nao']],
 ];
 const FIELD_INDEX = new Map<string, Field>();
@@ -455,9 +457,18 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
   else if (d0.skills?.length) item.skills = [...d0.skills];
   if (F.hint) item.hint = F.hint;
   if (F.expl) item.explanation = F.expl;
+  // đọc hiểu: kĩ năng đọc (tag kn:…) + bằng chứng trong bài đọc
+  if (F.readSkill) {
+    const k = parseReadingSkill(F.readSkill);
+    if (k) item.tags = withSkillTag(item.tags, k);
+    else notes.push(`Không hiểu kĩ năng đọc «${F.readSkill}» (Tìm thông tin | Suy luận | Hiểu ý, tổng hợp | Đánh giá, liên hệ)`);
+  }
+  const evidence = F.evidence ? parseEvidence(F.evidence) : null;
+  if (F.evidence && !evidence) notes.push(`Không hiểu bằng chứng «${F.evidence}»`);
 
   return {
     rowId: newRowId(), item, source, notes, raw,
+    ...(evidence ? { evidence } : {}),
     ...(review ? { review } : {}),
     given: { ...(subject ? { subject: true } : {}), ...(grade ? { grade: true } : {}), ...(difficulty ? { difficulty: true } : {}) },
   };

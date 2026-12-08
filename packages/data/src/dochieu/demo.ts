@@ -2,12 +2,12 @@
  * Đọc hiểu ở chế độ demo: bài đọc lưu trong kho localStorage của DemoDataSource (khóa `dochieu.*`).
  * Câu hỏi là câu thường của ngân hàng demo; bài đọc giữ danh sách câu theo thứ tự.
  */
-import { passageError, uid, type DataSource, type DocHieuService, type Passage, type PassageFilter, type PassageInput, type Profile } from '@openedu/contracts';
+import { cleanEvidence, passageError, uid, type DataSource, type DocHieuService, type Passage, type PassageEvidence, type PassageFilter, type PassageInput, type Profile } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 
 export const DK = { meta: 'dochieu.meta', passages: 'dochieu.passages' } as const;
-const SEED_V = 1;
+const SEED_V = 2;
 const friendly = (m: string) => Object.assign(new Error(m), { friendly: true });
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
@@ -84,8 +84,12 @@ export class DemoDocHieuService implements DocHieuService {
       ...(input.image ? { image: input.image } : {}),
       ...(input.glossary?.length ? { glossary: input.glossary.filter((g) => g.term.trim() && g.meaning.trim()).map((g) => ({ term: g.term.trim(), meaning: g.meaning.trim() })) } : {}),
       ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+      ...(input.background?.trim() ? { background: input.background.replace(/\r/g, '').trim() } : {}),
+      ...(input.warmup ? { warmup: true } : {}),
       createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? iso, updatedAt: iso,
     };
+    const ev = cleanEvidence({ ...out, evidence: input.evidence });
+    if (Object.keys(ev).length) out.evidence = ev;
     writeJson(s, DK.passages, [...list.filter((x) => x.id !== id), out]);
     return this.withPacks(s, out);
   }
@@ -102,9 +106,19 @@ export class DemoDocHieuService implements DocHieuService {
     const { s } = await this.kv();
     const want = new Set(itemIds);
     return this.all(s).filter((p) => p.itemIds.some((i) => want.has(i))).map((p) => {
-      const { createdBy: _c, note: _n, ...rest } = clone(p);
+      const { createdBy: _c, note: _n, evidence, ...rest } = clone(p);
       void _c; void _n;
-      return rest as Passage;
+      // HS đang làm bài: chỉ số đoạn của bằng chứng (câu trích lộ câu trả lời) — như passages_for_items (SQL 34)
+      const blocks = Object.entries(evidence ?? {}).filter(([, e]) => e.blocks?.length).map(([k, e]) => [k, { blocks: [...e.blocks] }] as const);
+      return { ...rest, ...(blocks.length ? { evidence: Object.fromEntries(blocks) } : {}) } as Passage;
     });
+  }
+  /** Bằng chứng đầy đủ (đoạn + câu trích) của các câu — gói câu hỏi demo dùng khi em được xem đáp án. */
+  async evidenceFor(itemIds: string[]): Promise<Record<string, PassageEvidence>> {
+    const { s } = await this.kv();
+    const want = new Set(itemIds);
+    const out: Record<string, PassageEvidence> = {};
+    for (const p of this.all(s)) for (const [k, e] of Object.entries(p.evidence ?? {})) if (want.has(k)) out[k] = clone(e);
+    return out;
   }
 }

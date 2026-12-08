@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { hintLeak, PASSAGE_GENRE_LABEL, passageError, passageWords, qpackError, type Grade, type Item, type ItemBase, type Passage, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
+import { cleanEvidence, hintLeak, itemSkill, PASSAGE_GENRE_LABEL, passageError, passageWords, qpackError, quoteBlock, READING_SKILL_LABEL, type Grade, type Item, type ItemBase, type Passage, type PassageEvidence, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
 import { qpackResolveTopics, useDataSource, useItems, useSavePassage, useSaveQPack } from '@openedu/data';
 import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
@@ -215,7 +215,10 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
         const p = await savePassage.mutateAsync({
           ...(ps.saved ? { id: ps.saved.id } : {}), title: ps.draft.title.trim() || 'Bài đọc', genre: ps.draft.genre, body: ps.draft.body,
           ...(ps.draft.author?.trim() ? { author: ps.draft.author.trim() } : {}), ...(ps.draft.glossary?.length ? { glossary: ps.draft.glossary } : {}),
+          ...(ps.draft.background?.trim() ? { background: ps.draft.background.trim() } : ps.saved?.background ? { background: ps.saved.background } : {}),
+          ...(ps.saved?.warmup ? { warmup: true } : {}),
           subject: base.subject, grade: base.grade, topics: qpackResolveTopics(['Đọc'], base.subject, base.grade).topics, itemIds: ids.slice(0, 30),
+          evidence: evidenceForSave(ps.draft, ps.saved, its.flatMap((r) => (savedId.get(r.d.rowId) && r.d.evidence ? [[savedId.get(r.d.rowId)!, r.d.evidence] as const] : []))),
         });
         setPassages((m) => ({ ...m, [key]: { ...m[key]!, saved: p } }));
       } catch { /* lỗi hiện ở savePassage.error */ }
@@ -385,6 +388,8 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
                       {r.d.updatesExisting ? <span className="tc-chip" title="Dòng có Mã câu của một câu trong ngân hàng">Cập nhật câu đã có</span> : null}
                       {dup && !r.d.updatesExisting ? <span className="tc-chip tc-chip--warn" title={dup.startsWith('bank:') ? 'Ngân hàng đã có câu cùng đề' : `Trùng với câu ${Number(dup.slice(6)) + 1} trong danh sách này`}>{dup.startsWith('bank:') ? 'Trùng ngân hàng' : `Trùng câu ${Number(dup.slice(6)) + 1}`}</span> : null}
                       {r.d.demo ? <span className="tc-chip tc-qb-demo">bản mẫu (demo)</span> : null}
+                      {itemSkill(r.d.item) ? <span className={cx('dh-kn', `dh-kn--${itemSkill(r.d.item)}`)} data-testid="qb-skill">{READING_SKILL_LABEL[itemSkill(r.d.item)!]}</span> : null}
+                      {r.d.evidence?.blocks.length ? <span className="dh-kn dh-kn--ev" data-testid="qb-evidence" title={r.d.evidence.quote ? `“${r.d.evidence.quote}”` : undefined}>📍 {r.d.passage?.genre === 'tho' ? 'khổ' : 'đoạn'} {r.d.evidence.blocks.join(', ')}</span> : null}
                       <span className="tc-ebar__spacer" />
                       {!r.saved ? (
                         <>
@@ -496,12 +501,28 @@ function PassageCard({ value, saved, count, onChange, onDrop }: { value: DraftPa
           <label className="tc-field"><span className="tc-field__label">Chú giải từ khó (mỗi dòng: từ: nghĩa)</span>
             <textarea className="tc-input" rows={2} defaultValue={gloss} onBlur={(e) => setGloss(e.target.value)} />
           </label>
+          <label className="tc-field"><span className="tc-field__label">Em cần biết — kiến thức nền (không bắt buộc)</span>
+            <textarea className="tc-input" rows={2} maxLength={600} value={value.background ?? ''} onChange={(e) => onChange({ background: e.target.value })} data-testid="qb-passage-bg" />
+          </label>
         </div>
       ) : (
-        <p className="tc-qb-passage__peek">{value.body.split('\n').filter(Boolean).slice(0, 2).join(' ')}{value.body.split('\n').filter(Boolean).length > 2 ? ' …' : ''}</p>
+        <>
+          {value.background?.trim() ? <p className="tc-qb-passage__peek"><b>💡 Em cần biết:</b> {value.background}</p> : null}
+          <p className="tc-qb-passage__peek">{value.body.split('\n').filter(Boolean).slice(0, 2).join(' ')}{value.body.split('\n').filter(Boolean).length > 2 ? ' …' : ''}</p>
+        </>
       )}
     </div>
   );
+}
+
+/** Bằng chứng để lưu vào bài đọc: giữ bằng chứng đã có, thêm của câu vừa lưu; câu trích chưa có đoạn thì tự tìm đoạn. */
+function evidenceForSave(draft: DraftPassage, saved: Passage | undefined, add: readonly (readonly [string, PassageEvidence])[]): Record<string, PassageEvidence> {
+  const out: Record<string, PassageEvidence> = { ...(saved?.evidence ?? {}) };
+  for (const [id, e] of add) {
+    const at = !e.blocks.length && e.quote ? quoteBlock(draft, e.quote) : 0;
+    out[id] = at ? { ...e, blocks: [at] } : e;
+  }
+  return cleanEvidence({ body: draft.body, genre: draft.genre, itemIds: Object.keys(out), evidence: out });
 }
 
 /** Hướng dẫn / gợi ý cách làm (không đáp án) + đáp án / lời giải chi tiết của một câu, sửa ngay trong bảng soát. */

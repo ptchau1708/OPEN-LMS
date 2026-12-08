@@ -55,7 +55,18 @@
 .ln-qp-expl p { margin: 0; white-space: pre-line; line-height: 1.5; }
 
 /* Đọc hiểu trong phòng làm bài */
-.ln-qp-gatewrap { min-width: 0; }
+.ln-qp-gatewrap { min-width: 0; --ae-sticky-top: 72px; }
+.ln-qp-psg { --ae-sticky-top: 0px; }
+/* "Câu trả lời ở đoạn N" (khi bài cho xem gợi ý) */
+.ln-qp-ptr {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 8px; min-height: 44px; padding: 6px 14px;
+  border-radius: 999px; border: 2px solid var(--k-sea, #1f9d8b); background: var(--k-sea-soft, #dff4ef); color: var(--k-navy);
+  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; text-align: left;
+}
+.ln-qp-ptr:focus-visible { outline: 4px solid var(--k-focus); outline-offset: 2px; }
+/* "Sửa các câu chưa đúng": câu đã đúng giữ nguyên */
+.ln-qp-kept { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 8px 12px; border-radius: var(--k-radius); background: var(--k-ok-soft); font-weight: 700; }
+.ln-ex-grid button.is-kept { box-shadow: inset 0 -4px 0 var(--k-ok); }
 .ln-ex-main.is-split { max-width: 1440px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .ln-ex-main.is-split .ln-qp-psg { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 76px; max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px); overflow: auto; border-radius: var(--k-radius); }
 .ln-ex-main.is-split .ln-ex-q { grid-column: 2; }

@@ -1,14 +1,23 @@
 /**
  * Đọc hiểu — hiển thị bài đọc cho học sinh (docs/DOC_HIEU.md). Dùng chung: phòng làm bài, kết quả, xem trước của thầy/cô.
- *   PassageView       bài đọc: tên, nguồn, đoạn / khổ thơ đánh số, nghe cả bài / từng đoạn, chữ to / nhỏ, chú giải từ khó
- *   ReadingGate       BẮT BUỘC đọc trước: bài đọc toàn màn hình, cuộn hết bài mới hiện nút "Em đọc xong — làm câu hỏi"
+ *   PassageView       bài đọc: tên, nguồn, "Em cần biết", đoạn / khổ thơ đánh số, chữ to / nhỏ, chú giải từ khó
+ *                     + hỗ trợ đọc: nghe và dò theo từng câu (tốc độ, tạm dừng), chạm từ khó xem nghĩa, chế độ dễ đọc, thước đọc,
+ *                       làm nổi đoạn chứa câu trả lời (bằng chứng)
+ *   ReadingGate       BẮT BUỘC đọc trước: (khởi động từ ngữ nếu bài có) → bài đọc → cuộn hết bài mới hiện "Em đọc xong — làm câu hỏi"
+ *   WordWarmup        khởi động: nối từ khó với nghĩa trước khi đọc
+ *   EvidenceView      xem lại: "Câu trả lời ở đoạn N" + đoạn văn có câu trích được tô
  *   useReadingLayout  tự nhận thiết bị: 'split' (màn hình ngang rộng — chia 2 cột) hoặc 'stack' (điện thoại, máy tính bảng dọc)
  *   PassageSheet      xem lại bài đọc (ngăn kéo toàn màn hình trên điện thoại)
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { PASSAGE_GENRE_LABEL, passageBlocks, passageSpeech, type Passage } from '@openedu/contracts';
-import { Media, SpeakButton } from '@openedu/ui';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { PASSAGE_GENRE_LABEL, WARMUP_MAX_PAIRS, type Passage, type PassageEvidence } from '@openedu/contracts';
+import { hasVoice, Media, sfx, speak, SpeakButton, stopSpeaking, useSpeechOwner, voicesReady } from '@openedu/ui';
+import { buildPassageModel, type RSeg, type RSent } from './model';
 import './reading.css';
+
+export { buildPassageModel } from './model';
+
+const cx = (...a: (string | false | null | undefined)[]): string => a.filter(Boolean).join(' ');
 
 export type ReadingLayout = 'split' | 'stack';
 const SPLIT_QUERY = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
@@ -27,70 +36,346 @@ export function useReadingLayout(): ReadingLayout {
   return useSyncExternalStore(subscribeMq, () => (splitNow() ? 'split' : 'stack'), () => 'stack');
 }
 
-/* ---------- cỡ chữ (nhớ trên máy, bọc try/catch) ---------- */
-const SIZE_KEY = 'oe.reading.size';
-const SIZES = [0.9, 1, 1.15, 1.3] as const;
-function loadSize(): number {
-  try { const v = Number(localStorage.getItem(SIZE_KEY)); return v >= 0 && v < SIZES.length ? v : 1; } catch { return 1; }
+/* ---------- lựa chọn đọc của em (nhớ trên máy, bọc try/catch; mọi bài đọc trên trang cùng đổi theo) ---------- */
+type PrefKey = 'size' | 'easy' | 'ruler' | 'rate';
+const PREF: Record<PrefKey, string> = { size: 'oe.reading.size', easy: 'oe.reading.easy', ruler: 'oe.reading.ruler', rate: 'oe.reading.rate' };
+const prefSubs = new Set<() => void>();
+function readPref(k: PrefKey): string | null {
+  try { return localStorage.getItem(PREF[k]); } catch { return null; }
 }
-function useReadingSize(): [number, (n: number) => void] {
-  const [n, setN] = useState(loadSize);
-  const set = (v: number): void => {
-    const x = Math.max(0, Math.min(SIZES.length - 1, v));
-    setN(x);
-    try { localStorage.setItem(SIZE_KEY, String(x)); } catch { /* bỏ qua */ }
-  };
-  return [n, set];
+function writePref(k: PrefKey, v: string): void {
+  try { localStorage.setItem(PREF[k], v); } catch { /* bỏ qua */ }
+  prefSubs.forEach((f) => f());
+}
+function usePref(k: PrefKey): string | null {
+  return useSyncExternalStore((cb) => { prefSubs.add(cb); return () => { prefSubs.delete(cb); }; }, () => readPref(k), () => null);
 }
 
-export function PassageView({ passage, className, headingLevel = 2 }: { passage: Passage; className?: string; headingLevel?: 2 | 3 }) {
-  const [size, setSize] = useReadingSize();
-  const blocks = passageBlocks(passage);
+const SIZES = [0.9, 1, 1.15, 1.3] as const;
+const RATES = { cham: 0.7, vua: 0.85, thuong: 1 } as const;
+type RateKey = keyof typeof RATES;
+const RATE_LABEL: Record<RateKey, string> = { cham: 'Chậm', vua: 'Vừa', thuong: 'Bình thường' };
+const NO_VOICE = 'Máy chưa có giọng đọc tiếng Việt';
+/** Biểu tượng nhỏ cho nút nghe (vẽ bằng SVG để máy nào cũng hiện giống nhau). */
+const Glyph = ({ k }: { k: 'play' | 'pause' | 'stop' }) => (
+  <svg className="ae-rd-glyph" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    {k === 'play' ? <path d="M4 2.5v11l9.5-5.5z" fill="currentColor" /> : k === 'pause' ? <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor" /> : <rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" />}
+  </svg>
+);
+
+/** Hỗ trợ đọc của em (thầy/cô bật trong hồ sơ học sinh). */
+export interface ReadingAssist {
+  /** Hỗ trợ nghe: mở sẵn "Nghe và dò theo", đọc chậm hơn. */
+  listen?: boolean;
+  /** Dễ đọc mặc định (em vẫn tự tắt được). */
+  easy?: boolean;
+}
+
+/** Đoạn cần làm nổi: bằng chứng của câu đang làm / đang xem lại. Đổi `ping` → cuộn tới đoạn đó và nháy sáng. */
+export interface PassageFocus {
+  blocks: number[];
+  quote?: string;
+  ping?: number;
+}
+
+/* ---------- nghe và dò theo từng câu ---------- */
+function useVoice(): boolean {
+  const [v, setV] = useState(() => hasVoice('vi-VN'));
+  useEffect(() => {
+    let alive = true;
+    voicesReady().then(() => { if (alive) setV(hasVoice('vi-VN')); });
+    return () => { alive = false; };
+  }, []);
+  return v;
+}
+
+function useReadAlong(sentences: { text: string }[], rate: number) {
+  const [cur, setCur] = useState(-1);
+  const [playing, setPlaying] = useState(false);
+  const token = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
+  const list = useRef(sentences);
+  list.current = sentences;
+  const rateRef = useRef(rate);
+  rateRef.current = rate;
+  const halt = (): void => { token.current += 1; window.clearTimeout(timer.current); };
+  const claim = useSpeechOwner(() => { halt(); setPlaying(false); });
+  const at = useRef<(i: number) => void>(() => undefined);
+  at.current = (i: number) => {
+    halt();
+    const t = token.current;
+    const s = list.current[i];
+    if (!s) { stopSpeaking(); setPlaying(false); setCur(-1); return; }
+    setCur(i);
+    setPlaying(true);
+    const next = (): void => { if (token.current === t) at.current(i + 1); };
+    claim();
+    const ok = speak(s.text, { lang: 'vi-VN', rate: rateRef.current, onEnd: next });
+    if (!ok) { halt(); setPlaying(false); return; }
+    // Một số trình duyệt không gọi onend — tự sang câu sau khi quá thời gian ước lượng (dư nhiều để không cắt lời).
+    timer.current = window.setTimeout(next, (2200 + s.text.length * 150) / rateRef.current);
+  };
+  useEffect(() => () => halt(), []);
+  return {
+    cur, playing, active: cur >= 0,
+    play: useCallback((from?: number) => at.current(from ?? 0), []),
+    resume: () => at.current(cur >= 0 ? cur : 0),
+    pause: () => { halt(); stopSpeaking(); setPlaying(false); },
+    stop: () => { halt(); stopSpeaking(); setPlaying(false); setCur(-1); },
+  };
+}
+
+/* ---------- bài đọc ---------- */
+export function PassageView({ passage, className, headingLevel = 2, assist, focus }: {
+  passage: Passage;
+  className?: string;
+  headingLevel?: 2 | 3;
+  assist?: ReadingAssist;
+  focus?: PassageFocus | null;
+}) {
+  const sizeP = Number(usePref('size') ?? 1);
+  const size = sizeP >= 0 && sizeP < SIZES.length ? sizeP : 1;
+  const easyP = usePref('easy');
+  const easy = easyP === null ? !!assist?.easy : easyP === '1';
+  const ruler = usePref('ruler') === '1';
+  const rateP = usePref('rate') as RateKey | null;
+  const rateKey: RateKey = rateP && rateP in RATES ? rateP : assist?.listen ? 'vua' : 'thuong';
+  const voice = useVoice();
+
+  const evKey = (focus?.blocks ?? []).join(',');
+  const model = useMemo(
+    () => buildPassageModel(passage, focus?.quote ? { quote: focus.quote, quoteBlocks: evKey ? evKey.split(',').map(Number) : [] } : {}),
+    [passage, focus?.quote, evKey],
+  );
+  const ra = useReadAlong(model.sentences, RATES[rateKey]);
   const poem = passage.genre === 'tho';
   const H = headingLevel === 2 ? 'h2' : 'h3';
+  const root = useRef<HTMLElement>(null);
+  const blocksRef = useRef<HTMLOListElement>(null);
+  const [gl, setGl] = useState<{ gi: number; block: number } | null>(null);
+  const [flash, setFlash] = useState<number | null>(null);
+  const [rulerY, setRulerY] = useState<number | null>(null);
+  const evBlocks = useMemo(() => new Set(evKey ? evKey.split(',').map(Number) : []), [evKey]);
+
+  // câu đang đọc luôn trong tầm nhìn
+  useEffect(() => {
+    if (ra.cur < 0) return;
+    const el = root.current?.querySelector<HTMLElement>(`[data-s="${ra.cur}"]`);
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, [ra.cur]);
+  // bấm "xem đoạn N": cuộn tới đoạn bằng chứng, nháy sáng
+  const ping = focus?.ping;
+  useEffect(() => {
+    if (!ping || !evKey) return;
+    const first = Math.min(...evKey.split(',').map(Number));
+    const el = root.current?.querySelector<HTMLElement>(`[data-block="${first}"]`);
+    el?.scrollIntoView?.({ block: 'center' });
+    setFlash(first);
+    const t = window.setTimeout(() => setFlash(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [ping, evKey]);
+  useEffect(() => { setGl(null); }, [passage.id]);
+
+  const moveRuler = (e: RPointerEvent<HTMLOListElement>): void => {
+    const r = blocksRef.current?.getBoundingClientRect();
+    if (r) setRulerY(Math.max(0, Math.min(r.height, e.clientY - r.top)));
+  };
+
+  const seg = (g: RSeg, k: number, blockNo: number): ReactNode => {
+    const inner = g.quote ? <mark className="ae-rd-quote" data-testid="evidence-quote">{g.text}</mark> : g.text;
+    if (g.gloss === undefined) return <span key={k}>{inner}</span>;
+    const open = gl?.gi === g.gloss && gl.block === blockNo;
+    return (
+      <button key={k} type="button" className={cx('ae-rd-gloss', open && 'is-open')} aria-expanded={open}
+        aria-label={`${g.text} — xem nghĩa`} data-testid="gloss-term"
+        onClick={(e) => { e.stopPropagation(); setGl(open ? null : { gi: g.gloss!, block: blockNo }); }}>{inner}</button>
+    );
+  };
+  const sents = (list: RSent[], blockNo: number): ReactNode => list.map((s) => (
+    <span key={s.idx} className={cx('ae-rd-s', ra.cur === s.idx && 'is-reading', ra.active && 'is-tappable')} data-s={s.idx}
+      aria-current={ra.cur === s.idx ? 'true' : undefined} onClick={ra.active ? () => ra.play(s.idx) : undefined}>
+      {s.segs.map((g, i) => seg(g, i, blockNo))}
+    </span>
+  ));
+
+  const g = gl ? passage.glossary?.[gl.gi] : undefined;
   return (
-    <article className={`ae-psg${poem ? ' ae-psg--poem' : ''}${className ? ` ${className}` : ''}`} style={{ ['--rd-scale' as string]: SIZES[size] }} aria-label={`Bài đọc: ${passage.title}`} data-testid="passage-view">
+    <article ref={root}
+      className={cx('ae-psg', poem && 'ae-psg--poem', easy && 'is-easy', ruler && 'has-ruler', className)}
+      style={{ ['--rd-scale' as string]: SIZES[size] }} aria-label={`Bài đọc: ${passage.title}`} data-testid="passage-view" data-easy={easy || undefined}>
       <header className="ae-psg__head">
         <p className="ae-psg__kicker">📖 Bài đọc · {PASSAGE_GENRE_LABEL[passage.genre]}</p>
         <H className="ae-psg__title">{passage.title}</H>
-        <div className="ae-psg__tools">
-          <SpeakButton text={passageSpeech(passage)} label="Nghe cả bài" showLabel size="md" className="ae-psg__speak" />
-          <span className="ae-psg__size" role="group" aria-label="Cỡ chữ">
-            <button type="button" onClick={() => setSize(size - 1)} disabled={size === 0} aria-label="Chữ nhỏ hơn">A−</button>
-            <button type="button" onClick={() => setSize(size + 1)} disabled={size === SIZES.length - 1} aria-label="Chữ to hơn">A+</button>
-          </span>
-        </div>
       </header>
+      <div className={cx('ae-psg__tools', ra.active && 'is-playing', assist?.listen && 'is-assist')} role="toolbar" aria-label="Công cụ đọc">
+        {!voice ? (
+          <span className="ae-rd-novoice" title={NO_VOICE}>🔇 {NO_VOICE}</span>
+        ) : ra.active ? (
+          <span className="ae-rd-player" role="group" aria-label="Đang nghe và dò theo">
+            {ra.playing
+              ? <button type="button" className="ae-rd-btn is-main" onClick={ra.pause} data-testid="rd-pause"><Glyph k="pause" /> Tạm dừng</button>
+              : <button type="button" className="ae-rd-btn is-main" onClick={ra.resume} data-testid="rd-resume"><Glyph k="play" /> Đọc tiếp</button>}
+            <button type="button" className="ae-rd-btn" onClick={ra.stop} data-testid="rd-stop" aria-label="Dừng nghe"><Glyph k="stop" /> Dừng</button>
+            <span className="ae-rd-pos" aria-live="polite">Câu {ra.cur + 1}/{model.sentences.length}</span>
+          </span>
+        ) : (
+          <button type="button" className="ae-rd-btn is-main" onClick={() => { sfx.tap(); ra.play(0); }} data-testid="rd-listen">🎧 Nghe và dò theo</button>
+        )}
+        {voice ? (
+          <label className="ae-rd-rate">
+            <span aria-hidden="true">Tốc độ</span>
+            <select value={rateKey} onChange={(e) => writePref('rate', e.target.value)} aria-label="Tốc độ đọc" data-testid="rd-rate">
+              {(Object.keys(RATES) as RateKey[]).map((k) => <option key={k} value={k}>{RATE_LABEL[k]}</option>)}
+            </select>
+          </label>
+        ) : null}
+        <span className="ae-psg__size" role="group" aria-label="Cỡ chữ">
+          <button type="button" onClick={() => writePref('size', String(Math.max(0, size - 1)))} disabled={size === 0} aria-label="Chữ nhỏ hơn">A−</button>
+          <button type="button" onClick={() => writePref('size', String(Math.min(SIZES.length - 1, size + 1)))} disabled={size === SIZES.length - 1} aria-label="Chữ to hơn">A+</button>
+        </span>
+        <button type="button" className={cx('ae-rd-toggle', easy && 'is-on')} aria-pressed={easy} onClick={() => writePref('easy', easy ? '0' : '1')} data-testid="rd-easy"
+          title="Chữ thưa, dòng ngắn, nền dịu mắt">Dễ đọc</button>
+        <button type="button" className={cx('ae-rd-toggle', ruler && 'is-on')} aria-pressed={ruler} onClick={() => writePref('ruler', ruler ? '0' : '1')} data-testid="rd-ruler"
+          title="Dải sáng giúp mắt đi theo từng dòng — di chuột hoặc chạm vào dòng đang đọc">Thước đọc</button>
+      </div>
+      {assist?.listen && voice && !ra.active ? (
+        <p className="ae-rd-tip" data-testid="rd-assist-tip">🎧 Bấm <b>Nghe và dò theo</b>: máy đọc từng câu, câu đang đọc sáng màu — em nhìn chữ và đọc thầm theo nhé.</p>
+      ) : null}
+      {passage.background ? (
+        <aside className="ae-rd-bg" aria-label="Em cần biết" data-testid="passage-background">
+          <p><b>💡 Em cần biết</b> {passage.background}</p>
+          <SpeakButton text={`Em cần biết. ${passage.background}`} label="Nghe phần Em cần biết" size="sm" />
+        </aside>
+      ) : null}
       {passage.image ? <div className="ae-psg__figure"><Media src={passage.image} alt="" className="ae-psg__img" /></div> : null}
-      <ol className="ae-psg__blocks">
-        {blocks.map((b) => (
-          <li key={b.no} className="ae-psg__block">
+      <ol ref={blocksRef} className="ae-psg__blocks"
+        onPointerMove={ruler ? (e) => { if (e.pointerType === 'mouse') moveRuler(e); } : undefined}
+        onPointerDown={ruler ? moveRuler : undefined}>
+        {model.blocks.map((b) => (
+          <li key={b.no} className={cx('ae-psg__block', evBlocks.has(b.no) && 'is-evidence', flash === b.no && 'is-flash')} data-block={b.no}
+            data-evidence={evBlocks.has(b.no) || undefined}>
             <span className="ae-psg__no" aria-label={poem ? `Khổ ${b.no}` : `Đoạn ${b.no}`}>{b.no}</span>
             <div className="ae-psg__text">
-              {poem ? b.lines.map((l, i) => <span key={i} className="ae-psg__line">{l}</span>) : <p>{b.lines[0]}</p>}
+              {poem ? b.lines.map((l, i) => <span key={i} className="ae-psg__line">{sents(l, b.no)}</span>) : <p>{sents(b.lines[0] ?? [], b.no)}</p>}
             </div>
-            <SpeakButton text={b.lines.join(poem ? ', ' : ' ')} label={poem ? `Nghe khổ ${b.no}` : `Nghe đoạn ${b.no}`} size="sm" className="ae-psg__blockspeak" />
+            <SpeakButton text={model.sentences.filter((s) => s.block === b.no).map((s) => s.text).join(poem ? ', ' : ' ')} label={poem ? `Nghe khổ ${b.no}` : `Nghe đoạn ${b.no}`} size="sm" className="ae-psg__blockspeak" />
+            {g && gl?.block === b.no ? (
+              <div className="ae-rd-gcard" role="region" aria-label={`Giải nghĩa: ${g.term}`} data-testid="gloss-card">
+                <p><b>{g.term}</b>: {g.meaning}</p>
+                <SpeakButton text={`${g.term}. ${g.meaning}`} label={`Nghe nghĩa từ ${g.term}`} size="sm" />
+                <button type="button" className="ae-rd-gcard__x" onClick={() => setGl(null)} aria-label="Đóng giải nghĩa">✕</button>
+              </div>
+            ) : null}
           </li>
         ))}
+        {ruler ? <li className="ae-ruler" aria-hidden="true" style={{ top: rulerY ?? 18 }} data-testid="rd-ruler-band" /> : null}
       </ol>
       {passage.author ? <p className="ae-psg__author">({passage.author})</p> : null}
       {passage.glossary?.length ? (
         <section className="ae-psg__gloss" aria-label="Giải nghĩa từ khó">
-          <strong>Giải nghĩa từ khó</strong>
-          <dl>{passage.glossary.map((g) => <div key={g.term}><dt>{g.term}</dt><dd>{g.meaning}</dd></div>)}</dl>
+          <strong>Giải nghĩa từ khó</strong> <span className="ae-psg__glosshint">(chạm vào từ gạch chân trong bài để xem nghĩa)</span>
+          <dl>{passage.glossary.map((x) => <div key={x.term}><dt>{x.term}</dt><dd>{x.meaning}</dd></div>)}</dl>
         </section>
       ) : null}
     </article>
   );
 }
 
+/* ---------- khởi động từ ngữ: nối từ khó với nghĩa ---------- */
+function seeded(seed: string): () => number {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+const PAIR_COLORS = 6;
+
+/** Nối từ khó với nghĩa trước khi đọc. Xong (hoặc Bỏ qua) thì gọi onDone. */
+export function WordWarmup({ passage, onDone }: { passage: Passage; onDone: () => void }) {
+  const pairs = useMemo(() => (passage.glossary ?? []).slice(0, WARMUP_MAX_PAIRS), [passage.glossary]);
+  const order = useMemo(() => {
+    const r = seeded(passage.id);
+    const a = pairs.map((_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
+    if (a.length > 1 && a.every((x, i) => x === i)) a.push(a.shift()!);
+    return a;
+  }, [passage.id, pairs]);
+  const [word, setWord] = useState<number | null>(null);
+  const [mean, setMean] = useState<number | null>(null);
+  const [done, setDone] = useState<number[]>([]);
+  const [bad, setBad] = useState<number | null>(null);
+  const [msg, setMsg] = useState('');
+  const finished = pairs.length > 0 && done.length === pairs.length;
+
+  useEffect(() => {
+    if (word === null || mean === null) return;
+    if (word === mean) {
+      sfx.correct();
+      setDone((d) => [...d, word]);
+      setMsg(done.length + 1 === pairs.length ? 'Giỏi lắm! Em đã hiểu hết các từ khó.' : 'Đúng rồi!');
+    } else {
+      sfx.tryAgain();
+      setBad(mean);
+      setMsg('Chưa đúng, em thử nghĩa khác nhé.');
+      window.setTimeout(() => setBad(null), 600);
+    }
+    setWord(null);
+    setMean(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word, mean]);
+
+  const colorOf = (i: number): string | undefined => (done.includes(i) ? `is-c${done.indexOf(i) % PAIR_COLORS}` : undefined);
+  return (
+    <section className="ae-warm" aria-label="Khởi động từ ngữ" data-testid="warmup">
+      <h2 className="ae-warm__title">🧩 Khởi động: nối từ với nghĩa</h2>
+      <p className="ae-warm__lead">Trước khi đọc <b>{passage.title}</b>, em nối mỗi từ khó với nghĩa của nó: bấm một từ, rồi bấm nghĩa đúng.</p>
+      <div className="ae-warm__board">
+        <div className="ae-warm__col" role="group" aria-label="Từ khó">
+          {pairs.map((p, i) => (
+            <button key={i} type="button" className={cx('ae-warm__word', word === i && 'is-sel', colorOf(i))} disabled={done.includes(i)} aria-pressed={word === i}
+              onClick={() => { sfx.tap(); setMsg(''); setWord(word === i ? null : i); }} data-testid="warmup-word">
+              {done.includes(i) ? '✓ ' : ''}{p.term}
+            </button>
+          ))}
+        </div>
+        <div className="ae-warm__col" role="group" aria-label="Nghĩa">
+          {order.map((i) => (
+            <div key={i} className="ae-warm__mrow">
+              <button type="button" className={cx('ae-warm__mean', mean === i && 'is-sel', bad === i && 'is-bad', colorOf(i))} disabled={done.includes(i)} aria-pressed={mean === i}
+                onClick={() => { sfx.tap(); setMsg(''); setMean(mean === i ? null : i); }} data-testid="warmup-meaning">
+                {pairs[i]!.meaning}
+              </button>
+              <SpeakButton text={pairs[i]!.meaning} label="Nghe nghĩa này" size="sm" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="ae-warm__msg" role="status" aria-live="polite">{msg || `Đã nối ${done.length}/${pairs.length}`}</p>
+      <div className="ae-warm__acts">
+        {finished
+          ? <button type="button" className="ae-gate__go" onClick={onDone} data-testid="warmup-done">Đọc bài thôi</button>
+          : <button type="button" className="ae-warm__skip" onClick={onDone} data-testid="warmup-skip">Bỏ qua, đọc bài luôn</button>}
+      </div>
+    </section>
+  );
+}
+
 /**
  * Bắt buộc đọc trước khi làm câu hỏi: nút "Em đọc xong — làm câu hỏi" chỉ hiện khi đã cuộn tới cuối bài.
+ * Bài có bật khởi động từ ngữ (≥ 2 từ chú giải) thì nối từ trước (`warmup={false}` để bỏ, ví dụ đề kiểm tra).
  * `questions`: số câu hỏi đi kèm (hiện ở cuối bài).
  */
-export function ReadingGate({ passage, questions, onDone }: { passage: Passage; questions: number; onDone: () => void }) {
+export function ReadingGate({ passage, questions, onDone, assist, warmup = true }: {
+  passage: Passage;
+  questions: number;
+  onDone: () => void;
+  assist?: ReadingAssist;
+  warmup?: boolean;
+}) {
+  const wantWarm = warmup && !!passage.warmup && (passage.glossary?.length ?? 0) >= 2;
+  const [warmed, setWarmed] = useState(!wantWarm);
   const end = useRef<HTMLDivElement>(null);
   const [reached, setReached] = useState(false);
+  useEffect(() => { setWarmed(!wantWarm); }, [passage.id, wantWarm]);
   useEffect(() => {
     setReached(false);
     const el = end.current;
@@ -99,17 +384,67 @@ export function ReadingGate({ passage, questions, onDone }: { passage: Passage; 
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setReached(true); }, { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
-  }, [passage.id]);
+  }, [passage.id, warmed]);
+  if (!warmed) {
+    return (
+      <section className="ae-gate" aria-label="Khởi động trước khi đọc" data-testid="reading-gate">
+        <WordWarmup passage={passage} onDone={() => { setWarmed(true); window.scrollTo?.({ top: 0 }); }} />
+      </section>
+    );
+  }
   return (
     <section className="ae-gate" aria-label="Đọc bài trước khi làm câu hỏi" data-testid="reading-gate">
       <p className="ae-gate__lead">Em đọc kĩ bài đọc dưới đây rồi mới làm <b>{questions} câu hỏi</b> nhé.</p>
-      <PassageView passage={passage} />
+      <PassageView passage={passage} assist={assist} />
       <div ref={end} className="ae-gate__end">
         {reached ? (
           <button type="button" className="ae-gate__go" onClick={onDone} data-testid="reading-done">Em đọc xong — làm câu hỏi</button>
         ) : <p className="ae-gate__hint">Kéo xuống đọc hết bài nhé ↓</p>}
       </div>
     </section>
+  );
+}
+
+/** "Đoạn 2" / "đoạn 2, 3" / "khổ 1". */
+export function blockLabel(passage: Pick<Passage, 'genre'>, blocks: number[]): string {
+  const w = passage.genre === 'tho' ? 'khổ' : 'đoạn';
+  return `${w} ${blocks.join(', ')}`;
+}
+
+/** Xem lại: "Câu trả lời ở đoạn N" + đoạn văn (câu trích được tô khi có). */
+export function EvidenceView({ passage, evidence }: { passage: Passage; evidence: PassageEvidence }) {
+  const [open, setOpen] = useState(false);
+  const blocks = evidence.blocks;
+  // không tách theo từ chú giải: câu trích tô liền một dải
+  const model = useMemo(() => buildPassageModel({ ...passage, glossary: undefined }, evidence.quote ? { quote: evidence.quote, quoteBlocks: blocks } : {}), [passage, evidence.quote, blocks]);
+  const shown = model.blocks.filter((b) => blocks.includes(b.no));
+  const poem = passage.genre === 'tho';
+  return (
+    <div className="ae-ev" data-testid="evidence-view">
+      <p className="ae-ev__head">
+        <span>📍 {blocks.length ? <>Câu trả lời ở <b>{blockLabel(passage, blocks)}</b></> : 'Câu trả lời trong bài đọc'}</span>
+        {shown.length ? (
+          <button type="button" className="ae-ev__toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="evidence-toggle">
+            {open ? 'Thu gọn' : `Xem ${poem ? 'khổ thơ' : 'đoạn văn'}`}
+          </button>
+        ) : null}
+      </p>
+      {evidence.quote && !open ? <p className="ae-ev__quote">“{evidence.quote}”</p> : null}
+      {open ? (
+        <div className="ae-ev__text" data-testid="evidence-text">
+          {shown.map((b) => (
+            <div key={b.no} className="ae-ev__block">
+              <span className="ae-psg__no" aria-label={poem ? `Khổ ${b.no}` : `Đoạn ${b.no}`}>{b.no}</span>
+              <p>{b.lines.map((l, li) => (
+                <span key={li} className={poem ? 'ae-psg__line' : undefined}>
+                  {l.map((s) => s.segs.map((g, k) => (g.quote ? <mark key={`${s.idx}-${k}`} className="ae-rd-quote" data-testid="evidence-quote">{g.text}</mark> : <span key={`${s.idx}-${k}`}>{g.text}</span>)))}
+                </span>
+              ))}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -125,17 +460,24 @@ export function PassageBar({ passage, onOpen }: { passage: Passage; onOpen: () =
 }
 
 /** Xem lại bài đọc: lớp phủ toàn màn hình (điện thoại), đóng thì về đúng câu đang làm. */
-export function PassageSheet({ passage, backLabel, onClose }: { passage: Passage; backLabel: string; onClose: () => void }) {
+export function PassageSheet({ passage, backLabel, onClose, assist, focus }: {
+  passage: Passage;
+  backLabel: string;
+  onClose: () => void;
+  assist?: ReadingAssist;
+  focus?: PassageFocus | null;
+}) {
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    btn.current?.focus();
+    if (!focus?.ping) btn.current?.focus();
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose]);
   return (
     <div className="ae-sheet" role="dialog" aria-modal="true" aria-label={`Bài đọc: ${passage.title}`} data-testid="passage-sheet">
-      <div className="ae-sheet__body"><PassageView passage={passage} /></div>
+      <div className="ae-sheet__body"><PassageView passage={passage} assist={assist} focus={focus} /></div>
       <div className="ae-sheet__foot"><button ref={btn} type="button" className="ae-gate__go" onClick={onClose} data-testid="passage-sheet-close">{backLabel}</button></div>
     </div>
   );

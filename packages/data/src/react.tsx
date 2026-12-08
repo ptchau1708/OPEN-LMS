@@ -209,6 +209,7 @@ export function useUpdateSettings() {
       const me = qc.getQueryData<Profile | null>(qk.me);
       if (me && me.id === p.id) qc.setQueryData(qk.me, p);
       void qc.invalidateQueries({ queryKey: ['students'] });
+      void qc.invalidateQueries({ queryKey: qk.studentProfile(p.id) });
     },
   });
 }

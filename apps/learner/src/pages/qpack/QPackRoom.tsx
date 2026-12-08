@@ -1,13 +1,15 @@
 /**
  * Phòng làm gói câu hỏi (app HS): làm hết rồi nộp. Đồng hồ cho cả bài (nếu thầy/cô đặt), bảng câu để nhảy qua lại,
  * nút Gợi ý cách làm (nếu bài cho xem), tự lưu từng câu, hết giờ tự nộp, nộp xong sang trang kết quả (thang 10).
+ * Đọc hiểu: khi bài cho xem gợi ý, bấm Gợi ý ở câu có bằng chứng thấy thêm "Câu trả lời ở đoạn N" (bấm → bài đọc cuộn tới đoạn đó).
+ * `?sua=<id lần trước>`: "Sửa các câu chưa đúng" — lần làm mới điền sẵn các câu đã đúng, mở ngay câu chưa đúng đầu tiên.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { groupByPassage, type AnyResponse, type Item, type Passage, type QPackSession } from '@openedu/contracts';
 import { qpackKeys, usePassagesForItems, useQPackService } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
-import { PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout } from '@openedu/activity-engine/reading';
+import { blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type PassageFocus } from '@openedu/activity-engine/reading';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen } from '../../components/Common';
@@ -27,6 +29,10 @@ export default function QPackRoom() {
   const { id = '' } = useParams();
   const me = useMe();
   const settings = resolveSettings(me);
+  const assist = useMemo(() => ({ listen: !!settings.listenAlong, easy: !!settings.easyRead }), [settings.listenAlong, settings.easyRead]);
+  const [sp] = useSearchParams();
+  const fixFrom = sp.get('sua');
+  const [kept, setKept] = useState<Set<string>>(new Set());
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useQPackService();
@@ -60,8 +66,27 @@ export default function QPackRoom() {
           if (a.response !== null && a.response !== undefined) r[k] = a.response;
           msRef.current[k] = a.ms;
         }
+        // "Sửa các câu chưa đúng": lần làm mới (chưa có câu trả lời) điền sẵn các câu đã đúng ở lần trước.
+        let first = 0;
+        if (fixFrom && Object.keys(r).length === 0) {
+          try {
+            const prev = await svc.result(fixFrom);
+            if (off) return;
+            const ok = new Set<string>();
+            if (prev.assignmentId === id) {
+              for (const x of prev.items) {
+                const v = prev.responses[x.itemId];
+                if (x.correct && v !== null && v !== undefined && sess.items.some((i) => i.id === x.itemId)) { r[x.itemId] = v; ok.add(x.itemId); pending.current.add(x.itemId); }
+              }
+            }
+            setKept(ok);
+            first = Math.max(0, sess.items.findIndex((i) => !ok.has(i.id)));
+            if (ok.size) setNudge(`Em sửa ${sess.items.length - ok.size} câu chưa đúng nhé — ${ok.size} câu đã đúng được giữ nguyên.`);
+          } catch { /* không lấy được lần trước: làm như lần mới */ }
+        }
         setS(sess);
         setResp(r);
+        setIdx(first);
         enteredAt.current = Date.now();
         setPhase('taking');
         void qc.invalidateQueries({ queryKey: qpackKeys.state(id) });
@@ -72,6 +97,7 @@ export default function QPackRoom() {
       }
     })();
     return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [svc, id, qc]);
 
   const items = useMemo(() => s?.items ?? [], [s]);
@@ -94,9 +120,9 @@ export default function QPackRoom() {
     const r: Record<string, true> = {};
     try { for (const k of JSON.parse(sessionStorage.getItem(readKey) ?? '[]') as string[]) r[k] = true; } catch { /* bỏ qua */ }
     // làm tiếp bài đang dở: bài đọc đã có câu trả lời coi như đã đọc
-    for (const p of psq.data) if (p.itemIds.some((id) => s.answers[id]?.response !== null && s.answers[id]?.response !== undefined)) r[p.id] = true;
+    for (const p of psq.data) if (p.itemIds.some((id) => (s.answers[id]?.response !== null && s.answers[id]?.response !== undefined) || kept.has(id))) r[p.id] = true;
     setRead((x) => ({ ...r, ...x }));
-  }, [s, psq.data, readKey]);
+  }, [s, psq.data, readKey, kept]);
   const markRead = (pid: string): void => {
     setRead((x) => {
       const n = { ...x, [pid]: true as const };
@@ -145,8 +171,11 @@ export default function QPackRoom() {
     if (!s || i < 0 || i >= items.length || i === idx) return;
     leaveQuestion();
     setIdx(i);
+    setFocus(null);
     sfx.tap();
   };
+  /* ---------- bằng chứng: "Câu trả lời ở đoạn N" ---------- */
+  const [focus, setFocus] = useState<PassageFocus | null>(null);
 
   /* ---------- đồng hồ, tự nộp ---------- */
   useEffect(() => {
@@ -195,6 +224,12 @@ export default function QPackRoom() {
   const hint = s.showHints ? cur.hint?.trim() : '';
   const curP = passageOf.get(cur.id);
   const gate = !!curP && !read[curP.id];
+  const evBlocks = s.showHints && curP ? curP.evidence?.[cur.id]?.blocks ?? [] : [];
+  const showEvidence = () => {
+    sfx.tap();
+    setFocus({ blocks: evBlocks, ping: Date.now() });
+    if (layout === 'stack') setSheet(true);
+  };
   const split = !!curP && !gate && layout === 'split';
   const hasPassages = groups.some((g) => !!g.passage);
 
@@ -214,23 +249,29 @@ export default function QPackRoom() {
       <div className={`ln-ex-main${split ? ' is-split' : ''}`}>
         {gate && curP ? (
           <div className="ln-qp-gatewrap">
-            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} />
+            <ReadingGate passage={curP} questions={curP.itemIds.filter((id) => ids.includes(id)).length} onDone={() => markRead(curP.id)} assist={assist} />
           </div>
         ) : null}
-        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc"><PassageView passage={curP} /></aside> : null}
+        {split && curP ? <aside className="ln-qp-psg" aria-label="Bài đọc"><PassageView passage={curP} assist={assist} focus={focus} /></aside> : null}
         {!gate ? (
         <section className="ln-ex-q" aria-label={`Câu ${idx + 1}`}>
           {curP && layout === 'stack' ? <PassageBar passage={curP} onOpen={() => setSheet(true)} /> : null}
           <div className="ln-ex-q__head">
             <span className="ln-ex-q__no">Câu {idx + 1}<small>/{items.length}</small></span>
             <span className="ln-ot-qtype">{typeLabel(cur.type)}</span>
-            {hint ? (
+            {hint || evBlocks.length ? (
               <button type="button" className={`ln-qp-hintbtn${hintOpen[cur.id] ? ' is-on' : ''}`} aria-expanded={!!hintOpen[cur.id]} onClick={() => { sfx.tap(); setHintOpen((h) => ({ ...h, [cur.id]: !h[cur.id] })); }} data-testid="qp-hint">
                 <Icon name="hint" size={20} /> Gợi ý
               </button>
             ) : null}
           </div>
+          {kept.has(cur.id) ? <p className="ln-qp-kept" data-testid="qp-kept"><Icon name="check" size={18} /> Câu này em đã làm đúng ở lần trước — giữ nguyên câu trả lời.</p> : null}
           {hint && hintOpen[cur.id] ? <p className="ln-qp-hint" role="note" data-testid="qp-hint-text"><Icon name="hint" size={20} /> <span>{hint}</span></p> : null}
+          {evBlocks.length && curP && hintOpen[cur.id] ? (
+            <button type="button" className="ln-qp-ptr" onClick={showEvidence} data-testid="qp-evidence">
+              <span aria-hidden="true">📍</span> Câu trả lời ở <b>{blockLabel(curP, evBlocks)}</b> — <u>xem trong bài</u>
+            </button>
+          ) : null}
           <div className="ln-ex-q__body">
             <ActivityView key={cur.id} item={cur} value={resp[cur.id]} onChange={onChange} bigText={settings.bigText} />
           </div>
@@ -254,7 +295,7 @@ export default function QPackRoom() {
                   return (
                     <button key={it.id} type="button" onClick={() => goto(i)} aria-current={i === idx ? 'step' : undefined}
                       aria-label={`Câu ${i + 1}${answered(it, resp[it.id]) ? ', đã làm' : ', chưa làm'}`}
-                      className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''}`}>{i + 1}</button>
+                      className={`${answered(it, resp[it.id]) ? 'is-done' : ''} ${i === idx ? 'is-cur' : ''} ${kept.has(it.id) ? 'is-kept' : ''}`}>{i + 1}</button>
                   );
                 })}
               </div>
@@ -263,7 +304,7 @@ export default function QPackRoom() {
           <p className="ln-ex-legend"><i className="is-done" /> đã làm</p>
         </aside>
       </div>
-      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} /> : null}
+      {sheet && curP ? <PassageSheet passage={curP} backLabel={`Đóng — về câu ${idx + 1}`} onClose={() => setSheet(false)} assist={assist} focus={focus} /> : null}
       {confirm ? (
         <div className="ln-ex-scrim" role="dialog" aria-modal="true" aria-label="Nộp bài">
           <div className="ln-ex-confirm">

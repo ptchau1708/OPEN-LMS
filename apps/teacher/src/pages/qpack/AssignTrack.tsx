@@ -1,13 +1,14 @@
 /**
  * Theo dõi một bài giao gói câu hỏi (app GV): từng em (số lần, điểm cao nhất, lần gần nhất), cho làm thêm lượt,
  * xem bài làm từng câu (đáp án + lời giải), chấm câu viết / sửa kết quả máy chấm (kèm nhận xét), tỉ lệ đúng từng câu,
- * xuất Excel. docs/GOI_CAU_HOI.md
+ * kĩ năng đọc (câu gắn kĩ năng: cả lớp, từng em, gợi ý nhóm cần hỗ trợ), xuất Excel. docs/GOI_CAU_HOI.md
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
-  QPACK_GRADE_STEPS, SUBJECTS, TEACHER_GRADED_TYPES, type Item, type Passage, type Profile, type QPackItemResult, type QPackReport, type QPackReportRow,
-  type QPackResult,
+  itemSkill, QPACK_GRADE_STEPS, READING_SKILL_HINT, READING_SKILL_LABEL, READING_SKILL_SHORT, READING_SKILLS, skillPct, skillStats, skillSupportGroups, SUBJECTS,
+  TEACHER_GRADED_TYPES, type Item, type Passage, type Profile, type QPackItemResult, type QPackReport, type QPackReportRow, type QPackResult, type ReadingSkill,
+  type ReadingSkillStat,
 } from '@openedu/contracts';
 import { ActivityView } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
@@ -20,6 +21,7 @@ import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../componen
 import { ItemPreview } from '../../components/items';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
 import { HintExplain, qpackSettingsText } from './packs';
+import { ShareLinkButton } from '../../components/ShareLink';
 import '../onthi/onthi.css';
 import './qpack.css';
 
@@ -57,9 +59,15 @@ export default function AssignTrack({ user }: { user: Profile }) {
       s.best ?? '', s.last ?? '', s.lastAt ? fmtDateTime(s.lastAt) : '', rowState(s, overdue).text, s.pending ?? '',
     ]);
     const qrows = r.itemStats.map((x, i) => [i + 1, typeLabel(x.type), shorten(byId[x.itemId]?.prompt.text ?? x.itemId, 120), x.done, x.correct, x.done ? `${Math.round((x.correct / x.done) * 100)}%` : '']);
+    const sk = readingSkillRows(r, byId);
     bridge.downloadBytes(`goi-cau-hoi-${slugId(r.title, [], 'bai-giao')}.xlsx`, bridge.writeXlsx([
       { name: 'Từng em', header: 2, rows: [[`${r.title} — gói “${r.pack.title}” (${r.pack.itemIds.length} câu)`], [qpackSettingsText(r.settings) + (r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : '')], head, ...rows] },
-      { name: 'Từng câu', header: 1, rows: [['Câu', 'Dạng', 'Đề', 'Số em làm', 'Số em đúng', 'Tỉ lệ đúng'], ...qrows] },
+      { name: 'Từng câu', header: 1, rows: [['Câu', 'Dạng', 'Kĩ năng đọc', 'Đề', 'Số em làm', 'Số em đúng', 'Tỉ lệ đúng'], ...qrows.map((x, i) => {
+        const k = byId[r.itemStats[i]!.itemId] ? itemSkill(byId[r.itemStats[i]!.itemId]!) : undefined;
+        return [x[0], x[1], k ? READING_SKILL_LABEL[k] : '', ...x.slice(2)];
+      })] },
+      ...(sk.present.length ? [{ name: 'Kĩ năng đọc', header: 1, rows: [['Học sinh', ...sk.present.map((k) => `${READING_SKILL_LABEL[k]} (%)`)],
+        ...sk.rows.map((x) => [x.name, ...sk.present.map((k) => { const st = x.stats.find((y) => y.skill === k); return st ? skillPct(st) : ''; })])] }] : []),
     ]));
   };
 
@@ -70,6 +78,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
         sub={`Gói “${r.pack.title}” · ${SUBJECTS[r.pack.subject]?.name ?? ''} lớp ${r.pack.grade} · ${r.pack.itemIds.length} câu · mạch: ${r.pack.topics.join(', ')} · ${qpackSettingsText(r.settings)}${r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : ''}`}
         actions={<>
           <Btn icon="back" onClick={() => nav('/giao-bai')}>Giao bài</Btn>
+          <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />
           <Btn icon="upload" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
         </>}
       />
@@ -121,6 +130,8 @@ export default function AssignTrack({ user }: { user: Profile }) {
         )}
       </section>
 
+      <ReadingSkills r={r} byId={byId} />
+
       <section className="tc-card tc-card--flush">
         <div className="tc-card__head ot-pad"><h2 className="ot-h2">Từng câu <span className="tc-muted tc-small">(lần làm tốt nhất của mỗi em)</span></h2></div>
         <ol className="qp-qstats" data-testid="qp-qstats">
@@ -132,7 +143,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
               <li key={x.itemId}>
                 <b className="tc-muted">{i + 1}</b>
                 <button type="button" aria-expanded={open} onClick={() => setOpenQ(open ? null : x.itemId)}>
-                  <span className="tc-small tc-muted">{typeLabel(x.type)} · </span>{it ? shorten(it.prompt.text, 120) : '…'}
+                  <span className="tc-small tc-muted">{typeLabel(x.type)}{it && itemSkill(it) ? ` · ${READING_SKILL_LABEL[itemSkill(it)!]}` : ''} · </span>{it ? shorten(it.prompt.text, 120) : '…'}
                 </button>
                 <span className={cx('qp-bar', pct !== null && pct < 50 && 'is-low')} aria-hidden="true"><i style={{ width: `${pct ?? 0}%` }} /></span>
                 <span className="tc-small" title={`${x.correct}/${x.done} em làm đúng`}>{pct === null ? '—' : `${pct}% đúng`}</span>
@@ -144,6 +155,91 @@ export default function AssignTrack({ user }: { user: Profile }) {
       </section>
       {view ? <StudentWork r={r} row={view} onClose={() => setView(null)} /> : null}
     </div>
+  );
+}
+
+/* ---------------- kĩ năng đọc ---------------- */
+const SUPPORT_TIP: Record<ReadingSkill, string> = {
+  tim: 'Cùng em gạch chân từ khoá trong câu hỏi rồi tìm câu có từ đó trong bài; em đọc chậm thì bật "Hỗ trợ nghe" trong hồ sơ học sinh.',
+  suy: 'Hỏi "Vì sao em biết?" để em chỉ ra chi tiết trong bài làm chỗ dựa; luyện thêm câu hỏi "vì sao", "nhân vật cảm thấy thế nào".',
+  tong: 'Luyện nói ý chính từng đoạn bằng một câu, sắp xếp các sự việc theo thứ tự, nối ý giữa các đoạn.',
+  danh: 'Cho em nói trước rồi viết, dùng câu mở đầu "Em thích… vì…", "Nếu là… em sẽ…"; liên hệ với điều em đã gặp.',
+};
+
+/** Kĩ năng có trong gói + kết quả từng em (lần làm tốt nhất; câu chờ chấm chưa tính). */
+function readingSkillRows(r: QPackReport, byId: Record<string, Item>): { present: ReadingSkill[]; rows: { studentId: string; name: string; stats: ReadingSkillStat[] }[] } {
+  const skillOf = (id: string): ReadingSkill | undefined => (byId[id] ? itemSkill(byId[id]!) : undefined);
+  const present = READING_SKILLS.filter((k) => r.pack.itemIds.some((id) => skillOf(id) === k));
+  const rows = present.length
+    ? r.students.filter((s) => s.bestItems && Object.keys(s.bestItems).length).map((s) => ({ studentId: s.studentId, name: s.name, stats: skillStats(s.bestItems!, skillOf) }))
+    : [];
+  return { present, rows };
+}
+
+/** Kĩ năng đọc của bài giao: cả lớp, từng em, gợi ý nhóm cần hỗ trợ (dưới 50%). */
+function ReadingSkills({ r, byId }: { r: QPackReport; byId: Record<string, Item> }) {
+  const { present, rows } = useMemo(() => readingSkillRows(r, byId), [r, byId]);
+  if (!present.length) return null;
+  const count = (k: ReadingSkill) => r.pack.itemIds.filter((id) => byId[id] && itemSkill(byId[id]!) === k).length;
+  const cls = (k: ReadingSkill) => {
+    const all = rows.map((x) => x.stats.find((s) => s.skill === k)).filter((x): x is ReadingSkillStat => !!x);
+    const total = all.reduce((t, x) => t + x.total, 0);
+    return total ? skillPct({ total, score: all.reduce((t, x) => t + x.score, 0) }) : null;
+  };
+  const groups = skillSupportGroups(rows);
+  return (
+    <section className="tc-card tc-card--flush" data-testid="qp-skills">
+      <div className="tc-card__head ot-pad">
+        <h2 className="ot-h2">Kĩ năng đọc <span className="tc-muted tc-small">(lần làm tốt nhất của mỗi em · câu chờ chấm chưa tính)</span></h2>
+      </div>
+      <div className="qp-skl-class ot-pad">
+        {present.map((k) => {
+          const pct = cls(k);
+          return (
+            <div key={k} className="qp-skl" title={READING_SKILL_HINT[k]}>
+              <span className={cx('dh-kn', `dh-kn--${k}`)}>{READING_SKILL_LABEL[k]}</span>
+              <span className="tc-small tc-muted">{count(k)} câu</span>
+              <span className={cx('qp-bar', pct !== null && pct < 50 && 'is-low')} aria-hidden="true"><i style={{ width: `${pct ?? 0}%` }} /></span>
+              <b>{pct === null ? '—' : `${pct}%`}</b>
+            </div>
+          );
+        })}
+      </div>
+      {!rows.length ? <p className="ot-pad tc-muted">Chưa có em nào nộp bài.</p> : (
+        <>
+          <div className="tc-tablewrap">
+            <table className="tc-table qp-skl-table" data-testid="qp-skill-table">
+              <thead><tr><th>Học sinh</th>{present.map((k) => <th key={k} title={READING_SKILL_LABEL[k]}>{READING_SKILL_SHORT[k]}</th>)}</tr></thead>
+              <tbody>
+                {rows.map((x) => (
+                  <tr key={x.studentId}>
+                    <td><b>{x.name}</b></td>
+                    {present.map((k) => {
+                      const st = x.stats.find((y) => y.skill === k);
+                      const pct = st ? skillPct(st) : null;
+                      return <td key={k} className={cx('qp-skl-cell', pct !== null && pct < 50 && 'is-low', pct !== null && pct >= 80 && 'is-high')}>{pct === null ? '—' : `${pct}%`}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {groups.length ? (
+            <div className="qp-skl-groups ot-pad" data-testid="qp-support">
+              <h3 className="qp-skl-h3">Gợi ý nhóm cần hỗ trợ <span className="tc-muted tc-small">(dưới 50% ở kĩ năng)</span></h3>
+              <ul>
+                {groups.map((g) => (
+                  <li key={g.skill}>
+                    <span className={cx('dh-kn', `dh-kn--${g.skill}`)}>{READING_SKILL_LABEL[g.skill]}</span> <b>{g.students.length} em:</b> {g.students.map((x) => `${x.name} (${x.pct}%)`).join(', ')}
+                    <p className="tc-small tc-muted">{SUPPORT_TIP[g.skill]}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : <p className="ot-pad tc-small tc-muted">Không có em nào dưới 50% ở kĩ năng nào.</p>}
+        </>
+      )}
+    </section>
   );
 }
 

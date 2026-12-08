@@ -106,6 +106,8 @@ test.describe('Đọc hiểu — học sinh', () => {
     await learnerLogin(page, 'Minh Khang');
     await page.getByText('Đọc hiểu: Mùa gặt ở quê em').first().click();
     await page.getByTestId('qp-start').click();
+    // Bài mẫu có khởi động từ ngữ (nối từ với nghĩa) — bỏ qua ở đây (xem ho-tro-doc.spec.ts).
+    await page.getByTestId('warmup-skip').click();
     const gate = page.getByTestId('reading-gate');
     await expect(gate).toBeVisible();
     await expect(gate.getByTestId('passage-view')).toContainText('Mùa gặt ở quê em');
@@ -155,6 +157,7 @@ test.describe('Đọc hiểu — học sinh', () => {
     await learnerLogin(page, 'Minh Khang');
     await page.getByText('Đọc hiểu: Mùa gặt ở quê em').first().click();
     await page.getByTestId('qp-start').click();
+    await page.getByTestId('warmup-skip').click();
     await expect(page.getByTestId('reading-gate')).toBeVisible();
     await shot(page, 'hs-doc-hieu-mt-doc-bai');
     for (let i = 0; i < 12 && !(await page.getByTestId('reading-done').isVisible()); i++) await page.mouse.wheel(0, 700);

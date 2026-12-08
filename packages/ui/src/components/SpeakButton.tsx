@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { speak, stopSpeaking, hasVoice, voicesReady } from '../speech';
 import type { SpeakLang } from '../speech';
 
@@ -23,6 +23,26 @@ const listeners = new Set<(owner: number) => void>();
 function claim(owner: number) {
   currentOwner = owner;
   listeners.forEach((l) => l(owner));
+}
+
+/**
+ * Cho thành phần khác (đọc dò theo câu) tham gia luật "một người đọc tại một thời điểm".
+ * Trả về hàm giành quyền đọc; `onLost` được gọi khi một nút loa khác bắt đầu đọc. Gỡ khỏi trang thì tự dừng đọc.
+ */
+export function useSpeechOwner(onLost: () => void): () => void {
+  const me = useRef(0);
+  if (!me.current) me.current = nextOwner++;
+  const lost = useRef(onLost);
+  lost.current = onLost;
+  useEffect(() => {
+    const l = (owner: number) => { if (owner !== me.current) lost.current(); };
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+      if (currentOwner === me.current) { stopSpeaking(); currentOwner = 0; }
+    };
+  }, []);
+  return useCallback(() => claim(me.current), []);
 }
 
 export function SpeakButton({ text, lang = 'vi-VN', audioUrl, label = 'Nghe', size = 'md', className, autoPlay, showLabel }: SpeakButtonProps) {

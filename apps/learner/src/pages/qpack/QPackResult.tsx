@@ -1,13 +1,15 @@
 /**
  * Kết quả một lần làm gói câu hỏi (app HS): điểm thang 10, đúng / sai / bỏ, xem lại từng câu.
  * Đáp án + lời giải chi tiết chỉ hiện khi bài giao cho xem (theo cài đặt của thầy/cô).
+ * Đọc hiểu: mỗi câu có "Câu trả lời ở đoạn N" + đoạn văn (câu trích tô màu khi được xem đáp án).
+ * "Sửa các câu chưa đúng": làm lượt mới, các câu đã đúng điền sẵn (QPackRoom ?sua=).
  */
 import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { Item, Passage, QPackItemResult, QPackResult, QPackState } from '@openedu/contracts';
 import { fmtScore10, useItemsByIds, usePassagesForItems, useQPackResult, useQPackState } from '@openedu/data';
 import { ActivityView } from '@openedu/activity-engine';
-import { PassageView } from '@openedu/activity-engine/reading';
+import { EvidenceView, PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { resolveSettings, useMe } from '../../lib/util';
@@ -48,6 +50,8 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
         : 'Mình cùng xem lại bài nhé. Em làm lại sẽ tốt hơn!';
   const list = r.items.filter((x) => !onlyWrong || !x.correct);
   const canAgain = !!s?.canStart;
+  const canFix = canAgain && !s?.inProgress && r.correct > 0 && r.wrong + r.skipped > 0;
+  const left = s?.attemptsLeft !== null && s?.attemptsLeft !== undefined ? ` (còn ${s.attemptsLeft} lượt)` : '';
 
   return (
     <div className="ln-page ln-ot ln-qp">
@@ -64,9 +68,15 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
         <p className="ln-ot-score__counts"><span>Đúng <b>{r.correct}</b></span><span>Chưa đúng <b>{r.wrong}</b></span><span>Bỏ trống <b>{r.skipped}</b></span>{pend ? <span className="is-pend" data-testid="qp-pending">Chờ thầy/cô chấm <b>{pend}</b></span> : null}</p>
         {s ? <p className="ln-qp-reveal" data-testid="qp-result-reveal"><Icon name="eye" size={20} /> {revealLine(s)}</p> : null}
         <div className="ln-ex-introact">
+          {canFix ? (
+            <Button size="lg" icon={<Icon name="pencil" size={24} />} onClick={() => { sfx.tap(); nav(`${back}/lam?sua=${encodeURIComponent(r.attemptId)}`); }} data-testid="qp-fix"
+              title="Làm lượt mới: các câu đã đúng được giữ nguyên, em chỉ cần sửa câu chưa đúng">
+              Sửa {r.wrong + r.skipped} câu chưa đúng{left}
+            </Button>
+          ) : null}
           {canAgain ? (
-            <Button size="lg" icon={<Icon name="retry" size={24} />} onClick={() => { sfx.tap(); nav(`${back}/lam`); }} data-testid="qp-again">
-              {s?.inProgress ? 'Làm tiếp' : `Làm lại${s?.attemptsLeft !== null && s?.attemptsLeft !== undefined ? ` (còn ${s.attemptsLeft} lượt)` : ''}`}
+            <Button size="lg" variant={canFix ? 'secondary' : 'primary'} icon={<Icon name="retry" size={24} />} onClick={() => { sfx.tap(); nav(`${back}/lam`); }} data-testid="qp-again">
+              {s?.inProgress ? 'Làm tiếp' : `Làm lại từ đầu${left}`}
             </Button>
           ) : null}
           <Button size="lg" variant="secondary" onClick={() => nav(back)} data-testid="qp-back">Về bài được giao</Button>
@@ -101,7 +111,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
                 <span className="ln-ot-review__state">{state}{x.points && !x.pending ? ` · ${fmtScore10(x.earned)}/${fmtScore10(x.points)}` : ''}{x.comment ? ' 💬' : ''}</span>
                 <Icon name="chevron" size={20} className="ln-ot-review__chev" />
               </button>
-              {isOpen ? (it ? <ReviewItem item={it} r={r} showHint={!!s?.settings.showHints} res={x} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
+              {isOpen ? (it ? <ReviewItem item={it} r={r} showHint={!!s?.settings.showHints} res={x} passage={pg} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
             </li>
             </Fragment>
           );
@@ -111,7 +121,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
   );
 }
 
-function ReviewItem({ item, r, showHint, res }: { item: Item; r: QPackResult; showHint: boolean; res: QPackItemResult }) {
+function ReviewItem({ item, r, showHint, res, passage }: { item: Item; r: QPackResult; showHint: boolean; res: QPackItemResult; passage?: Passage }) {
   const me = useMe();
   const settings = resolveSettings(me);
   // Chỉ dùng đáp án / lời giải do server trả về khi được xem; bỏ mọi đáp án có sẵn ở câu.
@@ -121,12 +131,15 @@ function ReviewItem({ item, r, showHint, res }: { item: Item; r: QPackResult; sh
   const shown = (key !== undefined && key !== null ? { ...rest, key } : rest) as Item;
   const expl = r.canReveal ? r.explanations?.[item.id] : undefined;
   const hint = showHint ? item.hint?.trim() : '';
+  // bằng chứng: có câu trích khi được xem đáp án; không thì chỉ số đoạn (khi bài cho xem gợi ý)
+  const ev = r.evidence?.[item.id] ?? (passage && (r.canReveal || showHint) ? passage.evidence?.[item.id] : undefined);
   return (
     <div className="ln-ot-review__body">
       <ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} />
       {res.pending ? <p className="ln-qp-pend"><Icon name="clock" size={18} /> Thầy/cô sẽ đọc và chấm câu này.</p> : null}
       {res.comment ? <div className="ln-qp-cmt" data-testid="qp-comment"><b>Thầy/cô nhận xét</b><p>{res.comment}</p></div> : null}
       {hint ? <p className="ln-qp-hint"><Icon name="hint" size={18} /> <span><b>Gợi ý cách làm:</b> {hint}</span></p> : null}
+      {passage && ev && (ev.blocks.length || ev.quote) ? <EvidenceView passage={passage} evidence={ev} /> : null}
       {expl ? <div className="ln-qp-expl" data-testid="qp-expl"><b>Lời giải chi tiết</b><p>{expl}</p></div> : null}
       {!r.canReveal ? <p className="k-muted">Chưa đến lúc xem đáp án của bài này.</p> : null}
     </div>

@@ -3,7 +3,7 @@ import type { Item } from '@openedu/contracts';
 import { isComplete, score, wordCount } from './score';
 import { sample } from './sample';
 
-const item = sample as Extract<Item, { type: 'OPEN_RESPONSE' }>;
+const item = sample() as Extract<Item, { type: 'OPEN_RESPONSE' }>;
 
 describe('OPEN_RESPONSE — trả lời viết (thầy/cô chấm)', () => {
   it('máy không chấm: luôn "chưa chấm", không tính đúng/sai', () => {

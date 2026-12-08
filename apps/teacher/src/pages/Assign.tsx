@@ -6,10 +6,18 @@ import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
 import { Avatar, Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { cx, fmtDateTime, toLocalInput } from '../lib/format';
 import { ShareClassroomButton } from './bridge/ShareClassroom';
+import { ShareLinkButton, ShareLinkDialog, type ShareInfo, type ShareKind } from '../components/ShareLink';
 import { AssignmentDetail, LateField, RetryDialog, roundLabel, StudentChip, useAssignmentReports } from './assign/report';
 import { QPackSettingsFields, qpackSettingsText } from './qpack/packs';
 
 type Kind = 'lesson' | 'package' | 'qpack';
+
+/** Bài giao → link mở thẳng bài ở app HS (gói câu hỏi theo id bài giao; bài giảng / gói HTML5 theo id nội dung). */
+function shareOf(a: Assignment): Omit<ShareInfo, 'students'> | null {
+  const kind: ShareKind | null = a.targetType === 'qpack' ? 'qpack' : a.targetType === 'lesson' ? 'lesson' : a.targetType === 'package' ? 'package' : null;
+  if (!kind) return null;
+  return { kind, id: kind === 'qpack' ? a.id : a.targetId, title: a.title, openAt: a.openAt, dueAt: a.dueAt ?? null };
+}
 const foldVi = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const KIND_LABEL: Record<Assignment['targetType'], string> = { lesson: 'Bài giảng', package: 'Gói HTML5', qpack: 'Gói câu hỏi', practice: 'Luyện tập' };
 
@@ -52,6 +60,9 @@ export default function Assign({ user }: { user: Profile }) {
   const [openAt, setOpenAt] = useState(() => toLocalInput(new Date()));
   const [dueAt, setDueAt] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 3); d.setHours(20, 0, 0, 0); return toLocalInput(d); });
   const [ok, setOk] = useState('');
+  // Bài vừa giao: hiện nút chia sẻ link ngay trong thông báo.
+  const [justMade, setJustMade] = useState<Assignment | null>(null);
+  const [shareNew, setShareNew] = useState(false);
   const [late, setLate] = useState<LatePolicy>('allow');
   const [detail, setDetail] = useState<Assignment | null>(null);
   const [retry, setRetry] = useState<Assignment | null>(null);
@@ -74,11 +85,12 @@ export default function Assign({ user }: { user: Profile }) {
 
   const submit = () => {
     setOk('');
+    setJustMade(null);
     const t = targets.find((x) => x.id === targetId);
     if (!t || !classId) return;
     create.mutate(
       { targetType: kind, targetId, title: title.trim() || t.title, classId, studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), createdBy: user.id, latePolicy: late, ...(kind === 'qpack' ? { qpack: qs } : {}) },
-      { onSuccess: (a) => { setOk(`Đã giao “${a.title}”.`); setTargetId(''); setTitle(''); } },
+      { onSuccess: (a) => { setOk(`Đã giao “${a.title}”.`); setJustMade(a); setTargetId(''); setTitle(''); } },
     );
   };
   const selectedLesson = kind === 'lesson' ? lessonById[targetId] : undefined;
@@ -127,7 +139,12 @@ export default function Assign({ user }: { user: Profile }) {
           </div>
           <LateField value={late} onChange={setLate} />
           <ErrorNote error={create.error} />
-          {ok ? <div className="tc-alert tc-alert--ok"><span>{ok}</span></div> : null}
+          {ok ? (
+            <div className="tc-alert tc-alert--ok tc-row tc-wrap">
+              <span>{ok}</span>
+              {justMade && shareOf(justMade) ? <Btn size="sm" kind="primary" icon="send" onClick={() => setShareNew(true)} data-testid="assign-share-new">Chia sẻ link cho HS</Btn> : null}
+            </div>
+          ) : null}
           {qsBad ? <p className="tc-small tc-warn">{qsBad}</p> : null}
           <Btn kind="primary" size="lg" onClick={submit} disabled={!targetId || !classId || (!all && !picked.length) || create.isPending || !!qsBad} data-testid="assign-go">Giao bài</Btn>
         </section>
@@ -146,6 +163,7 @@ export default function Assign({ user }: { user: Profile }) {
                   {(a.round ?? 1) > 1 ? <span className="tc-chip tc-chip--ok">{roundLabel(a)}</span> : null}
                   {a.latePolicy === 'lock' ? <span className="tc-chip" title="Quá hạn thì khóa bài">Khóa khi quá hạn</span> : null}
                   <span className="tc-ebar__spacer" />
+                  {shareOf(a) ? <ShareLinkButton info={{ ...shareOf(a)!, students: who, ...(a.targetType === 'qpack' && a.qpack ? { note: qpackSettingsText(a.qpack) } : {}) }} /> : null}
                   {a.targetType === 'lesson' || a.targetType === 'package' ? <ShareClassroomButton kind={a.targetType === 'package' ? 'package' : 'lesson'} id={a.targetId} title={a.title} compact /> : null}
                   <span className={cx('tc-small', overdue ? 'tc-warn' : 'tc-muted')}>Mở {fmtDateTime(a.openAt)}{a.dueAt ? ` · Hạn ${fmtDateTime(a.dueAt)}${overdue ? ' (đã quá hạn)' : ''}` : ''}</span>
                 </header>
@@ -168,6 +186,12 @@ export default function Assign({ user }: { user: Profile }) {
           })}
         </section>
       </div>
+      {shareNew && justMade && shareOf(justMade) ? (
+        <ShareLinkDialog
+          info={{ ...shareOf(justMade)!, students: (students.data ?? []).filter((s) => justMade.classId === classId && (!justMade.studentIds.length || justMade.studentIds.includes(s.id))), ...(justMade.qpack ? { note: qpackSettingsText(justMade.qpack) } : {}) }}
+          onClose={() => setShareNew(false)}
+        />
+      ) : null}
       {detail ? <AssignmentDetail a={detail} all={list.data ?? []} me={user} className={classes.data?.find((c) => c.id === detail.classId)?.name ?? ''} onClose={() => setDetail(null)} /> : null}
       {editing ? <EditAssignmentDialog a={editing} students={students.data ?? []} onClose={() => setEditing(null)} onSaved={(n) => { setEditing(null); setOk(`Đã sửa “${n.title}”.`); }} /> : null}
       {retry && students.data ? <RetryDialog base={retry} rounds={roundsOf(retry, list.data ?? [])} report={reports.reports[roundsOf(retry, list.data ?? []).slice(-1)[0]?.id ?? retry.id]} students={students.data} me={user} onClose={() => setRetry(null)} onDone={(n) => { setRetry(null); setOk(`Đã giao lại “${n.title}” (${roundLabel(n)}).`); }} /> : null}

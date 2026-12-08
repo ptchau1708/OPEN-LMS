@@ -27,6 +27,12 @@ import {
   type QPackTaskInfo,
   type ScoreResult,
   type StudentPackResult,
+  itemSkill,
+  READING_SKILLS,
+  type DocHieuService,
+  type PassageEvidence,
+  type ReadingSkill,
+  type ReadingSkillStat,
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
@@ -282,6 +288,36 @@ export class DemoQPackService implements QPackService {
     return out.sort((x, y) => y.at.localeCompare(x.at)).slice(0, 60).map(({ at: _at, ...r }) => { void _at; return r; });
   }
 
+  async readingSkills(studentId: string): Promise<ReadingSkillStat[]> {
+    const me = await this.staff();
+    const { s } = await this.kv();
+    const asgs = new Map(readJson<Assignment[]>(s, 'assignments', []).filter((a) => a.targetType === 'qpack').map((a) => [a.id, a]));
+    const done = this.attempts(s).filter((x) => x.studentId === studentId && x.status === 'submitted' && asgs.has(x.assignmentId));
+    const best = new Map<string, QAttempt>();
+    for (const x of [...done].sort((a, b) => a.attemptNo - b.attemptNo)) {
+      const b = best.get(x.assignmentId);
+      if (!b || (x.score ?? 0) > (b.score ?? 0)) best.set(x.assignmentId, x);
+    }
+    const parts: { itemId: string; f: number }[] = [];
+    for (const [aid, x] of best) {
+      if (!(await this.canSee(me, asgs.get(aid)!))) continue;
+      for (const r of x.items ?? []) if (!r.pending) parts.push({ itemId: r.itemId, f: Math.max(0, Math.min(1, r.fraction ?? (r.correct ? 1 : 0))) });
+    }
+    if (!parts.length) return [];
+    const items = new Map((await this.ds.getItems([...new Set(parts.map((p) => p.itemId))])).map((it) => [it.id, it]));
+    const acc = new Map<ReadingSkill, ReadingSkillStat>();
+    for (const p of parts) {
+      const it = items.get(p.itemId);
+      const k = it ? itemSkill(it) : undefined;
+      if (!k) continue;
+      const st = acc.get(k) ?? { skill: k, total: 0, score: 0 };
+      st.total += 1;
+      st.score += p.f;
+      acc.set(k, st);
+    }
+    return READING_SKILLS.filter((k) => acc.has(k)).map((k) => ({ ...acc.get(k)!, score: Math.round(acc.get(k)!.score * 100) / 100 }));
+  }
+
   async report(assignmentId: string): Promise<QPackReport> {
     const me = await this.staff();
     const { s, now } = await this.kv();
@@ -311,6 +347,7 @@ export class DemoQPackService implements QPackService {
         ...(best ? { best: best.score ?? 0 } : {}), ...(last ? { last: last.score ?? 0, lastAt: last.submittedAt ?? '' } : {}),
         inProgress: mine.some((x) => x.status === 'in-progress'),
         ...(done.reduce((t, x) => t + pendingOf(x.items), 0) ? { pending: done.reduce((t, x) => t + pendingOf(x.items), 0) } : {}),
+        ...(best?.items?.some((r) => !r.pending) ? { bestItems: Object.fromEntries(best.items.filter((r) => !r.pending).map((r) => [r.itemId, Math.max(0, Math.min(1, r.fraction ?? (r.correct ? 1 : 0)))])) } : {}),
       };
     });
     return {
@@ -418,12 +455,17 @@ export class DemoQPackService implements QPackService {
       if (it.key !== undefined) keys[it.id] = it.key;
       if (it.explanation) explanations[it.id] = it.explanation;
     }
+    // bằng chứng trong bài đọc (đoạn + câu trích) — chỉ khi được xem đáp án (như SQL 34)
+    const evidence: Record<string, PassageEvidence> = reveal
+      ? await (getDocHieuService(this.ds) as DocHieuService & { evidenceFor(ids: string[]): Promise<Record<string, PassageEvidence>> }).evidenceFor(a.itemIds).catch(() => ({}))
+      : {};
     return {
       attemptId: a.id, assignmentId: a.assignmentId, title: asg.title, attemptNo: a.attemptNo, score: a.score ?? 0, correct: a.correct ?? 0,
       wrong: a.wrong ?? 0, skipped: a.skipped ?? 0, durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '', items: clone(a.items ?? []),
       ...(pendingOf(a.items) ? { pending: pendingOf(a.items) } : {}),
       responses: Object.fromEntries(Object.entries(a.answers).map(([k, v]) => [k, v.response])),
-      ...(reveal ? { keys, explanations } : {}), canReveal: reveal, best: Math.max(...mine.map((x) => x.score ?? 0), 0),
+      ...(reveal ? { keys, explanations } : {}), ...(Object.keys(evidence).length ? { evidence } : {}),
+      canReveal: reveal, best: Math.max(...mine.map((x) => x.score ?? 0), 0),
     };
   }
   async gradeItems(attemptId: string, grades: Record<string, QPackItemGrade>): Promise<QPackResult> {

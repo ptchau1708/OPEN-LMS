@@ -12,6 +12,7 @@ import { GRADES, useFocusGrade } from '../../lib/focusGrade';
 import { downloadBytes, loadImportLib } from '../itembank/lib';
 import { WordImportDialog } from './WordImport';
 import { AssignDialog } from './AssignDialog';
+import { ShareLinkButton } from '../../components/ShareLink';
 import { useClasses } from '../../lib/focusGrade';
 import { fmtDateTime } from '../../lib/format';
 import './onthi.css';
@@ -153,6 +154,7 @@ function AssignList({ style, grade, onNew, onCopy, canNew }: { style: OnThiStyle
                     <td><span className={`tc-chip${st.tone ? ` tc-chip--${st.tone}` : ''}`}>{st.text}</span></td>
                     <td className="ot-barcol"><span className="ot-bar"><i style={{ width: `${pct}%` }} /><b>{a.completed ?? 0}/{a.students ?? 0} em</b></span></td>
                     <td className="ot-right"><span className="tc-row ot-endrow">
+                      <ShareLinkButton compact info={{ kind: 'onthi', id: a.id, title: a.title, openAt: a.openAt, dueAt: a.dueAt ?? null }} />
                       <Btn size="sm" onClick={() => onCopy(a)} title="Giao lại các vòng này cho lớp khác / tuần sau" data-testid="ot-asg-copy">Nhân bản</Btn>
                       <Btn size="sm" kind="primary" onClick={() => nav(`/on-thi/giao/${a.id}`)}>Tiến độ</Btn>
                     </span></td>

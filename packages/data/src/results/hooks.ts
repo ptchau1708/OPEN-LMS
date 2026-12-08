@@ -9,12 +9,13 @@ export const studentResultsKey = (studentId?: string) => ['student-results', stu
 
 /** Hồ sơ học sinh › Bài làm & kết quả: gói câu hỏi / đọc hiểu, đề kiểm tra, ôn thi của một em (thầy/cô). */
 export async function getStudentResults(ds: DataSource, studentId: string): Promise<StudentResults> {
-  const [packs, exams, onthi] = await Promise.all([
+  const [packs, exams, onthi, skills] = await Promise.all([
     getQPackService(ds).studentHistory(studentId),
     getExamService(ds).studentHistory(studentId),
     getOnThiService(ds).studentHistory(studentId),
+    getQPackService(ds).readingSkills(studentId).catch(() => []),
   ]);
-  return { packs, exams, onthi };
+  return { packs, exams, onthi, ...(skills.length ? { skills } : {}) };
 }
 
 export function useStudentResults(studentId?: string) {

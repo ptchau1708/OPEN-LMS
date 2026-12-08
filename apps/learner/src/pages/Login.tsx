@@ -5,6 +5,7 @@ import { isDemoMode, useClasses, useCurrentUser, useDemoUsers, useSignIn } from 
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { Avatar, LoadingScreen } from '../components/Common';
 import { errText } from '../lib/util';
+import { takeFrom } from '../lib/deepLink';
 
 const LOGO_COLORS = ['--k-math', '--k-viet', '--k-nat', '--k-art', '--k-eng', '--k-star-dark', '--k-sci', '--k-music'];
 
@@ -12,7 +13,8 @@ export default function Login() {
   const meQ = useCurrentUser();
   const nav = useNavigate();
   const loc = useLocation();
-  const from = (loc.state as { from?: string } | null)?.from;
+  // Link bài thầy/cô gửi: đăng nhập xong vào thẳng bài (nhớ cả khi trang tải lại).
+  const [from] = useState(() => takeFrom(loc.state));
   const demo = isDemoMode();
   const signIn = useSignIn();
   const [showForm, setShowForm] = useState(!demo);
