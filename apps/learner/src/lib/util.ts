@@ -63,6 +63,15 @@ export function partOfDay(h = new Date().getHours()): string {
   return 'Buổi tối ấm áp';
 }
 
+/** Đang chạy trong app Android/iOS (Capacitor gắn `window.Capacitor`), không phải trình duyệt / PWA. */
+export function isNativeApp(): boolean {
+  try {
+    return (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 export function teacherUrl(): string {
   const v = import.meta.env.VITE_TEACHER_URL as string | undefined;
   return v && v.trim() ? v.trim() : `${location.protocol}//${location.hostname}:5174`;

@@ -117,3 +117,9 @@
   .ln-wwait { flex-direction: column; text-align: center; }
   .ln-wwait > div { margin: 10px 0 0; }
 }
+
+/* Bài chuyển từ app cũ (WorkPage › LegacyWork): chỉ xem lại điểm. */
+.ln-wlegacy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--k-radius); background: var(--k-bg-2); font-weight: 600; line-height: 1.45; }
+.ln-wlegacy__tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--k-card); color: var(--k-info); font-weight: 800; white-space: nowrap; }
+.ln-wlegacy__score { margin: 12px 0 0; font-family: var(--f-kid-display); font-size: calc(34px * var(--k-scale)); font-weight: 800; }
+.ln-wlegacy__score small { margin-left: 2px; color: var(--k-sub); font-size: 0.55em; }

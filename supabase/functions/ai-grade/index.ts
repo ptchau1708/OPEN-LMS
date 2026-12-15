@@ -30,6 +30,9 @@ import {
   extractGeminiText,
   extractOpenRouterText,
   gradeFromModelText,
+  isLegacyTaskId,
+  LEGACY_NO_REDO,
+  LEGACY_NO_REGRADE,
   mergeFinal,
   statusAfterGrade,
   teacherGrade,
@@ -261,6 +264,7 @@ async function removeWorkEvents(admin: AdminClient, l: Loaded, id: string): Prom
 
 async function grade(admin: AdminClient, caller: Caller, id: string, staff: boolean): Promise<SubmissionDetail> {
   const l = await load(admin, id);
+  if (isLegacyTaskId(String(l.row.task_id))) throw new HttpError(409, LEGACY_NO_REGRADE, 'legacy');
   if (l.row.status === 'approved') throw new HttpError(409, 'Bài đã được duyệt — muốn chấm lại, thầy/cô chọn "Chấm lại" khi duyệt.', 'approved');
   if (l.row.status === 'grading' && Date.now() - Date.parse(String(l.row.updated_at)) < 90_000) throw new HttpError(409, 'Bài đang được chấm, đợi một chút nhé.', 'busy');
   const lim = staff ? limit('AI_DAILY_LIMIT_GRADE', 200) : limit('AI_DAILY_LIMIT_GRADE_STUDENT', 10);
@@ -330,6 +334,9 @@ async function review(admin: AdminClient, caller: Caller, raw: JsonObject): Prom
   }
   const l = await load(admin, id);
   if (!(await isTeacherOfClass(admin, caller, String(l.row.class_id)))) throw new HttpError(403, 'Chỉ giáo viên của lớp mới duyệt được bài.', 'forbidden');
+  if (isLegacyTaskId(String(l.row.task_id)) && (decision === 'regrade' || decision === 'redo')) {
+    throw new HttpError(409, decision === 'regrade' ? LEGACY_NO_REGRADE : LEGACY_NO_REDO, 'legacy');
+  }
   const wasApproved = l.row.status === 'approved';
   const note = typeof raw.note === 'string' && raw.note.trim() ? raw.note.trim().slice(0, 1000) : null;
   const now = new Date().toISOString();

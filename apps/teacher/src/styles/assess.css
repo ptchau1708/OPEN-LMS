@@ -17,6 +17,7 @@
 .tc-bullets li + li { margin-top: 2px; }
 .tc-chip--info { background: var(--tc-info-soft); border-color: transparent; color: var(--p-accent); }
 .tc-chip--mock { background: var(--tc-warn-soft); border: 1px dashed var(--tc-warn); color: var(--tc-warn); }
+.tc-chip--legacy { background: var(--p-surface); border: 1px dashed var(--p-muted); color: var(--p-muted); }
 .tc-chip--skill { color: var(--p-ink); background: var(--p-accent-soft); border-color: transparent; }
 .tc-chip--skill code { font-size: 10.5px; background: transparent; border: 0; color: var(--p-muted); padding: 0; }
 .tc-chip--skill button { border: 0; background: transparent; color: inherit; padding: 0; cursor: pointer; display: inline-flex; }

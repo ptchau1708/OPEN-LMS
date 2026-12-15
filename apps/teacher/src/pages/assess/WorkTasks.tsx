@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { SUBJECTS, type ClassInfo, type Profile, type Rubric, type SubmissionStatus, type WorkTask } from '@openedu/contracts';
-import { compressWorkImage, useDeleteWorkTask, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
+import { compressWorkImage, isLegacyTaskId, useDeleteWorkTask, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
-import { ClassPicker, QUEUE_TABS, useClassPick, useRoster } from '../../lib/assess';
+import { ClassPicker, LegacyBadge, QUEUE_TABS, useClassPick, useRoster } from '../../lib/assess';
 import { fmtDateTime, shorten, toLocalInput } from '../../lib/format';
 import { RubricEditor, blankRubric } from './Rubrics';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
@@ -127,11 +127,14 @@ export default function WorkTasks({ user }: { user: Profile }) {
             const c = counts[t.id];
             const total = t.studentIds.length || cls.studentIds.length;
             const r = rubricOf(t.rubricId);
+            // Bài chuyển từ app cũ: chỉ xem / tải bài nộp; không sửa đề, không chia sẻ link cho HS làm.
+            const legacy = isLegacyTaskId(t.id);
             return (
               <li key={t.id} className="tc-card tc-taskcard">
                 <div className="tc-taskcard__main">
                   <div className="tc-row tc-small tc-muted"><SubjectDot colorVar={SUBJECTS[t.subject].colorVar} />{SUBJECTS[t.subject].name} · Lớp {t.grade}{t.dueAt ? ` · hạn ${fmtDateTime(t.dueAt)}` : ''}{t.studentIds.length ? ` · ${t.studentIds.length} em` : ' · cả lớp'}</div>
                   <h2>{t.title}</h2>
+                  {legacy ? <p className="tc-row"><LegacyBadge /><span className="tc-small tc-muted">Điểm bài kiểm tra trên app cũ — chỉ để xem lại.</span></p> : null}
                   <p className="tc-small tc-muted">{shorten(t.prompt.text, 140)}</p>
                   <p className="tc-small">Tiêu chí: {r ? r.title : <span className="tc-warn">chưa có</span>}</p>
                 </div>
@@ -147,9 +150,11 @@ export default function WorkTasks({ user }: { user: Profile }) {
                     {t.allowPhoto ? <Link className="tc-btn tc-btn--primary" to={`/bai-viet/${t.id}/chup?lop=${classId}`}>Chụp bài giấy</Link> : null}
                     <Link className="tc-btn" to={`/cham-bai?lop=${classId}&bai=${t.id}&tab=${QUEUE_TABS[0].id}`}>Xem bài nộp</Link>
                     <Link className="tc-btn" to={`/bai-nop?lop=${classId}&bai=${t.id}`} title="Tải bài làm cả lớp kèm bảng chấm, tải lên bảng chấm, xoá ảnh cho nhẹ dung lượng">Tải bài làm / bảng chấm</Link>
-                    <Btn icon="pencil" onClick={() => setEdit(t)}>Sửa</Btn>
-                    <ShareLinkButton info={{ kind: 'work', id: t.id, title: t.title, dueAt: t.dueAt ?? null }} />
-                    <ShareClassroomButton kind="work" id={t.id} title={t.title} compact />
+                    {legacy ? null : <>
+                      <Btn icon="pencil" onClick={() => setEdit(t)}>Sửa</Btn>
+                      <ShareLinkButton info={{ kind: 'work', id: t.id, title: t.title, dueAt: t.dueAt ?? null }} />
+                      <ShareClassroomButton kind="work" id={t.id} title={t.title} compact />
+                    </>}
                     <span className="tc-ebar__spacer" />
                     <Btn kind="danger" icon="trash" aria-label={`Xóa ${t.title}`} onClick={() => setConfirm(t.id)} />
                   </div>

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { StudentWorkEntry, SubmissionDetail, Tt27Level, WorkTask } from '@openedu/contracts';
 import { TT27_LEVEL_LABEL } from '@openedu/contracts';
-import { useSubmissions, useWorkTasks } from '@openedu/data';
+import { isLegacyTaskId, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Card, Icon, StarShape } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { dayLabel, dueLabel, subjectColor } from '../lib/util';
@@ -12,12 +12,15 @@ export interface WorkItem { task: WorkTask; sub?: SubmissionDetail; state: WorkS
 
 const ORDER: Record<string, number> = { redo: 0, todo: 1, fresh: 2, waiting: 3, feedback: 4 };
 
-/** Bài viết được giao cho HS + bài nộp mới nhất của mỗi bài. */
+/**
+ * Bài viết được giao cho HS + bài nộp mới nhất của mỗi bài. Bỏ bài chuyển từ app cũ (`v1ex_…`): đó là lịch sử, không phải
+ * việc cần làm — em xem lại ở trang Tôi › Bài viết của em.
+ */
 export function useWorkItems(studentId: string) {
   const tasksQ = useWorkTasks({ studentId });
   const subsQ = useSubmissions({ studentId });
   const subs = subsQ.data ?? [];
-  const items: WorkItem[] = (tasksQ.data ?? []).map((task) => {
+  const items: WorkItem[] = (tasksQ.data ?? []).filter((task) => !isLegacyTaskId(task.id)).map((task) => {
     const sub = subs.find((s) => s.taskId === task.id);
     const state = workState(sub);
     return { task, sub, state, fresh: state === 'feedback' && !!sub && !isSeen(sub.id) };

@@ -13,7 +13,9 @@ export type EnvName =
   | 'VITE_DEMO_AI_KEY'
   | 'VITE_DEMO_AI_MODEL'
   /** CHỈ DEMO/KIỂM THỬ: '1' = bọc DemoDataSource trong lớp "mạng giả" + OfflineAwareDataSource (docs/PHASE6_OFFLINE.md). */
-  | 'VITE_OFFLINE_SIM';
+  | 'VITE_OFFLINE_SIM'
+  /** Địa chỉ app cũ (chỉ xem lịch sử) trong thời gian chuyển đổi — docs/CUTOVER.md. Để trống = ẩn nút "Mở app cũ". */
+  | 'VITE_LEGACY_URL';
 
 let overrides: Partial<Record<EnvName, string | undefined>> = {};
 
@@ -42,6 +44,20 @@ export function readEnv(name: EnvName): string | undefined {
 export function isDemoMode(): boolean {
   if (readEnv('VITE_DATA_MODE') === 'demo') return true;
   return !(readEnv('VITE_SUPABASE_URL') && readEnv('VITE_SUPABASE_ANON_KEY'));
+}
+
+/**
+ * Địa chỉ app cũ cho nút "Mở app cũ" (docs/CUTOVER.md). Chỉ nhận http(s); để trống hoặc sai dạng → undefined (ẩn nút).
+ */
+export function legacyAppUrl(): string | undefined {
+  const v = readEnv('VITE_LEGACY_URL');
+  if (!v) return undefined;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Origin chứa gói HTML5 (content-host), luôn kết thúc bằng '/'. */

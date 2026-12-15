@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { SUBMISSION_STATUS_LABEL, TT27_LEVEL_LABEL, type ClassInfo, type Profile, type SubmissionStatus, type Tt27Level } from '@openedu/contracts';
-import { useStudents } from '@openedu/data';
+import { LEGACY_LABEL, useStudents } from '@openedu/data';
 import { useClasses } from './focusGrade';
 import { Seg } from '../components/common';
 import { cx } from './format';
@@ -45,6 +45,11 @@ export function StatusChip({ status }: { status: SubmissionStatus }) {
 
 export function MockBadge() {
   return <span className="tc-chip tc-chip--mock" title="Điểm do bộ chấm mẫu tạo ra để trình diễn, không phải AI thật">Chấm mẫu (demo)</span>;
+}
+
+/** Bài / điểm chuyển từ app cũ (tools/migrate-v1): chỉ xem lại, duyệt hoặc sửa điểm — không chấm lại AI, không trả lại cho HS. */
+export function LegacyBadge() {
+  return <span className="tc-chip tc-chip--legacy" data-testid="legacy-badge" title="Điểm bài kiểm tra làm trên app cũ, chuyển sang khi đổi app. Không chấm lại bằng AI, không trả lại cho học sinh.">{LEGACY_LABEL}</span>;
 }
 
 /** YYYY-MM-DD theo giờ Việt Nam. */

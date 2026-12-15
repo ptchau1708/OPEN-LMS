@@ -161,8 +161,9 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-user__text small { color: var(--p-muted); font-size: 12px; }
 .tc-side .tc-user__text small { color: var(--tc-side-muted); }
 .tc-menu { position: absolute; z-index: 50; min-width: 180px; padding: 4px; background: var(--p-surface); border: 1px solid var(--p-line); border-radius: 10px; box-shadow: var(--tc-shadow-pop); color: var(--p-ink); }
-.tc-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
-.tc-menu button:hover { background: var(--tc-hover); }
+.tc-menu button, .tc-menu a { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
+.tc-menu button:hover, .tc-menu a:hover { background: var(--tc-hover); }
+.tc-menu a { box-sizing: border-box; text-decoration: none; }
 .tc-user__menu { bottom: 100%; left: 0; right: 0; margin-bottom: 6px; }
 .tc-topbar { display: none; }
 .tc-main { margin-left: var(--tc-side-w); min-height: 100vh; transition: margin-left 0.18s ease; }

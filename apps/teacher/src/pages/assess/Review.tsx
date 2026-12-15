@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { GRADE_FLAG_LABEL, MISCONCEPTIONS, SKILL_BY_CODE, TT27_LEVEL_LABEL, isNoScore, type GradeFinal, type Profile, type Rubric, type SubmissionDetail, type Tt27Level } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
-import { clamp, fmtScore, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
+import { clamp, fmtScore, isLegacyGrade, isLegacyWork, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Avatar, Btn, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
-import { ClassPicker, LevelBadge, MockBadge, QUEUE_TABS, StatusChip, useClassPick, useHotkeys, useRoster } from '../../lib/assess';
+import { ClassPicker, LegacyBadge, LevelBadge, MockBadge, QUEUE_TABS, StatusChip, useClassPick, useHotkeys, useRoster } from '../../lib/assess';
 import { BankChips, CommentBankDialog, useCommentBank } from '../../lib/commentBank';
 import { cx, relTime } from '../../lib/format';
 
@@ -38,7 +38,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
   const setParam = (k: string, v: string) => setSp((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const qs = sp.toString();
   const gradeAll = async () => {
-    const ids = list.filter((s) => s.status !== 'grading').map((s) => s.id);
+    const ids = list.filter((s) => s.status !== 'grading' && !isLegacyWork(s)).map((s) => s.id);
     setBatch({ done: 0, total: ids.length });
     for (let i = 0; i < ids.length; i++) {
       try { await grade.mutateAsync(ids[i]); } catch { /* lỗi hiện ở từng bài (status error) */ }
@@ -91,7 +91,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
                   </span>
                   <span className="tc-queue__meta">
                     {s.grade?.flags.map((f) => <span key={f} className="tc-chip tc-chip--warn">{GRADE_FLAG_LABEL[f]}</span>)}
-                    {s.grade && s.status !== 'approved' ? <ConfBadge c={s.grade.confidence} /> : null}
+                    {isLegacyWork(s) ? <LegacyBadge /> : s.grade && s.status !== 'approved' ? <ConfBadge c={s.grade.confidence} /> : null}
                     {s.grade?.mock ? <MockBadge /> : null}
                     {isTeacherGrade(s.grade) ? <span className="tc-chip tc-chip--ok">{TEACHER_GRADER_LABEL}</span> : null}
                     {s.status === 'error' && s.error ? <span className="tc-small tc-warn">{s.error}</span> : null}
@@ -198,6 +198,8 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
   useHotkeys({ a: () => { if (!review.isPending && !redo) approve(); } });
   const approved = d.status === 'approved';
   const noScore = isNoScore(rubric);
+  // Bài chuyển từ app cũ: duyệt / sửa điểm được; không chấm lại AI, không trả lại cho HS (máy chủ cũng chặn).
+  const legacy = isLegacyWork(d);
   const pickLevel = (l: Tt27Level) => setF((x) => ({ ...x, level: l, total: suggestTotal(l, x.max) }));
 
   return (
@@ -210,10 +212,11 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
         </div>
         <span className="tc-ebar__spacer" />
         <span className="tc-row tc-wrap" style={{ justifyContent: 'flex-end' }}>
-          {isTeacherGrade(g) ? <span className="tc-chip tc-chip--ok">{TEACHER_GRADER_LABEL}</span> : <>
+          {isTeacherGrade(g) ? <span className="tc-chip tc-chip--ok">{TEACHER_GRADER_LABEL}</span> : isLegacyGrade(g) ? null : <>
             <ConfBadge c={g.confidence} />
             {g.mock ? <MockBadge /> : <span className="tc-chip" title="Mô hình chấm">{g.model}</span>}
           </>}
+          {legacy ? <LegacyBadge /> : null}
         </span>
       </header>
       {g.flags.length ? (
@@ -281,8 +284,8 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
           <Btn kind={dirty ? 'default' : 'primary'} size="lg" icon="check" disabled={review.isPending} onClick={() => act('approved')} title="Phím A khi chưa sửa">{approved && !dirty ? 'Duyệt lại' : dirty ? 'Duyệt bản AI' : 'Duyệt'}</Btn>
           <Btn kind={dirty ? 'primary' : 'default'} size="lg" icon="pencil" disabled={review.isPending || !dirty} onClick={() => act('edited')} title="Phím A khi đã sửa">Sửa &amp; duyệt</Btn>
           <Btn icon="pencil" disabled={review.isPending} onClick={onManual}>Tự chấm</Btn>
-          {isTeacherGrade(g) ? null : <Btn icon="retry" disabled={review.isPending} onClick={() => act('regrade')}>Chấm lại bằng AI</Btn>}
-          <Btn icon="back" disabled={review.isPending} onClick={() => setRedo(true)}>Trả lại cho HS</Btn>
+          {isTeacherGrade(g) || legacy ? null : <Btn icon="retry" disabled={review.isPending} onClick={() => act('regrade')}>Chấm lại bằng AI</Btn>}
+          {legacy ? null : <Btn icon="back" disabled={review.isPending} onClick={() => setRedo(true)}>Trả lại cho HS</Btn>}
         </div>
       )}
     </section>
@@ -410,7 +413,7 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
       ) : (
         <div className="tc-gradepanel__actions">
           <Btn kind="primary" size="lg" icon="check" disabled={review.isPending || !ready} onClick={save}>Lưu &amp; duyệt</Btn>
-          <Btn icon="back" disabled={review.isPending} onClick={() => setRedo(true)}>Trả lại cho HS</Btn>
+          {isLegacyWork(d) ? null : <Btn icon="back" disabled={review.isPending} onClick={() => setRedo(true)}>Trả lại cho HS</Btn>}
         </div>
       )}
       {!ready ? <p className="tc-small tc-muted">{noScore ? 'Chọn mức T/H/C để lưu.' : 'Chọn mức T/H/C hoặc nhập điểm để lưu.'}</p> : null}
@@ -457,6 +460,7 @@ export function ReviewScreen({ user }: { user: Profile }) {
         </span>
         <StatusChip status={d.status} />
         {d.grade?.mock ? <MockBadge /> : null}
+        {isLegacyWork(d) ? <LegacyBadge /> : null}
         <span className="tc-ebar__spacer" />
         {idx >= 0 ? <span className="tc-small tc-muted">{idx + 1}/{ids.length}</span> : null}
         <Btn size="sm" icon="back" aria-label="Bài trước (K)" title="Bài trước (K)" disabled={!prevId} onClick={() => go(prevId)} />
@@ -474,7 +478,7 @@ export function ReviewScreen({ user }: { user: Profile }) {
         ) : (
           <div>
             <ManualPanel key={`m:${d.id}:${d.review?.at ?? ''}`} d={d} user={user} onDone={(n) => { setManualFor(null); onDone(n); }}
-              {...(d.grade ? { onCancel: () => setManualFor(null) } : { onAi: () => regrade.mutate(d.id) })} />
+              {...(d.grade ? { onCancel: () => setManualFor(null) } : isLegacyWork(d) ? {} : { onAi: () => regrade.mutate(d.id) })} />
             <ErrorNote error={regrade.error} />
           </div>
         )}

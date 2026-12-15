@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MascotId, SubmissionDetail, WorkTask } from '@openedu/contracts';
-import { compressWorkImage, usePassport, useRemediationSets, useRequestAiGrade, useStudentProfile, useSubmission, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
+import { compressWorkImage, fmtScore, isLegacyTaskId, LEGACY_LABEL, usePassport, useRemediationSets, useRequestAiGrade, useStudentProfile, useSubmission, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
 import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, StarShape, sfx, usePrefersReducedMotion } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../components/Common';
 import { LevelSticker } from '../components/WorkCards';
@@ -32,7 +32,8 @@ export default function WorkPage() {
   return (
     <div className="ln-page ln-work">
       <TopBack title={task.title} />
-      {justSent ? <Sent mascot={mascot} tw={tw} />
+      {isLegacyTaskId(task.id) ? <LegacyWork sub={latest} mascot={mascot} tw={tw} />
+        : justSent ? <Sent mascot={mascot} tw={tw} />
         : state === 'feedback' && latest ? <Feedback subId={latest.id} task={task} mascot={mascot} tw={tw} />
         : state === 'waiting' && latest ? <Waiting sub={latest} task={task} mascot={mascot} tw={tw} />
         : <SubmitForm task={task} redo={state === 'redo' ? latest : undefined} mascot={mascot} tw={tw} onSent={() => setJustSent(true)} />}
@@ -234,6 +235,45 @@ function Waiting({ sub, task, mascot, tw }: { sub: SubmissionDetail; task: WorkT
       <PromptCard task={task} compact />
       <h2 className="ln-h2">Bài em đã nộp</h2>
       <SubmittedWork sub={sub} />
+    </>
+  );
+}
+
+/**
+ * Bài kiểm tra em làm trên app cũ (chuyển sang khi đổi app — tools/migrate-v1): chỉ xem lại mức và điểm.
+ * Không có ô nộp lại, không pháo hoa / sao (sao cũ đã tính vào số dư đầu kỳ).
+ */
+function LegacyWork({ sub, mascot, tw }: { sub?: SubmissionDetail; mascot: MascotId; tw: string }) {
+  const approved = sub?.status === 'approved';
+  const q = useSubmission(approved ? sub.id : undefined);
+  const f = q.data?.final;
+  return (
+    <>
+      <p className="ln-wlegacy" data-testid="legacy-work">
+        <span className="ln-wlegacy__tag"><Icon name="clock" size={16} /> {LEGACY_LABEL}</span>
+        <span>Bài em đã làm trên app cũ. Ở đây em chỉ xem lại điểm thôi nhé.</span>
+      </p>
+      {!sub || !approved ? (
+        <div className="ln-wwait">
+          <Mascot id={mascot} mood="happy" size={96} title="" />
+          <div><p className="ln-wwait__p">{sub ? `${cap(tw)} đang xem lại điểm bài này. Xem xong, điểm sẽ hiện ở đây.` : 'Bài này chưa có điểm.'}</p></div>
+        </div>
+      ) : q.isPending ? <div className="ln-skeleton-list"><i /></div>
+        : !f ? <ErrorState message="Chưa tải được điểm của bài này." onRetry={() => void q.refetch()} mascot={mascot} />
+        : (
+          <>
+            <section className={`ln-fb-hero ln-fb-hero--${f.level}`}>
+              <LevelSticker level={f.level} size="lg" />
+              <p className="ln-wlegacy__score">{fmtScore(f.total)}<small>/{fmtScore(f.max)} điểm</small></p>
+            </section>
+            {f.feedbackStudent.trim() && (
+              <MascotBubble mascot={mascot} mood="happy" size={96} className="ln-fb-bubble">
+                <span className="ln-fb-bubble__t">{f.feedbackStudent}</span>
+                <SpeakButton text={f.feedbackStudent} size="sm" label="Nghe lời nhận xét" />
+              </MascotBubble>
+            )}
+          </>
+        )}
     </>
   );
 }

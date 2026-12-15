@@ -62,7 +62,9 @@ Lời giải thích hiện trước hộp xin quyền: "Cho phép OPEN-EDU dùng
 - App Store Connect → Category **Education** + bật **Kids Category**, nhóm tuổi **6–8** (hoặc **9–11**).
 - Theo Guideline 1.3 & 5.1.4: **không quảng cáo theo hành vi, không analytics bên thứ ba**, không gửi dữ liệu nhận dạng
   ra ngoài; mọi liên kết ra ngoài app / trang mua hàng phải sau **parental gate** (cổng phụ huynh — vd. phép tính
-  người lớn). Liên kết "Mở app cũ" (`VITE_LEGACY_URL`) và trang phụ huynh phải nằm sau cổng này — TODO nhóm app.
+  người lớn). Đã có: liên kết "Mở app cũ" (`VITE_LEGACY_URL`) hỏi cổng phụ huynh khi chạy trong app
+  (`window.Capacitor.isNativePlatform()`, `components/LegacyApp.tsx`); chế độ phụ huynh trên máy của con luôn qua cổng;
+  tài khoản phụ huynh riêng đăng nhập bằng mật khẩu của người lớn.
 - *App Privacy* (nhãn dinh dưỡng): "Data Not Linked to You" chỉ khi đúng thực tế; dữ liệu học tập gắn tài khoản ⇒
   khai báo *Linked to You*, mục đích *App Functionality*, **không** *Tracking* (không cần ATT).
 - Có Sign in tài khoản trường ⇒ cung cấp tài khoản demo cho người duyệt; ghi rõ app dành cho HS của trường đã cấp tài khoản.

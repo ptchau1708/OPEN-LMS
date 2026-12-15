@@ -5,6 +5,7 @@ import { useClass, usePassport, useShop, useSignOut, useStudentWork, useSubmissi
 import { Button, DressedMascot, Icon, ProgressBar, StarCount, setSoundEnabled, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, Avatar } from '../components/Common';
+import { LegacyAppButton } from '../components/LegacyApp';
 import { WorkGallery } from '../components/WorkCards';
 import { workPath, workState } from '../lib/work';
 import { useUi } from '../lib/store';
@@ -107,6 +108,7 @@ export default function Me() {
       <div className="ln-me__actions">
         <Button size="lg" block variant="secondary" onClick={() => nav('/toi/tai-ve')} icon={<Icon name="upload" size={26} style={{ transform: 'rotate(180deg)' }} />}>Bài đã tải về (học không cần mạng)</Button>
         <Button size="lg" block variant="secondary" onClick={() => nav('/phu-huynh')} icon={<Icon name="parent" size={26} />}>Chế độ phụ huynh</Button>
+        <LegacyAppButton block />
         <Button size="lg" block variant="ghost" onClick={() => out.mutate(undefined, { onSuccess: () => nav('/dang-nhap', { replace: true }) })} icon={<Icon name="back" size={24} />}>Đăng xuất</Button>
       </div>
       <AppTabs active="me" />

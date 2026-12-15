@@ -1,0 +1,12 @@
+/* Cổng phụ huynh (components/ParentGate.tsx) — chuyển từ parent.css để trang Tôi dùng được mà không nạp cả parent.css. */
+.ln-gate { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+.ln-gate__card { width: 100%; max-width: 400px; padding: 22px; border-radius: 22px; background: var(--k-card); text-align: center; font-family: var(--f-pro); box-shadow: var(--k-drop); }
+.ln-gate__card > .k-icon { color: var(--k-sci); }
+.ln-gate__title { margin: 6px 0 4px; font-family: var(--f-pro) !important; font-size: 24px; font-weight: 600 !important; }
+.ln-gate__text { margin: 0 0 8px; color: var(--k-sub); font-size: 16px; }
+.ln-gate__q { margin: 8px 0 16px; font-family: var(--f-pro); font-size: 34px; font-weight: 600; }
+.ln-gate__ans { display: inline-block; min-width: 64px; padding: 0 8px; border-bottom: 3px solid var(--k-sci); }
+.ln-gate__wrong { margin: -6px 0 12px; color: var(--k-viet); font-weight: 600; font-size: 15px; }
+.ln-gate .ln-pad { margin-bottom: 10px; }
+.ln-gate .ln-pad__key { font-family: var(--f-pro); font-weight: 600; font-size: 26px; }
+.ln-gate--overlay { position: fixed; inset: 0; z-index: 200; min-height: 0; background: rgba(20, 33, 61, 0.55); overflow-y: auto; }

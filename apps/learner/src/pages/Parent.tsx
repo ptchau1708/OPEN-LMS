@@ -1,5 +1,5 @@
 import { ParentDiscuss } from './parent/ParentDiscuss';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
 import type { Lesson, ParentSummary, Profile, ShareKind, StudentProfile, TimelineKind } from '@openedu/contracts';
@@ -7,7 +7,9 @@ import { TT27_LEVEL_LABEL } from '@openedu/contracts';
 import { dayKey, qk, useAssignments, useChildren, useClass, useDataSource, useLessons, useParentInbox, useParentSummary, useStudentProfile, useRewards, useSignOut, useWallet } from '@openedu/data';
 import { Button, Icon, Mascot } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
-import { Avatar, EmptyState, ErrorState, LoadingScreen, NumberPad } from '../components/Common';
+import { Avatar, EmptyState, ErrorState, LoadingScreen } from '../components/Common';
+import { LegacyAppButton } from '../components/LegacyApp';
+import { ParentGate } from '../components/ParentGate';
 import { useUi } from '../lib/store';
 import { dayLabel, dueLabel, timeLabel, useMe } from '../lib/util';
 import '../styles/parent.css';
@@ -22,41 +24,9 @@ export default function Parent() {
   const open = useUi((s) => s.parentGateOpen);
   const setGate = useUi((s) => s.setParentGate);
   const isParent = me.role === 'parent';
-  if (!isParent && !open) return <ParentGate onPass={() => setGate(true)} />;
-  return isParent ? <ParentAccount parent={me} /> : <ParentView child={me} onExitLabel="Thoát chế độ phụ huynh" />;
-}
-
-function ParentGate({ onPass }: { onPass: () => void }) {
   const nav = useNavigate();
-  const make = () => { const a = 6 + Math.floor(Math.random() * 4); const b = 5 + Math.floor(Math.random() * 5); return { a, b }; };
-  const [q, setQ] = useState(make);
-  const [v, setV] = useState('');
-  const [wrong, setWrong] = useState(false);
-  const ok = () => {
-    if (Number(v) === q.a + q.b) onPass();
-    else { setWrong(true); setV(''); setQ(make()); }
-  };
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (/^\d$/.test(e.key)) setV((x) => (x.length < 2 ? x + e.key : x));
-      else if (e.key === 'Backspace') setV((x) => x.slice(0, -1));
-    };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, []);
-  return (
-    <div className="ln-gate">
-      <div className="ln-gate__card">
-        <Icon name="parent" size={44} />
-        <h1 className="ln-gate__title">Dành cho bố mẹ</h1>
-        <p className="ln-gate__text">Để mở chế độ phụ huynh, xin trả lời phép tính:</p>
-        <p className="ln-gate__q" aria-live="polite">{q.a} + {q.b} = <span className="ln-gate__ans">{v || '?'}</span></p>
-        {wrong && <p className="ln-gate__wrong">Chưa đúng, mời thử phép tính mới.</p>}
-        <NumberPad onDigit={(d) => setV((x) => (x.length < 2 ? x + d : x))} onBack={() => setV((x) => x.slice(0, -1))} onOk={ok} okLabel="Mở" okDisabled={!v} />
-        <Button variant="ghost" block onClick={() => nav('/toi')}>Quay lại</Button>
-      </div>
-    </div>
-  );
+  if (!isParent && !open) return <ParentGate onPass={() => setGate(true)} onCancel={() => nav('/toi')} />;
+  return isParent ? <ParentAccount parent={me} /> : <ParentView child={me} onExitLabel="Thoát chế độ phụ huynh" />;
 }
 
 function ParentAccount({ parent }: { parent: Profile }) {
@@ -263,6 +233,7 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
         </section> : null}
       </div>
 
+      <div className="ln-pp-legacy"><LegacyAppButton size="md" /></div>
       <p className="ln-pp-foot"><Mascot id="nghe" size={36} title="" /> Khen con mỗi ngày một chút — con sẽ thích học hơn!</p>
     </div>
   );

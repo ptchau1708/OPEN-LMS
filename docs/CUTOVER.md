@@ -103,10 +103,22 @@ lộ dữ liệu giữa các lớp/phụ huynh (→ hoàn tác **ngay**, không 
 | GVCN các lớp | toàn trường | Phát giấy hướng dẫn phụ huynh, nhắc HS đổi mật khẩu nếu cần |
 | Hỗ trợ phụ huynh | văn thư / GVCN | Liên kết tài khoản phụ huynh–con, cấp lại mật khẩu |
 
-## 8. TODO cho nhóm app (ngoài phạm vi tài liệu này)
-- **`VITE_LEGACY_URL`** — nếu có giá trị: hiện liên kết **"Mở app cũ"** (chỉ xem lịch sử) ở trang Tôi (HS), menu tài
-  khoản (GV) và trang phụ huynh; không có giá trị → ẩn. Thêm vào `.env.example`. Trong app iOS/Android liên kết ra
-  ngoài phải đi qua cổng phụ huynh (yêu cầu Kids Category / Families).
-- Bài nộp chuyển từ app cũ (`work_tasks.id` bắt đầu `v1ex_`, `ai_grades.model` bắt đầu `v1:`) nên hiện nhãn
-  "Từ app cũ" và ẩn nút nộp lại/chấm lại AI.
-- Chunk JS chính app HS đang vượt ngân sách 170 KB gzip (đo 13/11/2026: ~174,6 KB) — tách lazy thêm (CI đang chặn).
+## 8. Phần của nhóm app (đã làm 15/12/2026)
+- **Nút "Mở app cũ"** — biến build `VITE_LEGACY_URL` (cả 3 dự án Vercel đều đọc được; cần ở dự án học sinh và giáo
+  viên). Có giá trị http(s) → hiện nút **"Mở app cũ (xem lịch sử)"** ở trang **Tôi** (HS), cuối trang **phụ huynh**
+  và menu tài khoản (GV, mở thẻ mới). Để trống hoặc sai dạng → ẩn. Đổi giá trị thì **build lại** (Redeploy).
+  - Trong app Android/iOS (Capacitor), bấm nút phải qua **cổng phụ huynh** (phép cộng) rồi mới mở trình duyệt của máy.
+    Đang ở chế độ phụ huynh (đã qua cổng) thì không hỏi lại.
+  - Mã: `legacyAppUrl()` (`packages/data/src/env.ts`), `apps/learner/src/components/LegacyApp.tsx`,
+    `ParentGate.tsx`, `apps/teacher/src/components/Layout.tsx`.
+- **Bài nộp chuyển từ app cũ** (`work_tasks.id` bắt đầu `v1ex_`, `ai_grades.model` bắt đầu `v1:`):
+  - GV: nhãn **Từ app cũ** ở hàng chờ chấm, màn chấm (thay cho tên mô hình) và thẻ bài trong *Bài viết*. Không có
+    *Chấm lại bằng AI*, *Trả lại cho HS*, *Sửa* đề, chia sẻ link. Vẫn **Duyệt**, **Sửa & duyệt**, **Tự chấm** được
+    (sửa điểm cũ sai). *Chấm tất cả bằng AI* bỏ qua bài cũ.
+  - HS: bài cũ **không** hiện ở *Hôm nay*; xem ở *Tôi › Bài viết của em* → trang chỉ xem mức + điểm (+ nhận xét nếu
+    có), không ô nộp, không pháo hoa / sao. Bài cũ GV chưa duyệt: "Thầy/cô đang xem lại điểm bài này".
+  - Máy chủ cũng chặn: Edge Function `ai-grade` trả 409 `legacy` khi chấm lại / trả lại bài cũ (cần **triển khai lại
+    `ai-grade`** — `trien-khai-ham.bat`). Bản demo chặn giống vậy.
+  - Mã: `isLegacyTaskId / isLegacyGrade / isLegacyWork` (`packages/data/src/assess/rules.ts`).
+- Kiểm thử: `packages/data/src/__tests__/legacy.test.ts`, `e2e/chuyen-doi.spec.ts`.
+- Ngân sách chunk chính app HS: đã đạt (15/12/2026: ~161 KB gzip ≤ 170 KB).

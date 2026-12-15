@@ -70,7 +70,7 @@ import {
   type WorkTask,
   type WorkTaskFilter,
 } from '@openedu/contracts';
-import { approvalEvents, approvalReward, mergeFinal, mockGrade, statusAfterGrade, teacherGrade } from '../assess';
+import { approvalEvents, approvalReward, isLegacyTaskId, LEGACY_NO_REDO, LEGACY_NO_REGRADE, mergeFinal, mockGrade, statusAfterGrade, teacherGrade } from '../assess';
 import { attendanceSummary, classLeaderboard, defaultBehaviors, suggestTt27, vnWeekStart, workEntryOf } from '../engagement';
 import { getExamService } from '../exam/service';
 import { compressWorkImage } from '../workImage';
@@ -1194,6 +1194,7 @@ export class DemoDataSource implements DataSource {
     if (!sub) throw friendly('Không tìm thấy bài nộp này.');
     const viewer = this.viewer();
     if (viewer && viewer.role !== 'teacher' && viewer.role !== 'admin' && viewer.id !== sub.studentId) throw friendly('Không có quyền chấm bài này.');
+    if (isLegacyTaskId(sub.taskId)) throw friendly(LEGACY_NO_REGRADE);
     if (sub.status === 'approved') throw friendly('Bài đã được duyệt — muốn chấm lại, thầy/cô chọn "Chấm lại" khi duyệt.');
     const task = this.tasksList().find((t) => t.id === sub.taskId);
     const rubric = task ? this.rubricsList().find((r) => r.id === task.rubricId) : undefined;
@@ -1250,6 +1251,8 @@ export class DemoDataSource implements DataSource {
     this.requireStaff();
     const sub = this.subs().find((x) => x.id === review.submissionId);
     if (!sub) throw friendly('Không tìm thấy bài nộp này.');
+    if (isLegacyTaskId(sub.taskId) && review.decision === 'regrade') throw friendly(LEGACY_NO_REGRADE);
+    if (isLegacyTaskId(sub.taskId) && review.decision === 'redo') throw friendly(LEGACY_NO_REDO);
     if (review.decision === 'regrade') {
       if (sub.status === 'approved') this.removeWorkEvents(sub.id);
       this.putSub({ ...sub, status: 'submitted' });

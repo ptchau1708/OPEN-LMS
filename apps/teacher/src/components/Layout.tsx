@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
-import { useDataSource, useNotifications, usePushSync, useSignOut } from '@openedu/data';
+import { legacyAppUrl, useDataSource, useNotifications, usePushSync, useSignOut } from '@openedu/data';
 import { Avatar } from './common';
 import { NotifyBell } from './NotifyBell';
 import { useFocusGrade } from '../lib/focusGrade';
@@ -69,6 +69,7 @@ function Shell({ user }: { user: Profile }) {
   const toggleSide = () => setSide(flipSide);
   const notes = useNotifications();
   const focus = useFocusGrade().grade;
+  const legacy = legacyAppUrl();
   usePushSync('gv');
   useEffect(() => { setMenu(false); setUserMenu(false); }, [loc.pathname]);
   // Ctrl+K / ⌘K: mở ô tìm nhanh ở mọi trang.
@@ -97,6 +98,11 @@ function Shell({ user }: { user: Profile }) {
           <button type="button" role="menuitem" onClick={() => nav('/doi-mat-khau')} data-testid="menu-change-pw">
             <Icon name="lock" size={16} /> Đổi mật khẩu
           </button>
+          {legacy ? (
+            <a role="menuitem" href={legacy} target="_blank" rel="noopener noreferrer" data-testid="menu-legacy" title="App cũ chỉ để xem lại lịch sử (mở trong thẻ mới)">
+              <Icon name="clock" size={16} /> Mở app cũ (chỉ xem lịch sử)
+            </a>
+          ) : null}
           <button type="button" role="menuitem" onClick={() => signOut.mutate(undefined, { onSuccess: () => nav('/') })}>
             <Icon name="back" size={16} /> Đăng xuất
           </button>
