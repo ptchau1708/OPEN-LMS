@@ -203,6 +203,7 @@ export default function QPackRoom() {
     grade: curPass.grade,
     history: readsQ.data ?? [],
     onSave: (x) => saveRead.mutateAsync({ passageId: curPass.id, assignmentId: id, ...x }),
+    ...(planQ.data?.partners?.length ? { partners: planQ.data.partners } : {}),
   } : undefined;
 
   /* ---------- đồng hồ, tự nộp ---------- */

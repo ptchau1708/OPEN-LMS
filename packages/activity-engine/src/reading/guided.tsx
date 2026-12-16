@@ -5,12 +5,14 @@
  *   OrganizerTask   đọc xong: điền sơ đồ ý (trình tự · so sánh · nguyên nhân – kết quả) có từ báo hiệu
  *   AfterStep       đọc xong: em đoán có đúng không, em tự đặt một câu hỏi
  *   FluencyPanel    luyện đọc to: nghe mẫu → ghi âm (hoặc chỉ bấm giờ) → tiếng/phút so với chuẩn lớp → tự đánh giá → gửi thầy/cô
+ *                   Đọc theo cặp / nhóm (Đợt 3): bạn cùng nhóm nghe em đọc, chấm 3 điều ngay trên máy em → đổi vai.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FLUENCY_LEVEL_LABEL, FLUENCY_NORM, FLUENCY_SELF_LABEL, fluencyLevel, fluencyRate, fluencyTooFast, PREDICT_CHECK_LABEL, TEXT_STRUCTURE_HINT, TEXT_STRUCTURE_LABEL,
-  TEXT_STRUCTURE_SIGNALS, type FluencyRead, type Grade, type MainIdeaAnswer, type MainIdeaCheck as MainIdeaCheckDef, type OrganizerResult, type Passage,
-  type PassageVersion, type PredictCheck, type TextOrganizer, type TraitSide,
+  FLUENCY_LEVEL_LABEL, FLUENCY_NORM, FLUENCY_SELF_LABEL, fluencyLevel, fluencyRate, fluencyTooFast, passageImageSrc, PASSAGE_VERSION_LABEL, PEER_KEYS, PEER_LABEL, PEER_NOTE_MAX,
+  PEER_SCALE_LABEL, PREDICT_CHECK_LABEL, TEXT_STRUCTURE_HINT, TEXT_STRUCTURE_LABEL, TEXT_STRUCTURE_SIGNALS, type FluencyRead, type Grade, type MainIdeaAnswer,
+  type MainIdeaCheck as MainIdeaCheckDef, type OrganizerResult, type Passage, type PassageVersion, type PeerKey, type PeerRating, type PeerReview, type PredictCheck,
+  type ReadingPartner, type TextOrganizer, type TraitSide,
 } from '@openedu/contracts';
 import { Media, sfx, unlockAudio } from '@openedu/ui';
 import { fmtDuration, recordProblem, useAudioRecorder } from './recorder';
@@ -37,9 +39,9 @@ export function PredictStep({ passage, initial, onDone }: { passage: Passage; in
   return (
     <section className="ae-step" aria-label="Đoán nội dung" data-testid="predict-step">
       <h2 className="ae-step__title">🔮 Đoán trước khi đọc</h2>
-      <p className="ae-step__lead">Em đọc tên bài{passage.image ? ' và nhìn tranh' : ''}. Em đoán bài này nói về điều gì?</p>
+      <p className="ae-step__lead">Em đọc tên bài{passageImageSrc(passage) ? ' và nhìn tranh' : ''}. Em đoán bài này nói về điều gì?</p>
       <p className="ae-step__name">{passage.title}</p>
-      {passage.image ? <div className="ae-step__img"><Media src={passage.image} alt="" /></div> : null}
+      {passageImageSrc(passage) ? <div className="ae-step__img"><Media src={passageImageSrc(passage)!} alt="" /></div> : null}
       <label className="ae-step__field">
         <span>Em đoán:</span>
         <textarea rows={2} maxLength={300} value={t} onChange={(e) => setT(e.target.value)} placeholder="Ví dụ: Bài nói về…" data-testid="predict-input" />
@@ -355,7 +357,60 @@ export function AfterStep({ prediction, askPredict, askQuestion, initialQuestion
 export interface FluencyProps {
   grade: Grade;
   history: FluencyRead[];
-  onSave: (x: { version: PassageVersion; seconds: number; self?: 1 | 2 | 3; audio?: Blob }) => Promise<unknown>;
+  onSave: (x: { version: PassageVersion; seconds: number; self?: 1 | 2 | 3; audio?: Blob; peer?: { id: string; rating: PeerRating; note?: string } }) => Promise<unknown>;
+  /** Đọc theo cặp / nhóm: các bạn cùng nhóm (bạn nghe em đọc và chấm). */
+  partners?: ReadingPartner[];
+}
+
+const FACE: Record<1 | 2 | 3, string> = { 3: '😊', 2: '🙂', 1: '😐' };
+/** "😊 😊 🙂" — bạn chấm (mỗi điều một mặt). */
+export function peerFaces(r: PeerRating): string {
+  return PEER_KEYS.map((k) => (r[k] ? FACE[r[k]!] : '·')).join(' ');
+}
+export const peerTitle = (p: PeerReview): string =>
+  PEER_KEYS.filter((k) => p.rating[k]).map((k) => `${PEER_LABEL[k]}: ${PEER_SCALE_LABEL[p.rating[k]!]}`).join(' · ') + (p.note ? ` — “${p.note}”` : '');
+
+/** Bạn cùng nhóm nghe em đọc và chấm (trên máy của em). */
+function PeerBox({ partners, who, rating, note, onWho, onRate, onNote }: {
+  partners: ReadingPartner[];
+  who: string | null;
+  rating: PeerRating;
+  note: string;
+  onWho: (id: string | null) => void;
+  onRate: (k: PeerKey, v: 1 | 2 | 3) => void;
+  onNote: (t: string) => void;
+}) {
+  const mate = partners.find((p) => p.id === who);
+  return (
+    <section className="ae-peer" aria-label="Bạn nghe chấm" data-testid="flu-peer">
+      <p className="ae-peer__lead"><b>👂 Bạn nghe chấm</b> — em đưa máy cho bạn đã nghe em đọc nhé.</p>
+      <div className="ae-peer__who" role="group" aria-label="Bạn nào nghe em đọc?">
+        <span>Bạn nào nghe em đọc?</span>
+        {partners.map((p) => (
+          <button key={p.id} type="button" aria-pressed={who === p.id} className={cx('ae-mi__opt', who === p.id && 'is-sel')}
+            onClick={() => onWho(who === p.id ? null : p.id)} data-testid="flu-peer-who">{p.name}</button>
+        ))}
+      </div>
+      {mate ? (
+        <>
+          <p className="ae-peer__ask">Bạn <b>{mate.name}</b> chấm giúp: bạn em đọc thế nào?</p>
+          {PEER_KEYS.map((k) => (
+            <div key={k} className="ae-peer__row" role="group" aria-label={PEER_LABEL[k]}>
+              <span className="ae-peer__k">{PEER_LABEL[k]}</span>
+              {([3, 2, 1] as const).map((v) => (
+                <button key={v} type="button" aria-pressed={rating[k] === v} className={cx('ae-mi__opt', rating[k] === v && 'is-sel')}
+                  onClick={() => onRate(k, v)} data-testid={`flu-peer-${k}`}>{FACE[v]} {PEER_SCALE_LABEL[v]}</button>
+              ))}
+            </div>
+          ))}
+          <label className="ae-peer__note">
+            <span>Lời nhắn cho bạn (khen hoặc góp ý — không bắt buộc)</span>
+            <input value={note} maxLength={PEER_NOTE_MAX} onChange={(e) => onNote(e.target.value)} placeholder="Ví dụ: Bạn đọc to, rõ. Chỗ dấu phẩy bạn nghỉ hơi nhé." data-testid="flu-peer-note" />
+          </label>
+        </>
+      ) : null}
+    </section>
+  );
 }
 
 /** Thước tốc độ: chuẩn lớp (dải xanh) + tốc độ của em (kim). */
@@ -401,6 +456,11 @@ export function FluencyPanel({ passage, version, syllables, fluency, onListen, o
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [savedRate, setSavedRate] = useState<number | null>(null);
+  const partners = fluency.partners ?? [];
+  const [peerWho, setPeerWho] = useState<string | null>(partners.length === 1 ? partners[0]!.id : null);
+  const [peerRating, setPeerRating] = useState<PeerRating>({});
+  const [peerNote, setPeerNote] = useState('');
+  const [peerSent, setPeerSent] = useState<string | null>(null);
   const t0 = useRef(0);
   const tick = useRef<number | undefined>(undefined);
   const model = useRef<HTMLAudioElement | null>(null);
@@ -453,12 +513,18 @@ export function FluencyPanel({ passage, version, syllables, fluency, onListen, o
     sfx.star();
   };
   const cancel = () => { window.clearInterval(tick.current); rec.reset(); setMode('ready'); };
-  const again = () => { play.current?.pause(); rec.reset(); setMode('ready'); setSelf(null); };
+  const again = () => { play.current?.pause(); rec.reset(); setMode('ready'); setSelf(null); setPeerRating({}); setPeerNote(''); };
+  const peerOn = !!peerWho && Object.keys(peerRating).length > 0;
   const send = async () => {
     setSaving(true);
     setErr('');
     try {
-      await fluency.onSave({ version, seconds: sec, ...(self ? { self } : {}), ...(!timerOnly && rec.blob ? { audio: rec.blob } : {}) });
+      const note = peerNote.replace(/\s+/g, ' ').trim();
+      await fluency.onSave({
+        version, seconds: sec, ...(self ? { self } : {}), ...(!timerOnly && rec.blob ? { audio: rec.blob } : {}),
+        ...(peerOn ? { peer: { id: peerWho!, rating: peerRating, ...(note ? { note } : {}) } } : {}),
+      });
+      setPeerSent(peerOn ? peerWho : null);
       setSavedRate(fluencyRate(syllables, sec));
       setMode('saved');
       sfx.correct();
@@ -486,7 +552,10 @@ export function FluencyPanel({ passage, version, syllables, fluency, onListen, o
     <div className={cx('ae-flu', mode === 'rec' && 'is-rec')} role="region" aria-label="Luyện đọc to" data-testid="fluency-panel">
       {mode === 'ready' ? (
         <>
-          <p className="ae-flu__lead"><b>🎙 Luyện đọc to</b> — {passage.modelAudioUrl ? 'nghe thầy/cô đọc mẫu' : 'nghe máy đọc mẫu'}, rồi em đọc to cả bài{version === 'simple' ? ' (bản dễ)' : ''} ({syllables} tiếng). Đọc lặp lại 2–3 lần, em sẽ đọc trôi chảy hơn.</p>
+          <p className="ae-flu__lead"><b>🎙 Luyện đọc to</b> — {passage.modelAudioUrl ? 'nghe thầy/cô đọc mẫu' : 'nghe máy đọc mẫu'}, rồi em đọc to cả bài{version !== 'full' ? ` (${PASSAGE_VERSION_LABEL[version].toLowerCase()})` : ''} ({syllables} tiếng). Đọc lặp lại 2–3 lần, em sẽ đọc trôi chảy hơn.</p>
+          {partners.length ? (
+            <p className="ae-flu__note" data-testid="flu-partners">👥 Đọc theo cặp: em đọc cho bạn <b>{partners.map((p) => p.name).join(', ')}</b> nghe — đọc xong, bạn chấm giúp em, rồi hai bạn đổi vai.</p>
+          ) : null}
           <div className="ae-flu__acts">
             <button type="button" className="ae-rd-btn" onClick={listen} data-testid="flu-model">{modelOn ? '■ Dừng nghe mẫu' : passage.modelAudioUrl ? '▶ Nghe thầy/cô đọc mẫu' : '▶ Nghe máy đọc mẫu'}</button>
             {problem ? (
@@ -530,6 +599,10 @@ export function FluencyPanel({ passage, version, syllables, fluency, onListen, o
                 </button>
               ))}
             </div>
+            {partners.length ? (
+              <PeerBox partners={partners} who={peerWho} rating={peerRating} note={peerNote} onWho={setPeerWho}
+                onRate={(k, v) => setPeerRating((r) => ({ ...r, [k]: v }))} onNote={setPeerNote} />
+            ) : null}
             <div className="ae-flu__acts">
               {rec.url && !timerOnly ? <button type="button" className="ae-rd-btn" onClick={listenMine} data-testid="flu-listen">▶ Nghe lại giọng em</button> : null}
               <button type="button" className="ae-rd-btn is-main" disabled={saving} onClick={() => void send()} data-testid="flu-send">
@@ -546,6 +619,11 @@ export function FluencyPanel({ passage, version, syllables, fluency, onListen, o
             ✅ Đã lưu lần đọc: <b>{savedRate} tiếng/phút</b>
             {prev ? <> · lần trước {prev.rate}{savedRate !== null && savedRate > prev.rate ? ` — tiến bộ ${savedRate - prev.rate} tiếng/phút!` : ''}</> : null}
           </p>
+          {partners.length ? (
+            <p className="ae-flu__swap" data-testid="flu-swap">
+              🔁 <b>Đổi vai:</b> {peerSent ? `cảm ơn bạn ${partners.find((p) => p.id === peerSent)?.name ?? ''} đã nghe em đọc! ` : ''}Giờ đến lượt bạn {partners.map((p) => p.name).join(', ')} đọc to trên máy của bạn — em nghe và chấm giúp bạn nhé.
+            </p>
+          ) : null}
           <div className="ae-flu__acts">
             <button type="button" className="ae-rd-btn is-main" onClick={again} data-testid="flu-again">Đọc thêm lần nữa</button>
             <button type="button" className="ae-flu__link" onClick={onClose}>Đóng</button>
@@ -561,6 +639,7 @@ export function FluencyPanel({ passage, version, syllables, fluency, onListen, o
               <b>{r.rate} tiếng/phút</b>
               {r.correctRate !== undefined ? <span className="ae-flu__graded">thầy/cô đếm: {r.correctRate} tiếng đúng/phút</span> : null}
               {r.comment ? <span className="ae-flu__graded">“{r.comment}”</span> : null}
+              {r.peer ? <span className="ae-flu__graded" title={peerTitle(r.peer)} data-testid="flu-peer-got">👂 bạn {r.peer.name ?? ''} chấm: {peerFaces(r.peer.rating)}{r.peer.note ? ` — “${r.peer.note}”` : ''}</span> : null}
             </li>
           ))}
         </ul>

@@ -6,6 +6,7 @@
  * Bộ có sẵn: Đọc có hướng dẫn · Đọc có hỗ trợ · Đọc độc lập (như kiểm tra); "Tùy chỉnh" bật / tắt từng phần;
  * "Theo bài đọc" = như trước (các bước bài đọc đã soạn + hỗ trợ trong hồ sơ em).
  * Máy chủ (SQL 36 › v2._reading_resolve) chọn cách đọc cho em giống `resolveReading`.
+ * Đọc theo cặp / nhóm (SQL 37): `partners` — các nhóm 2–4 em đọc cho nhau nghe và chấm cho nhau.
  */
 
 export type ReadingModeKey = 'theo-bai' | 'huong-dan' | 'ho-tro' | 'doc-lap' | 'tuy-chinh';
@@ -30,8 +31,8 @@ export const READING_MODE_HINT: Record<ReadingModeKey, string> = {
   'tuy-chinh': 'Thầy/cô bật / tắt từng phần cho phù hợp.',
 };
 
-/** Bản dễ: không dùng · em tự chọn · mở bản dễ trước. */
-export type PlanSimple = 'off' | 'offer' | 'first';
+/** Bài đọc nhiều mức: chỉ bản đầy đủ · em tự chọn · mở bản dễ trước · mở bản vừa trước (SQL 37). */
+export type PlanSimple = 'off' | 'offer' | 'first' | 'mid';
 /** Nghe máy đọc: tắt · có nút nghe · mở sẵn "Nghe và dò theo" (đọc chậm hơn). */
 export type PlanListen = 'off' | 'offer' | 'auto';
 
@@ -78,7 +79,7 @@ export const PLAN_FLAGS: { key: PlanFlag; label: string; hint: string }[] = [
   { key: 'hints', label: 'Gợi ý + chỉ đoạn có câu trả lời', hint: 'Khi bài giao cho xem gợi ý.' },
   { key: 'fluency', label: 'Luyện đọc to', hint: 'Nút 🎙 Đọc to (bài đã bật luyện đọc to).' },
 ];
-export const PLAN_SIMPLE_LABEL: Record<PlanSimple, string> = { off: 'Không dùng', offer: 'Em tự chọn', first: 'Mở bản dễ trước' };
+export const PLAN_SIMPLE_LABEL: Record<PlanSimple, string> = { off: 'Không dùng', offer: 'Em tự chọn', first: 'Mở bản dễ trước', mid: 'Mở bản vừa trước' };
 export const PLAN_LISTEN_LABEL: Record<PlanListen, string> = { off: 'Tắt', offer: 'Có nút nghe', auto: 'Mở sẵn nghe và dò theo' };
 
 export interface ReadingChoice {
@@ -102,8 +103,13 @@ export interface AssignmentReading {
   /** Em có cách đọc riêng trong hồ sơ thì giữ cách của em (trừ em trong nhóm riêng). */
   keepProfile: boolean;
   groups: ReadingGroup[];
+  /** Đọc theo cặp / nhóm (SQL 37): mỗi nhóm 2–4 em đọc to cho nhau nghe, bạn nghe chấm. Mỗi em ở một nhóm. */
+  partners?: string[][];
 }
 export const READING_GROUP_LIMIT = 8;
+export const PARTNER_MIN = 2;
+export const PARTNER_MAX = 4;
+export const PARTNER_GROUP_LIMIT = 30;
 export const DEFAULT_ASSIGNMENT_READING: AssignmentReading = { all: THEO_BAI, keepProfile: true, groups: [] };
 
 export type ReadingSource = 'nhom' | 'ho-so' | 'ca-lop';
@@ -113,6 +119,16 @@ export interface ResolvedReading {
   choice: ReadingChoice;
   source: ReadingSource;
   group?: string;
+  /** Các bạn cùng nhóm đọc (id), khi bài giao có đọc theo cặp / nhóm. */
+  partners?: string[];
+}
+/** Bạn cùng nhóm đọc (em nhận từ máy chủ: id + tên). */
+export interface ReadingPartner { id: string; name: string }
+/** Em nhận (reading_plan_mine): cách đọc + các bạn cùng nhóm đọc — không có tên nhóm riêng. */
+export interface MyReading {
+  choice: ReadingChoice;
+  source: ReadingSource;
+  partners?: ReadingPartner[];
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -121,7 +137,7 @@ export function cleanPlan(x: unknown, base: ReadingPlan = READING_PRESETS['huong
   const o = isObj(x) ? x : {};
   const out = { ...base };
   for (const f of PLAN_FLAGS) if (typeof o[f.key] === 'boolean') out[f.key] = o[f.key] as boolean;
-  if (o.simple === 'off' || o.simple === 'offer' || o.simple === 'first') out.simple = o.simple;
+  if (o.simple === 'off' || o.simple === 'offer' || o.simple === 'first' || o.simple === 'mid') out.simple = o.simple;
   if (o.listen === 'off' || o.listen === 'offer' || o.listen === 'auto') out.listen = o.listen;
   return out;
 }
@@ -149,16 +165,61 @@ export function cleanAssignmentReading(x: unknown, allowed?: Set<string>): Assig
     const name = (typeof g.name === 'string' ? g.name : '').replace(/\s+/g, ' ').trim().slice(0, 40) || `Nhóm ${i + 1}`;
     groups.push({ id: typeof g.id === 'string' && g.id ? g.id.slice(0, 40) : `g${i + 1}`, name, studentIds: [...new Set(ids)], choice });
   }
-  return { all: cleanReadingChoice(o.all) ?? THEO_BAI, keepProfile: o.keepProfile !== false, groups };
+  const partners = cleanPartners(o.partners, allowed);
+  return { all: cleanReadingChoice(o.all) ?? THEO_BAI, keepProfile: o.keepProfile !== false, groups, ...(partners.length ? { partners } : {}) };
+}
+
+/** Làm sạch nhóm đọc (khớp SQL 37 › v2._reading_partners_clean): mỗi nhóm 2–4 em khác nhau, mỗi em một nhóm (nhóm trước giữ em), tối đa 30 nhóm. */
+export function cleanPartners(x: unknown, allowed?: Set<string>): string[][] {
+  const seen = new Set<string>();
+  const out: string[][] = [];
+  for (const g of Array.isArray(x) ? x : []) {
+    if (out.length >= PARTNER_GROUP_LIMIT || !Array.isArray(g)) continue;
+    const ids: string[] = [];
+    for (const s of g) {
+      if (typeof s !== 'string' || !s || seen.has(s) || ids.includes(s) || (allowed && !allowed.has(s)) || ids.length >= PARTNER_MAX) continue;
+      ids.push(s);
+    }
+    if (ids.length < PARTNER_MIN) continue;
+    ids.forEach((s) => seen.add(s));
+    out.push(ids);
+  }
+  return out;
+}
+
+/** Các bạn cùng nhóm đọc của một em (không có → []). */
+export const partnersOf = (cfg: Pick<AssignmentReading, 'partners'> | null | undefined, studentId: string): string[] =>
+  (cfg?.partners?.find((g) => g.includes(studentId)) ?? []).filter((x) => x !== studentId);
+
+/**
+ * Ghép cặp đọc. 'rate' (kiểu PALS): xếp theo tốc độ đọc từ nhanh tới chậm, chia đôi, em thứ i nửa trên đọc cùng em thứ i nửa dưới
+ * — mỗi cặp có một em đọc vững hơn, chênh lệch không quá xa. 'order': theo thứ tự danh sách. Lẻ một em → nhóm cuối có 3 em.
+ * 'random' dùng `rand` (0 ≤ x < 1) để xáo.
+ */
+export function pairStudents(list: { id: string; rate?: number }[], how: 'rate' | 'order' | 'random' = 'rate', rand: () => number = Math.random): string[][] {
+  let xs = [...new Map(list.map((s) => [s.id, s])).values()];
+  if (xs.length < 2) return [];
+  if (how === 'random') {
+    for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j]!, xs[i]!]; }
+  }
+  if (how === 'rate') xs = xs.map((s, i) => ({ s, i })).sort((a, b) => (b.s.rate ?? -1) - (a.s.rate ?? -1) || a.i - b.i).map((x) => x.s);
+  const odd = xs.length % 2 === 1 ? xs.pop()! : null;
+  const half = xs.length / 2;
+  const out: string[][] = [];
+  for (let i = 0; i < half; i++) out.push(how === 'rate' ? [xs[i]!.id, xs[i + half]!.id] : [xs[2 * i]!.id, xs[2 * i + 1]!.id]);
+  if (odd) out[out.length - 1]!.push(odd.id);
+  return out;
 }
 
 /** Nhóm riêng của bài giao > cách đọc riêng trong hồ sơ em (khi giữ) > cách đọc cả lớp. */
 export function resolveReading(cfg: AssignmentReading | null | undefined, studentId: string, profile?: ReadingChoice | null): ResolvedReading {
+  const mates = partnersOf(cfg, studentId);
+  const extra = mates.length ? { partners: mates } : {};
   const g = cfg?.groups.find((x) => x.studentIds.includes(studentId));
-  if (g) return { choice: g.choice, source: 'nhom', group: g.name };
+  if (g) return { choice: g.choice, source: 'nhom', group: g.name, ...extra };
   const p = profile ? cleanReadingChoice(profile) : null;
-  if ((cfg?.keepProfile ?? true) && p && p.mode !== 'theo-bai') return { choice: p, source: 'ho-so' };
-  return { choice: cfg?.all ?? THEO_BAI, source: 'ca-lop' };
+  if ((cfg?.keepProfile ?? true) && p && p.mode !== 'theo-bai') return { choice: p, source: 'ho-so', ...extra };
+  return { choice: cfg?.all ?? THEO_BAI, source: 'ca-lop', ...extra };
 }
 
 /** Các phần của một cách đọc; 'theo-bai' → null (theo bài đọc + hồ sơ em). */
@@ -204,7 +265,7 @@ export function readingChoiceText(c: ReadingChoice | null | undefined): string {
   if (c.mode !== 'tuy-chinh') return READING_MODE_LABEL[c.mode];
   const p = cleanPlan(c.plan);
   const on = PLAN_FLAGS.filter((f) => p[f.key]).map((f) => f.label.toLowerCase());
-  if (p.simple !== 'off') on.push(p.simple === 'first' ? 'bản dễ trước' : 'bản dễ (em chọn)');
+  if (p.simple !== 'off') on.push(p.simple === 'first' ? 'bản dễ trước' : p.simple === 'mid' ? 'bản vừa trước' : 'bản dễ / bản vừa (em chọn)');
   if (p.listen !== 'off') on.push(p.listen === 'auto' ? 'nghe và dò theo' : 'có nút nghe');
   return `Tùy chỉnh: ${on.length ? on.join(', ') : 'chỉ đọc bài rồi làm câu hỏi'}`;
 }

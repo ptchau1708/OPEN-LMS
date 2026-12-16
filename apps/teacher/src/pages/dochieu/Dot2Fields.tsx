@@ -1,5 +1,5 @@
 /**
- * Soạn bài đọc — Đợt 2 (docs/DOC_HIEU.md › Đợt 2): bản dễ (bài đọc hai mức), luyện đọc to + giọng đọc mẫu,
+ * Soạn bài đọc — Đợt 2 + 3 (docs/DOC_HIEU.md): bài đọc ba mức (bản dễ, bản vừa), luyện đọc to + giọng đọc mẫu,
  * hướng dẫn đọc (đoán nội dung, ý chính sau đoạn, tự đặt câu hỏi), sơ đồ ý (trình tự / so sánh / nguyên nhân – kết quả).
  */
 import { useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import {
   ORGANIZER_LIMITS, organizerError, passageBlocks, passageWords, TEXT_STRUCTURE_HINT, TEXT_STRUCTURE_LABEL, TEXT_STRUCTURES, type PassageBlock, type PassageGenre,
   type ReadingGuide, type TextOrganizer, type TextStructure, type TraitSide,
 } from '@openedu/contracts';
-import { useUploadModelAudio } from '@openedu/data';
+import { useUploadModelAudio, useUploadPassageImage } from '@openedu/data';
 import { fmtDuration, recordProblem, useAudioRecorder } from '@openedu/activity-engine/reading';
 import { Btn, ErrorNote } from '../../components/common';
 
@@ -15,6 +15,8 @@ const cx = (...a: (string | false | null | undefined)[]): string => a.filter(Boo
 
 export interface Dot2State {
   simple: string;
+  /** Bản vừa (Đợt 3 — SQL 37). */
+  mid: string;
   fluency: boolean;
   audio: string;
   audioUrl: string;
@@ -32,23 +34,71 @@ function Section({ title, sub, on, children, testId }: { title: string; sub: str
   );
 }
 
-/* ---------------- bản dễ ---------------- */
-export function SimpleField({ genre, body, value, onChange }: { genre: PassageGenre; body: string; value: string; onChange: (v: string) => void }) {
+/* ---------------- bài đọc ba mức: bản dễ, bản vừa ---------------- */
+function LevelText({ label, hint, genre, body, value, onChange, testId }: {
+  label: string; hint: string; genre: PassageGenre; body: string; value: string; onChange: (v: string) => void; testId: 'simple' | 'mid';
+}) {
   const full = passageBlocks({ body, genre }).length;
-  const easy = value.trim() ? passageBlocks({ body: value, genre }).length : 0;
+  const n = value.trim() ? passageBlocks({ body: value, genre }).length : 0;
   const unit = genre === 'tho' ? 'khổ' : 'đoạn';
   return (
-    <Section title="Bài đọc hai mức — bản dễ" sub="Cho học sinh đọc chậm: câu ngắn hơn, từ quen hơn, cùng nội dung." on={!!value.trim()} testId="dh-d2-simple">
+    <label className="tc-field">
+      <span className="tc-field__label">{label}</span>
       <textarea className="tc-input" rows={5} value={value} onChange={(e) => onChange(e.target.value)} maxLength={20000}
-        placeholder={`Viết lại bài bằng câu ngắn, từ quen. Giữ đúng ${full} ${unit} như bản đầy đủ (mỗi ${unit === 'khổ' ? 'khổ cách nhau một dòng trống' : 'dòng một đoạn'}).`}
-        aria-label="Bản dễ của bài đọc" data-testid="dh-simple" />
+        placeholder={`${hint} Giữ đúng ${full} ${unit} như bản đầy đủ (mỗi ${unit === 'khổ' ? 'khổ cách nhau một dòng trống' : 'dòng một đoạn'}).`}
+        aria-label={`${label} của bài đọc`} data-testid={`dh-${testId}`} />
       {value.trim() ? (
-        <p className={cx('tc-small', easy !== full ? 'tc-warn' : 'tc-muted')} data-testid="dh-simple-check">
-          Bản dễ: {easy} {unit}, {passageWords({ body: value })} chữ · bản đầy đủ: {full} {unit}, {passageWords({ body })} chữ.
-          {easy !== full ? ` Nên giữ đúng ${full} ${unit} để "Câu trả lời ở ${unit} N", ý chính từng ${unit} vẫn đúng với bản dễ.` : ''}
-        </p>
+        <span className={cx('tc-small', n !== full ? 'tc-warn' : 'tc-muted')} data-testid={`dh-${testId}-check`}>
+          {label}: {n} {unit}, {passageWords({ body: value })} chữ · bản đầy đủ: {full} {unit}, {passageWords({ body })} chữ.
+          {n !== full ? ` Nên giữ đúng ${full} ${unit} để "Câu trả lời ở ${unit} N", ý chính từng ${unit} vẫn đúng với bản này.` : ''}
+        </span>
       ) : null}
-      <p className="tc-small tc-muted">Học sinh có cài đặt <b>Đọc bản dễ trước</b> (thầy/cô bật trong hồ sơ học sinh hoặc cho cả nhóm ở trang theo dõi bài giao) sẽ mở bản dễ; em vẫn chuyển sang bản đầy đủ được.</p>
+    </label>
+  );
+}
+
+export function SimpleField({ genre, body, value, onChange, mid, onMid }: {
+  genre: PassageGenre; body: string; value: string; onChange: (v: string) => void; mid: string; onMid: (v: string) => void;
+}) {
+  return (
+    <Section title="Bài đọc nhiều mức — bản dễ, bản vừa" sub="Cùng nội dung, ba mức khó: bản dễ (câu ngắn, từ quen) · bản vừa · bản đầy đủ (bài gốc)." on={!!value.trim() || !!mid.trim()} testId="dh-d2-simple">
+      <LevelText label="Bản dễ" hint="Viết lại bài bằng câu ngắn, từ quen." genre={genre} body={body} value={value} onChange={onChange} testId="simple" />
+      <LevelText label="Bản vừa" hint="Không bắt buộc: giữ phần lớn câu của bài gốc, thay vài từ khó, tách câu dài." genre={genre} body={body} value={mid} onChange={onMid} testId="mid" />
+      <p className="tc-small tc-muted">Học sinh chọn bản để đọc (Bản dễ · Bản vừa · Bản đầy đủ). Cách đọc của bài giao (hoặc hồ sơ em) có thể mở sẵn <b>bản dễ</b> hoặc <b>bản vừa</b> trước; em vẫn chuyển sang bản khác được. Bản vừa cần chạy SQL 37.</p>
+    </Section>
+  );
+}
+
+/* ---------------- ảnh minh hoạ (Đợt 3) ---------------- */
+export interface PassageImage { path: string; url: string }
+export function ImageField({ value, onChange }: { value: PassageImage; onChange: (v: PassageImage) => void }) {
+  const up = useUploadPassageImage();
+  const file = useRef<HTMLInputElement>(null);
+  const [link, setLink] = useState(value.path.startsWith('https://') ? value.path : '');
+  const linkBad = !!link.trim() && !/^https:\/\/\S+$/.test(link.trim());
+  const pick = (f: File | undefined) => {
+    if (!f) return;
+    if (!f.type.startsWith('image/')) return;
+    up.mutate(f, { onSuccess: (r) => { setLink(''); onChange(r); } });
+  };
+  return (
+    <Section title="Ảnh minh hoạ" sub="Tranh / ảnh giúp em đoán nội dung trước khi đọc và hiểu bài hơn." on={!!value.url} testId="dh-d2-image">
+      {value.url ? (
+        <div className="dh-img">
+          <img src={value.url} alt="Ảnh minh hoạ bài đọc" className="dh-img__preview" data-testid="dh-image-preview" />
+          <Btn size="sm" kind="ghost" icon="trash" onClick={() => { setLink(''); onChange({ path: '', url: '' }); }} data-testid="dh-image-clear">Bỏ ảnh</Btn>
+        </div>
+      ) : null}
+      <div className="tc-row tc-wrap">
+        <Btn size="sm" icon="upload" disabled={up.isPending} onClick={() => file.current?.click()} data-testid="dh-image-pick">{up.isPending ? 'Đang tải ảnh…' : value.url ? 'Đổi ảnh' : 'Tải ảnh lên'}</Btn>
+        <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} data-testid="dh-image-file" />
+        <span className="tc-small tc-muted">hoặc dán link ảnh:</span>
+        <input className="tc-input dh-img__link" value={link} placeholder="https://…" onChange={(e) => setLink(e.target.value)}
+          onBlur={() => { const t = link.trim(); if (t && !linkBad) onChange({ path: t, url: t }); }} aria-label="Link ảnh minh hoạ" data-testid="dh-image-url" />
+      </div>
+      {linkBad ? <p className="tc-small tc-warn">Link ảnh phải bắt đầu bằng https://</p> : null}
+      <p className="tc-small tc-muted">Ảnh được nén nhỏ (JPEG) trước khi lưu. Chọn ảnh tự chụp / tự vẽ hoặc ảnh được phép dùng. Ảnh tải lên cần chạy SQL 37.</p>
+      <ErrorNote error={up.error} />
     </Section>
   );
 }

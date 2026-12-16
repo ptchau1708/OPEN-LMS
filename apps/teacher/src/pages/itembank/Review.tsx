@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { cleanEvidence, hintLeak, itemSkill, PASSAGE_GENRE_LABEL, passageError, passageWords, qpackError, quoteBlock, READING_SKILL_LABEL, type Grade, type Item, type ItemBase, type Passage, type PassageEvidence, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
+import { cleanEvidence, hintLeak, itemSkill, PASSAGE_GENRE_LABEL, TEXT_STRUCTURE_LABEL, passageError, passageWords, qpackError, quoteBlock, READING_SKILL_LABEL, type Grade, type Item, type ItemBase, type Passage, type PassageEvidence, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
 import { qpackResolveTopics, useDataSource, useItems, useSavePassage, useSaveQPack } from '@openedu/data';
 import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
@@ -217,6 +217,13 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
           ...(ps.draft.author?.trim() ? { author: ps.draft.author.trim() } : {}), ...(ps.draft.glossary?.length ? { glossary: ps.draft.glossary } : {}),
           ...(ps.draft.background?.trim() ? { background: ps.draft.background.trim() } : ps.saved?.background ? { background: ps.saved.background } : {}),
           ...(ps.saved?.warmup ? { warmup: true } : {}),
+          // Đợt 3: bản dễ / bản vừa, sơ đồ ý, ảnh (link), luyện đọc to — từ tệp; lưu lại lần nữa thì giữ phần đã soạn ở trang bài đọc
+          ...(ps.draft.simpleBody ?? ps.saved?.simpleBody ? { simpleBody: ps.draft.simpleBody ?? ps.saved?.simpleBody } : {}),
+          ...(ps.draft.midBody ?? ps.saved?.midBody ? { midBody: ps.draft.midBody ?? ps.saved?.midBody } : {}),
+          ...(ps.draft.organizer ?? ps.saved?.organizer ? { organizer: ps.draft.organizer ?? ps.saved?.organizer } : {}),
+          ...(ps.draft.image ?? ps.saved?.image ? { image: ps.draft.image ?? ps.saved?.image } : {}),
+          ...(ps.draft.fluency || ps.saved?.fluency ? { fluency: true } : {}),
+          ...(ps.saved?.guide ? { guide: ps.saved.guide } : {}), ...(ps.saved?.modelAudio ? { modelAudio: ps.saved.modelAudio } : {}),
           subject: base.subject, grade: base.grade, topics: qpackResolveTopics(['Đọc'], base.subject, base.grade).topics, itemIds: ids.slice(0, 30),
           evidence: evidenceForSave(ps.draft, ps.saved, its.flatMap((r) => (savedId.get(r.d.rowId) && r.d.evidence ? [[savedId.get(r.d.rowId)!, r.d.evidence] as const] : []))),
         });
@@ -466,6 +473,14 @@ function DetailEditor({ item, onClose, onDone }: { item: Item; onClose: () => vo
   );
 }
 
+/** Phần thêm của bài đọc đọc được từ tệp (Đợt 3). */
+function extras(p: DraftPassage): string[] {
+  return [
+    p.simpleBody ? 'bản dễ' : '', p.midBody ? 'bản vừa' : '', p.organizer ? `sơ đồ ý (${TEXT_STRUCTURE_LABEL[p.organizer.kind].toLowerCase()})` : '',
+    p.image ? 'ảnh minh hoạ' : '', p.fluency ? 'luyện đọc to' : '',
+  ].filter(Boolean);
+}
+
 /** Bài đọc đọc từ tệp — sửa tên, nguồn, thể loại, nội dung, chú giải ngay ở màn hình soát. */
 function PassageCard({ value, saved, count, onChange, onDrop }: { value: DraftPassage; saved?: Passage; count: number; onChange: (p: Partial<DraftPassage>) => void; onDrop: () => void }) {
   const [open, setOpen] = useState(false);
@@ -479,6 +494,7 @@ function PassageCard({ value, saved, count, onChange, onDrop }: { value: DraftPa
         <span className="tc-chip tc-chip--ok" aria-hidden="true">📖 Bài đọc</span>
         <strong>{value.title || 'Bài đọc'}</strong>
         <span className="tc-small tc-muted">{PASSAGE_GENRE_LABEL[value.genre]} · {passageWords(value)} chữ · {count} câu hỏi{value.author ? ` · ${value.author}` : ''}</span>
+        {extras(value).length ? <span className="tc-small" data-testid="qb-passage-extras">+ {extras(value).join(' · ')}</span> : null}
         {saved ? <span className="tc-chip tc-chip--ok">Đã lưu bài đọc</span> : null}
         <span className="tc-ebar__spacer" />
         <Btn size="sm" kind="ghost" icon="pencil" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="qb-passage-edit">{open ? 'Thu gọn' : 'Sửa bài đọc'}</Btn>

@@ -7,14 +7,15 @@
  *   WordWarmup        khởi động: nối từ khó với nghĩa trước khi đọc
  *   EvidenceView      xem lại: "Câu trả lời ở đoạn N" + đoạn văn có câu trích được tô
  *   useReadingLayout  tự nhận thiết bị: 'split' (màn hình ngang rộng — chia 2 cột) hoặc 'stack' (điện thoại, máy tính bảng dọc)
- *   Đợt 2 (guided.tsx): bản dễ (bài đọc hai mức), đọc từng đoạn, đoán nội dung, ý chính sau đoạn, sơ đồ ý, tự đặt câu hỏi,
+ *   Đợt 3: bài đọc ba mức (bản dễ · bản vừa · bản đầy đủ), ảnh minh hoạ trong kho, đọc theo cặp (bạn nghe chấm — guided.tsx)
+ *   Đợt 2 (guided.tsx): bản dễ, đọc từng đoạn, đoán nội dung, ý chính sau đoạn, sơ đồ ý, tự đặt câu hỏi,
  *                     luyện đọc to (ghi âm / bấm giờ → tiếng/phút so với chuẩn lớp)
  *   PassageSheet      xem lại bài đọc (ngăn kéo toàn màn hình trên điện thoại)
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import {
-  guideStops, PASSAGE_GENRE_LABEL, passageBlocks, passageText, passageWords, simpleMatches, WARMUP_MAX_PAIRS, type MainIdeaAnswer, type OrganizerResult,
-  type Passage, type PassageEvidence, type PassageVersion, type PredictCheck, type ReadingNote, type ReadingSetup,
+  guideStops, PASSAGE_GENRE_LABEL, PASSAGE_VERSION_LABEL, passageBlocks, passageImageSrc, passageText, passageVersions, passageWords, versionMatches, WARMUP_MAX_PAIRS,
+  type MainIdeaAnswer, type OrganizerResult, type Passage, type PassageEvidence, type PassageVersion, type PredictCheck, type ReadingNote, type ReadingSetup,
 } from '@openedu/contracts';
 import { hasVoice, Media, sfx, speak, SpeakButton, stopSpeaking, useSpeechOwner, voicesReady } from '@openedu/ui';
 import { buildPassageModel, type RSeg, type RSent } from './model';
@@ -22,7 +23,7 @@ import { AfterStep, FluencyPanel, MainIdeaCheck, OrganizerTask, PredictStep, typ
 import './reading.css';
 
 export { buildPassageModel } from './model';
-export { FluencyPanel, OrganizerTask, RateGauge, shuffleFixed, type FluencyProps } from './guided';
+export { FluencyPanel, OrganizerTask, peerFaces, peerTitle, RateGauge, shuffleFixed, type FluencyProps } from './guided';
 export { fmtDuration, recordProblem, useAudioRecorder } from './recorder';
 
 const cx = (...a: (string | false | null | undefined)[]): string => a.filter(Boolean).join(' ');
@@ -79,17 +80,28 @@ export interface ReadingAssist {
   listen?: boolean;
   /** Dễ đọc mặc định (em vẫn tự tắt được). */
   easy?: boolean;
-  /** Bài đọc hai mức: đọc bản dễ trước (em vẫn chuyển sang bản đầy đủ được). */
+  /** Bài đọc nhiều mức: đọc bản dễ trước (em vẫn chuyển sang bản khác được). */
   simple?: boolean;
+  /** Bài đọc ba mức: đọc bản vừa trước (bài chưa có bản vừa → bản dễ). */
+  mid?: boolean;
   /** Thầy/cô tắt nghe máy đọc (đọc độc lập): không có "Nghe và dò theo", không nghe "Em cần biết". */
   listenOff?: boolean;
-  /** Thầy/cô tắt bản dễ: chỉ có bản đầy đủ. */
+  /** Thầy/cô tắt bản dễ / bản vừa: chỉ có bản đầy đủ. */
   simpleOff?: boolean;
 }
 
+/** Bản gần nhất với bản muốn đọc trong các bản bài có (bản dễ ↔ bản vừa thay nhau; không có thì bản đầy đủ). */
+export function pickVersion(have: readonly PassageVersion[], want: PassageVersion): PassageVersion {
+  const order: Record<PassageVersion, PassageVersion[]> = { simple: ['simple', 'mid', 'full'], mid: ['mid', 'simple', 'full'], full: ['full'] };
+  return order[want].find((v) => have.includes(v)) ?? 'full';
+}
+/** Lựa chọn em đã bấm (lưu trong máy): '1' / '0' là cách lưu cũ (bản dễ / bản đầy đủ). */
+export const prefVersion = (v: string | null): PassageVersion | null =>
+  v === '1' || v === 'simple' ? 'simple' : v === 'mid' ? 'mid' : v === '0' || v === 'full' ? 'full' : null;
+
 /** Cách đọc (readingSetup) → hỗ trợ của bài đọc. */
 export function assistFromSetup(x: Pick<ReadingSetup, 'listen' | 'simple' | 'easy'>): ReadingAssist {
-  return { listen: x.listen === 'auto', easy: x.easy, simple: x.simple === 'first', listenOff: x.listen === 'off', simpleOff: x.simple === 'off' };
+  return { listen: x.listen === 'auto', easy: x.easy, simple: x.simple === 'first', mid: x.simple === 'mid', listenOff: x.listen === 'off', simpleOff: x.simple === 'off' };
 }
 
 /** Đoạn cần làm nổi: bằng chứng của câu đang làm / đang xem lại. Đổi `ping` → cuộn tới đoạn đó và nháy sáng. */
@@ -172,10 +184,11 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
   const rateP = usePref('rate') as RateKey | null;
   const rateKey: RateKey = rateP && rateP in RATES ? rateP : assist?.listen ? 'vua' : 'thuong';
   const voice = useVoice();
-  const hasSimple = !!passage.simpleBody?.trim() && !assist?.simpleOff;
+  const have: PassageVersion[] = assist?.simpleOff ? ['full'] : passageVersions(passage);
+  const hasLevels = have.length > 1;
   const listenOn = !assist?.listenOff;
-  const simpleP = usePref('simple');
-  const version: PassageVersion = hasSimple && (simpleP === null ? !!assist?.simple : simpleP === '1') ? 'simple' : 'full';
+  const verP = prefVersion(usePref('simple'));
+  const version: PassageVersion = pickVersion(have, verP ?? (assist?.simple ? 'simple' : assist?.mid ? 'mid' : 'full'));
   const text = passageText(passage, version);
   const onVer = useRef(onVersion);
   onVer.current = onVersion;
@@ -183,8 +196,9 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
   const [fluOpen, setFluOpen] = useState(!!openFluency);
   const canFluency = !!fluency && !!passage.fluency;
 
-  // bản dễ khác số đoạn → không chỉ đoạn bằng chứng (số đoạn không khớp)
-  const evKey = version === 'full' || simpleMatches(passage) ? (focus?.blocks ?? []).join(',') : '';
+  // bản dễ / bản vừa khác số đoạn → không chỉ đoạn bằng chứng (số đoạn không khớp)
+  const evKey = versionMatches(passage, version) ? (focus?.blocks ?? []).join(',') : '';
+  const img = passageImageSrc(passage);
   const model = useMemo(
     () => buildPassageModel({ ...passage, body: text }, focus?.quote && evKey ? { quote: focus.quote, quoteBlocks: evKey.split(',').map(Number) } : {}),
     [passage, text, focus?.quote, evKey],
@@ -279,10 +293,13 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
           title="Chữ thưa, dòng ngắn, nền dịu mắt">Dễ đọc</button>
         <button type="button" className={cx('ae-rd-toggle', ruler && 'is-on')} aria-pressed={ruler} onClick={() => writePref('ruler', ruler ? '0' : '1')} data-testid="rd-ruler"
           title="Dải sáng giúp mắt đi theo từng dòng — di chuột hoặc chạm vào dòng đang đọc">Thước đọc</button>
-        {hasSimple ? (
+        {hasLevels ? (
           <span className="ae-rd-seg" role="group" aria-label="Bản đọc">
-            <button type="button" aria-pressed={version === 'simple'} className={cx('ae-rd-toggle', version === 'simple' && 'is-on')} onClick={() => writePref('simple', '1')} data-testid="rd-ver-simple">Bản dễ</button>
-            <button type="button" aria-pressed={version === 'full'} className={cx('ae-rd-toggle', version === 'full' && 'is-on')} onClick={() => writePref('simple', '0')} data-testid="rd-ver-full">Bản đầy đủ</button>
+            {have.map((v) => (
+              <button key={v} type="button" aria-pressed={version === v} className={cx('ae-rd-toggle', version === v && 'is-on')} onClick={() => writePref('simple', v)} data-testid={`rd-ver-${v}`}>
+                {PASSAGE_VERSION_LABEL[v]}
+              </button>
+            ))}
           </span>
         ) : null}
         {canFluency ? (
@@ -293,7 +310,11 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
         <FluencyPanel passage={passage} version={version} syllables={passageWords({ body: text })} fluency={fluency!}
           onListen={() => ra.play(0)} onClose={() => setFluOpen(false)} />
       ) : null}
-      {hasSimple && version === 'simple' ? <p className="ae-rd-vernote" data-testid="rd-simple-note">📗 Em đang đọc <b>bản dễ</b>. Đọc xong, em thử đọc <b>bản đầy đủ</b> nhé.</p> : null}
+      {hasLevels && version !== 'full' ? (
+        <p className="ae-rd-vernote" data-testid={`rd-${version}-note`}>
+          {version === 'simple' ? '📗' : '📘'} Em đang đọc <b>{PASSAGE_VERSION_LABEL[version].toLowerCase()}</b>. Đọc xong, em thử đọc <b>{version === 'simple' && have.includes('mid') ? 'bản vừa' : 'bản đầy đủ'}</b> nhé.
+        </p>
+      ) : null}
       {assist?.listen && listenOn && voice && !ra.active ? (
         <p className="ae-rd-tip" data-testid="rd-assist-tip">🎧 Bấm <b>Nghe và dò theo</b>: máy đọc từng câu, câu đang đọc sáng màu — em nhìn chữ và đọc thầm theo nhé.</p>
       ) : null}
@@ -303,7 +324,7 @@ export function PassageView({ passage, className, headingLevel = 2, assist, focu
           {listenOn ? <SpeakButton text={`Em cần biết. ${passage.background}`} label="Nghe phần Em cần biết" size="sm" /> : null}
         </aside>
       ) : null}
-      {passage.image ? <div className="ae-psg__figure"><Media src={passage.image} alt="" className="ae-psg__img" /></div> : null}
+      {img ? <div className="ae-psg__figure" data-testid="passage-image"><Media src={img} alt={`Tranh minh hoạ bài ${passage.title}`} className="ae-psg__img" /></div> : null}
       <ol ref={blocksRef} className="ae-psg__blocks"
         onPointerMove={ruler ? (e) => { if (e.pointerType === 'mouse') moveRuler(e); } : undefined}
         onPointerDown={ruler ? moveRuler : undefined}>
@@ -484,7 +505,7 @@ export function ReadingGate({ passage, questions, onDone, assist, warmup = true,
 
   // đọc từng đoạn / dừng nêu ý chính
   const nBlocks = passageBlocks({ body: passageText(passage, version), genre: passage.genre }).length;
-  const stops = guided && useStops && (version === 'full' || simpleMatches(passage)) ? guideStops(g).filter((n) => n <= nBlocks) : [];
+  const stops = guided && useStops && versionMatches(passage, version) ? guideStops(g).filter((n) => n <= nBlocks) : [];
   const nextStop = stops.find((n) => !doneStops.has(n));
   const limit = Math.min(nextStop ?? Infinity, paged ? page : Infinity);
   const upTo = Number.isFinite(limit) && limit < nBlocks ? limit : nextStop !== undefined && nextStop >= nBlocks ? nBlocks : undefined;

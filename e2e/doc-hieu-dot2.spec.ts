@@ -203,11 +203,11 @@ test.describe('Đọc hiểu Đợt 2 — thầy/cô', () => {
     // Đọc to: Bảo Ngân 2 lần (78 → 95 tiếng/phút), Hồng Phúc 1 lần bản dễ.
     const flu = page.getByTestId('qp-fluency');
     await expect(flu).toContainText('chuẩn lớp 5: 90–100 tiếng/phút');
-    const ngan = page.getByTestId('qp-fluency-table').locator('tr').filter({ hasText: 'Bảo Ngân' });
+    const ngan = page.getByTestId('qp-fluency-table').locator('tr').filter({ has: page.locator('td:first-child > b').getByText('Bảo Ngân', { exact: true }) });
     await expect(ngan).toContainText('95');
     await expect(ngan).toContainText('Đạt chuẩn');
     await expect(ngan).toContainText('Chưa chấm');
-    await expect(page.getByTestId('qp-fluency-table').locator('tr').filter({ hasText: 'Thu Trang' })).toContainText('Chưa đọc');
+    await expect(page.getByTestId('qp-fluency-table').locator('tr').filter({ has: page.locator('td:first-child > b').getByText('Thu Trang', { exact: true }) })).toContainText('Chưa đọc');
     // cách đọc của bài giao: cả lớp đọc có hướng dẫn, nhóm "Cần hỗ trợ đọc"
     await expect(page.getByTestId('rm-card')).toContainText('Đọc có hướng dẫn: 2 em');
     await expect(page.getByTestId('rm-card')).toContainText('Đọc có hỗ trợ: 2 em (Hồng Phúc, Thu Trang)');

@@ -1,6 +1,6 @@
 import {
   cleanAssignmentReading, cleanReadingChoice, THEO_BAI, type AssignmentReading, type FluencyGrade, type FluencyInput, type FluencyRead, type ReadingNote,
-  type ReadingNoteInput, type ReadingPracticeService, type ReadingReport, type ResolvedReading,
+  type MyReading, type ReadingNoteInput, type ReadingPartner, type ReadingPracticeService, type ReadingReport,
 } from '@openedu/contracts';
 import { getSupabaseClient } from '../supabase/client';
 import { AUDIO_MAX_BYTES, audioKind, FLUENCY_KEEP_AUDIO, fluencyOf, noteOf } from './shared';
@@ -8,8 +8,9 @@ import { AUDIO_MAX_BYTES, audioKind, FLUENCY_KEEP_AUDIO, fluencyOf, noteOf } fro
 type Row = Record<string, unknown>;
 const BUCKET = 'doc-to';
 
-const NEED: Record<string, string> = { 35: '35_doc-hieu-dot-2.sql', 36: '36_cach-doc.sql' };
-function err(e: unknown, fallback: string, sql: 35 | 36 = 35): Error {
+type SqlNo = 35 | 36 | 37;
+const NEED: Record<SqlNo, string> = { 35: '35_doc-hieu-dot-2.sql', 36: '36_cach-doc.sql', 37: '37_doc-hieu-dot-3.sql' };
+function err(e: unknown, fallback: string, sql: SqlNo = 35): Error {
   const m = (e as { message?: string } | null)?.message;
   const code = (e as { code?: string } | null)?.code;
   if (code === 'PGRST202' || /could not find the function|bucket not found/i.test(m ?? '')) {
@@ -20,7 +21,7 @@ function err(e: unknown, fallback: string, sql: 35 | 36 = 35): Error {
 const rand = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 export class SupabaseReadingService implements ReadingPracticeService {
-  private async rpc<T>(fn: string, args: Row, fallback: string, sql: 35 | 36 = 35): Promise<T> {
+  private async rpc<T>(fn: string, args: Row, fallback: string, sql: SqlNo = 35): Promise<T> {
     const sb = await getSupabaseClient();
     const { data, error } = await sb.rpc(fn, args);
     if (error) throw err(error, fallback, sql);
@@ -68,7 +69,10 @@ export class SupabaseReadingService implements ReadingPracticeService {
     let j: Row;
     try {
       j = await this.rpc<Row>('fluency_save', {
-        p: { passageId: input.passageId, assignmentId: input.assignmentId ?? null, version: input.version, seconds: Math.round(input.seconds * 10) / 10, self: input.self ?? null, audioPath: audioPath ?? null },
+        p: {
+          passageId: input.passageId, assignmentId: input.assignmentId ?? null, version: input.version, seconds: Math.round(input.seconds * 10) / 10, self: input.self ?? null, audioPath: audioPath ?? null,
+          ...(input.peer ? { peer: input.peer } : {}),
+        },
       }, 'Chưa lưu được lần đọc. Em thử lại nhé.');
     } catch (e) {
       if (audioPath) await this.removeFiles([audioPath]);
@@ -123,11 +127,17 @@ export class SupabaseReadingService implements ReadingPracticeService {
     return d ? cleanAssignmentReading(d) : null;
   }
   async planSave(assignmentId: string, cfg: AssignmentReading): Promise<AssignmentReading> {
-    return cleanAssignmentReading(await this.rpc<unknown>('assignment_reading_save', { p_assignment: assignmentId, p: cfg }, 'Chưa lưu được cách đọc.', 36));
+    const saved = cleanAssignmentReading(await this.rpc<unknown>('assignment_reading_save', { p_assignment: assignmentId, p: cfg }, 'Chưa lưu được cách đọc.', 36));
+    // Máy chủ chưa chạy SQL 37 thì bỏ mất nhóm đọc (đọc theo cặp) — báo cho thầy/cô thay vì lặng lẽ mất.
+    if (cfg.partners?.length && !saved.partners?.length) throw err({ code: 'PGRST202' }, '', 37);
+    return saved;
   }
-  async planMine(assignmentId: string): Promise<ResolvedReading> {
-    const d = await this.rpc<{ choice?: unknown; source?: string } | null>('reading_plan_mine', { p_assignment: assignmentId }, 'Chưa tải được cách đọc.', 36);
+  async planMine(assignmentId: string): Promise<MyReading> {
+    const d = await this.rpc<{ choice?: unknown; source?: string; partners?: unknown } | null>('reading_plan_mine', { p_assignment: assignmentId }, 'Chưa tải được cách đọc.', 36);
     const source = d?.source === 'nhom' || d?.source === 'ho-so' ? d.source : 'ca-lop';
-    return { choice: cleanReadingChoice(d?.choice) ?? THEO_BAI, source };
+    const partners = (Array.isArray(d?.partners) ? d.partners as Row[] : [])
+      .filter((p) => p && typeof p.id === 'string' && p.id)
+      .map((p): ReadingPartner => ({ id: String(p.id), name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : 'Bạn' }));
+    return { choice: cleanReadingChoice(d?.choice) ?? THEO_BAI, source, ...(partners.length ? { partners } : {}) };
   }
 }

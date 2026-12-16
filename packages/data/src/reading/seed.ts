@@ -2,13 +2,13 @@
  * Mẫu luyện đọc to + ghi chép đọc (bản demo): bài "Vòng đời của ếch" giao lớp 5A ('as-5a-ech').
  * Bảo Ngân đọc 2 lần (tiến bộ), Hồng Phúc đọc bản dễ; cả hai đã ghi chép đọc (đoán, ý chính, sơ đồ, câu hỏi tự đặt).
  */
-import type { AssignmentReading, PassageVersion, ReadingNote } from '@openedu/contracts';
+import type { AssignmentReading, PassageVersion, PeerReview, ReadingNote } from '@openedu/contracts';
 
-/** [học sinh, bài đọc, bài giao, bản đọc, số giây, cách đây (phút), tự đánh giá] */
-export const READING_SEED_READS: [string, string, string, PassageVersion, number, number, (1 | 2 | 3)?][] = [
+/** [học sinh, bài đọc, bài giao, bản đọc, số giây, cách đây (phút), tự đánh giá, bạn nghe chấm] */
+export const READING_SEED_READS: [string, string, string, PassageVersion, number, number, (1 | 2 | 3)?, PeerReview?][] = [
   ['u-ngan5a2', 'ps-tv5-vong-doi-ech', 'as-5a-ech', 'full', 105, 300, 2],
-  ['u-ngan5a2', 'ps-tv5-vong-doi-ech', 'as-5a-ech', 'full', 86, 280, 3],
-  ['u-phuc5a3', 'ps-tv5-vong-doi-ech', 'as-5a-ech', 'simple', 95, 200, 1],
+  ['u-ngan5a2', 'ps-tv5-vong-doi-ech', 'as-5a-ech', 'full', 86, 280, 3, { id: 'u-phuc5a3', name: 'Hồng Phúc', rating: { to: 3, dung: 3, ngat: 2 }, note: 'Bạn đọc to và hay, chỗ dấu phẩy nghỉ hơi ngắn.' }],
+  ['u-phuc5a3', 'ps-tv5-vong-doi-ech', 'as-5a-ech', 'simple', 95, 200, 1, { id: 'u-ngan5a2', name: 'Bảo Ngân', rating: { to: 2, dung: 2, ngat: 2 }, note: 'Bạn đọc rõ hơn lần trước rồi!' }],
 ];
 
 /** [cách đây (phút), ghi chép] */
@@ -33,12 +33,14 @@ export const READING_SEED_NOTES: [number, Omit<ReadingNote, 'studentName' | 'upd
  * Cách đọc mẫu:
  *   • "Vòng đời của ếch": cả lớp đọc có hướng dẫn; nhóm "Cần hỗ trợ đọc" (Hồng Phúc, Thu Trang) đọc có hỗ trợ.
  *   • "Mùa gặt ở quê em": theo bài đọc; Bảo Ngân (đọc tốt) ở nhóm "Đọc độc lập" để đánh giá.
+ * Đọc theo cặp ("Vòng đời của ếch"): Bảo Ngân – Hồng Phúc, Minh Khang – Thu Trang (ghép kiểu PALS: em đọc vững với em cần hỗ trợ).
  */
 export const READING_SEED_PLANS: Record<string, AssignmentReading> = {
   'as-5a-ech': {
     all: { mode: 'huong-dan' },
     keepProfile: true,
     groups: [{ id: 'g1', name: 'Cần hỗ trợ đọc', studentIds: ['u-phuc5a3', 'u-trang5a4'], choice: { mode: 'ho-tro' } }],
+    partners: [['u-ngan5a2', 'u-phuc5a3'], ['u-khang5a1', 'u-trang5a4']],
   },
   'as-5a-dochieu': {
     all: { mode: 'theo-bai' },

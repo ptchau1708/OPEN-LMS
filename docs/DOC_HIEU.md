@@ -240,8 +240,46 @@ trong hồ sơ thì giữ cách của em"* — mặc định bật) › **cách 
   `packages/activity-engine/src/reading/index.tsx` (`ReadingGate.steps`, `assistFromSetup`), `apps/teacher/src/components/ReadingMode.tsx`.
 - Kiểm thử: `supabase/tests/database/cach_doc.test.sql` (23), `packages/data/src/__tests__/dochieu.test.ts`, `e2e/cach-doc.spec.ts`.
 
+## Đợt 3 — SQL 37: bài đọc ba mức, ảnh minh hoạ, đọc cùng bạn, nhập bằng Excel
+**Bài đọc ba mức.** Ngoài *bản dễ*, thầy/cô soạn thêm **bản vừa** (trang soạn bài đọc › *Bài đọc nhiều mức*; cùng nội dung, nên giữ
+đúng số đoạn — máy nhắc khi lệch). Em chọn **Bản dễ · Bản vừa · Bản đầy đủ** (chỉ hiện các bản bài có); luyện đọc to đếm tiếng theo
+bản em đọc; ghi chép đọc nhớ bản em đọc. Cách đọc tùy chỉnh có thêm *"Mở bản vừa trước"*. Bản in chọn được bản dễ / vừa / đầy đủ
+(URL `ban=de|vua`) và có / không in ảnh (`anh=0`).
+
+**Ảnh minh hoạ.** Ô *Ảnh minh hoạ* ở trang soạn: **Tải ảnh lên** (máy thu nhỏ còn cạnh dài 1280 px, JPEG) hoặc dán **link https://**.
+Ảnh tải lên nằm ở kho `doc-to`, thư mục `anh/<id thầy cô>/` (chỉ thầy/cô tải lên, ai đăng nhập cũng xem được — qua link có hạn 6 giờ).
+Ảnh hiện ở bước đoán trước khi đọc, trên đầu bài đọc và trong bản in. Chế độ demo: ảnh lưu thẳng trong máy (thu nhỏ 800 px).
+
+**Đọc cùng bạn.** Trong *Cách cho em đọc* của bài giao, mục **Đọc cùng bạn**: thầy/cô chia nhóm 2–4 em (mỗi em một nhóm, tối đa 30
+nhóm). Nút ghép nhanh: **theo tốc độ đọc** (xếp em theo tốc độ đọc to gần nhất rồi ghép em nửa trên với em cùng vị trí nửa dưới — em
+đọc tốt hơn kèm em cần luyện), **ngẫu nhiên**, **theo thứ tự danh sách**; em lẻ vào nhóm cuối; sửa tay từng nhóm được.
+Em thấy *"Em đọc cùng: …"*. Đọc to xong, **bạn nghe chấm** ba điều (đọc to, rõ ràng · đọc đúng, không bỏ chữ · ngắt nghỉ đúng dấu
+câu; mỗi điều 😐 Cần cố gắng · 🙂 Khá · 😄 Tốt) và ghi một câu nhận xét (≤ 150 kí tự) — không bắt buộc; rồi **đổi vai**. Máy chủ chỉ
+nhận bạn chấm là bạn cùng nhóm trong đúng bài giao đó. Thầy/cô xem cột **Bạn chấm** ở Theo dõi › Luyện đọc to và trong từng lần đọc.
+
+**Nhập bằng Word / Excel.**
+- Mẫu Word đọc hiểu có thêm (không bắt buộc): `Bản dễ:` / `Bản vừa:` (các dòng dưới là bản đó), `Sơ đồ ý: Trình tự` + các dòng
+  `- bước` (So sánh: `Sơ đồ ý: So sánh: Mèo | Chó` + `- đặc điểm → Mèo / Chó / Cả hai`; Nguyên nhân – kết quả: `- nguyên nhân → kết
+  quả`), `Luyện đọc to: có`, `Ảnh: https://…`.
+- **Mẫu Excel đọc hiểu** (`mau-doc-hieu-excel.xlsx`, nút ở mục Đọc hiểu › Tải lên): trang **Bài đọc** — mỗi dòng một bài (Mã bài
+  đọc, tên, thể loại, nguồn, lớp, nội dung, bản dễ, bản vừa, em cần biết, chú giải, sơ đồ ý, link ảnh, luyện đọc to); trang **Câu hỏi**
+  như mẫu ngân hàng, thêm cột **Mã bài đọc**, **Kĩ năng đọc**, **Bằng chứng**. Mã khớp không phân biệt hoa thường / khoảng trắng.
+  Dòng lỗi được báo (mã trùng, thiếu nội dung, link ảnh không https, sơ đồ chưa đủ, mã câu trỏ tới bài không có).
+- Màn hình soát hiện các phần thêm của bài đọc (*+ bản dễ · bản vừa · sơ đồ ý · ảnh minh hoạ · luyện đọc to*); lưu lại một bài đã
+  có thì giữ phần đã soạn trong app (hướng dẫn đọc, giọng mẫu…).
+
+**Dữ liệu (SQL 37).** `passages.mid_body`; `_passage_image_ok` (ảnh: `anh/<uuid>/<tệp>.jpg|png|webp` · `https://…` · `emoji:…`);
+kho `doc-to` nhận thêm ảnh; `fluency_reads.version` / `reading_notes.version` thêm `'mid'`; `fluency_reads.peer_id / peer_rating /
+peer_note`; `assignment_reading.cfg.partners` (`[[id, id…], …]`, làm sạch bằng `_reading_partners_clean`); `reading_plan_mine` trả
+thêm `partners: [{ id, name }]`. Chưa chạy SQL 37: lưu bản vừa / tải ảnh / chia nhóm đọc báo *cần chạy SQL 37*; phần còn lại chạy
+như cũ.
+- Mã: `packages/contracts/src/dochieu.ts` (`passageVersions`, `versionMatches`, `cleanPeerRating`…),
+  `packages/contracts/src/readingMode.ts` (`pairStudents`, `cleanPartners`, `partnersOf`), `packages/data/src/import/passageSheet.ts`,
+  `packages/data/src/import/types.ts` (`passageFromText`, `organizerFromText`), `packages/activity-engine/src/reading/guided.tsx`
+  (`PeerBox`), `apps/teacher/src/components/ReadingMode.tsx` (`PartnerEditor`), `apps/teacher/src/pages/dochieu/Dot2Fields.tsx`
+  (`ImageField`, `LevelText`).
+- Kiểm thử: `supabase/tests/database/doc_hieu_dot3.test.sql` (31), `packages/data/src/__tests__/dochieu.test.ts` (Đợt 3).
+
 ## Chưa làm (giai đoạn sau)
-- Tổ chức đọc theo nhóm / đọc đối tác (hai em đọc cho nhau nghe, chấm chéo).
-- Bài đọc 3 mức (hiện có 2 mức: đầy đủ + bản dễ).
-- Bài đọc có ảnh minh hoạ tải lên (trường `image` đã có, chưa có ô tải ảnh).
-- Nhập bài đọc từ mẫu Excel; mẫu Word chưa có dòng cho bản dễ / sơ đồ ý (soạn trong app).
+- Đọc cùng bạn khi hai em ngồi hai máy (hiện một máy: em đọc, bạn ngồi cạnh nghe và chấm trên máy của em).
+- Ảnh minh hoạ trong Excel chỉ nhận link; ảnh trong máy tải lên ở trang soạn sau khi lưu.

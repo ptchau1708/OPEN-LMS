@@ -222,7 +222,7 @@ function FluencyTrend({ reads }: { reads: FluencyRead[] }) {
           const lv = fluencyLevel(v, g);
           return (
             <li key={r.id}>
-              <span>{new Date(r.createdAt).toLocaleDateString('vi-VN')} · {r.passageTitle ?? 'Bài đọc'}{r.version === 'simple' ? ' (bản dễ)' : ''}</span>
+              <span>{new Date(r.createdAt).toLocaleDateString('vi-VN')} · {r.passageTitle ?? 'Bài đọc'}{r.version === 'simple' ? ' (bản dễ)' : r.version === 'mid' ? ' (bản vừa)' : ''}</span>
               <b>{r.rate} tiếng/phút</b>
               <span className="tc-small">{r.correctRate !== undefined ? `${r.correctRate} tiếng đúng/phút` : 'chưa chấm'}</span>
               <span className={cx('qp-flu-lv', `is-${lv}`)} title={`Chuẩn lớp ${g}: ${FLUENCY_NORM[g][0]}–${FLUENCY_NORM[g][1]} tiếng/phút`}>{FLUENCY_LEVEL_LABEL[lv]}</span>

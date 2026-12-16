@@ -37,3 +37,8 @@ export function usePassagesForItems(ids: string[]) {
   const s = useDocHieuService();
   return useQuery({ queryKey: dochieuKeys.forItems(ids), queryFn: () => s.forItems(ids), enabled: ids.length > 0, staleTime: 5 * 60_000 });
 }
+/** GV: tải ảnh minh hoạ cho bài đọc (nén, lưu kho doc-to — SQL 37) → { path, url }. */
+export function useUploadPassageImage() {
+  const s = useDocHieuService();
+  return useMutation({ mutationFn: (image: Blob) => s.uploadImage(image) });
+}

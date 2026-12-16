@@ -38,12 +38,14 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Nén một ảnh (Blob/File hoặc dataURL / URL) → JPEG dataURL ≤ 1600 px. */
-export async function compressWorkImage(input: Blob | string): Promise<WorkImage & { blob?: Blob }> {
+/** Nén một ảnh (Blob/File hoặc dataURL / URL) → JPEG dataURL ≤ 1600 px (hoặc `maxSide`). */
+export async function compressWorkImage(input: Blob | string, opts: { maxSide?: number; quality?: number } = {}): Promise<WorkImage & { blob?: Blob }> {
+  const maxSide = opts.maxSide ?? WORK_IMAGE_MAX_SIDE;
+  const quality = opts.quality ?? WORK_IMAGE_QUALITY;
   const src = typeof input === 'string' ? input : await blobToDataUrl(input);
   if (!hasDom()) return { url: src, width: 0, height: 0 };
   const im = await loadImage(src);
-  const scale = Math.min(1, WORK_IMAGE_MAX_SIDE / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
+  const scale = Math.min(1, maxSide / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
   const w = Math.max(1, Math.round(im.naturalWidth * scale));
   const h = Math.max(1, Math.round(im.naturalHeight * scale));
   const canvas = document.createElement('canvas');
@@ -54,8 +56,8 @@ export async function compressWorkImage(input: Blob | string): Promise<WorkImage
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(im, 0, 0, w, h);
-  const url = canvas.toDataURL('image/jpeg', WORK_IMAGE_QUALITY);
-  const blob = await new Promise<Blob | undefined>((resolve) => canvas.toBlob((b) => resolve(b ?? undefined), 'image/jpeg', WORK_IMAGE_QUALITY));
+  const url = canvas.toDataURL('image/jpeg', quality);
+  const blob = await new Promise<Blob | undefined>((resolve) => canvas.toBlob((b) => resolve(b ?? undefined), 'image/jpeg', quality));
   if (blob && blob.size > WORK_IMAGE_MAX_BYTES) throw new Error('Ảnh quá lớn. Em chụp gần hơn hoặc chọn ảnh khác nhé.');
   return { url, width: w, height: h, ...(blob ? { blob } : {}) };
 }

@@ -44,8 +44,8 @@ App học sinh cần biến `VITE_TEACHER_URL` (địa chỉ app giáo viên) đ
 - Trang HTML: `OpenEdu.answer({...})` / `OpenEdu.xapi([...])` — gửi bằng phiên đăng nhập của em, kèm `X-OpenEdu-App`;
   origin trang phải nằm trong “Địa chỉ được phép” của app.
 - Người học luôn là người đã xác thực; giới hạn 3000 câu / em / ngày; mỗi câu ≤ 16 KB.
-- ⚠ Danh mục kĩ năng hiện mới có Toán 4–5: câu đọc hiểu gắn mã kĩ năng chưa có trong danh mục vẫn được lưu
-  (`v2.xapi_statements`) nhưng chưa tính mức thành thạo, cho tới khi thêm danh mục kĩ năng Tiếng Việt.
+- Mã kĩ năng phải có trong danh mục `v2.skills` (đã có Toán và Tiếng Việt lớp 1–5 — `supabase/seed/skills.sql`) mới được tính
+  mức thành thạo; mã lạ vẫn được lưu (`v2.xapi_statements`) để xem lại.
 
 ## Đã kiểm thử đến đâu
 - Chạy **đầu-cuối với pylti1p3 thật** (app FastAPI mẫu `examples/lti-fastapi`, `lti.e2e.test.ts`): mở app ở thẻ mới

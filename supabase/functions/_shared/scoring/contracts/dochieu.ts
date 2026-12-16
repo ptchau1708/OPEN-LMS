@@ -7,7 +7,7 @@
  */
 import type { Grade, Item } from './items.ts';
 import type { SubjectId } from './subjects.ts';
-import type { AssignmentReading, ResolvedReading } from './readingMode.ts';
+import type { AssignmentReading, MyReading } from './readingMode.ts';
 
 export type PassageGenre = 'van-xuoi' | 'tho' | 'thong-tin';
 export const PASSAGE_GENRE_LABEL: Record<PassageGenre, string> = { 'van-xuoi': 'Văn xuôi', tho: 'Thơ', 'thong-tin': 'Văn bản thông tin' };
@@ -37,7 +37,13 @@ export interface Passage {
    * Thơ: mỗi dòng là một dòng thơ, dòng trống ngăn các khổ.
    */
   body: string;
+  /**
+   * Ảnh minh hoạ: đường dẫn trong kho riêng tư doc-to (`anh/<id thầy cô>/<tệp>` — SQL 37) hoặc link https.
+   * Bản demo: ảnh nhúng (data:image/…).
+   */
   image?: string;
+  /** Link xem ảnh có hạn (app tự tạo khi tải bài đọc, ảnh nằm trong kho doc-to). */
+  imageUrl?: string;
   glossary?: GlossEntry[];
   /** "Em cần biết" — kiến thức nền ngắn hiện trên đầu bài đọc (không bắt buộc). */
   background?: string;
@@ -47,6 +53,8 @@ export interface Passage {
   evidence?: Record<string, PassageEvidence>;
   /** Bản dễ (bài đọc hai mức): câu ngắn, từ quen — nên giữ đúng số đoạn như bản đầy đủ. SQL 35. */
   simpleBody?: string;
+  /** Bản vừa (bài đọc ba mức — mức 2): giữa bản dễ và bản đầy đủ, nên giữ đúng số đoạn. SQL 37. */
+  midBody?: string;
   /** Hướng dẫn đọc: đoán nội dung, ý chính sau đoạn, tự đặt câu hỏi. SQL 35. */
   guide?: ReadingGuide;
   /** Sơ đồ cấu trúc văn bản (trình tự / so sánh / nguyên nhân – kết quả) HS điền sau khi đọc. SQL 35. */
@@ -72,7 +80,16 @@ export interface Passage {
   packs?: number;
 }
 
-export type PassageInput = Omit<Passage, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'packs' | 'modelAudioUrl'> & { id?: string };
+export type PassageInput = Omit<Passage, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'packs' | 'modelAudioUrl' | 'imageUrl'> & { id?: string };
+
+/** Ảnh minh hoạ trong kho doc-to (SQL 37): `anh/<id thầy cô>/<tệp>`. */
+export const PASSAGE_IMAGE_PREFIX = 'anh/';
+export const isPassageImagePath = (v: string | undefined): boolean => !!v && v.startsWith(PASSAGE_IMAGE_PREFIX);
+/** Nguồn ảnh để hiển thị: link có hạn (ảnh trong kho) hoặc link / ảnh nhúng ghi thẳng. Không có → undefined. */
+export function passageImageSrc(p: Pick<Passage, 'image' | 'imageUrl'>): string | undefined {
+  if (p.imageUrl) return p.imageUrl;
+  return p.image && !isPassageImagePath(p.image) ? p.image : undefined;
+}
 
 export const PASSAGE_MAX_CHARS = 20_000;
 export const PASSAGE_MAX_ITEMS = 30;
@@ -385,6 +402,8 @@ export interface DocHieuService {
   remove(id: string): Promise<void>;
   /** Bài đọc của các câu (ai đăng nhập cũng gọi được; bài đọc không có đáp án). */
   forItems(itemIds: string[]): Promise<Passage[]>;
+  /** Thầy/cô tải ảnh minh hoạ (đã nén) → đường dẫn để lưu vào bài đọc + link xem. SQL 37. */
+  uploadImage(image: Blob): Promise<{ path: string; url: string }>;
 }
 
 
@@ -482,13 +501,32 @@ export function cleanGuide(g: ReadingGuide | undefined | null, blocks: number): 
 /** Các đoạn có dừng lại nêu ý chính (tăng dần). */
 export const guideStops = (g: ReadingGuide | undefined): number[] => Object.keys(g?.mainIdeas ?? {}).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
 
-/** Bản đọc của em: đầy đủ hoặc bản dễ. */
-export type PassageVersion = 'full' | 'simple';
-/** Nội dung theo bản (không có bản dễ thì dùng bản đầy đủ). */
-export const passageText = (p: Pick<Passage, 'body' | 'simpleBody'>, v: PassageVersion): string => (v === 'simple' && p.simpleBody?.trim() ? p.simpleBody : p.body);
-/** Bản dễ giữ đúng số đoạn như bản đầy đủ (để chỉ đoạn, ý chính, bằng chứng còn đúng). */
-export const simpleMatches = (p: Pick<Passage, 'body' | 'simpleBody' | 'genre'>): boolean =>
-  !p.simpleBody?.trim() || passageBlocks({ body: p.simpleBody, genre: p.genre }).length === passageBlocks(p).length;
+/** Bản đọc của em (bài đọc ba mức): bản dễ (mức 1) · bản vừa (mức 2) · bản đầy đủ (mức 3 — bài gốc). */
+export type PassageVersion = 'full' | 'mid' | 'simple';
+/** Từ dễ tới khó. */
+export const PASSAGE_VERSIONS: readonly PassageVersion[] = ['simple', 'mid', 'full'];
+export const PASSAGE_VERSION_LABEL: Record<PassageVersion, string> = { simple: 'Bản dễ', mid: 'Bản vừa', full: 'Bản đầy đủ' };
+export const PASSAGE_VERSION_LEVEL: Record<PassageVersion, 1 | 2 | 3> = { simple: 1, mid: 2, full: 3 };
+type VersionBodies = Pick<Passage, 'body'> & Partial<Pick<Passage, 'simpleBody' | 'midBody'>>;
+/** Nội dung của một bản; bài chưa có bản đó thì dùng bản đầy đủ. */
+export function versionBody(p: VersionBodies, v: PassageVersion): string | undefined {
+  const t = v === 'simple' ? p.simpleBody : v === 'mid' ? p.midBody : p.body;
+  return t?.trim() ? t : undefined;
+}
+export const passageText = (p: VersionBodies, v: PassageVersion): string => versionBody(p, v) ?? p.body;
+/** Các bản bài đọc có (từ dễ tới khó; luôn có bản đầy đủ). */
+export const passageVersions = (p: VersionBodies): PassageVersion[] => PASSAGE_VERSIONS.filter((v) => v === 'full' || !!versionBody(p, v));
+/** Bản em đọc hợp lệ với bài: bài không có bản đó → bản đầy đủ (máy chủ làm như vậy, SQL 37). */
+export const cleanVersion = (p: VersionBodies, v: unknown): PassageVersion =>
+  (v === 'simple' || v === 'mid') && versionBody(p, v) ? v : 'full';
+/** Một bản giữ đúng số đoạn như bản đầy đủ (để chỉ đoạn, ý chính, bằng chứng còn đúng). Bản chưa có → true. */
+export function versionMatches(p: VersionBodies & Pick<Passage, 'genre'>, v: PassageVersion): boolean {
+  if (v === 'full') return true;
+  const t = versionBody(p, v);
+  return !t || passageBlocks({ body: t, genre: p.genre }).length === passageBlocks(p).length;
+}
+/** Bản dễ giữ đúng số đoạn như bản đầy đủ. */
+export const simpleMatches = (p: Pick<Passage, 'body' | 'simpleBody' | 'genre'>): boolean => versionMatches(p, 'simple');
 
 /* ---------- luyện đọc to ---------- */
 
@@ -528,6 +566,31 @@ export interface FluencyRating {
 export const FLUENCY_RATING_LABEL = { ngat: 'Ngắt nghỉ', cam: 'Diễn cảm' } as const;
 export const FLUENCY_SCALE_LABEL: Record<1 | 2 | 3, string> = { 1: 'Chưa đạt', 2: 'Đạt', 3: 'Tốt' };
 
+/* ---------- đọc theo cặp / nhóm: bạn nghe chấm (SQL 37) ---------- */
+/** Ba điều bạn nghe chấm khi em đọc to (lời lẽ cho học sinh tiểu học). */
+export type PeerKey = 'to' | 'dung' | 'ngat';
+export const PEER_KEYS: readonly PeerKey[] = ['to', 'dung', 'ngat'];
+export const PEER_LABEL: Record<PeerKey, string> = { to: 'Đọc to, rõ ràng', dung: 'Đọc đúng, không bỏ chữ', ngat: 'Ngắt nghỉ đúng dấu câu' };
+export const PEER_SCALE_LABEL: Record<1 | 2 | 3, string> = { 1: 'Cần cố gắng', 2: 'Khá', 3: 'Tốt' };
+export type PeerRating = Partial<Record<PeerKey, 1 | 2 | 3>>;
+export const PEER_NOTE_MAX = 150;
+/** Bạn cùng nhóm nghe em đọc và chấm (trên máy của em, ngay sau khi em đọc). */
+export interface PeerReview {
+  id: string;
+  name?: string;
+  rating: PeerRating;
+  /** Lời bạn nhắn (khen / góp ý), không bắt buộc. */
+  note?: string;
+}
+/** Làm sạch phần bạn chấm (mỗi điều 1–3; lời nhắn ≤ 150 kí tự). Không chấm điều nào → null. */
+export function cleanPeerRating(x: unknown): PeerRating | null {
+  const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const out: PeerRating = {};
+  for (const k of PEER_KEYS) if ([1, 2, 3].includes(Number(o[k]))) out[k] = Number(o[k]) as 1 | 2 | 3;
+  return Object.keys(out).length ? out : null;
+}
+export const cleanPeerNote = (s: unknown): string => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, PEER_NOTE_MAX);
+
 export interface FluencyRead {
   id: string;
   studentId: string;
@@ -553,6 +616,8 @@ export interface FluencyRead {
   rating?: FluencyRating;
   comment?: string;
   gradedAt?: string;
+  /** Bạn cùng nhóm nghe và chấm (đọc theo cặp / nhóm). */
+  peer?: PeerReview;
   createdAt: string;
 }
 export interface FluencyInput {
@@ -563,6 +628,8 @@ export interface FluencyInput {
   self?: 1 | 2 | 3;
   /** Bản ghi âm (không gửi = chỉ bấm giờ, không lưu giọng). */
   audio?: Blob;
+  /** Bạn cùng nhóm nghe và chấm (phải là bạn trong nhóm đọc của bài giao). */
+  peer?: { id: string; rating: PeerRating; note?: string };
 }
 export interface FluencyGrade {
   errors?: number | null;
@@ -630,5 +697,5 @@ export interface ReadingPracticeService {
   planGet(assignmentId: string): Promise<AssignmentReading | null>;
   planSave(assignmentId: string, cfg: AssignmentReading): Promise<AssignmentReading>;
   /** Em: cách đọc của em trong bài giao này (máy chủ chọn: nhóm riêng > hồ sơ em > cả lớp). */
-  planMine(assignmentId: string): Promise<ResolvedReading>;
+  planMine(assignmentId: string): Promise<MyReading>;
 }

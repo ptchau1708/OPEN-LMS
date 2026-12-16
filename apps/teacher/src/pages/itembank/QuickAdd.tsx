@@ -177,7 +177,7 @@ function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
           onDrop={(e) => { e.preventDefault(); void handle(e.dataTransfer.files[0]); }}
         >
           <strong>{busy ? 'Đang đọc tệp…' : 'Chọn hoặc kéo thả tệp vào đây'}</strong>
-          <span className="tc-muted tc-small">{mode === 'dochieu' ? 'Word .docx theo mẫu đọc hiểu, hoặc đề đọc hiểu dạng chữ (bài đọc trước, câu hỏi sau)' : 'Excel .xlsx (theo mẫu) hoặc Word .docx (đề kiểm tra dạng chữ, hoặc theo mẫu Word đủ các dạng)'}</span>
+          <span className="tc-muted tc-small">{mode === 'dochieu' ? 'Word .docx theo mẫu đọc hiểu, Excel .xlsx theo mẫu Excel đọc hiểu, hoặc đề đọc hiểu dạng chữ (bài đọc trước, câu hỏi sau)' : 'Excel .xlsx (theo mẫu) hoặc Word .docx (đề kiểm tra dạng chữ, hoặc theo mẫu Word đủ các dạng)'}</span>
           <input ref={input} type="file" accept=".xlsx,.docx,.xls,.doc" data-testid="qb-file" onChange={(e) => void handle(e.target.files?.[0])} disabled={busy} />
         </label>
         <ErrorNote error={err} />
@@ -187,8 +187,14 @@ function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
           <h3>Mẫu Word đọc hiểu</h3>
           <p className="tc-small">Mỗi bài đọc: dòng <b>"Bài đọc: &lt;tên bài&gt;"</b>, dòng <b>"Thể loại: Văn xuôi | Thơ | Văn bản thông tin"</b>, nội dung (văn xuôi mỗi đoạn một dòng; thơ mỗi câu một dòng, các khổ cách dòng trống), dòng nguồn <b>"(Theo …)"</b>, <b>"Chú giải:"</b> rồi "- từ: nghĩa".</p>
           <p className="tc-small">Sau đó là các câu hỏi <b>"Câu 1:"</b>… có Đáp án, <b>Hướng dẫn</b>, <b>Lời giải</b>; kết thúc bằng dòng <b>"Hết bài đọc"</b>. Một tệp nhiều bài đọc được. Đề cũ không có dòng "Bài đọc:" thì đoạn văn trước Câu 1 được dùng làm bài đọc.</p>
+          <p className="tc-small">Thêm (không bắt buộc): <b>"Bản dễ:"</b>, <b>"Bản vừa:"</b> (bài đọc ba mức), <b>"Sơ đồ ý: Trình tự"</b> + các dòng "- …", <b>"Luyện đọc to: có"</b>.</p>
           <div className="tc-row tc-wrap">
             <Btn icon="upload" onClick={() => downloadBytes(lib.buildDocHieuTemplateDocx(), 'mau-doc-hieu-word.docx', lib.DOCX_MIME)} data-testid="qb-template-dochieu">Tải mẫu Word đọc hiểu</Btn>
+          </div>
+          <h3>Mẫu Excel đọc hiểu</h3>
+          <p className="tc-small">Trang <b>"Bài đọc"</b>: mỗi dòng một bài (Mã bài đọc, tên, nội dung, bản dễ, bản vừa, chú giải, sơ đồ ý…). Trang <b>"Câu hỏi"</b>: như mẫu ngân hàng, thêm cột <b>Mã bài đọc</b>, <b>Kĩ năng đọc</b>, <b>Bằng chứng</b>.</p>
+          <div className="tc-row tc-wrap">
+            <Btn icon="upload" onClick={() => downloadBytes(lib.buildDocHieuTemplateXlsx(), 'mau-doc-hieu-excel.xlsx', XLSX_MIME)} data-testid="qb-template-dochieu-xlsx">Tải mẫu Excel đọc hiểu</Btn>
           </div>
         </div>
       ) : (

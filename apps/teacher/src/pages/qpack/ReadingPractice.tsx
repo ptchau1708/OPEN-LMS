@@ -1,14 +1,14 @@
 /**
  * Theo dõi bài giao gói câu hỏi › Đọc hiểu Đợt 2 (docs/DOC_HIEU.md › Đợt 2):
  *   FluencySection   Đọc to: từng em — số lần, tiếng/phút gần nhất / tốt nhất so với chuẩn lớp; nghe bản ghi, chấm số tiếng
- *                    đọc sai (→ tiếng đúng/phút), ngắt nghỉ, diễn cảm, nhận xét; bỏ bản ghi.
+ *                    đọc sai (→ tiếng đúng/phút), ngắt nghỉ, diễn cảm, nhận xét; bỏ bản ghi. Đọc theo cặp: bạn nghe chấm gì.
  *   NotesSection     Ghi chép đọc: dự đoán, ý chính từng đoạn (tỉ lệ chọn đúng lần đầu / câu em viết), sơ đồ ý, câu hỏi em tự đặt.
  *   SupportButton    đặt cách đọc mặc định "Đọc có hỗ trợ" (hồ sơ em) cho cả một nhóm học sinh.
  */
 import { useMemo, useState } from 'react';
 import {
-  FLUENCY_LEVEL_LABEL, FLUENCY_NORM, FLUENCY_RATING_LABEL, FLUENCY_SCALE_LABEL, FLUENCY_SELF_LABEL, fluencyLevel, guideStops, PREDICT_CHECK_LABEL, TEXT_STRUCTURE_LABEL,
-  type FluencyRead, type FluencyRating, type Passage, type QPackReportRow, type ReadingNote,
+  FLUENCY_LEVEL_LABEL, FLUENCY_NORM, FLUENCY_RATING_LABEL, FLUENCY_SCALE_LABEL, FLUENCY_SELF_LABEL, fluencyLevel, guideStops, PASSAGE_VERSION_LABEL, PEER_KEYS, PEER_LABEL,
+  PEER_SCALE_LABEL, PREDICT_CHECK_LABEL, TEXT_STRUCTURE_LABEL, type FluencyRead, type FluencyRating, type Passage, type QPackReportRow, type ReadingNote,
 } from '@openedu/contracts';
 import { useForgetAudio, useGradeRead, useReadingReport, useUpdateSettings } from '@openedu/data';
 import { Btn, ErrorNote, Loading } from '../../components/common';
@@ -27,6 +27,7 @@ export function FluencySection({ assignmentId, passages, students }: { assignmen
   for (const r of reads) byStudent.set(r.studentId, [...(byStudent.get(r.studentId) ?? []), r]);
   const grade = on[0]!.grade;
   const [lo, hi] = FLUENCY_NORM[grade];
+  const peers = reads.some((r) => r.peer);
   return (
     <section className="tc-card tc-card--flush" data-testid="qp-fluency">
       <div className="tc-card__head ot-pad">
@@ -35,7 +36,7 @@ export function FluencySection({ assignmentId, passages, students }: { assignmen
       {q.isLoading ? <Loading /> : q.error ? <div className="ot-pad"><ErrorNote error={q.error} onRetry={() => void q.refetch()} /></div> : (
         <div className="tc-tablewrap">
           <table className="tc-table qp-flu-table" data-testid="qp-fluency-table">
-            <thead><tr><th>Học sinh</th><th>Số lần</th><th>Gần nhất</th><th>Tốt nhất</th><th>Mức</th><th>Thầy/cô chấm</th><th /></tr></thead>
+            <thead><tr><th>Học sinh</th><th>Số lần</th><th>Gần nhất</th><th>Tốt nhất</th><th>Mức</th><th>Thầy/cô chấm</th>{peers ? <th>Bạn chấm</th> : null}<th /></tr></thead>
             <tbody>
               {students.map((s) => {
                 const list = byStudent.get(s.studentId) ?? [];
@@ -43,6 +44,7 @@ export function FluencySection({ assignmentId, passages, students }: { assignmen
                 const best = list.reduce((m, r) => Math.max(m, r.rate), 0);
                 const lv = last ? fluencyLevel(last.correctRate ?? last.rate, grade) : null;
                 const graded = list.find((r) => r.gradedAt);
+                const peer = list.find((r) => r.peer)?.peer;
                 return (
                   <FluRow key={s.studentId} name={s.name} list={list} open={open === s.studentId} onToggle={() => setOpen(open === s.studentId ? null : s.studentId)}
                     cells={<>
@@ -51,19 +53,25 @@ export function FluencySection({ assignmentId, passages, students }: { assignmen
                       <td>{best || '—'}</td>
                       <td>{lv ? <span className={cx('qp-flu-lv', `is-${lv}`)}>{FLUENCY_LEVEL_LABEL[lv]}</span> : <span className="tc-muted">Chưa đọc</span>}</td>
                       <td>{graded ? <>{graded.correctRate !== undefined ? `${graded.correctRate} tiếng đúng/phút` : 'Đã nhận xét'}</> : list.length ? <span className="tc-warn">Chưa chấm</span> : ''}</td>
-                    </>} />
+                      {peers ? <td data-testid="qp-flu-peer">{peer ? <span title={peerLine(peer)}>{peer.name ?? 'Bạn'}: {peerShort(peer.rating)}</span> : ''}</td> : null}
+                    </>} cols={peers ? 8 : 7} />
                 );
               })}
             </tbody>
           </table>
         </div>
       )}
-      <p className="ot-pad tc-small tc-muted">Bản ghi chỉ em và thầy/cô của em nghe được; máy giữ 3 bản ghi mới nhất mỗi bài. Tốc độ tính theo bản em đọc (đầy đủ / bản dễ).</p>
+      <p className="ot-pad tc-small tc-muted">Bản ghi chỉ em và thầy/cô của em nghe được; máy giữ 3 bản ghi mới nhất mỗi bài. Tốc độ tính theo bản em đọc (đầy đủ / bản vừa / bản dễ).{peers ? ' Bạn chấm: đọc to rõ ràng · đọc đúng · ngắt nghỉ (3 = tốt, 2 = khá, 1 = cần cố gắng).' : ''}</p>
     </section>
   );
 }
 
-function FluRow({ name, list, open, onToggle, cells }: { name: string; list: FluencyRead[]; open: boolean; onToggle: () => void; cells: React.ReactNode }) {
+/** "3 · 3 · 2" (đọc to rõ ràng · đọc đúng · ngắt nghỉ). */
+const peerShort = (r: NonNullable<FluencyRead['peer']>['rating']) => PEER_KEYS.map((k) => r[k] ?? '–').join(' · ');
+const peerLine = (p: NonNullable<FluencyRead['peer']>) =>
+  PEER_KEYS.filter((k) => p.rating[k]).map((k) => `${PEER_LABEL[k]}: ${PEER_SCALE_LABEL[p.rating[k]!]}`).join(' · ') + (p.note ? ` — “${p.note}”` : '');
+
+function FluRow({ name, list, open, onToggle, cells, cols = 7 }: { name: string; list: FluencyRead[]; open: boolean; onToggle: () => void; cells: React.ReactNode; cols?: number }) {
   return (
     <>
       <tr className={cx(open && 'is-open')}>
@@ -72,7 +80,7 @@ function FluRow({ name, list, open, onToggle, cells }: { name: string; list: Flu
         <td>{list.length ? <Btn size="sm" kind="ghost" aria-expanded={open} onClick={onToggle} data-testid="qp-flu-open">{open ? 'Thu gọn' : 'Nghe & chấm'}</Btn> : null}</td>
       </tr>
       {open ? (
-        <tr className="qp-flu-detail"><td colSpan={7}>
+        <tr className="qp-flu-detail"><td colSpan={cols}>
           <ul className="qp-flu-reads">{list.map((r, i) => <ReadCard key={r.id} r={r} no={list.length - i} />)}</ul>
         </td></tr>
       ) : null}
@@ -91,9 +99,10 @@ function ReadCard({ r, no }: { r: FluencyRead; no: number }) {
   return (
     <li className="qp-flu-read" data-testid="qp-flu-read">
       <p className="qp-flu-read__head">
-        <b>Lần {no}</b> · {when(r.createdAt)} · {r.syllables} tiếng{r.version === 'simple' ? ' (bản dễ)' : ''} trong {mmss(r.seconds)} → <b>{r.rate} tiếng/phút</b>
+        <b>Lần {no}</b> · {when(r.createdAt)} · {r.syllables} tiếng{r.version !== 'full' ? ` (${PASSAGE_VERSION_LABEL[r.version].toLowerCase()})` : ''} trong {mmss(r.seconds)} → <b>{r.rate} tiếng/phút</b>
         {r.self ? <span className="tc-muted"> · em tự thấy: {FLUENCY_SELF_LABEL[r.self]}</span> : null}
       </p>
+      {r.peer ? <p className="tc-small" data-testid="qp-flu-read-peer">👂 Bạn <b>{r.peer.name ?? ''}</b> nghe chấm — {peerLine(r.peer)}</p> : null}
       {r.audioUrl ? (
         <div className="tc-row tc-wrap qp-flu-read__audio">
           <audio controls preload="none" src={r.audioUrl} data-testid="qp-flu-audio" />

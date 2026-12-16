@@ -86,10 +86,10 @@ Xung đột `lesson_progress`: gộp bằng `mergeProgress` (slide hợp lại, 
   mở bài, trả lời ("Đã lưu — sẽ chấm khi có mạng"), hoàn thành → huy hiệu "N chờ gửi" → online → chúc mừng, sao tăng.
 
 ## Chưa làm / giới hạn
+<!-- Đã làm (12/2026): app GV hiện dấu "làm khi mất mạng" — Tổng quan (số hoạt động 7 ngày) và dòng thời gian Hồ sơ học sinh. -->
 - Gói HTML5 offline (cần service worker riêng trên origin nội dung). Video MP4 không tải về.
 - Background Sync chỉ đánh thức tab đang mở (Chrome/Android); Safari: đồng bộ khi mở lại app.
 - Bộ ôn tập, Đấu trường, lớp trực tiếp, thi ma trận: cần mạng (không xếp hàng).
-- App GV chưa hiện dấu "nộp khi offline" (dữ liệu đã có: `learning_events.result.offline = true`, `client_event_id`).
 - Edge Function `grade` chưa chạy trên Deno thật (migration đã kiểm bằng pgTAP: `supabase/tests/database/offline.test.sql`).
 
 ## Bổ sung 16/11

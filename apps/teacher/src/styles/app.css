@@ -935,6 +935,14 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .rm-group__name { max-width: 260px; }
 .rm-group .tc-pickstudents button { padding: 3px 10px; }
 .rm-group .tc-pickstudents button:disabled { opacity: .5; cursor: not-allowed; }
+.rm-pairs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.rm-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; border: 1px solid var(--p-line); border-radius: 10px; }
+.rm-pair.is-short { border-style: dashed; }
+.rm-pair__no { font-weight: 700; font-size: 13px; min-width: 52px; }
+.rm-pair__who { display: inline-flex; align-items: center; gap: 4px; }
+.rm-pair__x { border: 0; background: none; padding: 0 2px; font-size: 16px; line-height: 1; color: var(--p-muted); cursor: pointer; }
+.rm-pair__x:hover { color: var(--p-ink); }
+.rm-pair__add { width: auto; min-width: 140px; padding-block: 2px; }
 .rm-summary { margin: 0; padding-left: 18px; font-size: 13.5px; display: grid; gap: 2px; }
 .rm-card__head { justify-content: space-between; align-items: center; }
 .rm-card .rm-summary { margin-top: 6px; }

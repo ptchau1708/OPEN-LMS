@@ -5,8 +5,12 @@
 trường). App cũ chuyển **chỉ đọc** từ ngày đó, tắt hẳn sau 31/12/2027.
 
 ## 1. Cái gì chạy ở đâu
-Cả hai app dùng **chung một project Supabase** (gói Free) và chung tài khoản `auth.users` → mọi người đăng nhập bằng
+Kế hoạch: cả hai app dùng **chung một project Supabase** (gói Free) và chung tài khoản `auth.users` → mọi người đăng nhập bằng
 tài khoản cũ.
+
+> ⚠ Thực tế lúc kiểm (15/12/2026): project OPEN-EDU đang dùng (`dhrkppsbamebiklosmzn`) có schema `public` **trống** và chưa có
+> `v1etl` — dữ liệu app cũ đang ở project khác, đồng bộ hằng đêm chưa chạy lần nào. Trước khi thí điểm cần chốt: chuyển
+> dữ liệu app cũ sang project này, hay trỏ `tools/migrate-v1` tới project cũ (khi đó tài khoản HS / GV phải tạo lại hoặc nhập).
 
 | Thành phần | App cũ (OpenLMS) | App mới (OPEN-EDU) |
 |---|---|---|

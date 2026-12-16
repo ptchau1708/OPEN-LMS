@@ -3,8 +3,8 @@
  * trình duyệt (tải lại trang là mất — bản demo không lưu giọng nói).
  */
 import {
-  cleanAssignmentReading, cleanReadingChoice, FLUENCY_KEEP_AUDIO, fluencyRate, fluencyTooFast, passageText, resolveReading, THEO_BAI,
-  type AssignmentReading, type ResolvedReading, passageWords, uid, type DataSource, type FluencyGrade, type FluencyInput, type FluencyRead, type Passage,
+  cleanAssignmentReading, cleanPeerNote, cleanPeerRating, cleanReadingChoice, cleanVersion, FLUENCY_KEEP_AUDIO, fluencyRate, fluencyTooFast, partnersOf, passageText,
+  resolveReading, THEO_BAI, type AssignmentReading, type MyReading, type PeerReview, passageWords, uid, type DataSource, type FluencyGrade, type FluencyInput, type FluencyRead, type Passage,
   type Profile, type ReadingNote, type ReadingNoteInput, type ReadingPracticeService, type ReadingReport,
 } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
@@ -14,7 +14,7 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 const friendly = (m: string) => Object.assign(new Error(m), { friendly: true });
 const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
 const RK = { reads: 'reading.reads', notes: 'reading.notes', meta: 'reading.meta', plans: 'reading.plans' } as const;
-const READ_SEED_V = 2;
+const READ_SEED_V = 3;
 /** Bản ghi trong bộ nhớ: id lần đọc → link blob. */
 const AUDIO = new Map<string, string>();
 /** Mới nhất trước; cùng thời điểm thì bản ghi sau (thêm sau) đứng trước. */
@@ -40,13 +40,13 @@ export class DemoReadingService implements ReadingPracticeService {
     const { DEMO_USERS } = await import('../seed/users');
     const nameOf = (id: string) => DEMO_USERS.find((u) => u.id === id)?.name;
     const reads: FluencyRead[] = [];
-    for (const [studentId, passageId, assignmentId, version, seconds, agoMin, self] of READING_SEED_READS) {
+    for (const [studentId, passageId, assignmentId, version, seconds, agoMin, self, peer] of READING_SEED_READS) {
       const p = PASSAGE_SEED.find((x) => x.id === passageId);
       if (!p) continue;
       const syllables = Math.max(1, passageWords({ body: passageText(p, version) }));
       reads.push({
         id: uid(), studentId, studentName: nameOf(studentId), passageId, passageTitle: p.title, grade: p.grade, assignmentId, version, seconds, syllables,
-        rate: fluencyRate(syllables, seconds), ...(self ? { self } : {}), createdAt: new Date(now.getTime() - agoMin * 60_000).toISOString(),
+        rate: fluencyRate(syllables, seconds), ...(self ? { self } : {}), ...(peer ? { peer } : {}), createdAt: new Date(now.getTime() - agoMin * 60_000).toISOString(),
       });
     }
     const notes: ReadingNote[] = READING_SEED_NOTES.map(([agoMin, n]) => ({ ...n, studentName: nameOf(n.studentId), updatedAt: new Date(now.getTime() - agoMin * 60_000).toISOString() }));
@@ -89,13 +89,14 @@ export class DemoReadingService implements ReadingPracticeService {
     const s = await this.kv();
     const all = this.reads(s);
     if (all.filter((r) => r.studentId === me.id && r.passageId === p.id).length >= 30) throw friendly('Em đã luyện đọc bài này 30 lần rồi — thật chăm chỉ! Em luyện bài khác nhé.');
-    const version = input.version === 'simple' && p.simpleBody?.trim() ? 'simple' : 'full';
+    const version = cleanVersion(p, input.version);
+    const peer = input.peer ? await this.peer(me, input.assignmentId, input.peer) : undefined;
     const syllables = Math.max(1, passageWords({ body: passageText(p, version) }));
     if (fluencyTooFast(syllables, seconds)) throw friendly('Em đọc nhanh quá — có thể em chưa đọc hết bài. Em đọc lại cả bài nhé.');
     const id = uid();
     const r: FluencyRead = {
       id, studentId: me.id, studentName: me.name, passageId: p.id, passageTitle: p.title, grade: p.grade, ...(input.assignmentId ? { assignmentId: input.assignmentId } : {}),
-      version, seconds, syllables, rate: fluencyRate(syllables, seconds), ...(input.self ? { self: input.self } : {}), createdAt: new Date().toISOString(),
+      version, seconds, syllables, rate: fluencyRate(syllables, seconds), ...(input.self ? { self: input.self } : {}), ...(peer ? { peer } : {}), createdAt: new Date().toISOString(),
     };
     if (input.audio && input.audio.size && typeof URL !== 'undefined' && URL.createObjectURL) {
       AUDIO.set(id, URL.createObjectURL(input.audio));
@@ -111,6 +112,17 @@ export class DemoReadingService implements ReadingPracticeService {
     }
     writeJson(s, RK.reads, next);
     return this.out(r);
+  }
+  /** Bạn nghe chấm phải cùng nhóm đọc với em trong bài giao (như SQL 37 › fluency_save). Không chấm điều nào → bỏ qua. */
+  private async peer(me: Profile, assignmentId: string | undefined, x: NonNullable<FluencyInput['peer']>): Promise<PeerReview | undefined> {
+    const rating = cleanPeerRating(x.rating);
+    if (!rating) return undefined;
+    const mates = assignmentId ? partnersOf(this.plans(await this.kv())[assignmentId], me.id) : [];
+    if (!mates.includes(x.id)) throw friendly('Bạn này không cùng nhóm đọc với em trong bài này.');
+    const a = (await this.ds.listAssignments({})).find((y) => y.id === assignmentId);
+    const name = a ? (await this.ds.listStudents(a.classId)).find((u) => u.id === x.id)?.name : undefined;
+    const note = cleanPeerNote(x.note);
+    return { id: x.id, ...(name ? { name } : {}), rating, ...(note ? { note } : {}) };
   }
   async myReads(passageId: string): Promise<FluencyRead[]> {
     const me = await this.me();
@@ -135,7 +147,7 @@ export class DemoReadingService implements ReadingPracticeService {
     const n: ReadingNote = {
       ...(old ?? { studentId: me.id, passageId: p.id, ...(note.assignmentId ? { assignmentId: note.assignmentId } : {}) }),
       studentName: me.name,
-      version: note.version === 'simple' && p.simpleBody?.trim() ? 'simple' : 'full',
+      version: cleanVersion(p, note.version),
       updatedAt: new Date().toISOString(),
     };
     if (Object.keys(mi).length) n.mainIdeas = mi;
@@ -224,14 +236,16 @@ export class DemoReadingService implements ReadingPracticeService {
     const v = cleanAssignmentReading(cfg, new Set(students));
     const s = await this.kv();
     const all = this.plans(s);
-    if (v.all.mode === 'theo-bai' && v.keepProfile && !v.groups.length) delete all[assignmentId];
+    if (v.all.mode === 'theo-bai' && v.keepProfile && !v.groups.length && !v.partners?.length) delete all[assignmentId];
     else all[assignmentId] = v;
     writeJson(s, RK.plans, all);
     return v;
   }
-  async planMine(assignmentId: string): Promise<ResolvedReading> {
-    const { me } = await this.asg(assignmentId);
+  async planMine(assignmentId: string): Promise<MyReading> {
+    const { me, a } = await this.asg(assignmentId);
     const r = resolveReading(this.plans(await this.kv())[assignmentId] ?? null, me.id, cleanReadingChoice(me.settings?.readingMode));
-    return { choice: r.choice ?? THEO_BAI, source: r.source };
+    const names = r.partners?.length ? new Map((await this.ds.listStudents(a.classId)).map((u) => [u.id, u.name])) : null;
+    const partners = (r.partners ?? []).map((id) => ({ id, name: names?.get(id) ?? 'Bạn' }));
+    return { choice: r.choice ?? THEO_BAI, source: r.source, ...(partners.length ? { partners } : {}) };
   }
 }

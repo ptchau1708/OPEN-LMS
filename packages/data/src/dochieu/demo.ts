@@ -5,6 +5,7 @@
 import { cleanEvidence, cleanGuide, cleanOrganizer, organizerError, passageBlocks, passageError, uid, type DataSource, type DocHieuService, type Passage, type PassageEvidence, type PassageFilter, type PassageInput, type Profile } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
+import { compressWorkImage } from '../workImage';
 
 export const DK = { meta: 'dochieu.meta', passages: 'dochieu.passages' } as const;
 const SEED_V = 4;
@@ -92,6 +93,8 @@ export class DemoDocHieuService implements DocHieuService {
     if (Object.keys(ev).length) out.evidence = ev;
     // Đợt 2 (như SQL 35)
     if (input.simpleBody?.trim()) out.simpleBody = input.simpleBody.replace(/\r/g, '').trim();
+    // Đợt 3 (như SQL 37): bản vừa
+    if (input.midBody?.trim()) out.midBody = input.midBody.replace(/\r/g, '').trim();
     const guide = cleanGuide(input.guide, passageBlocks(out).length);
     if (guide) out.guide = guide;
     if (input.organizer) {
@@ -107,6 +110,12 @@ export class DemoDocHieuService implements DocHieuService {
     }
     writeJson(s, DK.passages, [...list.filter((x) => x.id !== id), out]);
     return this.withPacks(s, out);
+  }
+  /** Bản demo: ảnh nén nhỏ (≤ 800 px) nhúng thẳng vào bài đọc (data:image/jpeg…). */
+  async uploadImage(image: Blob): Promise<{ path: string; url: string }> {
+    await this.staff();
+    const { url } = await compressWorkImage(image, { maxSide: 800, quality: 0.75 });
+    return { path: url, url };
   }
   async remove(id: string): Promise<void> {
     const me = await this.staff();

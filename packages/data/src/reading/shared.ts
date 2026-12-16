@@ -1,9 +1,21 @@
-import { FLUENCY_KEEP_AUDIO, fluencyRate, type FluencyRead, type FluencyRating, type MainIdeaAnswer, type ReadingNote } from '@openedu/contracts';
+import {
+  cleanPeerNote, cleanPeerRating, FLUENCY_KEEP_AUDIO, fluencyRate, type FluencyRead, type FluencyRating, type MainIdeaAnswer, type PassageVersion, type PeerReview, type ReadingNote,
+} from '@openedu/contracts';
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => Number(v ?? 0) || 0;
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 const scale = (v: unknown): 1 | 2 | 3 | undefined => ([1, 2, 3].includes(Number(v)) ? (Number(v) as 1 | 2 | 3) : undefined);
+/** 'simple' | 'mid' | 'full' (giá trị lạ → 'full'). */
+export const versionOf = (v: unknown): PassageVersion => (v === 'simple' || v === 'mid' ? v : 'full');
+/** Bạn nghe chấm (SQL 37 › peer_id / peer_rating / peer_note). */
+export function peerOf(r: Row): PeerReview | undefined {
+  const id = str(r.peerId);
+  const rating = cleanPeerRating(r.peerRating);
+  if (!id || !rating) return undefined;
+  const note = cleanPeerNote(r.peerNote);
+  return { id, ...(str(r.peerName) ? { name: str(r.peerName) } : {}), rating, ...(note ? { note } : {}) };
+}
 
 /** Đuôi tệp + kiểu nội dung (bỏ tham số ;codecs=… — kho chỉ nhận kiểu gốc). */
 export function audioKind(type: string): { ext: string; contentType: string } {
@@ -25,12 +37,12 @@ export function fluencyOf(r: Row): FluencyRead {
     passageId: String(r.passageId ?? ''), ...(str(r.passageTitle) ? { passageTitle: str(r.passageTitle) } : {}),
     ...([1, 2, 3, 4, 5].includes(Number(r.grade)) ? { grade: Number(r.grade) as FluencyRead['grade'] } : {}),
     ...(str(r.assignmentId) ? { assignmentId: str(r.assignmentId) } : {}),
-    version: r.version === 'simple' ? 'simple' : 'full', seconds, syllables, rate: r.rate !== undefined ? num(r.rate) : fluencyRate(syllables, seconds),
+    version: versionOf(r.version), seconds, syllables, rate: r.rate !== undefined ? num(r.rate) : fluencyRate(syllables, seconds),
     ...(str(r.audioPath) ? { audioPath: str(r.audioPath) } : {}), ...(str(r.audioUrl) ? { audioUrl: str(r.audioUrl) } : {}),
     ...(scale(r.self) ? { self: scale(r.self) } : {}),
     ...(errors !== undefined ? { errors, correctRate: r.correctRate !== undefined ? num(r.correctRate) : fluencyRate(Math.max(0, syllables - errors), seconds) } : {}),
     ...(Object.keys(rt).length ? { rating: rt } : {}), ...(str(r.comment) ? { comment: str(r.comment) } : {}),
-    ...(str(r.gradedAt) ? { gradedAt: str(r.gradedAt) } : {}), createdAt: String(r.createdAt ?? new Date().toISOString()),
+    ...(str(r.gradedAt) ? { gradedAt: str(r.gradedAt) } : {}), ...(peerOf(r) ? { peer: peerOf(r) } : {}), createdAt: String(r.createdAt ?? new Date().toISOString()),
   };
 }
 
@@ -44,7 +56,7 @@ export function noteOf(r: Row | null | undefined): ReadingNote | null {
   const org = r.organizer as Row | undefined;
   return {
     studentId: String(r.studentId ?? ''), ...(str(r.studentName) ? { studentName: str(r.studentName) } : {}), passageId: String(r.passageId),
-    ...(str(r.assignmentId) ? { assignmentId: str(r.assignmentId) } : {}), version: r.version === 'simple' ? 'simple' : 'full',
+    ...(str(r.assignmentId) ? { assignmentId: str(r.assignmentId) } : {}), version: versionOf(r.version),
     ...(str(r.prediction) ? { prediction: str(r.prediction) } : {}),
     ...(['dung', 'gan', 'khac'].includes(String(r.predictCheck)) ? { predictCheck: r.predictCheck as ReadingNote['predictCheck'] } : {}),
     ...(Object.keys(mi).length ? { mainIdeas: mi } : {}),

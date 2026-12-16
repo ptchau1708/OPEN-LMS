@@ -334,6 +334,17 @@
 .ae-flu__hist { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 15px; }
 .ae-flu__hist li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 4px 0; border-top: 1px dashed #ecd8ab; }
 .ae-flu__graded { color: var(--k-sub, #5b6478); }
+.ae-flu__swap { margin: 0; padding: 8px 10px; border-radius: 10px; background: #eaf6ff; line-height: 1.5; }
+/* đọc theo cặp: bạn nghe chấm */
+.ae-peer { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: #f3f0ff; border: 2px dashed #b9a7f5; }
+.ae-peer__lead, .ae-peer__ask { margin: 0; line-height: 1.5; }
+.ae-peer__who, .ae-peer__row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.ae-peer__who > span { font-weight: 700; }
+.ae-peer__k { flex: 1 1 100%; font-weight: 700; }
+@media (min-width: 640px) { .ae-peer__k { flex: 0 0 190px; } }
+.ae-peer__note { display: grid; gap: 4px; font-size: 14px; color: var(--k-sub, #5b6478); }
+.ae-peer__note input { min-height: 44px; padding: 6px 10px; border: 2px solid #d5cdf7; border-radius: 10px; font: inherit; font-size: 16px; color: var(--k-ink, #1b2540); }
+.ae-peer__note input:focus-visible { outline: 3px solid var(--k-focus, #2f6fed); outline-offset: 2px; }
 .ae-gauge { display: grid; gap: 4px; }
 .ae-gauge__track { position: relative; height: 14px; border-radius: 999px; background: #ececec; }
 .ae-gauge__band { position: absolute; top: 0; bottom: 0; background: #9fd8a8; border-radius: 999px; }

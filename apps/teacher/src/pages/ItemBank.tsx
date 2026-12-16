@@ -67,8 +67,9 @@ export default function ItemBank() {
   // Câu đọc hiểu (thuộc một bài đọc) để riêng ở mục Đọc hiểu — không hiện lẫn ở đây.
   const passages = usePassages({});
   const inPassage = useMemo(() => new Set((passages.data ?? []).flatMap((p) => p.itemIds)), [passages.data]);
-  const bank = useMemo(() => (q.data ? q.data.filter((it) => !inPassage.has(it.id)) : q.data), [q.data, inPassage]);
-  const hiddenReading = (q.data?.length ?? 0) - (bank?.length ?? 0);
+  // Chờ danh sách bài đọc (lỗi thì thôi) để câu đọc hiểu không hiện thoáng qua rồi biến mất.
+  const bank = useMemo(() => (q.data && !passages.isPending ? q.data.filter((it) => !inPassage.has(it.id)) : undefined), [q.data, passages.isPending, inPassage]);
+  const hiddenReading = bank ? (q.data?.length ?? 0) - bank.length : 0;
   const topicOptions = useMemo(() => (subject && grade ? qpackTopicsFor(subject, grade) : [...new Set((bank ?? []).flatMap(itemTopics))].sort((a, b) => a.localeCompare(b, 'vi'))), [subject, grade, bank]);
   const list = useMemo(() => {
     const byTime = bank ? [...bank].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')) : [];
@@ -199,7 +200,7 @@ export default function ItemBank() {
           ) : bulkDel ? <span className="tc-small" role="status">Đang xoá {bulkDel.done}/{bulkDel.total}…</span> : null}
         </div>
       ) : null}
-      {view === 'packs' ? null : q.isLoading ? <Loading /> : !list.length ? (
+      {view === 'packs' ? null : q.isLoading || (q.data && !bank) ? <Loading /> : !list.length ? (
         subject || grade || type || search.trim() || moreFilters ? <Empty icon="puzzle" title="Không có câu phù hợp">Bỏ bớt bộ lọc hoặc tạo câu mới.</Empty> : (
           <div className="tc-stack">
             <Empty icon="puzzle" title="Ngân hàng câu hỏi đang trống">Bấm <strong>Tạo hoạt động</strong> để soạn từng câu, <strong>Thêm nhanh nhiều câu</strong> để dán / nhập từ Excel{me?.role === 'admin' && ds.mode !== 'demo' ? ', hoặc nạp bộ câu hỏi mẫu ngay bên dưới' : '. Quản trị trường có thể nạp bộ câu hỏi mẫu'}.</Empty>

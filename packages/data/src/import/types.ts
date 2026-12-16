@@ -2,7 +2,10 @@
  * Nhập câu hỏi nhanh (tệp Excel/Word, dán văn bản, AI) — kiểu dùng chung.
  * Mọi nguồn đều cho ra DraftItem[] để GV soát ở MỘT màn hình rồi mới lưu vào ngân hàng.
  */
-import { PASSAGE_BACKGROUND_MAX, uid, type GlossEntry, type Grade, type Item, type ItemBase, type PassageEvidence, type PassageGenre, type SubjectId } from '@openedu/contracts';
+import {
+  cleanOrganizer, ORGANIZER_LIMITS, PASSAGE_BACKGROUND_MAX, uid, type GlossEntry, type Grade, type Item, type ItemBase, type PassageEvidence, type PassageGenre,
+  type SubjectId, type TextOrganizer, type TraitSide,
+} from '@openedu/contracts';
 
 export type DraftStatus = 'ready' | 'missing-answer' | 'review';
 export type DraftSource = 'text' | 'xlsx' | 'docx' | 'ai' | 'manual';
@@ -42,6 +45,15 @@ export interface DraftPassage {
   glossary?: GlossEntry[];
   /** Dòng "Em cần biết:" / "Kiến thức nền:" của bài đọc. */
   background?: string;
+  /** "Bản dễ:" / "Bản vừa:" — bài đọc nhiều mức. */
+  simpleBody?: string;
+  midBody?: string;
+  /** "Sơ đồ ý: Trình tự | So sánh: A | B | Nguyên nhân – kết quả" + các dòng "- …". */
+  organizer?: TextOrganizer;
+  /** "Ảnh: https://…" (Word) / cột Ảnh minh hoạ (Excel). */
+  image?: string;
+  /** "Luyện đọc to: có". */
+  fluency?: boolean;
 }
 
 const AUTHOR_LINE = /^\(?\s*((?:theo|trích|trích từ|nguồn|sưu tầm)\b.*?)\s*\)?\.?$/i;
@@ -50,6 +62,55 @@ const AUTHOR_FIELD = /^(?:tác\s*giả|nguồn)\s*[:：]\s*(.+)$/i;
 const GLOSS_HEAD = /^(?:chú\s*giải|giải\s*nghĩa(?:\s*từ)?|từ\s*ngữ|từ\s*khó)\s*[:：]?\s*(.*)$/i;
 const GLOSS_LINE = /^[-*•+]?\s*([^:：]{1,60}?)\s*[:：–—-]\s+(.+)$/;
 const BACKGROUND_LINE = /^(?:em\s*cần\s*biết|kiến\s*thức\s*nền)\s*[:：]\s*(.+)$/i;
+/** Mở phần chú giải (dòng tiêu đề, có thể kèm từ đầu tiên sau dấu hai chấm) — dùng để thoát khỏi phần bản dễ / bản vừa / sơ đồ ý. */
+const GLOSS_START = /^(?:chú\s*giải|giải\s*nghĩa(?:\s*từ)?|từ\s*ngữ|từ\s*khó)\s*(?:[:：].*)?$/i;
+const SIMPLE_HEAD = /^bản\s*dễ(?:\s*\([^)]*\))?\s*[:：]\s*(.*)$/i;
+const MID_HEAD = /^bản\s*vừa(?:\s*\([^)]*\))?\s*[:：]\s*(.*)$/i;
+const ORG_HEAD = /^sơ\s*đồ(?:\s*ý)?\s*[:：]\s*(.+)$/i;
+const IMAGE_LINE = /^(?:ảnh|hình|tranh)(?:\s*minh\s*hoạ|\s*minh\s*họa)?\s*[:：]\s*(https:\/\/\S+)$/i;
+const FLUENCY_LINE = /^luyện\s*đọc\s*to\s*[:：]\s*(.+)$/i;
+const ARROW = /\s*(?:→|->|=>)\s*/;
+const yes = (v: string): boolean => /^(có|co|x|yes|bật|bat|1|true|đúng)$/i.test(v.trim());
+
+/** Bỏ gạch đầu dòng / số thứ tự đầu dòng ("- ", "• ", "1. ", "Bước 1:"). */
+const bullet = (l: string): string => l.replace(/^(?:[-*•+]\s*|\d{1,2}[.)]\s+|bước\s*\d{1,2}\s*[:：.]\s*)/i, '').trim();
+
+/**
+ * Sơ đồ ý từ chữ (mẫu Word, ô Excel):
+ *   "Trình tự" + mỗi dòng một bước;  "So sánh: Mèo | Chó" + "- đặc điểm → Mèo / Chó / Cả hai";
+ *   "Nguyên nhân – kết quả" + "- nguyên nhân → kết quả". Không đủ → undefined.
+ */
+export function organizerFromText(head: string, lines: string[]): TextOrganizer | undefined {
+  const h = head.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const items = lines.map(bullet).filter(Boolean);
+  if (/trinh\s*tu/.test(h)) return cleanOrganizer({ kind: 'trinh-tu', steps: items.slice(0, ORGANIZER_LIMITS.steps[1]) }) ?? undefined;
+  if (/nguyen\s*nhan|ket\s*qua/.test(h)) {
+    const pairs = items.map((l) => l.split(ARROW)).filter((p) => p.length === 2 && p[0]!.trim() && p[1]!.trim())
+      .map((p) => ({ cause: p[0]!.trim(), effect: p[1]!.trim() })).slice(0, ORGANIZER_LIMITS.pairs[1]);
+    return cleanOrganizer({ kind: 'nguyen-nhan', pairs }) ?? undefined;
+  }
+  if (/so\s*sanh/.test(h)) {
+    const rest = head.replace(/^[^:：]*[:：]/, '').trim();
+    const sides = (rest.includes('|') ? rest.split('|') : rest.split(/\s+(?:và|với|\/)\s+/i)).map((x) => x.trim()).filter(Boolean);
+    if (sides.length !== 2) return undefined;
+    const f = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+    const traits = items.map((l) => l.split(ARROW)).filter((p) => p.length === 2 && p[0]!.trim()).map((p) => {
+      const s = f(p[1]!);
+      const side: TraitSide | null = s === f(sides[0]!) || s === 'a' ? 'a' : s === f(sides[1]!) || s === 'b' ? 'b' : /ca\s*hai|giong|chung/.test(s) ? 'ca-hai' : null;
+      return side ? { text: p[0]!.trim(), side } : null;
+    }).filter((x): x is { text: string; side: TraitSide } => !!x).slice(0, ORGANIZER_LIMITS.traits[1]);
+    return cleanOrganizer({ kind: 'so-sanh', sides: [sides[0]!, sides[1]!], traits }) ?? undefined;
+  }
+  return undefined;
+}
+
+/** Nội dung một bản (bản dễ / bản vừa): như bản đầy đủ — văn xuôi mỗi dòng một đoạn; thơ giữ dòng trống giữa các khổ. */
+export function versionText(lines: string[], genre: PassageGenre): string {
+  const b = [...lines];
+  while (b.length && !b[0]!.trim()) b.shift();
+  while (b.length && !b[b.length - 1]!.trim()) b.pop();
+  return genre === 'tho' ? b.join('\n').replace(/\n{3,}/g, '\n\n').trim() : b.map((l) => l.trim()).filter(Boolean).join('\n');
+}
 
 /** "thơ" / "văn xuôi" / "văn bản thông tin" → thể loại. */
 export function genreOf(v: string): PassageGenre | null {
@@ -62,6 +123,7 @@ export function genreOf(v: string): PassageGenre | null {
 
 /**
  * Đoạn văn → bài đọc: nhận dòng "Thể loại:", "Tác giả: / Nguồn:", dòng cuối "(Theo …)", phần "Chú giải:" (- từ: nghĩa).
+ * Đợt 3: "Bản dễ:" / "Bản vừa:" (các dòng dưới tới mục kế tiếp), "Sơ đồ ý: …" (+ các dòng "- …"), "Ảnh: https://…", "Luyện đọc to: có".
  * Không ghi thể loại: nhiều dòng ngắn → thơ, còn lại văn xuôi.
  */
 export function passageFromText(text: string, title: string, key: string): DraftPassage {
@@ -72,7 +134,32 @@ export function passageFromText(text: string, title: string, key: string): Draft
   let author: string | undefined;
   let background: string | undefined;
   let inGloss = false;
+  let sec: 'body' | 'simple' | 'mid' | 'org' = 'body';
+  const simple: string[] = [];
+  const mid: string[] = [];
+  const org: string[] = [];
+  let orgHead = '';
+  let image: string | undefined;
+  let fluency: boolean | undefined;
   for (const l of lines) {
+    const sh = l.match(SIMPLE_HEAD) ?? l.match(MID_HEAD);
+    if (sh) {
+      sec = SIMPLE_HEAD.test(l) ? 'simple' : 'mid';
+      inGloss = false;
+      if (sh[1]!.trim()) (sec === 'simple' ? simple : mid).push(sh[1]!.trim());
+      continue;
+    }
+    const oh = l.match(ORG_HEAD);
+    if (oh) { sec = 'org'; inGloss = false; orgHead = oh[1]!.trim(); continue; }
+    const im = l.match(IMAGE_LINE);
+    if (im) { image = im[1]; continue; }
+    const fl = l.match(FLUENCY_LINE);
+    if (fl) { fluency = yes(fl[1]!); continue; }
+    if (sec !== 'body' && !GLOSS_START.test(l) && !BACKGROUND_LINE.test(l) && !GENRE_LINE.test(l) && !AUTHOR_FIELD.test(l)) {
+      (sec === 'simple' ? simple : sec === 'mid' ? mid : org).push(l);
+      continue;
+    }
+    if (GLOSS_START.test(l)) sec = 'body';
     const bg = l.match(BACKGROUND_LINE);
     if (bg) { background = bg[1].trim().slice(0, PASSAGE_BACKGROUND_MAX); continue; }
     const g = l.match(GENRE_LINE);
@@ -109,7 +196,13 @@ export function passageFromText(text: string, title: string, key: string): Draft
   const g2 = genre ?? (looksPoem ? 'tho' : 'van-xuoi');
   // văn xuôi: bỏ dòng trống (mỗi dòng một đoạn); thơ: giữ một dòng trống giữa các khổ
   const text2 = g2 === 'tho' ? body.join('\n').replace(/\n{3,}/g, '\n\n') : nonEmpty.join('\n');
-  return { key, title: title.trim() || 'Bài đọc', genre: g2, body: text2, ...(author ? { author } : {}), ...(glossary.length ? { glossary } : {}), ...(background ? { background } : {}) };
+  const simpleBody = versionText(simple, g2);
+  const midBody = versionText(mid, g2);
+  const organizer = orgHead ? organizerFromText(orgHead, org) : undefined;
+  return {
+    key, title: title.trim() || 'Bài đọc', genre: g2, body: text2, ...(author ? { author } : {}), ...(glossary.length ? { glossary } : {}), ...(background ? { background } : {}),
+    ...(simpleBody ? { simpleBody } : {}), ...(midBody ? { midBody } : {}), ...(organizer ? { organizer } : {}), ...(image ? { image } : {}), ...(fluency ? { fluency } : {}),
+  };
 }
 
 /** Gói ghi trong tệp: tên + mạch kiến thức (chữ như tệp ghi; màn hình soát đối chiếu với danh mục mạch). */

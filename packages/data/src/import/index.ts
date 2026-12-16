@@ -6,6 +6,7 @@ export { parseQuestionText, resolveChoiceAnswer, MARK, type ParseTextResult } fr
 export { readXlsx, writeXlsx, xmlEscape, xmlUnescape, colName, colIndex, XLSX_MIME, XLSX_MAX_BYTES, XLSX_MAX_ROWS, type XlsxCell, type XlsxSheet, type ReadXlsxResult } from './xlsx';
 export { docxToText, DOCX_MAX_BYTES, type DocxTextResult } from './docx';
 export * from './template';
+export { PASSAGE_COLUMNS, PASSAGE_SHEET_NAME, passageCodeKey, passageSheet, readPassageRows, type PassageSheetResult } from './passageSheet';
 export { detectDocMeta, nearestGradeFor, type DocMeta } from './meta';
 export { buildSkillsXlsx, planSkillsImport, planSkillsRows, skillsSheet, SKILL_SHEET_NAME, type SkillPlanKind, type SkillPlanRow, type SkillsImportPlan } from './skillsSheet';
 export * from './ai';

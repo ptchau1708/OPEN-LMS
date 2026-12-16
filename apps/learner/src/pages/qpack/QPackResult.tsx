@@ -143,7 +143,10 @@ function FluencyPractice({ passage, assignmentId }: { passage: Passage; assignme
       </p>
       {open ? (
         <PassageView passage={passage} headingLevel={3} openFluency assist={assistFromSetup(setup)}
-          fluency={{ grade: passage.grade, history: reads.data ?? [], onSave: (x) => save.mutateAsync({ passageId: passage.id, assignmentId, ...x }) }} />
+          fluency={{
+            grade: passage.grade, history: reads.data ?? [], onSave: (x) => save.mutateAsync({ passageId: passage.id, assignmentId, ...x }),
+            ...(plan.data?.partners?.length ? { partners: plan.data.partners } : {}),
+          }} />
       ) : (
         <Button size="lg" variant="secondary" icon={<Icon name="mic" size={22} />} onClick={() => { sfx.tap(); setOpen(true); }} data-testid="qp-fluency-open">Luyện đọc to</Button>
       )}

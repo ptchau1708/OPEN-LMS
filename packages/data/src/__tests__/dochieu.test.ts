@@ -295,11 +295,11 @@ describe('Cách cho em đọc (SQL 36)', () => {
     const { getReadingService } = await import('../reading');
     const rs = getReadingService(ds);
     await ds.signIn('phuc5a3', '123456');
-    expect(await rs.planMine('as-5a-ech')).toEqual({ choice: { mode: 'ho-tro' }, source: 'nhom' }); // mẫu: nhóm "Cần hỗ trợ đọc"
+    expect(await rs.planMine('as-5a-ech')).toEqual({ choice: { mode: 'ho-tro' }, source: 'nhom', partners: [{ id: 'u-ngan5a2', name: 'Bảo Ngân' }] }); // mẫu: nhóm "Cần hỗ trợ đọc" + đọc cùng Bảo Ngân
     await expect(rs.planGet('as-5a-ech')).rejects.toThrow(/thầy\/cô/);
     await ds.signOut();
     await ds.signIn('khang5a1', '123456');
-    expect(await rs.planMine('as-5a-ech')).toEqual({ choice: { mode: 'huong-dan' }, source: 'ca-lop' });
+    expect(await rs.planMine('as-5a-ech')).toEqual({ choice: { mode: 'huong-dan' }, source: 'ca-lop', partners: [{ id: 'u-trang5a4', name: expect.any(String) }] });
     expect((await rs.planMine('as-5a-dochieu')).choice.mode).toBe('theo-bai');
     await ds.signOut();
     await ds.signIn('thayquang', '123456');
@@ -317,5 +317,123 @@ describe('Cách cho em đọc (SQL 36)', () => {
     await ds.signIn('thayquang', '123456');
     await rs.planSave('as-5a-dochieu', { all: { mode: 'theo-bai' }, keepProfile: true, groups: [] });
     expect(await rs.planGet('as-5a-dochieu')).toBeNull();
+  });
+});
+
+describe('Đọc hiểu — Đợt 3 (ba mức, đọc cùng bạn, ảnh, nhập Excel)', () => {
+  it('bài đọc ba mức: bản có sẵn, chọn bản, bản em đọc khớp số đoạn', async () => {
+    const c = await import('@openedu/contracts');
+    const { pickVersion, prefVersion } = await import('@openedu/activity-engine/reading');
+    const p = { body: 'A b c.\nD e f.', simpleBody: 'A.\nD.', midBody: 'A b.\nD e.', genre: 'van-xuoi' as const };
+    expect(c.passageVersions(p)).toEqual(['simple', 'mid', 'full']);
+    expect(c.passageVersions({ body: 'X', midBody: 'Y' })).toEqual(['mid', 'full']);
+    expect([c.passageText(p, 'mid'), c.passageText({ body: 'X' }, 'mid')]).toEqual(['A b.\nD e.', 'X']);
+    expect([c.cleanVersion(p, 'mid'), c.cleanVersion({ body: 'X' }, 'mid'), c.cleanVersion(p, 'bay')]).toEqual(['mid', 'full', 'full']);
+    expect([c.versionMatches(p, 'mid'), c.versionMatches({ ...p, midBody: 'Một đoạn.' }, 'mid'), c.simpleMatches(p)]).toEqual([true, false, true]);
+    expect([pickVersion(['simple', 'mid', 'full'], 'mid'), pickVersion(['mid', 'full'], 'simple'), pickVersion(['full'], 'mid')]).toEqual(['mid', 'mid', 'full']);
+    expect([prefVersion('1'), prefVersion('0'), prefVersion('mid'), prefVersion(null)]).toEqual(['simple', 'full', 'mid', null]);
+    expect(c.cleanPlan({ ...c.READING_PRESETS['doc-lap'], simple: 'mid' }).simple).toBe('mid');
+    expect([c.isPassageImagePath('anh/u1/x.jpg'), c.passageImageSrc({ image: 'anh/u1/x.jpg' }), c.passageImageSrc({ image: 'anh/u1/x.jpg', imageUrl: 'https://s/x' }), c.passageImageSrc({ image: 'https://a/b.png' })])
+      .toEqual([true, undefined, 'https://s/x', 'https://a/b.png']);
+  });
+
+  it('đọc cùng bạn: ghép đôi theo tốc độ đọc / thứ tự, làm sạch nhóm, bạn chấm bạn', async () => {
+    const c = await import('@openedu/contracts');
+    const list = [{ id: 'a', rate: 40 }, { id: 'b', rate: 120 }, { id: 'c', rate: 90 }, { id: 'd', rate: 60 }, { id: 'e' }];
+    // xếp theo tốc độ: b 120, c 90 | d 60, a 40, e — ghép em nửa trên với em cùng vị trí nửa dưới; em lẻ vào nhóm cuối
+    expect(c.pairStudents(list, 'rate')).toEqual([['b', 'd'], ['c', 'a', 'e']]);
+    expect(c.pairStudents(list, 'order')).toEqual([['a', 'b'], ['c', 'd', 'e']]);
+    expect(c.pairStudents(list, 'random', () => 0.5).flat().sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(c.pairStudents([{ id: 'x' }], 'order')).toEqual([]);
+    expect(c.cleanPartners([['a', 'b', 'a'], ['c'], ['d', 'x', 'e'], 'z', ['b', 'e']], new Set(['a', 'b', 'c', 'd', 'e']))).toEqual([['a', 'b'], ['d', 'e']]);
+    expect(c.cleanPartners([['a', 'b', 'c', 'd', 'e']])).toEqual([['a', 'b', 'c', 'd']]);
+    const cfg = c.cleanAssignmentReading({ all: { mode: 'theo-bai' }, groups: [], partners: [['s1', 's2']] }, new Set(['s1', 's2']));
+    expect([cfg.partners, c.partnersOf(cfg, 's2'), c.partnersOf(cfg, 's9'), c.resolveReading(cfg, 's1').partners]).toEqual([[['s1', 's2']], ['s1'], [], ['s2']]);
+    expect('partners' in c.cleanAssignmentReading({ all: { mode: 'theo-bai' }, groups: [], partners: [] })).toBe(false);
+    expect(c.cleanPeerRating({ to: 3, dung: 9, ngat: '2', x: 1 })).toEqual({ to: 3, ngat: 2 });
+    expect(c.cleanPeerRating({ to: 0 })).toBeNull();
+    expect(c.cleanPeerNote('  Bạn   đọc  hay ' + 'x'.repeat(200))?.length).toBe(c.PEER_NOTE_MAX);
+  });
+
+  it('demo: em đọc to, bạn cùng nhóm chấm; bạn khác nhóm thì không được', async () => {
+    const ds = new DemoDataSource({ storage: new MemoryStorage(), relayUrl: 'ws://127.0.0.1:1' });
+    const { getReadingService } = await import('../reading');
+    const rs = getReadingService(ds);
+    await ds.signIn('ngan5a2', '123456');
+    expect((await rs.planMine('as-5a-ech')).partners).toEqual([{ id: 'u-phuc5a3', name: 'Hồng Phúc' }]);
+    const [p] = await getDocHieuService(ds).forItems(['dh-tv5-ech-1']);
+    const r = await rs.saveRead({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'full', seconds: 60, peer: { id: 'u-phuc5a3', rating: { to: 3, dung: 2, ngat: 9 } as never, note: ' Đọc  to rõ ' } });
+    expect(r.peer).toEqual({ id: 'u-phuc5a3', name: 'Hồng Phúc', rating: { to: 3, dung: 2 }, note: 'Đọc to rõ' });
+    await expect(rs.saveRead({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'full', seconds: 60, peer: { id: 'u-khang5a1', rating: { to: 3 } } })).rejects.toThrow(/không cùng nhóm/);
+    await expect(rs.saveRead({ passageId: p!.id, version: 'full', seconds: 60, peer: { id: 'u-phuc5a3', rating: { to: 3 } } })).rejects.toThrow(/không cùng nhóm/);
+    const plain = await rs.saveRead({ passageId: p!.id, assignmentId: 'as-5a-ech', version: 'mid', seconds: 60 });
+    expect([plain.peer, plain.version]).toEqual([undefined, p!.midBody ? 'mid' : 'full']);
+    await ds.signOut();
+    await ds.signIn('thayquang', '123456');
+    const rep = await rs.report('as-5a-ech');
+    expect(rep.reads.filter((x) => x.peer).map((x) => x.peer!.name).sort()).toEqual(['Bảo Ngân', 'Hồng Phúc', 'Hồng Phúc']);
+    // ghép đôi được lưu; xoá hết nhóm, còn ghép đôi thì vẫn giữ cách đọc của bài
+    await rs.planSave('as-5a-dochieu', { all: { mode: 'theo-bai' }, keepProfile: true, groups: [], partners: [['u-khang5a1', 'u-ngan5a2', 'u-an2a1']] });
+    expect((await rs.planGet('as-5a-dochieu'))?.partners).toEqual([['u-khang5a1', 'u-ngan5a2']]);
+  });
+
+  it('mẫu Word: bản dễ, bản vừa, sơ đồ ý, luyện đọc to; dán đề có so sánh / nguyên nhân – kết quả, ảnh', async () => {
+    const { buildDocHieuTemplateDocx, docxToText, parseQuestionText, passageFromText, organizerFromText } = await import('../import');
+    const res = parseQuestionText(docxToText(buildDocHieuTemplateDocx()).text, { grade: 5, subject: 'toan' }, 'docx');
+    const p1 = res.drafts[0]!.passage!;
+    expect([p1.body.split('\n').length, p1.simpleBody?.split('\n').length, p1.midBody?.split('\n').length, p1.glossary?.length, p1.fluency]).toEqual([4, 4, 4, 2, true]);
+    expect(p1.organizer).toEqual({ kind: 'trinh-tu', steps: ['Trời hửng sáng, đường ra chợ rộn ràng', 'Các bà, các mẹ gánh rau, trứng ra chợ', 'Hàng xôi giữa chợ thơm lừng', 'Mặt trời lên cao, chợ vãn dần'] });
+    expect([res.drafts[6]!.passage!.simpleBody, res.drafts[6]!.passage!.organizer]).toEqual([undefined, undefined]);
+    const t = passageFromText([
+      'Thể loại: Văn bản thông tin', 'Mèo kêu meo meo.', 'Chó sủa gâu gâu.', 'Bản dễ (cho em mới đọc): Mèo kêu.', 'Chó sủa.',
+      'Sơ đồ ý: So sánh: Mèo | Chó', '- Kêu meo meo → Mèo', '- Sủa gâu gâu -> chó', '- Bốn chân → cả hai', '- Lạ → ???',
+      'Ảnh minh hoạ: https://example.com/meo.png', 'Luyện đọc to: không', 'Chú giải:', '- meo meo: tiếng mèo kêu',
+    ].join('\n'), 'Mèo và chó', 'k');
+    expect([t.genre, t.body, t.simpleBody, t.image, t.fluency, t.glossary?.[0]?.term]).toEqual(['thong-tin', 'Mèo kêu meo meo.\nChó sủa gâu gâu.', 'Mèo kêu.\nChó sủa.', 'https://example.com/meo.png', undefined, 'meo meo']);
+    expect(t.organizer).toEqual({ kind: 'so-sanh', sides: ['Mèo', 'Chó'], traits: [{ text: 'Kêu meo meo', side: 'a' }, { text: 'Sủa gâu gâu', side: 'b' }, { text: 'Bốn chân', side: 'ca-hai' }] });
+    expect(organizerFromText('Nguyên nhân – kết quả', ['- Trời mưa → Đất ướt', '- Nắng nhiều => Lúa chín'])).toEqual({ kind: 'nguyen-nhan', pairs: [{ cause: 'Trời mưa', effect: 'Đất ướt' }, { cause: 'Nắng nhiều', effect: 'Lúa chín' }] });
+    expect(organizerFromText('Trình tự', ['- Chỉ một bước'])).toBeUndefined();
+    expect(organizerFromText('Bản đồ', ['- a', '- b'])).toBeUndefined();
+  });
+
+  it('mẫu Excel đọc hiểu: trang Bài đọc + Câu hỏi → bài đọc đủ ba mức, câu thuộc bài, kĩ năng đọc, bằng chứng', async () => {
+    const lib = await import('../import');
+    const { itemSkill } = await import('@openedu/contracts');
+    const res = lib.importXlsx(lib.buildDocHieuTemplateXlsx(), { grade: 5, subject: 'toan' });
+    expect(res.warnings).toEqual([]);
+    expect(res.drafts.map(lib.draftStatus)).toEqual(Array(4).fill('ready'));
+    expect(res.drafts.every((d) => d.notes.length === 0 && d.item.subject === 'tieng-viet' && d.item.grade === 4 && d.pack?.title === 'Đọc hiểu tuần 12 (ví dụ)')).toBe(true);
+    expect(res.drafts.map((d) => itemSkill(d.item))).toEqual(['tim', 'tim', 'suy', 'tong']);
+    expect(res.drafts.map((d) => d.evidence?.blocks.join(','))).toEqual(['1', '3', '4', '4']);
+    expect(new Set(res.drafts.map((d) => d.passage))).toHaveProperty('size', 1);
+    const p = res.drafts[0]!.passage!;
+    expect([p.title, p.genre, p.author, p.body.split('\n').length, p.simpleBody?.split('\n').length, p.midBody?.split('\n').length, p.glossary?.length, p.organizer?.kind, p.fluency, !!p.background])
+      .toEqual(['Buổi sáng ở chợ quê', 'van-xuoi', 'Theo OPEN-EDU', 4, 4, 4, 2, 'trinh-tu', true, true]);
+    // bằng chứng trích đúng câu trong bài (khớp với bản đầy đủ)
+    expect(p.body.includes(res.drafts[0]!.evidence!.quote!)).toBe(true);
+  });
+
+  it('Excel: mã bài đọc sai, ảnh không https, sơ đồ thiếu → cảnh báo; tệp ngân hàng cũ vẫn đọc như trước', async () => {
+    const lib = await import('../import');
+    const r = lib.readPassageRows([
+      ['Mã bài đọc', 'Tên bài đọc', 'Nội dung', 'Ảnh minh hoạ', 'Sơ đồ ý', 'Lớp'],
+      ['BD 1', 'Hạt thóc', 'Hạt thóc nảy mầm.\nCây lúa lớn lên.', 'http://x/a.png', 'Trình tự\n- một', 3],
+      ['bd1', 'Trùng', 'x', '', '', ''],
+      ['', 'Thiếu mã', 'y', '', '', ''],
+    ]);
+    expect([...r.passages.keys()]).toEqual(['bd1']);
+    expect([r.passages.get('bd1')!.image, r.passages.get('bd1')!.organizer, r.grades.get('bd1')]).toEqual([undefined, undefined, 3]);
+    expect(r.warnings.join('\n')).toMatch(/https:\/\/[\s\S]*sơ đồ ý[\s\S]*trùng[\s\S]*thiếu Mã bài đọc/);
+    const q = lib.rowsToDrafts([
+      ['Loại câu', 'Câu hỏi', 'A', 'B', 'Đáp án', 'Mã bài đọc', 'Kĩ năng đọc'],
+      ['Trắc nghiệm', 'Hạt thóc làm gì?', 'Nảy mầm', 'Bay đi', 'A', 'BD1', 'Tìm thông tin'],
+      ['Trắc nghiệm', 'Câu lạc?', 'Có', 'Không', 'A', 'BD9', 'Bay bổng'],
+    ], { grade: 5, subject: 'tieng-viet' }, [], r);
+    expect([q.drafts[0]!.passage?.title, q.drafts[0]!.item.grade, q.drafts[1]!.passage]).toEqual(['Hạt thóc', 3, undefined]);
+    expect(q.drafts[1]!.notes.join(' ')).toMatch(/BD9[\s\S]*Bay bổng/);
+    // tệp mẫu ngân hàng (không có trang Bài đọc) — không đổi
+    const bank = lib.importXlsx(lib.buildTemplateXlsx(), { grade: 5, subject: 'toan' });
+    expect(bank.drafts.length).toBeGreaterThan(0);
+    expect(bank.drafts.every((d) => !d.passage)).toBe(true);
   });
 });

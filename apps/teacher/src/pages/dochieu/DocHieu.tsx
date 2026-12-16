@@ -9,7 +9,7 @@
  *     kĩ năng đọc từng câu (Tìm thông tin · Suy luận · Hiểu ý, tổng hợp · Đánh giá, liên hệ) + nhắc khi bộ câu lệch.
  */
 import { useMemo, useState } from 'react';
-import { FluencyField, GuideField, OrganizerField, SimpleField, type Dot2State } from './Dot2Fields';
+import { FluencyField, GuideField, ImageField, OrganizerField, SimpleField, type Dot2State, type PassageImage } from './Dot2Fields';
 import { useNavigate } from 'react-router';
 import {
   cleanEvidence,
@@ -284,9 +284,10 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
   });
   const [ev, setEv] = useState<Record<string, PassageEvidence>>(() => passage?.evidence ?? {});
   const [d2, setD2] = useState<Dot2State>(() => ({
-    simple: passage?.simpleBody ?? '', fluency: !!passage?.fluency, audio: passage?.modelAudio ?? '', audioUrl: passage?.modelAudioUrl ?? '',
+    simple: passage?.simpleBody ?? '', mid: passage?.midBody ?? '', fluency: !!passage?.fluency, audio: passage?.modelAudio ?? '', audioUrl: passage?.modelAudioUrl ?? '',
     guide: passage?.guide ?? {}, ...(passage?.organizer ? { org: passage.organizer } : {}),
   }));
+  const [img, setImg] = useState<PassageImage>(() => ({ path: passage?.image ?? '', url: passage?.imageUrl ?? (passage?.image && !passage.image.startsWith('anh/') ? passage.image : '') }));
   const [evOpen, setEvOpen] = useState<string | null>(null);
   const [ids, setIds] = useState<string[]>(passage?.itemIds ?? []);
   const loaded = useItemsByIds(ids);
@@ -303,7 +304,8 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
   const draftPassage: Passage = {
     id: passage?.id ?? 'preview', title: d.title || 'Bài đọc', author: d.author || undefined, genre: d.genre, body: d.body, subject: 'tieng-viet', grade: d.grade, topics: [], itemIds: ids, glossary,
     ...(d.bg.trim() ? { background: d.bg.trim() } : {}), ...(d.warm ? { warmup: true } : {}),
-    ...(d2.simple.trim() ? { simpleBody: d2.simple } : {}), ...(d2.fluency ? { fluency: true } : {}), ...(d2.audioUrl ? { modelAudioUrl: d2.audioUrl } : {}),
+    ...(d2.simple.trim() ? { simpleBody: d2.simple } : {}), ...(d2.mid.trim() ? { midBody: d2.mid } : {}), ...(d2.fluency ? { fluency: true } : {}), ...(d2.audioUrl ? { modelAudioUrl: d2.audioUrl } : {}),
+    ...(img.path ? { image: img.path } : {}), ...(img.url ? { imageUrl: img.url } : {}),
     ...(cleanGuide(d2.guide, passageBlocks({ body: d.body, genre: d.genre }).length) ? { guide: cleanGuide(d2.guide, passageBlocks({ body: d.body, genre: d.genre }).length) } : {}),
     ...(cleanOrganizer(d2.org) ? { organizer: cleanOrganizer(d2.org) } : {}),
   };
@@ -315,7 +317,8 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
     ...(d.author.trim() ? { author: d.author.trim() } : {}), ...(glossary.length ? { glossary } : {}), ...(d.note.trim() ? { note: d.note.trim() } : {}),
     ...(d.bg.trim() ? { background: d.bg.trim() } : {}), warmup: d.warm && glossary.length >= 2,
     evidence: cleanEvidence({ body: d.body, genre: d.genre, itemIds: ids, evidence: ev }),
-    ...(d2.simple.trim() ? { simpleBody: d2.simple } : {}), fluency: d2.fluency, ...(d2.fluency && d2.audio ? { modelAudio: d2.audio } : {}),
+    ...(d2.simple.trim() ? { simpleBody: d2.simple } : {}), ...(d2.mid.trim() ? { midBody: d2.mid } : {}), ...(img.path ? { image: img.path } : {}),
+    fluency: d2.fluency, ...(d2.fluency && d2.audio ? { modelAudio: d2.audio } : {}),
     guide: cleanGuide(d2.guide, dBlocks.length) ?? {}, ...(cleanOrganizer(d2.org) ? { organizer: cleanOrganizer(d2.org) } : {}),
   }, { onSuccess: onSaved });
   /* bằng chứng của câu: bật / tắt đoạn, câu trích (tự chọn đoạn chứa câu trích khi chưa chọn) */
@@ -380,7 +383,8 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
             <Field label="Em cần biết — kiến thức nền (không bắt buộc)" help="2–3 câu giúp học sinh hiểu bối cảnh trước khi đọc (ví dụ: gặt lúa là gì). Hiện trên đầu bài đọc, có nút nghe.">
               <textarea className="tc-input" rows={2} maxLength={PASSAGE_BACKGROUND_MAX} value={d.bg} onChange={(e) => setD({ ...d, bg: e.target.value })} data-testid="dh-background" />
             </Field>
-            <SimpleField genre={d.genre} body={d.body} value={d2.simple} onChange={(v) => setD2({ ...d2, simple: v })} />
+            <ImageField value={img} onChange={setImg} />
+            <SimpleField genre={d.genre} body={d.body} value={d2.simple} onChange={(v) => setD2({ ...d2, simple: v })} mid={d2.mid} onMid={(v) => setD2({ ...d2, mid: v })} />
             <FluencyField on={d2.fluency} audioUrl={d2.audioUrl} onToggle={(v) => setD2({ ...d2, fluency: v })} onAudio={(path, url) => setD2({ ...d2, audio: path, audioUrl: url })} />
             <GuideField blocks={dBlocks} unit={unit} value={d2.guide} onChange={(g) => setD2({ ...d2, guide: g })} />
             <OrganizerField value={d2.org} onChange={(o) => setD2((x) => ({ ...x, org: o }))} />

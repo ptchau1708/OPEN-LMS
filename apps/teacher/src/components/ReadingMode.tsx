@@ -3,20 +3,22 @@
  *   ModePicker / PlanEditor / PlanParts   chọn một cách đọc (có sẵn hoặc tùy chỉnh) và xem nó gồm những gì
  *   ReadingModeEditor                     cách đọc của một bài giao: cả lớp + giữ cách đọc riêng trong hồ sơ em + nhóm riêng
  *   ReadingModeDialog / ReadingModeCard   đổi cách đọc của bài đã giao (trang Giao bài › Sửa, trang Theo dõi)
+ *   PartnerEditor                         đọc theo cặp / nhóm (SQL 37): ghép theo tốc độ đọc (kiểu PALS) / ngẫu nhiên / theo danh sách, sửa tay
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  cleanPlan, cleanReadingChoice, DEFAULT_ASSIGNMENT_READING, PLAN_FLAGS, PLAN_LISTEN_LABEL, PLAN_SIMPLE_LABEL, planOf, READING_GROUP_LIMIT, READING_MODE_HINT, READING_MODE_LABEL,
+  cleanPlan, cleanReadingChoice, DEFAULT_ASSIGNMENT_READING, pairStudents, PARTNER_GROUP_LIMIT, PARTNER_MAX, PARTNER_MIN, PLAN_FLAGS, PLAN_LISTEN_LABEL, PLAN_SIMPLE_LABEL, planOf,
+  READING_GROUP_LIMIT, READING_MODE_HINT, READING_MODE_LABEL,
   READING_MODE_SHORT, READING_MODES, READING_PRESETS, readingChoiceText, resolveReading, type AssignmentReading, type PlanListen, type PlanSimple,
   type Profile, type ReadingChoice, type ReadingGroup, type ReadingModeKey, type ReadingPlan,
 } from '@openedu/contracts';
-import { useAssignmentReading, useSaveAssignmentReading } from '@openedu/data';
+import { useAssignmentReading, useReadingReport, useSaveAssignmentReading } from '@openedu/data';
 import { Btn, Dialog, ErrorNote, Loading } from './common';
 
 const cx = (...a: (string | false | null | undefined)[]): string => a.filter(Boolean).join(' ');
 
-/** Em trong bài giao + cách đọc riêng trong hồ sơ (nếu có). */
-export interface ReadingStudent { id: string; name: string; mode?: ReadingChoice }
+/** Em trong bài giao + cách đọc riêng trong hồ sơ (nếu có) + tốc độ đọc to gần nhất trong bài (nếu có — để ghép cặp). */
+export interface ReadingStudent { id: string; name: string; mode?: ReadingChoice; rate?: number }
 export function readingStudents(list: Profile[]): ReadingStudent[] {
   return list.map((s) => {
     const mode = cleanReadingChoice(s.settings?.readingMode);
@@ -67,7 +69,7 @@ export function PlanEditor({ value, onChange }: { value: ReadingPlan; onChange: 
       </div>
       <div className="tc-row tc-wrap rm-plan__sel">
         <label className="tc-field">
-          <span className="tc-field__label">Bản dễ (bài đọc hai mức)</span>
+          <span className="tc-field__label">Bản dễ / bản vừa (bài đọc nhiều mức)</span>
           <select className="tc-input" value={value.simple} onChange={(e) => onChange({ ...value, simple: e.target.value as PlanSimple })} data-testid="rm-simple">
             {(Object.keys(PLAN_SIMPLE_LABEL) as PlanSimple[]).map((k) => <option key={k} value={k}>{PLAN_SIMPLE_LABEL[k]}</option>)}
           </select>
@@ -90,7 +92,7 @@ export function PlanParts({ choice }: { choice: ReadingChoice }) {
   return (
     <ul className="rm-parts" aria-label="Gồm các phần" data-testid="rm-parts">
       {PLAN_FLAGS.map((f) => <li key={f.key} className={p[f.key] ? 'is-on' : ''}>{p[f.key] ? '✓' : '–'} {f.label}</li>)}
-      <li className={p.simple !== 'off' ? 'is-on' : ''}>{p.simple !== 'off' ? '✓' : '–'} Bản dễ{p.simple !== 'off' ? `: ${PLAN_SIMPLE_LABEL[p.simple].toLowerCase()}` : ''}</li>
+      <li className={p.simple !== 'off' ? 'is-on' : ''}>{p.simple !== 'off' ? '✓' : '–'} Bản dễ / bản vừa{p.simple !== 'off' ? `: ${PLAN_SIMPLE_LABEL[p.simple].toLowerCase()}` : ''}</li>
       <li className={p.listen !== 'off' ? 'is-on' : ''}>{p.listen !== 'off' ? '✓' : '–'} Nghe máy đọc{p.listen !== 'off' ? `: ${PLAN_LISTEN_LABEL[p.listen].toLowerCase()}` : ''}</li>
     </ul>
   );
@@ -183,6 +185,12 @@ export function ReadingModeEditor({ value, onChange, students }: { value: Assign
         ) : null}
       </section>
 
+      <PartnerEditor value={value.partners} onChange={(partners) => {
+        const { partners: _old, ...rest } = value;
+        void _old;
+        onChange(partners ? { ...rest, partners } : rest);
+      }} students={students} />
+
       <section className="rm-sec">
         <h3 className="rm-h">Các em sẽ đọc</h3>
         <ReadingSummary cfg={value} students={students} />
@@ -191,11 +199,81 @@ export function ReadingModeEditor({ value, onChange, students }: { value: Assign
   );
 }
 
+/** "Bảo Ngân – Hồng Phúc; Minh Khang – Thu Trang". */
+export function partnersText(partners: string[][] | undefined, students: ReadingStudent[]): string {
+  const name = (id: string) => students.find((s) => s.id === id)?.name ?? '?';
+  return (partners ?? []).map((g) => g.map(name).join(' – ')).join('; ');
+}
+
+/** Đọc theo cặp / nhóm: hai (đến bốn) em đọc to cho nhau nghe, bạn nghe chấm (bài có bật luyện đọc to). */
+export function PartnerEditor({ value, onChange, students }: { value?: string[][]; onChange: (v: string[][] | undefined) => void; students: ReadingStudent[] }) {
+  const on = value !== undefined;
+  const list = value ?? [];
+  const hasRates = students.some((s) => s.rate !== undefined);
+  const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? '?';
+  const inGroup = new Set(list.flat());
+  const free = students.filter((s) => !inGroup.has(s.id));
+  const setGroup = (i: number, ids: string[]) => onChange(list.map((g, k) => (k === i ? ids : g)).filter((g, k) => g.length || k !== i));
+  const pair = (how: 'rate' | 'order' | 'random') => onChange(pairStudents(students, how));
+  return (
+    <section className="rm-sec" data-testid="rm-partners">
+      <h3 className="rm-h">Đọc theo cặp <span className="tc-small tc-muted">— hai bạn đọc to cho nhau nghe, bạn nghe chấm 3 điều rồi đổi vai (bài có bật luyện đọc to)</span></h3>
+      <label className="tc-check">
+        <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked ? pairStudents(students, hasRates ? 'rate' : 'order') : undefined)} data-testid="rm-partners-on" />
+        <span>Cho các em <b>đọc theo cặp</b> trong bài này</span>
+      </label>
+      {on ? (
+        <>
+          <div className="tc-row tc-wrap">
+            <Btn size="sm" onClick={() => pair('rate')} disabled={!hasRates} title={hasRates ? 'Xếp theo tốc độ đọc to, chia đôi: em đọc vững cặp với em cần hỗ trợ' : 'Các em chưa luyện đọc to trong bài này'} data-testid="rm-pair-rate">Ghép theo tốc độ đọc</Btn>
+            <Btn size="sm" kind="ghost" onClick={() => pair('random')} data-testid="rm-pair-random">Ghép ngẫu nhiên</Btn>
+            <Btn size="sm" kind="ghost" onClick={() => pair('order')} data-testid="rm-pair-order">Ghép theo danh sách</Btn>
+          </div>
+          {hasRates ? <p className="tc-small tc-muted">Ghép theo tốc độ đọc (kiểu PALS): xếp các em từ đọc nhanh tới chậm, chia đôi danh sách — em thứ nhất nửa trên cặp với em thứ nhất nửa dưới… Mỗi cặp có một bạn đọc vững hơn, chênh lệch không quá xa.</p> : null}
+          <ol className="rm-pairs">
+            {list.map((g, i) => (
+              <li key={i} className={cx('rm-pair', g.length < PARTNER_MIN && 'is-short')} data-testid="rm-pair">
+                <span className="rm-pair__no">Cặp {i + 1}</span>
+                {g.map((id) => (
+                  <span key={id} className="tc-chip rm-pair__who">
+                    {nameOf(id)}
+                    <button type="button" className="rm-pair__x" aria-label={`Bỏ ${nameOf(id)} khỏi cặp ${i + 1}`} onClick={() => setGroup(i, g.filter((x) => x !== id))} data-testid="rm-pair-drop">×</button>
+                  </span>
+                ))}
+                {g.length < PARTNER_MAX && free.length ? (
+                  <select className="tc-input rm-pair__add" value="" aria-label={`Thêm em vào cặp ${i + 1}`} onChange={(e) => e.target.value && setGroup(i, [...g, e.target.value])} data-testid="rm-pair-add">
+                    <option value="">+ Thêm em…</option>
+                    {free.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                ) : null}
+                {g.length < PARTNER_MIN ? <span className="tc-small tc-warn">cần ít nhất 2 em</span> : null}
+              </li>
+            ))}
+          </ol>
+          <div className="tc-row tc-wrap">
+            {list.length < PARTNER_GROUP_LIMIT && free.length >= 1 ? (
+              <Btn size="sm" icon="plus" onClick={() => onChange([...list, []])} data-testid="rm-pair-new">Thêm cặp</Btn>
+            ) : null}
+            {free.length ? <span className="tc-small tc-muted" data-testid="rm-pair-free">Chưa ghép: {free.map((s) => s.name).join(', ')} — các em này tự đọc một mình.</span> : null}
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
 /** Đổi cách đọc của bài đã giao (lưu riêng — SQL 36). */
 export function ReadingModeDialog({ assignmentId, title, students, onClose }: { assignmentId: string; title: string; students: ReadingStudent[]; onClose: () => void }) {
   const q = useAssignmentReading(assignmentId);
   const save = useSaveAssignmentReading();
   const [cfg, setCfg] = useState<AssignmentReading | null>(null);
+  // tốc độ đọc to gần nhất của từng em trong bài này (để ghép cặp theo tốc độ)
+  const rep = useReadingReport(assignmentId);
+  const withRates = useMemo(() => {
+    const last = new Map<string, number>();
+    for (const r of rep.data?.reads ?? []) if (!last.has(r.studentId)) last.set(r.studentId, r.correctRate ?? r.rate);
+    return students.map((s) => (last.has(s.id) ? { ...s, rate: last.get(s.id) } : s));
+  }, [rep.data, students]);
   useEffect(() => { if (q.isSuccess && !cfg) setCfg(q.data ?? DEFAULT_ASSIGNMENT_READING); }, [q.isSuccess, q.data, cfg]);
   return (
     <Dialog open wide title={`Cách cho em đọc — ${title}`} onClose={onClose} footer={<>
@@ -206,7 +284,7 @@ export function ReadingModeDialog({ assignmentId, title, students, onClose }: { 
     </>}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorNote error={q.error} onRetry={() => void q.refetch()} /> : cfg ? (
         <>
-          <ReadingModeEditor value={cfg} onChange={setCfg} students={students} />
+          <ReadingModeEditor value={cfg} onChange={setCfg} students={withRates} />
           <p className="tc-small tc-muted">Đổi cách đọc có tác dụng từ lần mở bài tiếp theo của các em; bài em đã nộp giữ nguyên.</p>
         </>
       ) : null}
@@ -230,6 +308,7 @@ export function ReadingModeCard({ assignmentId, title, students }: { assignmentI
         <>
           <ReadingSummary cfg={cfg} students={students} />
           {cfg.groups.length ? <p className="tc-small tc-muted">Nhóm riêng: {cfg.groups.map((g) => `${g.name} (${g.studentIds.length} em — ${readingChoiceText(g.choice).toLowerCase()})`).join('; ')}.</p> : null}
+          {cfg.partners?.length ? <p className="tc-small" data-testid="rm-card-partners">👥 Đọc theo cặp: {partnersText(cfg.partners, students)}.</p> : null}
         </>
       )}
       {open ? <ReadingModeDialog assignmentId={assignmentId} title={title} students={students} onClose={() => setOpen(false)} /> : null}
