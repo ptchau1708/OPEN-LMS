@@ -40,16 +40,27 @@ jobs:
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Postgres 16 chạy trong container chính thức (cùng bản với Supabase), không phụ thuộc phiên bản Ubuntu của máy chạy
+    # (ubuntu-latest đời mới không còn gói postgresql-16-pgtap → bước cài cũ lỗi "exit code 100").
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env: { PGHOST: localhost, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Postgres 16 + pgTAP (không cần Docker / Supabase CLI)
+      - name: pgTAP trong container Postgres 16 + psql / pg_prove trên máy chạy
         run: |
+          docker exec ${{ job.services.postgres.id }} sh -c 'apt-get update -qq && apt-get install -y -qq postgresql-16-pgtap'
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-16-pgtap libtap-parser-sourcehandler-pgtap-perl
-          sudo systemctl start postgresql
-          sudo -u postgres psql -c "alter user postgres password 'postgres'"
+          sudo apt-get install -y -qq postgresql-client
+          # pg_prove: có thì báo kết quả gọn hơn; không có thì run-db-tests.sh tự chạy từng tệp bằng psql
+          sudo apt-get install -y -qq libtap-parser-sourcehandler-pgtap-perl || echo "Không cài được pg_prove — dùng psql."
+          psql -X -At -d postgres -c "select version()"
       - name: pgTAP (RLS) + ETL migrate-v1 trên dữ liệu mẫu
-        env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: postgres }
-        run: tools/run-db-tests.sh --plain --migrate
+        run: bash tools/run-db-tests.sh --plain --migrate

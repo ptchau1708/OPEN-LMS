@@ -1,9 +1,11 @@
 # Đồng bộ hằng đêm OpenLMS (public) → OPEN-EDU (v2) trong thời gian thí điểm. Xem docs/CUTOVER.md.
 # Cần secret DATABASE_URL (Supabase → Project Settings → Database → Connection string, Session pooler, vai trò postgres).
 # Tắt workflow này vào ngày chuyển hẳn (sau lần chạy cuối có --cleanup).
+# ĐANG TẮT LỊCH HẰNG ĐÊM (16/12/2026): chưa chốt nguồn dữ liệu app cũ (docs/CUTOVER.md § 1) nên lần nào chạy cũng lỗi.
+# Vẫn chạy tay được: GitHub → Actions → workflow này → Run workflow. Bật lại lịch: bỏ dấu # ở dòng "schedule" bên dưới.
 name: Đồng bộ dữ liệu app cũ (hằng đêm)
 on:
-  schedule: [{ cron: '7 19 * * *' }]      # 02:07 giờ Việt Nam
+  # schedule: [{ cron: '7 19 * * *' }]    # 02:07 giờ Việt Nam
   workflow_dispatch:
     inputs:
       dry_run: { description: 'Chỉ chạy thử (ROLLBACK)', type: boolean, default: false }

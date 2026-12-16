@@ -11,6 +11,8 @@ tài khoản cũ.
 > ⚠ Thực tế lúc kiểm (15/12/2026): project OPEN-EDU đang dùng (`dhrkppsbamebiklosmzn`) có schema `public` **trống** và chưa có
 > `v1etl` — dữ liệu app cũ đang ở project khác, đồng bộ hằng đêm chưa chạy lần nào. Trước khi thí điểm cần chốt: chuyển
 > dữ liệu app cũ sang project này, hay trỏ `tools/migrate-v1` tới project cũ (khi đó tài khoản HS / GV phải tạo lại hoặc nhập).
+> Lịch chạy hằng đêm (`.github/workflows/nightly-migrate.yml`) đang **tắt** cho tới khi chốt xong; vẫn chạy tay được (Actions →
+> Run workflow). Bật lại: bỏ dấu `#` ở dòng `schedule` trong tệp đó.
 
 | Thành phần | App cũ (OpenLMS) | App mới (OPEN-EDU) |
 |---|---|---|
