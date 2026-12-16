@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { MascotId } from '@openedu/contracts';
+import { isChunkLoadError } from '@openedu/data';
 import { Button, Icon, Mascot, TabBar, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { useUi } from '../lib/store';
@@ -25,6 +26,19 @@ export function LoadingScreen({ label = 'Đang tải', mascot = 'nghe' }: { labe
 }
 
 export function ErrorState({ title = 'Ôi, có trục trặc rồi!', message, onRetry, mascot = 'nghe', extra }: { title?: string; message?: string; onRetry?: () => void; mascot?: MascotId; extra?: ReactNode }) {
+  // App vừa có bản mới, trang đang mở bản cũ: "Thử lại" không chữa được — phải tải lại trang.
+  if (message && isChunkLoadError(message)) {
+    return (
+      <div className="ln-state" role="alert" data-testid="stale-app">
+        <Mascot id={mascot} mood="happy" size={130} title="" />
+        <h2 className="ln-state__title">Có bản mới rồi!</h2>
+        <p className="ln-state__text">Ứng dụng vừa được cập nhật. Em bấm Tải lại để mở bản mới nhé.</p>
+        <div className="ln-row ln-row--center">
+          <Button size="lg" onClick={() => window.location.reload()} icon={<Icon name="retry" size={24} />}>Tải lại</Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="ln-state" role="alert">
       <Mascot id={mascot} mood="sad" size={130} title="" />

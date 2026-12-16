@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
 import { navFor, tint } from '../lib/nav';
 import type { MascotId } from '@openedu/contracts';
+import { isChunkLoadError } from '@openedu/data';
 import { cx } from '../lib/format';
 
 export function Btn({ kind = 'default', icon, children, className, size, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'default' | 'primary' | 'ghost' | 'danger'; icon?: IconName; size?: 'sm' | 'lg' }) {
@@ -70,6 +71,15 @@ export function Loading({ label = 'Đang tải…' }: { label?: string }) {
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   if (!error) return null;
   const msg = error instanceof Error ? error.message : String(error);
+  // App vừa có bản mới, trang đang mở bản cũ → tải lại trang (thử lại không chữa được).
+  if (isChunkLoadError(error)) {
+    return (
+      <div className="tc-alert tc-alert--error" role="alert" data-testid="stale-app">
+        <span>Ứng dụng vừa được cập nhật — thầy/cô tải lại trang để dùng bản mới.</span>
+        <Btn size="sm" onClick={() => window.location.reload()}>Tải lại</Btn>
+      </div>
+    );
+  }
   return (
     <div className="tc-alert tc-alert--error" role="alert">
       <span>{msg}</span>

@@ -2,7 +2,7 @@
  * Lớp React: DataProvider (QueryClient + nguồn dữ liệu) và các hook React Query dùng chung cho mọi app.
  * Khóa truy vấn gom ở `qk` để invalidate nhất quán.
  */
-import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type {
   Assignment,
@@ -42,17 +42,22 @@ import type {
   WorkTaskFilter,
 } from '@openedu/contracts';
 import { getDataSource, listChildren } from './getDataSource';
+import { isChunkLoadError, reloadForNewVersion } from './clientErrors';
 import { isStatusful, type ChannelStatus } from './live/types';
 
 /* ================= Provider ================= */
 const DataContext = createContext<DataSource | null>(null);
 
 export function createQueryClient(): QueryClient {
+  // Mảnh mã không tải được (app vừa có bản mới, trang đang mở bản cũ) → tải lại trang một lần, không hiện lỗi.
+  const onError = (e: unknown) => { if (isChunkLoadError(e)) reloadForNewVersion(); };
   return new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       // networkMode 'always': React Query không tự "tạm dừng" khi navigator.onLine = false —
       // DataSource (OfflineAwareDataSource) tự trả bản lưu / xếp hàng ghi (docs/PHASE6_OFFLINE.md).
-      queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false, networkMode: 'always' },
+      queries: { staleTime: 30_000, retry: (n, e) => n < 1 && !isChunkLoadError(e), refetchOnWindowFocus: false, networkMode: 'always' },
       mutations: { retry: 0, networkMode: 'always' },
     },
   });

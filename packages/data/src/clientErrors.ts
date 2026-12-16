@@ -14,7 +14,30 @@ const sent = new Set<string>();
 /** Lỗi tải mảnh mã sau khi app vừa được cập nhật — cách chữa là tải lại trang. */
 export function isChunkLoadError(err: unknown): boolean {
   const m = err instanceof Error ? `${err.name} ${err.message}` : String(err ?? '');
-  return /ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script failed|error loading dynamically/i.test(m);
+  return /ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script failed|error loading dynamically|disallowed MIME type|valid JavaScript MIME type/i.test(m);
+}
+
+const RELOAD_KEY = 'openedu:reloaded-for-update';
+/** Không tải lại lần nữa trong khoảng này (tránh tải lại liên tục nếu lỗi không phải do bản cũ). */
+const RELOAD_GAP_MS = 30_000;
+
+/**
+ * App đang chạy bản cũ: vừa có bản mới, các tệp mã cũ đã bị xoá (Vercel build lại, service worker dọn bộ nhớ đệm)
+ * → tải lại trang để lấy bản mới. Mỗi 30 giây tối đa một lần; mất mạng thì không tải lại (trang offline lo).
+ * Trả về true nếu đang tải lại.
+ */
+export function reloadForNewVersion(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  try {
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
+    if (Date.now() - last < RELOAD_GAP_MS) return false;
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  } catch {
+    return false; // không ghi nhớ được thì thôi, để khỏi tải lại vòng vòng
+  }
+  window.location.reload();
+  return true;
 }
 
 export function toClientError(app: ClientApp, err: unknown, extraStack?: string): ClientErrorEntry {
@@ -50,7 +73,10 @@ export function reportClientError(app: ClientApp, err: unknown, extraStack?: str
 export function installClientErrorHandlers(app: ClientApp): void {
   if (typeof window === 'undefined') return;
   window.addEventListener('error', (e) => { if (e.error) reportClientError(app, e.error); });
+  // Vite báo khi không tải được mảnh mã (thường do vừa có bản mới) → tải lại trang thay vì để hỏng màn hình.
+  window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault(); });
   window.addEventListener('unhandledrejection', (e) => {
+    if (isChunkLoadError(e.reason)) { reloadForNewVersion(); return; }
     // Mất mạng không phải lỗi phần mềm — hàng đợi offline đã lo.
     if (/Failed to fetch|NetworkError|Load failed|network/i.test(String((e.reason as Error | undefined)?.message ?? e.reason ?? ''))) return;
     reportClientError(app, e.reason);

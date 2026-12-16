@@ -113,7 +113,7 @@ function main() {
     `/*\n${lines}\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/sw.js\n  Cache-Control: no-cache\n\n/index.html\n  Cache-Control: no-cache\n`);
   writeFileSync(resolve(dist, '_redirects'), '/*  /index.html  200\n');
   writeFileSync(resolve(dist, 'vercel.json'), JSON.stringify({
-    rewrites: [{ source: '/(.*)', destination: '/index.html' }],
+    rewrites: [{ source: '/((?!assets/).*)', destination: '/index.html' }],
     headers: [
       { source: '/(.*)', headers: Object.entries(h).map(([key, value]) => ({ key, value })) },
       { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
@@ -135,6 +135,8 @@ export function vercelConfig(h) {
       { src: '/(sw\\.js|index\\.html|manifest\\.webmanifest)', headers: { 'Cache-Control': 'no-cache' }, continue: true },
       { src: '/(.*)', headers: h, continue: true },
       { handle: 'filesystem' },
+      // Tệp mã (assets/…) không có — thường là của bản cũ đã bị thay: 404 thật, không lưu đệm, để app biết mà tải lại.
+      { src: '/assets/(.*)', status: 404, headers: { 'Cache-Control': 'no-store' } },
       { src: '/(.*)', dest: '/index.html' },
     ],
   };

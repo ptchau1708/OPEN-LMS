@@ -34,12 +34,13 @@ test('danh sách nhúng trùng với lesson-player/embed.ts', () => {
   assert.deepEqual([...block.matchAll(/'([^']+)'/g)].map((m) => m[1]), EMBED_FRAME_ORIGINS);
 });
 
-test('Vercel: header áp cho mọi đường dẫn, tệp tĩnh trước, còn lại về index.html', () => {
+test('Vercel: header áp cho mọi đường dẫn, tệp tĩnh trước, tệp mã cũ 404, còn lại về index.html', () => {
   const c = vercelConfig({ 'X-Frame-Options': 'DENY' });
   assert.equal(c.version, 3);
   const i = c.routes.findIndex((r) => r.handle === 'filesystem');
   assert.ok(i > 0);
-  assert.deepEqual(c.routes[i + 1], { src: '/(.*)', dest: '/index.html' });
+  assert.deepEqual(c.routes[i + 1], { src: '/assets/(.*)', status: 404, headers: { 'Cache-Control': 'no-store' } });
+  assert.deepEqual(c.routes[i + 2], { src: '/(.*)', dest: '/index.html' });
   assert.ok(c.routes.slice(0, i).every((r) => r.continue === true));
   assert.ok(new RegExp(`^${c.routes[1].src}$`).test('/sw.js'));
 });

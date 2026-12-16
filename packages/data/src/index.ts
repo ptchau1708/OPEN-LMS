@@ -37,7 +37,7 @@ export * from './dochieu';
 export * from './reading';
 export * from './luutru';
 export * from './badges';
-export { reportClientError, installClientErrorHandlers, readClientErrors, isChunkLoadError, toClientError, type ClientApp, type ClientErrorEntry } from './clientErrors';
+export { reportClientError, installClientErrorHandlers, readClientErrors, isChunkLoadError, reloadForNewVersion, toClientError, type ClientApp, type ClientErrorEntry } from './clientErrors';
 export { importSampleContent, type ImportProgress, type ImportReport } from './seed/importer';
 export * from './connect';
 // Cầu nối VnEdu / Google Classroom (Excel, điền mẫu, mã bên ngoài) — gom trong một không gian tên để không trùng tên.
