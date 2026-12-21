@@ -17,6 +17,9 @@ từ OPEN-EDU, app biết em là ai, lớp nào, và gửi điểm về **hồ s
 
 App không dùng LTI (trang HTML đơn giản) thì dùng cách nhẹ hơn: `openedu-connect.js` — xem `docs/KET_NOI_APP_NGOAI.md`.
 
+> **Người viết app:** đọc `docs/LTI13_HUONG_DAN_KET_NOI.md`. Đó là hướng dẫn kết nối đầy đủ cho mọi ngôn ngữ, có từng
+> tham số, id_token mẫu, AGS, Deep Linking, xAPI, bảng lỗi và danh sách kiểm thử. Các ví dụ trong đó được kiểm thử tự động.
+
 ## Mở trong OPEN-EDU (khung nhúng) và Safari / iPad
 Học sinh mở app ngay trong OPEN-EDU (`/ung-dung/<app>` hoặc Trang học `/trang/<mã>`). Safari chặn cookie của trang trong
 khung, nên OPEN-EDU gửi `lti_storage_target=_parent` và trả lời **lưu trạng thái qua nền tảng** (1EdTech LTI Client Side

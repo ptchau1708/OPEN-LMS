@@ -39,3 +39,4 @@ Xem `docs/CONVENTIONS.md` và `docs/SUPABASE_API.md`.
 - **App Android/iOS** (Capacitor, `vn.openedu.hocsinh`): `apps/learner/resources/README.md`. App GV: cài PWA.
 - **Hướng dẫn sử dụng**: `docs/huong-dan/README.md` — học sinh, phụ huynh, giáo viên (30 mục), quản trị, Google Tasks,
   buổi tập huấn 90 phút.
+- **Kết nối app ngoài theo LTI 1.3** (cho người viết app): `docs/LTI13_HUONG_DAN_KET_NOI.md`.

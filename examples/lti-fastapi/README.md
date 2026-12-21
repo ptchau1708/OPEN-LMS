@@ -3,7 +3,7 @@
 Khung cho app luyện đọc hiểu: học sinh mở từ OPEN-EDU (thẻ mới hoặc ngay trong OPEN-EDU, kể cả Safari / iPad) → app biết
 tên, lớp → làm bài → gửi từng câu (xAPI, kèm mã kĩ năng) và điểm bài (AGS). Giáo viên chọn bài trong app để giao cho lớp
 (Deep Linking).
-Hướng dẫn đầy đủ: `docs/KET_NOI_LTI.md`.
+Hướng dẫn đầy đủ (mọi ngôn ngữ): `docs/LTI13_HUONG_DAN_KET_NOI.md`. Phía nhà trường: `docs/KET_NOI_LTI.md`.
 
 - `openedu_lti.py` — bộ nối pylti1p3 ↔ FastAPI (chép vào dự án của bạn).
 - `app.py` — `/lti/login`, `/lti/launch`, `/lti/chon-bai` (+ `/xong`), `/lti/jwks`, `/api/tra-loi` (xAPI từng câu),

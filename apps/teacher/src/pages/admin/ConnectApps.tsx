@@ -143,7 +143,7 @@ export default function ConnectApps() {
         {ltiInfo?.lti ? (
           <div className="tc-stack" data-testid="lti-info">
             {!issuer ? <div className="tc-alert tc-alert--info"><span>Đang chạy chế độ thử (demo): chưa có máy chủ để kí đăng nhập LTI. Nối OPEN-EDU với Supabase rồi mở lại trang này để lấy cấu hình đúng.</span></div> : null}
-            <p className="tc-muted">Điền các giá trị sau vào app (với pylti1p3: tệp <code className="ad-code">lti_config.json</code>). Mã mẫu FastAPI: <code className="ad-code">examples/lti-fastapi</code>, hướng dẫn: docs/KET_NOI_LTI.md.</p>
+            <p className="tc-muted">Điền các giá trị sau vào app (với pylti1p3: tệp <code className="ad-code">lti_config.json</code>). Mã mẫu FastAPI: <code className="ad-code">examples/lti-fastapi</code>, hướng dẫn cho người viết app: docs/LTI13_HUONG_DAN_KET_NOI.md.</p>
             <table className="tc-table ad-table ad-lti__table">
               <tbody>
                 <tr><th>Issuer (iss)</th><td><code className="ad-code">{issuer ?? '(cần Supabase)'}</code></td></tr>

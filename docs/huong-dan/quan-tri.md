@@ -68,6 +68,7 @@ Cho app hoặc trang HTML bên ngoài dùng **"Đăng nhập bằng OPEN-EDU"** 
 **Thêm ứng dụng** (tên, địa chỉ được phép) → **Mã nhúng** gửi cho người làm app; **Sửa**, **Tắt** bất cứ lúc nào.
 Chỉ đăng kí app nhà trường tin cậy. Điểm từ app ngoài hiện riêng trong hồ sơ, không cộng sao. App theo chuẩn **LTI 1.3**:
 thêm ở đây rồi GV chọn bài ở *Trang học*. Chi tiết: `docs/KET_NOI_APP_NGOAI.md`, `docs/KET_NOI_LTI.md`.
+Gửi cho người viết app LTI: tệp *lti_config.json* (nút **Cấu hình LTI**) kèm `docs/LTI13_HUONG_DAN_KET_NOI.md`.
 
 **Trang được phép nhúng** (trong *Trang học*): danh sách trang web được hiện trong bài giảng và Trang học (có sẵn YouTube,
 Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). GV và quản trị đều thêm / bớt được.
