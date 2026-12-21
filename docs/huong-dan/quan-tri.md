@@ -57,6 +57,19 @@ Báo cáo đối soát (`tools/migrate-v1/reports/reconcile-*.md`) so số lư�
 App HS Android/iOS: `apps/learner/resources/README.md` (đóng gói, quyền camera, chính sách cửa hàng cho trẻ em).
 App GV: chỉ cài dạng PWA.
 
+## 6b. Google Tasks trên Tổng quan GV
+Cài một lần cho cả trường:
+1. Google Cloud: bật **Google Tasks API**, tạo OAuth client *Web application*.
+2. Vercel: biến `VITE_GOOGLE_CLIENT_ID` cho app giáo viên.
+3. Supabase Secrets: `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`.
+4. Chạy **SQL 38**.
+5. Triển khai hàm `google-tasks`.
+
+Sau đó đăng kí **Email Google** cho từng GV ở **Quản trị → Tài khoản → Giáo viên**. GV chỉ kết nối được bằng đúng email
+này; GV đăng nhập bằng tên ngắn thì bắt buộc phải đăng kí.
+
+Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B.
+
 ## 7. Sự cố thường gặp
 | Hiện tượng | Kiểm tra |
 |---|---|
@@ -65,3 +78,4 @@ App GV: chỉ cài dạng PWA.
 | Lớp trực tiếp chập chờn | > 200 kết nối Realtime đồng thời? Dùng máy chủ LAN `pnpm relay` |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |
+| GV không thấy thẻ Google Tasks | Thiếu `VITE_GOOGLE_CLIENT_ID` / Secrets Google / hàm `google-tasks` (xem mục 6b) |

@@ -113,6 +113,15 @@ Nhận xét TT27 chuyển từ app cũ vào dưới dạng **nháp** — thầy/
 ![Nhóm cần ôn](img/gv-14-nhom-can-on.png)
 ![Vá lỗ hổng — màn hình học sinh](img/hs-03-va-lo-hong.png)
 
+## 11. Việc trên Google Tasks
+- Việc thầy/cô ghi trên điện thoại (ứng dụng **Google Tasks**, **Gmail**, **Lịch Google**) tự hiện ở **Tổng quan**, dưới
+  *Việc hôm nay*, xếp theo hạn: Quá hạn · Hôm nay · 7 ngày tới…
+- Kết nối một lần: **Tổng quan** → **Kết nối Google Tasks** → chọn **đúng tài khoản Google** ghi trên thẻ. Chọn nhầm
+  tài khoản sẽ bị từ chối. OPEN-EDU chỉ xem việc, không sửa, không xoá.
+- Hướng dẫn đầy đủ: [Kết nối Google Tasks](google-tasks.md).
+
+![Google Tasks trên Tổng quan](img/gv-17-google-tasks-tong-quan.png)
+
 ## Câu hỏi thường gặp
 - **Bài cũ, điểm cũ ở đâu?** Câu hỏi, khóa học, sao thi đua, điểm bài kiểm tra, nhận xét TT27 đã chuyển sang. Lịch sử
   khác xem ở **app cũ** (chỉ xem) qua nút *Mở app cũ*.

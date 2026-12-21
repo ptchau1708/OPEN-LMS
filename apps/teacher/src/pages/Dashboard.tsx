@@ -7,6 +7,7 @@ import { useClasses } from '../lib/focusGrade';
 import { Avatar, Empty, Loading, Seg, SubjectDot } from '../components/common';
 import { cx, fmtDate, relTime } from '../lib/format';
 import { useTodayWork, type ClassWork } from '../lib/todayWork';
+import { GoogleTasksCard } from '../components/GoogleTasksCard';
 import { C, tint } from '../lib/nav';
 
 /** Biến màu cho một ô: --c (đậm) và --c-soft (nhạt). */
@@ -481,6 +482,8 @@ export function Dashboard({ user }: { user: Profile }) {
       </header>
 
       <TodayPanel />
+
+      <GoogleTasksCard user={user} />
 
       <section className="tc-actions">
         <button type="button" className="tc-action" style={cvars(C.indigo)} onClick={() => nav('/bai-giang?tao=1')}><Icon name="plus" size={22} /><span><strong>Soạn bài giảng mới</strong><small>Slide, hoạt động, trò chơi</small></span></button>

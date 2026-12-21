@@ -55,3 +55,4 @@ export * from './notes';
 export * from './arena';
 export * from './parenthub';
 export * from './notify';
+export * from './googletasks';

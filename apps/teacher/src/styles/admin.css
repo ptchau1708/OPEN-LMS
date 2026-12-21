@@ -104,3 +104,4 @@
 .ad-st-bar i { display: block; height: 100%; border-radius: 3px; background: var(--p-accent); }
 .ad-st-orphan { margin-top: 12px; display: grid; gap: 8px; }
 .ad-st-files { margin: 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+.ad-gmail { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }

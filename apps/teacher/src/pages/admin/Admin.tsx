@@ -3,10 +3,11 @@ import { builtinSubject, SUBJECTS, subjectGradeNote, TT27_TERM_LABEL, type Accou
 import {
   accountSlipRows, csvFileName, downloadText, generateStudentAccounts, importSampleContent, parseNameList, toCsv, useCurrentUser, useDataSource, useItems,
   type ImportProgress, type ImportReport,
-  useBulkCreateStudents, useClasses, useCreateTeacher, useResetPassword, useSaveClass, useSaveSchoolSettings, useSchoolSettings, useSchoolUsers,
+  useBulkCreateStudents, useClasses, useCreateTeacher, useResetPassword, useSaveClass, useSaveSchoolSettings, useSchoolSettings, useSchoolUsers, useStaffGoogleEmails,
 } from '@openedu/data';
 import { Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { AccountSlipCard } from './util';
+import { GoogleEmailCell } from './GoogleEmail';
 import '../../styles/admin.css';
 import { useFocusGrade } from '../../lib/focusGrade';
 
@@ -89,6 +90,10 @@ export function AdminUsers() {
   const bulk = useBulkCreateStudents();
   const createT = useCreateTeacher();
   const reset = useResetPassword();
+  const gmails = useStaffGoogleEmails(tab === 'teacher');
+  const gmailOf = useMemo(() => new Map((gmails.data ?? []).map((r) => [r.userId, r])), [gmails.data]);
+  // null = CSDL chưa chạy SQL 38 → ẩn cột.
+  const showGmail = tab === 'teacher' && gmails.data !== null && !gmails.isError;
   const [slips, setSlips] = useState<{ list: AccountSlip[]; title: string } | null>(null);
   const [paste, setPaste] = useState('');
   const [tForm, setTForm] = useState<{ name: string; username: string } | null>(null);
@@ -145,13 +150,14 @@ export function AdminUsers() {
         <section className="tc-card tc-card--flush">
           <header className="tc-card__head ad-pad"><h2 className="ad-h2">Giáo viên</h2><Btn kind="primary" icon="plus" onClick={() => setTForm({ name: '', username: '' })}>Thêm giáo viên</Btn></header>
           <table className="tc-table ad-table">
-            <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp chủ nhiệm</th><th /></tr></thead>
+            <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lớp chủ nhiệm</th>{showGmail ? <th>Email Google <span className="tc-muted tc-small">(Google Tasks)</span></th> : null}<th /></tr></thead>
             <tbody>
               {(users.data ?? []).map((u) => (
                 <tr key={u.id}>
                   <td>{u.name}</td>
                   <td><code className="ad-code">{u.username}</code></td>
                   <td>{(u.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name).filter(Boolean).join(', ') || <span className="tc-muted">–</span>}</td>
+                  {showGmail ? <td><GoogleEmailCell row={gmailOf.get(u.id)} name={u.name} userId={u.id} /></td> : null}
                   <td className="ad-actions"><Btn size="sm" disabled={reset.isPending} onClick={() => reset.mutate(u.id, { onSuccess: (s) => setSlips({ list: [s], title: `mat-khau-${s.username}` }) })}>Đặt lại mật khẩu</Btn></td>
                 </tr>
               ))}
