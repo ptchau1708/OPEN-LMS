@@ -8,7 +8,8 @@ bằng AI, (3) dùng bản đồ kiến thức để chọn nhóm cần ôn, (4)
 - Môi trường **tập huấn**: chạy chế độ demo (`pnpm dev:*`, không cần server) hoặc project Supabase tạm. **Không** dùng
   dữ liệu HS thật.
 - Tài khoản demo (mật khẩu `123456`): GV `colan`, HS `an2a1`, `binh2a2`, `chi2a3`, `dung2a4`, phụ huynh `phuhuynh`.
-- In `giao-vien.md` (2 mặt) và `phu-huynh.md` cho mỗi GV. 3–4 tờ bài viết tay mẫu của HS (đã che tên) để chụp.
+- In cho mỗi GV: các mục 1–5, 11, 15, 18, 20–26 của `giao-vien.md`; `phu-huynh.md`; `hoc-sinh.md` (để hướng dẫn lại
+  học sinh trên lớp). Mục lục chung: `docs/huong-dan/README.md`. 3–4 tờ bài viết tay mẫu của HS (đã che tên) để chụp.
 
 ## Tiến trình
 | Phút | Nội dung | Hoạt động |
@@ -55,4 +56,5 @@ nhiều em hổng nhất? (c) mở **Nhóm cần ôn** đầu tiên — kế ho�
 ## Sau buổi học
 - Mỗi GV thí điểm: tuần đầu dạy ít nhất **1 bài trực tiếp** và giao **1 bài viết**; ghi lỗi/góp ý vào nhóm Zalo.
 - Phiếu khảo sát (5 câu, thang 1–5): dễ dùng · tiết kiệm thời gian chấm · HS hứng thú · tin tưởng AI · sẵn sàng dùng HK sau.
-- Buổi "phòng khám" 30 phút sau 2 tuần: giải đáp, chia sẻ bài hay.
+- Buổi "phòng khám" 30 phút sau 2 tuần: giải đáp, chia sẻ bài hay. Gợi ý chủ đề buổi sau: Đọc hiểu (mục 7), Đề kiểm tra
+  (mục 17), Phụ huynh (mục 27), Xuất / nhập VnEdu (mục 29).

@@ -1,37 +1,236 @@
-# OPEN-EDU — Hướng dẫn nhanh cho giáo viên
+# OPEN-EDU — Hướng dẫn cho giáo viên
 
 > Bàn làm việc giáo viên chạy trên trình duyệt (Chrome, Edge, Safari) ở máy tính, máy tính bảng hoặc điện thoại.
 > Cài như ứng dụng: Chrome/Edge bấm ⋮ → **Cài đặt ứng dụng**; iPad: Chia sẻ → **Thêm vào MH chính**.
+> Mới dùng lần đầu? Đọc **Phần A** rồi các mục mình cần. Buổi tập huấn 90 phút: [tap-huan.md](tap-huan.md).
 
-Menu bên trái gồm hai nhóm: **Dạy học** (Tổng quan, Bài giảng, Ngân hàng hoạt động, Giao bài, Lớp học, Kiến thức,
-Trực tiếp) và **Đánh giá** (Bài viết, Chấm bài, Tiêu chí chấm, Nhận xét TT27, Thi đua, Điểm danh).
+**Mục lục**
+
+| Phần | Mục |
+|---|---|
+| A. Bắt đầu | [1. Đăng nhập](#1-đăng-nhập) · [2. Tổng quan, tìm nhanh, cài đặt](#2-tổng-quan-tìm-nhanh-cài-đặt) · [3. Thanh bên](#3-thanh-bên-có-gì) |
+| B. Soạn nội dung | [4. Bài giảng](#4-bài-giảng) · [5. Ngân hàng câu hỏi](#5-ngân-hàng-câu-hỏi) · [6. Gói câu hỏi](#6-gói-câu-hỏi) · [7. Đọc hiểu](#7-đọc-hiểu) · [8. Ôn thi](#8-ôn-thi) · [9. Tiêu chí chấm](#9-tiêu-chí-chấm-rubric) · [10. Trang học](#10-trang-học) |
+| C. Dạy trên lớp | [11. Dạy trực tiếp trên TV](#11-dạy-trực-tiếp-trên-tv) · [12. Đố vui trực tiếp](#12-đố-vui-trực-tiếp) · [13. Đấu trường](#13-đấu-trường) · [14. Thảo luận](#14-thảo-luận) |
+| D. Giao bài | [15. Giao bài](#15-giao-bài) · [16. Báo cáo bài giao](#16-báo-cáo-bài-giao) · [17. Đề kiểm tra](#17-đề-kiểm-tra) |
+| E. Đánh giá | [18. Bài viết, AI chấm, duyệt](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) · [19. Bài nộp & lưu trữ](#19-bài-nộp--lưu-trữ) · [20. Nhận xét TT27](#20-nhận-xét-tt27) |
+| F. Lớp & học sinh | [21. Lớp học](#21-lớp-học) · [22. Hồ sơ HS & bản đồ kiến thức](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) · [23. Vá lỗ hổng](#23-vá-lỗ-hổng) · [24. Thi đua](#24-thi-đua) · [25. Vườn lớp & huy hiệu](#25-vườn-lớp--huy-hiệu) · [26. Điểm danh](#26-điểm-danh) |
+| G. Phụ huynh | [27. Phụ huynh](#27-phụ-huynh) |
+| H. Báo cáo & dữ liệu | [28. Báo cáo lớp](#28-báo-cáo-lớp) · [29. Xuất / nhập (VnEdu, Classroom)](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom) · [30. Google Tasks](#30-việc-trên-google-tasks) |
+| | [Câu hỏi thường gặp](#câu-hỏi-thường-gặp) |
+
+---
+
+# A. Bắt đầu
 
 ## 1. Đăng nhập
-1. Mở địa chỉ app GV nhà trường cấp (vd `gv.truong.edu.vn`).
-2. Nhập **tên đăng nhập** và **mật khẩu** — dùng đúng tài khoản app cũ OpenLMS.
-3. Màn hình **Tổng quan** hiện việc cần làm hôm nay: bài chờ chấm, lớp chưa điểm danh, em cần quan tâm.
+1. Mở địa chỉ nhà trường cấp. Thầy/cô đăng nhập được ở **địa chỉ chung** của trường (cùng chỗ với học sinh, vd
+   `hoc.truong.edu.vn`): app tự chuyển sang Bàn làm việc giáo viên. Địa chỉ riêng của app GV vẫn dùng được.
+2. Nhập **tên đăng nhập** (hoặc email) và **mật khẩu** — dùng đúng tài khoản app cũ OpenLMS.
+3. Quản trị cấp **mật khẩu tạm** thì lần đầu app bắt đặt mật khẩu mới.
 
+- Đổi mật khẩu: bấm tên mình ở cuối thanh bên → **Đổi mật khẩu**.
+- Quên mật khẩu: tài khoản có email thật thì bấm *Quên mật khẩu?*; còn lại báo quản trị trường cấp lại.
+- Không đăng nhập chung tài khoản với người khác.
+
+## 2. Tổng quan, tìm nhanh, cài đặt
 ![Tổng quan](img/gv-01-tong-quan.png)
 
-Quên mật khẩu → báo quản trị trường cấp lại. Không đăng nhập chung tài khoản với người khác.
+- **Việc hôm nay** (ngay dưới lời chào) gom việc của mọi lớp: bài chờ chấm/duyệt, lớp chưa điểm danh, tin nhắn phụ huynh
+  chưa đọc, mục chờ duyệt gửi phụ huynh, bài giao sắp hết hạn. Bấm ô nào là tới đúng chỗ cần làm. Việc đã xong gom thành
+  dòng *Đã ổn*.
+- **Việc của tôi trên Google Tasks**: việc ghi trên điện thoại hiện ngay ở đây (mục [30](#30-việc-trên-google-tasks)).
+- 🔔 **Chuông**: tin nhắn phụ huynh, bài mới cần chấm, thảo luận chờ duyệt…
 
-## 2. Soạn bài giảng
+**Tìm nhanh — Ctrl+K** (⌘K trên Mac; trên điện thoại là kính lúp): gõ không dấu cũng được ("diem danh", "ngoc lan",
+"phan so"). Tìm được trang, lớp, học sinh, bài, và thao tác nhanh (soạn bài, giao bài, gửi phụ huynh, ghi thi đua…).
+↑ ↓ chọn, Enter mở, Esc đóng.
+
+![Tìm nhanh](img/gv-18-tim-nhanh.png)
+
+**Cài đặt cá nhân** (bấm tên mình → *Cài đặt cá nhân*):
+- **Khối ưu tiên** (mặc định lớp 5): khối thầy/cô dạy nhiều nhất. Ngân hàng câu hỏi, Bài giảng lọc sẵn khối này; tạo câu
+  hỏi, bài giảng, tiêu chí, ma trận chọn sẵn khối này; lớp thuộc khối này đứng đầu danh sách.
+- **Thông báo trên điện thoại**: bật để nhận tin ngay cả khi không mở app (cần cài app lên màn hình chính).
+
+## 3. Thanh bên có gì
+Ẩn / hiện thanh bên: **Ctrl+\\**. Số trên mục (vd *Chấm bài 3*) là việc đang chờ.
+
+| Nhóm | Mục | Làm gì | Xem |
+|---|---|---|---|
+| Dạy học | Tổng quan | Việc hôm nay | [2](#2-tổng-quan-tìm-nhanh-cài-đặt) |
+| | Bài giảng | Soạn bài nhiều trang, nhập gói HTML5 | [4](#4-bài-giảng) |
+| | Ngân hàng câu hỏi | Câu hỏi dùng chung, gói câu hỏi | [5](#5-ngân-hàng-câu-hỏi), [6](#6-gói-câu-hỏi) |
+| | Đọc hiểu | Bài đọc + câu hỏi Tiếng Việt | [7](#7-đọc-hiểu) |
+| | Giao bài | Giao bài giảng, gói câu hỏi, gói HTML5 | [15](#15-giao-bài) |
+| | Báo cáo bài giao | Kết quả bài giao theo ngày/tuần/tháng/kì | [16](#16-báo-cáo-bài-giao) |
+| | Lớp học | Danh sách HS, tổ, mật khẩu HS | [21](#21-lớp-học) |
+| | Hồ sơ học sinh | Mỗi em nắm được gì, cần gì | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
+| | Kiến thức | Bản đồ kiến thức (bảng nhiệt) | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
+| | Danh mục kĩ năng | Yêu cầu cần đạt dùng chung toàn trường | [5](#5-ngân-hàng-câu-hỏi) |
+| | Trực tiếp | Chiếu bài lên TV, đố vui | [11](#11-dạy-trực-tiếp-trên-tv), [12](#12-đố-vui-trực-tiếp) |
+| | Đấu trường | Giải đấu, bảng xếp hạng | [13](#13-đấu-trường) |
+| | Ôn thi | Luyện kiểu Trạng Nguyên / VioEdu | [8](#8-ôn-thi) |
+| | Trang học | Trang web nhỏ của lớp | [10](#10-trang-học) |
+| | Thảo luận | Bảng thảo luận, trò chuyện nhóm | [14](#14-thảo-luận) |
+| | Phụ huynh | Thông báo, tin nhắn, liên kết | [27](#27-phụ-huynh) |
+| Đánh giá | Bài viết · Chấm bài | Giao bài viết, AI chấm, duyệt | [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) |
+| | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
+| | Đề kiểm tra | Ma trận, ra đề, in đề, làm trực tuyến | [17](#17-đề-kiểm-tra) |
+| | Tiêu chí chấm | Rubric cho bài viết | [9](#9-tiêu-chí-chấm-rubric) |
+| | Nhận xét TT27 | Nhận xét định kì, chốt, in | [20](#20-nhận-xét-tt27) |
+| | Thi đua | Khen, nhắc nhở, vinh danh | [24](#24-thi-đua) |
+| | Vườn lớp & huy hiệu | Cây lớp, huy hiệu tặng riêng | [25](#25-vườn-lớp--huy-hiệu) |
+| | Điểm danh | Chuyên cần hằng ngày | [26](#26-điểm-danh) |
+| Trường | Báo cáo · Xuất / nhập dữ liệu | Báo cáo lớp, VnEdu, Classroom | [28](#28-báo-cáo-lớp), [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom) |
+| Quản trị | (chỉ tài khoản quản trị) | Lớp, tài khoản, lưu trữ, năm học | [quan-tri.md](quan-tri.md) |
+
+---
+
+# B. Soạn nội dung
+
+## 4. Bài giảng
 1. **Bài giảng** → **Tạo bài**: chọn môn, khối, tên bài.
-2. Thêm **slide**: chữ + hình, video, hoặc **hoạt động** (16 dạng: chọn đáp án, nối, kéo thả, sắp xếp, điền chỗ trống,
-   nghe chọn, vẽ, đọc thành tiếng, que tính…).
-3. Lấy câu hỏi có sẵn từ **Ngân hàng hoạt động** (gồm câu đã chuyển từ app cũ) hoặc bấm **AI gợi ý** để AI soạn
-   nháp — **luôn đọc lại và sửa** trước khi dùng.
-4. Bấm **Xem thử** như học sinh, rồi **Lưu / Xuất bản**.
+2. Thêm **slide**: chữ + hình, video, **Nhúng trang web** (YouTube, Google Trang trình bày / Biểu mẫu, Wordwall, Canva,
+   Padlet, GeoGebra…), hoặc **hoạt động** (16 dạng: chọn đáp án, nối, kéo thả, sắp xếp, điền chỗ trống, nghe chọn, vẽ,
+   đọc thành tiếng, que tính…).
+3. Lấy câu có sẵn từ **Ngân hàng câu hỏi** (gồm câu đã chuyển từ app cũ) hoặc bấm **AI gợi ý** để AI soạn nháp —
+   **luôn đọc lại và sửa** trước khi dùng.
+4. Có bài dạng tệp **H5P, SCORM hoặc HTML5** (.zip)? Bấm **Nhập gói HTML5…** để đưa vào, rồi giao như bài thường.
+5. Bấm **Xem thử** như học sinh, rồi **Lưu / Xuất bản**.
 
 ![Danh sách bài giảng](img/gv-02-bai-giang.png)
 ![Trình soạn hoạt động](img/gv-03-soan-bai.png)
 
 Mẹo: lớp 1–2 nên ≤ 6 slide, mỗi slide một ý; hoạt động có giọng đọc mẫu để em chưa đọc thạo vẫn làm được.
+Bài đã xuất bản có nút **Classroom** để đăng lên Google Classroom (mục [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom)).
 
-## 3. Dạy trực tiếp trên TV
-1. **Trực tiếp** → chọn bài → **Bắt đầu**. App hiện **mã vào lớp 6 số** và **mã QR**.
-2. Trên máy nối TV, bấm **Mở trên TV** (hoặc mở link TV) → TV hiện phòng chờ có mã QR.
-3. Học sinh mở app trên máy tính bảng / điện thoại → **Vào lớp** → quét QR hoặc gõ mã 6 số.
+## 5. Ngân hàng câu hỏi
+Câu hỏi dùng chung cho bài giảng, gói câu hỏi, đề kiểm tra, đố vui, đấu trường. Lọc theo môn, lớp, dạng, mạch kiến thức.
+
+![Ngân hàng câu hỏi](img/gv-19-ngan-hang.png)
+
+**Thêm câu** — bấm **Thêm nhanh nhiều câu** rồi chọn cách:
+
+| Cách | Cần AI? | Dùng khi |
+|---|---|---|
+| **Từ tệp Excel** (bấm *Tải mẫu Excel*) | Không | Có sẵn bảng câu hỏi; hoặc sửa hàng loạt (Xuất ra Excel → sửa → nhập lại) |
+| **Từ tệp Word** (.docx) / **Dán văn bản** | Không | Có đề dạng chữ (Word, PDF chọn được chữ, Zalo, trang web) |
+| **Ảnh chụp / PDF quét** | Có | Chỉ có giấy hoặc bản scan |
+| **AI soạn câu hỏi** | Có | Cần câu mới theo nội dung SGK, chủ đề, kĩ năng |
+| **Gõ nhanh trắc nghiệm** | Không | Gõ tay nhiều câu 4 lựa chọn |
+
+Mọi cách đều dẫn tới **màn hình soát**: mỗi câu ghi *Sẵn sàng / Thiếu đáp án / Cần xem lại*, sửa ngay tại chỗ, rồi **Lưu**.
+Máy tự nhận môn, lớp, kĩ năng; đề không ghi lớp thì dùng khối ưu tiên. Một câu lẻ, đủ 16 dạng, có ảnh, âm thanh: **Tạo hoạt động**.
+
+Mẹo viết đề Word: mỗi câu bắt đầu `Câu 1:`; lựa chọn `A.` `B.`…; dòng `Đáp án: B`; thêm `Hướng dẫn:` (gợi ý cách làm,
+**không ghi đáp án**) và `Lời giải:` (từng bước). Mẫu Word đủ các dạng có ở nút *Tải mẫu Word*.
+
+**Dùng câu đã chọn** (tích ô đầu mỗi câu): **Tạo gói / giao cho học sinh** (mục [6](#6-gói-câu-hỏi)) ·
+**Chơi trực tiếp** (mục [12](#12-đố-vui-trực-tiếp)) · **Đưa vào Đấu trường** (mục [13](#13-đấu-trường)).
+
+**Mức độ** mỗi câu: M1 Nhận biết · M2 Kết nối · M3 Vận dụng — dùng khi ra đề theo ma trận.
+**Danh mục kĩ năng** (nút trên đầu trang hoặc thanh bên): yêu cầu cần đạt để gắn vào câu hỏi và vẽ bản đồ kiến thức.
+Thầy/cô thêm, sửa chữ, ẩn được — áp dụng chung toàn trường; kĩ năng gốc luôn khôi phục được; xuất / nhập bằng Excel.
+
+## 6. Gói câu hỏi
+Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) để giao cho HS ôn luyện. Câu trong gói vẫn dùng riêng được.
+
+**Tạo gói:**
+- Khi nhập nhiều câu (mục 5): ô **Lưu thành một gói câu hỏi** bật sẵn → đặt tên, mạch → *Lưu n câu + gói câu hỏi*.
+  Tệp Excel/Word ghi sẵn dòng `Tên gói:` thì một tệp tạo được nhiều gói.
+- Từ câu có sẵn: thẻ **Câu hỏi** → tích câu → **Tạo gói / giao cho học sinh** → sắp thứ tự, bỏ / thêm câu → *Lưu gói*.
+- Thẻ **Gói câu hỏi**: lọc theo môn, lớp, mạch, người tạo, đã giao hay chưa; *Giao*, *Sửa*, *Xoá* (gói đang giao không xoá
+  được; xoá gói không xoá câu).
+
+**Giao gói** (Giao bài → *Gói câu hỏi*) — thêm các cài đặt riêng:
+
+| Cài đặt | Gợi ý |
+|---|---|
+| Thời gian làm bài | 1–180 phút hoặc không giới hạn (mặc định gợi ý theo số câu) |
+| Số lần làm | 1 · 5 · nhiều lần · tùy chọn |
+| Cho xem gợi ý cách làm | có / không |
+| Cho xem đáp án + lời giải | không · sau mỗi lần nộp · **trước lần làm cuối** (mặc định) · khi hết lượt / hết hạn |
+
+**Theo dõi** (nút *Theo dõi* trên thẻ bài): từng em (số lần, điểm cao nhất, *Xem bài* từng lần, *Cho làm thêm* +1 lượt);
+từng câu (tỉ lệ đúng); **Xuất Excel**. Câu **Trả lời viết** (HS gõ câu văn) thầy/cô chấm ở đây: 0 · ¼ · ½ · ¾ · trọn
+điểm + nhận xét; câu máy chấm cũng sửa được.
+
+## 7. Đọc hiểu
+Bài đọc và câu hỏi đọc hiểu Tiếng Việt, để riêng, không lẫn trong ngân hàng các môn. HS **phải đọc hết bài** rồi mới làm câu hỏi.
+
+![Đọc hiểu](img/gv-20-doc-hieu.png)
+
+**Đưa bài đọc lên** — một trong ba cách:
+1. **Tải lên từ Word / dán đề**: bấm *Tải mẫu Word đọc hiểu* (hoặc *mẫu Excel đọc hiểu* khi có nhiều bài). Mỗi bài bắt đầu
+   `Bài đọc: <tên>`, `Thể loại:`, các đoạn (thơ: mỗi câu thơ một dòng), `(Theo …)`, `Chú giải:`, rồi `Câu 1:`… và
+   `Hết bài đọc`. Màn hình soát hiện khung bài đọc trước các câu → *Lưu*.
+2. **Soạn bài đọc mới**: tên, nội dung, chú giải từ khó, **ảnh minh hoạ** → *Soạn câu hỏi mới* hoặc *Chọn câu có sẵn* →
+   sắp thứ tự → *Lưu bài đọc*.
+3. Đề Word cũ có đoạn văn đứng trước câu hỏi: máy tự lấy đoạn đó làm bài đọc.
+
+**Thẻ bài đọc** ghi số câu theo mức (M1–M3) và theo **kĩ năng đọc**: *Tìm thông tin · Suy luận · Hiểu ý, tổng hợp ·
+Đánh giá, liên hệ*. Máy nhắc khi lệch (vd quá nhiều câu tìm thông tin). Nút: **Tạo gói & giao** · **Xem như HS** · **Sửa** · **In** (bản giấy).
+
+**Phần thêm khi soạn bài đọc** (không bắt buộc, mở từng mục gập):
+- **Em cần biết** (kiến thức nền) · **Khởi động từ ngữ** (HS nối từ khó với nghĩa trước khi đọc).
+- **📍 Bằng chứng** của từng câu: đoạn chứa câu trả lời → HS bấm *Gợi ý* thấy "Câu trả lời ở đoạn N".
+- **Bài đọc nhiều mức**: *bản dễ*, *bản vừa* (giữ đúng số đoạn với bản đầy đủ).
+- **Hướng dẫn đọc**: đoán trước khi đọc, dừng nêu ý chính sau đoạn N, tự đặt câu hỏi. **Sơ đồ ý**: trình tự, so sánh,
+  nguyên nhân – kết quả.
+- **Luyện đọc to**: bật lên, ghi âm **giọng đọc mẫu** (hoặc tải tệp). HS đọc to, máy tính tiếng/phút so với chuẩn lớp.
+
+**Khi giao** (gói có bài đọc) chọn **Cách cho em đọc**: *Theo bài đọc · Đọc có hướng dẫn · Đọc có hỗ trợ · Đọc độc lập
+(như kiểm tra) · Tùy chỉnh* cho cả lớp, hoặc tạo **nhóm riêng** (tối đa 8). **Đọc cùng bạn**: ghép nhóm 2–4 em (theo tốc
+độ đọc, ngẫu nhiên, theo danh sách); đọc to xong bạn nghe chấm rồi đổi vai. Máy nhắc nếu thời gian làm bài quá ít cho em đọc chậm.
+
+**Theo dõi bài giao** có thêm: **Kĩ năng đọc** (tỉ lệ đúng từng kĩ năng, gợi ý nhóm cần hỗ trợ, nút *Bật bản dễ + hỗ trợ
+nghe cho nhóm này*), **Đọc to** (*Nghe & chấm*: số tiếng đọc sai → tiếng đúng/phút, ngắt nghỉ, diễn cảm, nhận xét; cột
+*Bạn chấm*), **Ghi chép đọc** (dự đoán, ý chính, sơ đồ ý, câu hỏi các em tự đặt).
+Trong **Hồ sơ học sinh → Hỗ trợ đọc** đặt riêng cho từng em: *Hỗ trợ nghe*, *Dễ đọc*, *Đọc bản dễ trước*, *Cách đọc mặc định*.
+
+## 8. Ôn thi
+Bài luyện cho cả khối với các **dạng câu** giống sân chơi Trạng Nguyên (Tiếng Việt) và Đấu trường VioEdu (Toán).
+Chỉ mô phỏng dạng câu và cách chấm, không phải đề thi thật.
+
+![Ôn thi](img/gv-24-on-thi.png)
+
+1. Chọn kiểu (**Ôn thi Trạng Nguyên** / **Ôn thi Đấu trường VIOEDU**) và khối → **Tải tệp Word mẫu**.
+2. Soạn câu theo mẫu (mỗi câu `Câu N:` + `Dạng: …`; `Môn:`, `Lớp:` một lần ở đầu). Mỗi tệp là **một bài luyện**.
+3. **Tạo bài từ tệp Word** → soát câu → đặt tên, thời gian, điểm mỗi câu, mức đạt, khoá thứ tự, bảng xếp hạng, cho xem
+   đáp án; chọn *Cả khối tự luyện* hoặc *Chỉ dùng để giao*.
+4. **Kết quả**: điểm từng em, tỉ lệ đúng theo câu (3 câu nhiều em sai nhất tô cam).
+
+**Giao bài ôn** (nhiều vòng): chọn chuỗi bài làm các vòng (1–20) → lớp / từng em → mở lúc, hạn nộp → số lần mỗi vòng →
+*Mở vòng sau khi* đạt / nộp vòng trước → sau hạn *vẫn cho làm* hay *khoá* → báo phụ huynh. Trang **Tiến độ**: từng em ×
+từng vòng; **Nhắc em chưa xong**, **Cho làm thêm 1 lượt**, **Gia hạn riêng** (em ốm, vắng), **Xuất Excel**.
+Máy tự nhắc HS và phụ huynh lúc 19:00 khi bài sắp hết hạn.
+
+## 9. Tiêu chí chấm (rubric)
+Mỗi tiêu chí có điểm tối đa, mô tả từng mức và kĩ năng. **AI chấm bài viết đúng theo các tiêu chí này**.
+- **Tạo tiêu chí** hoặc **Tải lên từ tệp**; **Nhân bản** một bộ có sẵn rồi sửa cho lớp mình.
+- Chọn bộ tiêu chí khi giao bài viết (mục [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt)).
+
+## 10. Trang học
+Trang của lớp như một trang web nhỏ (giống Google Sites). HS mở ở **Trang Nhà → Ứng dụng học**, ngay trong OPEN-EDU.
+
+![Trang học](img/gv-34-trang-hoc.png)
+
+- **Thêm trang**: trang nội dung (tiêu đề + chữ) theo môn / chủ đề (vd "Tiếng Việt", "Tuần 12"), rồi thêm **trang con**
+  (sâu tối đa 4 tầng), **↑ ↓** đổi thứ tự, *Tạm ẩn*.
+- **Thêm trang web**: dán địa chỉ (YouTube, Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). Trang chưa có trong
+  danh sách **Trang được phép nhúng** thì bấm *Cho phép nhúng trang này*. Trang nào chặn hiện trong khung thì HS bấm
+  *Mở thẻ mới ↗*.
+- **Bài trong ứng dụng học tập (LTI)**: chọn bài trong app ngoài mà quản trị đã kết nối; mỗi bài có cột điểm riêng.
+- Chèn **phòng thảo luận** vào trang: khi sửa trang chọn *Chèn phòng thảo luận*.
+
+---
+
+# C. Dạy trên lớp
+
+## 11. Dạy trực tiếp trên TV
+1. **Trực tiếp** → chọn bài → chọn lớp → **Bắt đầu**. App hiện **mã vào lớp 6 số** và **mã QR** (nút **Phóng to QR**).
+2. Trên máy nối TV, bấm **Mở trên TV** (hoặc mở link TV) → TV hiện phòng chờ có mã QR. TV không cần đăng nhập.
+3. Học sinh mở app → **Vào lớp trực tiếp** → quét QR hoặc gõ mã 6 số.
 4. Thầy/cô điều khiển bằng điện thoại/laptop: **Tiếp** sang slide, **Khóa** câu trả lời, **Công bố đáp án**, xem ai đã làm.
 5. Kết thúc → TV hiện tổng kết; sao tự cộng cho em trả lời đúng.
 
@@ -40,11 +239,107 @@ Mẹo: lớp 1–2 nên ≤ 6 slide, mỗi slide một ý; hoạt động có gi
 
 Mã hết hạn sau 12 giờ. Mạng yếu: chạy máy chủ lớp học trong LAN (nhờ quản trị, xem README).
 
-## 4. Giao bài về nhà
-1. **Giao bài** → chọn bài giảng hoặc bộ luyện tập → chọn **lớp** (hoặc vài em) → **hạn nộp** → **Giao**.
-2. Theo dõi tiến độ ở **Lớp học** → từng em: đã mở, đã xong, số câu đúng.
+## 12. Đố vui trực tiếp
+Trò chơi cả lớp kiểu Kahoot / Quizizz / thẻ giấy.
+1. **Ngân hàng câu hỏi** → tích các câu → **Chơi trực tiếp**. Hoặc **Trực tiếp** → chọn bài → **Chơi thi đua với các câu
+   hỏi của bài**.
+2. Chọn **kiểu chơi**, lớp, số giây mỗi câu → **Mở phòng chơi** → **Mở trên TV**. HS vào bằng mã 6 số / QR.
 
-## 5. Bài viết, chấm bài bằng AI và duyệt
+![Chơi trực tiếp trên lớp](img/gv-26-choi-thi-dua.png)
+
+| Kiểu | Cách chơi |
+|---|---|
+| **Thi đua cả lớp** | Cả lớp cùng một câu trên TV; thầy/cô bấm câu tiếp; đúng và nhanh được nhiều điểm |
+| **Tự làm theo nhịp** | Mỗi em tự làm lần lượt trên máy; bảng xếp hạng chạy trên TV |
+| **Thẻ giấy** | HS không cần máy. **In thẻ giấy cho HS** (trang Trực tiếp, in một lần dùng mãi); HS xoay chữ đáp án lên trên, giơ thẻ; thầy/cô quét bằng camera điện thoại |
+
+Điểm: đúng 500–1000 theo tốc độ + thưởng chuỗi đúng. Có chia tổ thì có bảng điểm tổ. Kết thúc: bục 3 bạn dẫn đầu,
+**Thưởng sao top 3**, **Xuất Excel**.
+
+## 13. Đấu trường
+**Giải đấu loại trực tiếp** — **Đấu trường → Mở giải đấu** (hoặc Ngân hàng → tích câu → *Đưa vào Đấu trường*):
+
+![Mở giải đấu](img/gv-25-mo-giai-dau.png)
+
+- Chọn lớp (trong lớp / cả khối), môn, số câu mỗi trận, câu hỏi (tự động theo môn / bộ câu của lớp), ai tham gia,
+  bắt đầu ngay / hẹn giờ, nhịp (*vòng sau mở ngay* để đấu trên lớp, *mỗi ngày một vòng* để đấu ở nhà), hạt giống.
+- Hai bạn trong cặp làm **cùng bộ câu**, không cần vào cùng lúc; ai đúng nhiều hơn đi tiếp, bằng nhau thì ai nhanh hơn.
+- Thầy/cô xem nhánh đấu, **Chiếu lên TV**, **Kết thúc vòng ngay** hoặc **Chọn người thắng**.
+- Thưởng sao; ba hạng đầu nhận **cúp** và **giấy khen** in được.
+
+**Cài đặt** (chơi tự do): bật / tắt Đấu trường của lớp, kiểu chơi (Đấu 1–1, Leo tháp), ghép trong lớp hay cả khối,
+câu hỏi, **giờ mở cửa** (mẫu *Trong giờ học*, *Buổi tối*, *Cuối tuần*).
+**Bảng xếp hạng theo mùa**: HS chỉ thấy top 10 và vị trí của mình. **Kết thúc mùa** → thưởng top 3, lưu top 10 để in giấy khen.
+**Giấy khen**: A4 ngang, sửa được tên trường, ngày, người kí; bỏ tích em không in.
+
+## 14. Thảo luận
+![Thảo luận](img/gv-27-thao-luan.png)
+
+**Bảng thảo luận** (kiểu Padlet) — **Tạo bảng thảo luận**: tên, lời dẫn, **duyệt bài** (*Duyệt trước khi hiện* mặc định
+lớp 1–3; *Hiện ngay* lớp 4–5), giờ mở / đóng, **Chia theo tổ của lớp** (phòng nhỏ), các tab (*Ý kiến*, *Câu hỏi*, *Hình ảnh*…).
+- Duyệt / Ẩn từng bài (**Duyệt tất cả bài không có cảnh báo**), **Mở 10 / 15 / 30 phút**, **Khóa ngay**.
+- **Mở trên TV**: chữ to, mã QR, tùy chọn *Ẩn tên*, *Dạng cột*. **Trình chiếu** ngay trên máy.
+- **🏅 Khen** trên bài của HS → ghi vào Thi đua (cộng điểm, sao).
+- **Xuất Excel**: số bài, bình luận, lượt khen từng em — làm minh chứng TT27. **Từ cần chặn** của lớp.
+- Không xoá thật bài của HS, chỉ ẩn.
+
+**Trò chuyện nhóm**: mỗi tổ một nhóm nhắn tin. Phòng mới **đang khoá** → bấm **Mở 15 phút** khi bắt đầu hoạt động nhóm.
+Thầy/cô xem tất cả nhóm cùng lúc, nhắn vào từng nhóm, duyệt / ẩn / khen từng tin.
+
+---
+
+# D. Giao bài
+
+## 15. Giao bài
+![Giao bài](img/gv-21-giao-bai.png)
+
+1. **Giao bài** → **1. Nội dung**: *Bài giảng* · *Gói câu hỏi* (mục 6, 7) · *Gói HTML5*. Đặt **Tên hiển thị cho HS** nếu muốn.
+2. **2. Lớp**, **3. Học sinh**: *Cả lớp* hoặc *Chọn từng em*.
+3. **4. Mở lúc**, **Hạn nộp**, **Khi quá hạn nộp**: *Cho nộp muộn* (ghi "muộn") hoặc *Khóa bài*.
+4. **Giao bài**.
+
+Bài ôn thi nhiều vòng giao ở **Ôn thi → Giao bài ôn** (mục 8). Bài viết giao ở mục **Bài viết** (mục 18).
+
+**Mỗi bài đã giao** có:
+- **Chia sẻ link**: link mở thẳng bài + **tin nhắn mẫu** (tên bài, hạn nộp, cách đăng nhập) để dán vào nhóm Zalo; **mã QR**
+  để chiếu lên bảng; **Gửi riêng từng em** cho HS hoặc phụ huynh (kèm tên đăng nhập, không bao giờ kèm mật khẩu).
+  Mở link trong Zalo thì lần đầu phải đăng nhập; gợi ý HS chọn *⋯ → Mở bằng trình duyệt*.
+- **Classroom**: đăng lên Google Classroom.
+- **Báo cáo**: điểm từng em, câu sai nhiều lên trước, so sánh các lượt, xuất Excel.
+- **Giao lại**: lượt 2, 3… cho cả lớp, **em chưa đạt** (chưa xong hoặc dưới 80%) hoặc từng em; HS làm lại từ đầu, kết quả
+  lượt cũ vẫn giữ.
+- **Sửa**: đổi hạn, cài đặt. Bên dưới là trạng thái từng em (*Chưa làm*, *Đang làm*, *Xong*…).
+
+## 16. Báo cáo bài giao
+**Báo cáo bài giao** → chọn lớp, đợt **Ngày / Tuần / Tháng / Học kì** → các bài mở trong đợt; bấm một bài để xem từng em,
+câu sai nhiều, giao lại. **Xuất Excel** 4 trang: Tổng hợp, Điểm theo học sinh, Chi tiết, Câu hỏi.
+
+![Báo cáo bài giao](img/gv-22-bao-cao-bai-giao.png)
+
+Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08. Bài viết tự luận không vào đây (xem Chấm bài).
+
+## 17. Đề kiểm tra
+![Đề kiểm tra](img/gv-23-de-kiem-tra.png)
+
+1. **Ma trận mới**: hàng = mạch kiến thức, cột = **Mức 1 / 2 / 3**; mỗi ô ghi số câu trắc nghiệm (TN), tự luận (TL), điểm.
+   Có sẵn ma trận mẫu Toán 4, Toán 5 để nhân bản.
+2. **Ra đề**: máy chọn câu từ ngân hàng khớp từng ô, tạo **đề A / B**. Thiếu câu thì báo rõ ("Thiếu 2 câu Mức 3 – Phân số");
+   thầy/cô **đổi tay** từng câu. Câu cùng bài đọc luôn đứng liền nhau.
+3. **Phần tự luận (thầy/cô chấm)** ở cuối: đề, điểm, hướng dẫn chấm; HS gõ bài và / hoặc chụp ảnh bài làm.
+4. Cài đặt làm trực tuyến: lớp / từng em, giờ mở – đóng, thời gian, kết quả *hiện ngay* hay *sau khi công bố*, đề A hoặc
+   A/B (máy chia ngẫu nhiên), mời HS mở toàn màn hình.
+5. **Bản in**: tạo **nhiều mã đề** (xáo câu, xáo đáp án), chọn cỡ chữ, lề, dòng họ tên, khung điểm; **In** hoặc **Tải Word
+   (.docx)**, **Tải bộ N mã đề (.zip)** kèm phiếu đáp án.
+6. **Kết quả**: điểm thang 10, **Chấm tự luận** (lần lượt từng bài), **công bố** kết quả. Máy ghi lại việc HS rời màn
+   hình, thử dán chữ, mở bài ở hai máy… (chỉ để thầy/cô biết, **không trừ điểm**).
+
+**Nhân bản / giao lớp khác**: mỗi lớp một bản, kết quả tách riêng. Điểm đề cuối kì (lớp 4–5) được gợi ý vào TT27.
+
+---
+
+# E. Đánh giá
+
+## 18. Bài viết, chấm bài bằng AI và duyệt
 **Giao bài viết**: **Bài viết** → **Tạo** → đề bài (+ ảnh), chọn **Tiêu chí chấm** (rubric) → giao lớp. HS nộp bằng
 **chụp ảnh bài viết tay** (≤ 6 ảnh) hoặc gõ chữ; thầy/cô cũng có thể **nộp hộ** (chụp cả lớp một lượt).
 
@@ -66,46 +361,60 @@ Kết quả AI **chưa** đến tay HS/phụ huynh cho tới khi thầy/cô duy�
 ![Duyệt bài](img/gv-08-duyet-bai.png)
 
 Lưu ý: chữ khó đọc, AI "tin cậy" thấp → luôn xem ảnh gốc. AI không nhận tên học sinh. Nhãn *Chấm mẫu (demo)* nghĩa là
-chưa bật AI thật.
+chưa bật AI thật. Mỗi thầy/cô có **hạn mức AI chấm mỗi ngày** do quản trị đặt.
 
-## 6. Nhận xét TT27
-1. **Nhận xét TT27** → chọn lớp, kì (**GK1, CK1, GK2, CN**).
+## 19. Bài nộp & lưu trữ
+Mở từ **Chấm bài → Bài nộp & lưu trữ** hoặc thanh bên.
+
+![Bài nộp & lưu trữ](img/gv-29-bai-nop.png)
+
+- Xem **Theo bài (cả lớp)** hoặc **Theo học sinh**. Dòng cuối bảng liệt kê em chưa nộp.
+- **Tải bài làm cả lớp (.zip + bảng chấm)**: mỗi em một thư mục ảnh, kèm đề bài và bảng chấm Excel.
+- **Chấm tay trên giấy, nhập một lần**: *Chỉ tải bảng chấm (Excel)* → điền **Mức (T/H/C)**, **Điểm**, **Nhận xét cho học
+  sinh**, **Lời nhắn cho phụ huynh** → **Tải lên bảng chấm** → xem trước → *Lưu & duyệt* cho nhiều em một lần.
+  Em chưa nộp trên máy → *Tạo bài trên giấy & chấm*. Đừng sửa cột *Mã bài nộp*, *Mã học sinh*.
+- **Xoá nhiều bài** (tích chọn): **Xoá ảnh, giữ kết quả** (nhẹ dung lượng; nên tải về máy trước) hoặc **Xoá hẳn** (không hoàn tác).
+
+## 20. Nhận xét TT27
+1. **Nhận xét TT27** → chọn lớp, kì (**GK1, CK1, GK2, CN**). Nút **Môn hiển thị**: tích các môn mình dạy.
 2. Bấm **Gợi ý từ dữ liệu** — app soạn nháp mức đạt môn học, phẩm chất, năng lực và nhận xét, kèm **Căn cứ gợi ý**
-   (kĩ năng vững/cần ôn, bài viết đã duyệt).
+   (kĩ năng vững/cần ôn, bài viết đã duyệt, điểm đề kiểm tra).
 3. **Sửa** cho đúng với em (thầy/cô là người quyết định), **Lưu** (nháp).
 4. Khi chắc chắn: **Chốt chính thức** → HS và phụ huynh mới thấy. **Xem bản in** để in sổ.
 
 ![TT27](img/gv-09-tt27.png)
 
-Nhận xét TT27 chuyển từ app cũ vào dưới dạng **nháp** — thầy/cô rà và chốt lại.
+- **Ngân hàng nhận xét**: bấm vào ô nhận xét → gợi ý câu hay dùng; gõ vài chữ (không dấu cũng được) để lọc. Câu mới tự
+  lưu vào ngân hàng; **chia sẻ** câu hay cho GV khác trong trường.
+- **Nhập chung cho nhiều em**: chọn cả lớp hoặc tích từng em → đặt mức, nhận xét một lần; bỏ tích em khác biệt trước khi áp dụng.
+- Nhận xét TT27 chuyển từ app cũ vào dưới dạng **nháp** — thầy/cô rà và chốt lại.
+- Điền sang **VnEdu**: mục [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom).
 
-## 7. Thi đua
-1. **Thi đua** → chọn em (hoặc **Chọn nhiều em** / **Theo tổ** / **Cả lớp**) → bấm hành vi (vd *Giúp bạn +2*).
-2. Lỡ tay → **Hoàn tác** ngay trên thông báo.
-3. **Sửa danh sách hành vi**: thêm *hành vi tích cực* / *điều cần cố gắng* (−5 … +5 sao).
-4. **Bảng tuần này** để khen thưởng cuối tuần.
+---
 
-![Thi đua](img/gv-10-thi-dua.png)
+# F. Lớp & học sinh
 
-Điểm thi đua cũ đã quy đổi thành **sao đầu kỳ** của từng em.
+## 21. Lớp học
+- Danh sách học sinh: tên, **tên đăng nhập**, bạn đồng hành, tổ. Nút **Hồ sơ**, **Mật khẩu** (GVCN đặt lại mật khẩu
+  cho HS lớp mình → in phiếu).
+- **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
+- **Bản đồ kiến thức** của lớp: mục 22.
 
-## 8. Điểm danh
-**Điểm danh** → ngày hôm nay → mặc định *Có mặt*, bấm vào em để đổi: **Vắng có phép / Vắng không phép / Muộn** →
-**Lưu**. Phụ huynh thấy điểm danh của con.
-
-![Điểm danh](img/gv-11-diem-danh.png)
-
-## 9. Đọc hồ sơ học sinh & bản đồ kiến thức (bảng nhiệt)
+## 22. Hồ sơ học sinh & bản đồ kiến thức
+- **Hồ sơ học sinh**: cả lớp chia nhóm *Cần hỗ trợ · Đang tiến bộ · Vững, nên mở rộng*. Bấm một em → hồ sơ đầy đủ:
+  tiến độ, kĩ năng, bài làm & kết quả (cả **Kĩ năng đọc**, **Đọc to**), bài viết, thi đua, điểm danh, TT27.
+- **Thông tin bổ sung** (quan sát, sức khoẻ, năng khiếu, khen thưởng…): nhập tay, từ Word, hoặc **Nhập thông tin từ Excel**
+  cả lớp. Chỉ ghi chép tích **Cho phụ huynh xem** mới hiện cho phụ huynh; HS không xem.
+- **Hỗ trợ đọc** cho từng em: *Hỗ trợ nghe*, *Dễ đọc*, *Đọc bản dễ trước*, *Cách đọc mặc định của em* (mục 7).
 - **Kiến thức** → bản đồ lớp: mỗi hàng một em, mỗi cột một yêu cầu cần đạt.
   Màu: **Vững** (xanh đậm ✓) · **Đang học** (xanh nhạt) · **Cần ôn** (cam !) · **Chưa học** (trắng).
   Bấm ô để xem bằng chứng (câu đã làm, lỗi sai hay gặp) và **gốc rễ** (kĩ năng nền bị hổng).
 - Sắp xếp **Nhiều lỗ hổng trước** để biết em cần giúp nhất.
-- **Lớp học** → bấm tên em → **Hồ sơ**: tiến độ, kĩ năng, bài viết, thi đua, điểm danh, TT27.
 
 ![Bản đồ kiến thức](img/gv-12-ban-do-kien-thuc.png)
 ![Hồ sơ học sinh](img/gv-13-ho-so-hs.png)
 
-## 10. Vá lỗ hổng
+## 23. Vá lỗ hổng
 - Dưới bản đồ, mục **Nhóm cần ôn** gom các em có **chung gốc lỗ hổng** (vd *Quy đồng mẫu số*). Dạy lại theo nhóm nhỏ 10 phút.
 - Học sinh có lỗ hổng sẽ thấy nhiệm vụ **Vá lỗ hổng** ở Góc học tập: bài ôn ngắn từ kĩ năng gốc, có gợi ý từng bước.
   Làm đúng nhiều lần, ô trên bản đồ chuyển dần sang **Vững** — thầy/cô không phải giao tay.
@@ -113,7 +422,90 @@ Nhận xét TT27 chuyển từ app cũ vào dưới dạng **nháp** — thầy/
 ![Nhóm cần ôn](img/gv-14-nhom-can-on.png)
 ![Vá lỗ hổng — màn hình học sinh](img/hs-03-va-lo-hong.png)
 
-## 11. Việc trên Google Tasks
+## 24. Thi đua
+1. **Thi đua** → chọn em (hoặc **Chọn nhiều em** / **Theo tổ** / **Cả lớp**) → bấm hành vi (vd *Giúp bạn +2*).
+2. Lỡ tay → **Hoàn tác** ngay trên thông báo.
+3. **Sửa danh sách hành vi**: thêm *hành vi tích cực* / *điều cần cố gắng* (−5 … +5 sao).
+4. **Bảng tuần này** để khen thưởng cuối tuần.
+
+![Thi đua](img/gv-10-thi-dua.png)
+
+**Thống kê & vinh danh** (nút trên trang Thi đua): chọn **Tuần / Tháng / Học kì** → **Bảng vinh danh** (tối đa 10 em điểm
+dương cao nhất; nút **Trình chiếu vinh danh**), **Theo tổ**, **Thống kê từng học sinh** (hạng, tăng/giảm so với đợt trước,
+hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được trả lại), **Xuất Excel**.
+
+![Thống kê thi đua](img/gv-31-thi-dua-thong-ke.png)
+
+Điểm thi đua cũ đã quy đổi thành **sao đầu kỳ** của từng em.
+
+## 25. Vườn lớp & huy hiệu
+![Vườn lớp](img/gv-30-vuon-lop.png)
+
+- **Vườn lớp**: sao cả lớp kiếm trong tuần tưới một cây chung. Đặt **Mục tiêu tuần này** (gợi ý 25 sao × sĩ số) và chọn cây
+  sẽ nở hoa → **Lưu mục tiêu**. Đạt mục tiêu, cây vào **Bộ sưu tập**. **Mở trên TV** (ẩn tên, ẩn số sao từng em).
+- HS chỉ thấy cây của mình và tổng lớp — **không có bảng xếp hạng**.
+- **Huy hiệu của thầy/cô**: đặt tên (≤ 40 kí tự), chọn biểu tượng, viết lời khen → tặng một em. Em thấy màn chúc mừng khi mở app.
+
+## 26. Điểm danh
+**Điểm danh** → ngày hôm nay → mặc định *Có mặt*, bấm vào em để đổi: **Vắng có phép / Vắng không phép / Muộn** →
+**Lưu**. Phụ huynh thấy điểm danh của con (vắng học được báo ngay, nếu lớp bật).
+
+![Điểm danh](img/gv-11-diem-danh.png)
+
+---
+
+# G. Phụ huynh
+
+## 27. Phụ huynh
+![Trang Phụ huynh](img/gv-28-phu-huynh.png)
+
+| Thẻ | Làm gì |
+|---|---|
+| **Gửi phụ huynh** | Gửi cả lớp hoặc **Chọn học sinh**. **Mẫu soạn sẵn**: họp phụ huynh, lịch nghỉ, chuẩn bị đồ dùng, tình hình tuần, khen ngợi, mời trao đổi. Tích *Cần phụ huynh bấm "Đã nhận"* để biết ai chưa xem. **Gửi ngay** hoặc **Hẹn giờ** |
+| **Tin nhắn** | Nhắn hai chiều, mỗi em một cuộc trò chuyện; mọi phụ huynh đã liên kết của em đều thấy |
+| **Chờ duyệt** | Mục để chế độ *GV duyệt rồi mới gửi* (mặc định: nhắc nhở nề nếp). Chọn rồi **Gửi** |
+| **Đã gửi** | Bao nhiêu phụ huynh đã xem / xác nhận; **Nhắc người chưa xem** |
+| **Phụ huynh thấy gì** | Mỗi mục chọn *Tự động / GV duyệt rồi mới gửi / Không gửi*; giờ nhận tin nhắn; **Xem như phụ huynh** |
+| **Liên kết tài khoản** | **Tạo mã liên kết**, in phiếu cho phụ huynh; **Cấp lại mật khẩu** (mật khẩu tạm) |
+
+- Phụ huynh chỉ nhận tin khi **đã liên kết** với con. Trang báo rõ "Tới 1 phụ huynh của 8 em. 7 em chưa có phụ huynh liên
+  kết" → bấm **Tạo mã liên kết**, in phiếu gửi về nhà. Phụ huynh liên kết sau vẫn đọc được thông báo cũ.
+- Mục để *Không gửi* hoặc chưa duyệt thì phụ huynh **không đọc được** bằng bất kì đường nào.
+- Hướng dẫn phía phụ huynh: [phu-huynh.md](phu-huynh.md).
+
+---
+
+# H. Báo cáo & dữ liệu
+
+## 28. Báo cáo lớp
+**Báo cáo** (nhóm *Trường*): lớp thầy/cô chủ nhiệm — HS hoạt động, bài hoàn thành, câu đã làm và tỉ lệ đúng, chuyên cần
+30 ngày, TT27 đã chốt, AI chấm bài (hôm nay / hạn mức); bảng **So sánh các lớp**; **Bản đồ kĩ năng theo khối**;
+**Xuất CSV**. Chọn khoảng *Tuần này / 7 ngày / 30 ngày*. Quản trị thấy toàn trường.
+
+![Báo cáo lớp](img/gv-32-bao-cao.png)
+
+## 29. Xuất / nhập dữ liệu (VnEdu, Google Classroom)
+![Xuất / nhập dữ liệu](img/gv-33-xuat-nhap.png)
+
+**VnEdu** (qua tệp Excel — chưa nối trực tiếp vì VNPT chưa cấp cổng kết nối):
+- **Điền vào mẫu**: trên VnEdu tải tệp Excel của lớp (sổ điểm các môn, mẫu nhận xét năng lực phẩm chất, chuyên cần…) →
+  chọn lớp, **Kì** (và tháng chuyên cần) → **Chọn tệp Excel từ VnEdu** → app tự ghép học sinh (theo mã HS, rồi họ tên) và
+  gợi ý dữ liệu cho từng cột → **Xem trước** → **Tải tệp đã điền** → nhập lại vào VnEdu bằng "Nhập từ Excel".
+  Tệp xử lí ngay trên máy, không gửi lên máy chủ. ⚠ Lần đầu thử với một lớp và kiểm tra vài em trên VnEdu.
+- Sổ điểm có mã từng em: bấm **Lưu mã học sinh VnEdu vào OPEN-EDU** để lần sau ghép chắc chắn.
+- **Nhập danh sách**: tệp danh sách lớp từ VnEdu → cập nhật mã cho em đã có, **tạo tài khoản** cho em mới (GVCN) → in
+  phiếu mật khẩu ngay (chỉ hiện một lần).
+- **Xuất nhanh**: danh sách lớp, bảng điểm một đề, tổng hợp TT27, chuyên cần tháng.
+- **Mã học sinh**: xem / sửa mã VnEdu từng em.
+
+**Google Classroom**:
+- Nút **Classroom** trên bài giảng, bài đã giao, bài viết, đề kiểm tra: mở trang chia sẻ của Google, thầy/cô chọn lớp
+  Classroom để đăng. HS bấm link mở thẳng bài trong OPEN-EDU.
+- **Nhập danh sách / đẩy điểm** sang Classroom (cần quản trị cài Google): *Kết nối Google* → chọn lớp Classroom → ghép
+  học sinh; đẩy điểm một đề hoặc điểm TB bài viết (app tạo bài tập mới trên Classroom, mặc định điểm nháp).
+  ⚠ Phần này chưa thử với Google thật.
+
+## 30. Việc trên Google Tasks
 - Việc thầy/cô ghi trên điện thoại (ứng dụng **Google Tasks**, **Gmail**, **Lịch Google**) tự hiện ở **Tổng quan**, dưới
   *Việc hôm nay*, xếp theo hạn: Quá hạn · Hôm nay · 7 ngày tới…
 - Kết nối một lần: **Tổng quan** → **Kết nối Google Tasks** → chọn **đúng tài khoản Google** ghi trên thẻ. Chọn nhầm
@@ -122,9 +514,16 @@ Nhận xét TT27 chuyển từ app cũ vào dưới dạng **nháp** — thầy/
 
 ![Google Tasks trên Tổng quan](img/gv-17-google-tasks-tong-quan.png)
 
+---
+
 ## Câu hỏi thường gặp
 - **Bài cũ, điểm cũ ở đâu?** Câu hỏi, khóa học, sao thi đua, điểm bài kiểm tra, nhận xét TT27 đã chuyển sang. Lịch sử
   khác xem ở **app cũ** (chỉ xem) qua nút *Mở app cũ*.
 - **HS không vào được lớp trực tiếp**: kiểm tra mã 6 số, cùng mạng Wi-Fi (nếu dùng máy chủ LAN), tải lại trang.
-- **Phụ huynh thấy gì?** Chỉ con mình: sao, tiến độ, điểm danh, thi đua, bài viết **đã duyệt**, TT27 **đã chốt**.
+- **HS bấm link Zalo mà phải đăng nhập lại?** Zalo mở bằng trình duyệt riêng. Chọn *⋯ → Mở bằng trình duyệt* cho lần sau.
+- **HS quên mật khẩu**: **Lớp học** → **Mật khẩu** cạnh tên em (GVCN) → in phiếu mới.
+- **Phụ huynh thấy gì?** Chỉ con mình, và chỉ những mục lớp cho xem (thẻ *Phụ huynh thấy gì*): sao, tiến độ, điểm danh,
+  thi đua, bài viết **đã duyệt**, TT27 **đã chốt**, thông báo của thầy/cô.
+- **Gửi thông báo mà "tới 0 phụ huynh"?** Lớp chưa có phụ huynh liên kết: **Phụ huynh → Liên kết tài khoản → Tạo mã liên kết**.
+- **Trang báo lỗi ngay sau khi app vừa cập nhật?** Bấm **Tải lại** trên thông báo lỗi.
 - **Hỗ trợ**: nhóm Zalo "OPEN-EDU — Hỗ trợ GV", hoặc quản trị trường.

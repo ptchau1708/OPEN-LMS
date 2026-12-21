@@ -37,4 +37,5 @@ Xem `docs/CONVENTIONS.md` và `docs/SUPABASE_API.md`.
 - **CI** (`.github/workflows/ci.yml`): typecheck, test, build 3 app, ngân sách chunk chính app HS ≤ 170 KB gzip
   (`node tools/check-budget.mjs`), pgTAP + ETL.
 - **App Android/iOS** (Capacitor, `vn.openedu.hocsinh`): `apps/learner/resources/README.md`. App GV: cài PWA.
-- **Tài liệu tập huấn**: `docs/huong-dan/` — giáo viên, phụ huynh, quản trị, buổi tập huấn 90 phút.
+- **Hướng dẫn sử dụng**: `docs/huong-dan/README.md` — học sinh, phụ huynh, giáo viên (30 mục), quản trị, Google Tasks,
+  buổi tập huấn 90 phút.

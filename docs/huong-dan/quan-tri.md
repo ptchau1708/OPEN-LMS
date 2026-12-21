@@ -1,41 +1,104 @@
 # OPEN-EDU — Hướng dẫn cho quản trị trường
 
 Dành cho GV tin học / cán bộ CNTT được giao quản trị. Phần kĩ thuật sâu: `supabase/README.md`,
-`tools/migrate-v1/README.md`, kế hoạch chuyển: `docs/CUTOVER.md`.
+`tools/migrate-v1/README.md`, kế hoạch chuyển: `docs/CUTOVER.md`, triển khai: `docs/TRIEN_KHAI_VERCEL.md`.
+Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](giao-vien.md)) và có thêm nhóm **Quản trị** ở cuối thanh bên.
+
+**Mục lục:** [1. Tài khoản & quyền](#1-tài-khoản--quyền) · [2. Các trang Quản trị](#2-các-trang-quản-trị-trong-app) ·
+[3. Mật khẩu](#3-mật-khẩu) · [4. Việc định kì](#4-việc-định-kì) · [5. Sao lưu](#5-sao-lưu--khôi-phục) ·
+[6. Chuyển dữ liệu app cũ](#6-chuyển-dữ-liệu-từ-app-cũ) · [7. Bảo mật](#7-bảo-mật--quyền-riêng-tư) ·
+[8. App di động](#8-app-di-động) · [9. Google](#9-google-tasks-classroom) · [10. Sự cố](#10-sự-cố-thường-gặp)
 
 ## 1. Tài khoản & quyền
 | Vai trò | Làm được |
 |---|---|
 | Học sinh | Học, làm bài, nộp bài viết, xem sao/linh vật của mình |
 | Giáo viên | Quản lý **lớp mình**: bài giảng, giao bài, chấm, TT27, thi đua, điểm danh |
-| Phụ huynh | Chỉ đọc dữ liệu **con được liên kết**; chỉ bài đã duyệt, TT27 đã chốt |
-| Quản trị (`admin`) | Mọi lớp, mọi tài khoản, báo cáo toàn trường |
+| Phụ huynh | Chỉ đọc dữ liệu **con được liên kết**; chỉ bài đã duyệt, TT27 đã chốt, mục lớp cho xem |
+| Quản trị (`admin`) | Mọi lớp, mọi tài khoản, báo cáo toàn trường, các trang Quản trị |
 
-- Tài khoản dùng chung với app cũ (Supabase Auth). Tài khoản mới tạo trong app cũ (tới ngày chuyển) hoặc
-  Supabase Dashboard → Authentication → **Add user** — hồ sơ OPEN-EDU tự tạo. HS: tên đăng nhập = phần trước `@` của email.
-- **Xếp lớp, đổi vai trò**: đăng nhập app GV bằng tài khoản `admin` → **Lớp học**. Trong thời gian thí điểm làm trên
-  app cũ để đồng bộ mang sang.
-- **Liên kết phụ huynh – con**: theo quy trình nhà trường (phiếu GVCN). Kiểm tra bằng cách đăng nhập tài khoản phụ
-  huynh: chỉ thấy đúng con.
-- Cấp lại mật khẩu: trong app — học sinh, giáo viên ở **Tài khoản**; phụ huynh ở **Liên kết phụ huynh** (mật khẩu tạm,
-  phải đổi khi đăng nhập). Người dùng email thật tự lấy lại ở *Quên mật khẩu?*. Chi tiết: `docs/MAT_KHAU.md`.
+- Mọi người đăng nhập ở **một địa chỉ chung** (địa chỉ app học sinh). Giáo viên, quản trị được tự chuyển sang Bàn làm việc
+  giáo viên. Cần biến `VITE_TEACHER_URL` (Vercel, dự án học sinh) — xem `docs/DANG_NHAP_CHUNG.md`.
+- Tài khoản dùng chung với app cũ (Supabase Auth). Học sinh: tên đăng nhập = phần trước `@` của email.
+- Tài khoản phụ huynh tạo **mới** bằng mã liên kết do GVCN in (mật khẩu phụ huynh của app cũ không dùng lại).
 
-## 2. Việc định kì
+## 2. Các trang Quản trị trong app
+Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên.
+
+### 2.1 Quản lí lớp
+![Quản lí lớp](img/qt-01-quan-li-lop.png)
+
+**Thêm lớp** (tên lớp, khối, giáo viên chủ nhiệm) · **Sửa** để đổi tên, khối, GVCN. Sĩ số tự đếm.
+Đầu năm học: tạo lớp năm mới, chuyển HS lên lớp, gán GVCN. Thầy/cô xếp tổ, thêm HS ở mục *Lớp học* của mình.
+
+### 2.2 Tài khoản
+![Tài khoản](img/qt-02-tai-khoan.png)
+
+- Chọn **Loại tài khoản**: *Học sinh* / *Giáo viên*.
+- **Tạo học sinh từ danh sách**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
+  tiêu đề tự bỏ) → **Tạo tài khoản & in phiếu**. **Mật khẩu chỉ hiện một lần** — in hoặc tải về ngay.
+- **Thêm giáo viên**: họ tên, tên đăng nhập (tuỳ chọn), lớp chủ nhiệm → *Tạo & in phiếu*.
+- **Đặt lại mật khẩu**: học sinh nhận mật khẩu mới trên phiếu; giáo viên nhận **mật khẩu tạm** (phải đổi khi đăng nhập).
+- Cột **Email Google (Google Tasks)** ở bảng giáo viên: đăng kí email Google cho từng GV (mục [9](#9-google-tasks-classroom)).
+- Lớp nhiều em: GVCN cũng tạo được tài khoản cho lớp mình từ tệp VnEdu (*Xuất / nhập dữ liệu → Nhập danh sách*).
+
+### 2.3 Lưu trữ
+![Lưu trữ](img/qt-03-luu-tru.png)
+
+Tổng dung lượng ảnh bài nộp, ảnh thảo luận, **tệp mồ côi** (ảnh của bài đã xoá — xem và xoá được). Bảng theo **từng
+giáo viên**: số lớp, HS, bài nộp, dung lượng, lần tải lên gần nhất; **Tính lại**, **Xuất Excel**.
+Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu trữ* tải bài về máy rồi **Xoá ảnh, giữ kết quả**.
+
+### 2.4 Năm học & kì
+![Năm học & kì](img/qt-04-nam-hoc.png)
+
+- **Tên trường** (in trên phiếu, giấy khen), **Năm học**, **Kì đánh giá hiện tại** (GK1, CK1, GK2, Cuối năm — dùng cho báo
+  cáo "TT27 đã chốt" và mặc định khi xuất TT27).
+- **Hạn mức AI chấm bài / giáo viên / ngày**: để hiển thị trên báo cáo; đặt **cùng giá trị** cho secret
+  `AI_DAILY_LIMIT_GRADE` của Edge Function `ai-grade`.
+- **Môn học của trường**: đổi tên hiển thị (vd "Khác" → "Giáo dục địa phương"), tên ngắn, hoặc **ẩn** môn trường không dạy —
+  áp dụng cho mọi tài khoản. Câu hỏi, bài giảng cũ của môn bị ẩn vẫn dùng được.
+- **Kho nội dung mẫu**: nạp khoảng 120 câu hỏi mẫu, 6 bài giảng mẫu và tiêu chí chấm vào ngân hàng của trường (làm một lần
+  khi trường mới bắt đầu).
+
+### 2.5 Ứng dụng kết nối
+![Ứng dụng kết nối](img/qt-05-ung-dung.png)
+
+Cho app hoặc trang HTML bên ngoài dùng **"Đăng nhập bằng OPEN-EDU"** và ghi kết quả học vào hồ sơ HS.
+**Thêm ứng dụng** (tên, địa chỉ được phép) → **Mã nhúng** gửi cho người làm app; **Sửa**, **Tắt** bất cứ lúc nào.
+Chỉ đăng kí app nhà trường tin cậy. Điểm từ app ngoài hiện riêng trong hồ sơ, không cộng sao. App theo chuẩn **LTI 1.3**:
+thêm ở đây rồi GV chọn bài ở *Trang học*. Chi tiết: `docs/KET_NOI_APP_NGOAI.md`, `docs/KET_NOI_LTI.md`.
+
+**Trang được phép nhúng** (trong *Trang học*): danh sách trang web được hiện trong bài giảng và Trang học (có sẵn YouTube,
+Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). GV và quản trị đều thêm / bớt được.
+
+## 3. Mật khẩu
+| Ai quên | Ai cấp lại | Ở đâu |
+|---|---|---|
+| Học sinh | GVCN hoặc quản trị | *Lớp học → Mật khẩu* hoặc *Tài khoản → Học sinh → Đặt lại mật khẩu* → in phiếu |
+| Phụ huynh | GVCN hoặc quản trị | *Phụ huynh → Liên kết tài khoản → Cấp lại mật khẩu* (mật khẩu tạm) |
+| Giáo viên | Quản trị | *Tài khoản → Giáo viên → Đặt lại mật khẩu* (mật khẩu tạm) |
+| Quản trị | Tự lấy lại qua thư | *Quên mật khẩu?* hoặc Supabase Dashboard → Authentication → Users |
+
+Ai đăng kí bằng **email thật** tự lấy lại được qua *Quên mật khẩu?* (cần cài gửi thư trên Supabase, xem `docs/MAT_KHAU.md`).
+Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhận được thư nên phải nhờ người cấp lại.
+
+## 4. Việc định kì
 | Khi nào | Việc |
 |---|---|
-| Hằng ngày (thí điểm) | Xem kết quả *Đồng bộ dữ liệu app cũ* (GitHub Actions); đỏ → báo Kĩ thuật |
-| Hằng tuần | Dashboard → Reports: dung lượng CSDL (< 500 MB), lượt gọi Edge Functions (< 500 000/tháng), Realtime |
+| Hằng ngày (thí điểm, khi đã bật lịch đồng bộ) | Xem kết quả *Đồng bộ dữ liệu app cũ* (GitHub Actions); đỏ → báo Kĩ thuật. Lịch đang tắt: chạy tay bằng *Run workflow* |
+| Hằng tuần | Dashboard → Reports: dung lượng CSDL (< 500 MB), lượt gọi Edge Functions (< 500 000/tháng), Realtime; trang **Lưu trữ** |
 | Hằng tuần (nghỉ hè/Tết) | Mở app ít nhất 1 lần — project gói Free bị tạm dừng sau 7 ngày không dùng |
 | Hằng tháng | `select v2.monthly_cleanup();` (nếu chưa bật `pg_cron`) |
-| Đầu học kì | Tạo lớp năm học mới, chuyển HS lên lớp, gán GVCN; kiểm tra hạn mức AI (`AI_DAILY_LIMIT_*`) |
-| Trước kì TT27 | Nhắc GV **Chốt chính thức** đúng hạn; in bản in TT27 |
+| Đầu học kì / năm học | **Năm học & kì**: đổi kì đánh giá; **Quản lí lớp**: lớp mới, GVCN; kiểm tra hạn mức AI (`AI_DAILY_LIMIT_*`) |
+| Trước kì TT27 | Nhắc GV **Chốt chính thức** đúng hạn; *Báo cáo* xem tỉ lệ TT27 đã chốt; in bản in TT27 |
 
-## 3. Sao lưu & khôi phục
+## 5. Sao lưu & khôi phục
 - Gói Free có bản sao lưu hằng ngày (Dashboard → Database → Backups, giữ vài ngày). **Tự tải thêm** mỗi tuần:
   `pg_dump "$DATABASE_URL" --schema=v2 --schema=public -Fc -f openedu-$(date +%F).dump`, cất 2 nơi (ổ trường + đám mây trường).
 - Ảnh bài làm ở Storage bucket `submissions`; gói HTML5/ảnh bài giảng ở Cloudflare R2.
 
-## 4. Chuyển dữ liệu từ app cũ
+## 6. Chuyển dữ liệu từ app cũ
 ```bash
 export DATABASE_URL='postgresql://postgres.<ref>:<mật-khẩu>@...pooler.supabase.com:5432/postgres'
 node tools/migrate-v1/run.mjs --dry-run   # chạy thử, đọc báo cáo
@@ -44,38 +107,44 @@ node tools/migrate-v1/run.mjs             # chạy thật
 Báo cáo đối soát (`tools/migrate-v1/reports/reconcile-*.md`) so số lượng cũ ↔ mới: người dùng, lớp, thành viên, câu hỏi,
 đề thi, kết quả, sao thi đua, AI chấm, TT27. Mọi dòng phải **OK**. Báo cáo có tên HS trong nhật ký → không gửi ra ngoài.
 
-## 5. Bảo mật & quyền riêng tư
-- Không chia sẻ `service_role key`, mật khẩu CSDL; chỉ đặt trong GitHub Secrets / Supabase Secrets.
+## 7. Bảo mật & quyền riêng tư
+- Không chia sẻ `service_role key`, mật khẩu CSDL, client secret của Google; chỉ đặt trong GitHub Secrets / Supabase Secrets.
 - Bộ kiểm thử bảo mật (`supabase/tests/database/*.test.sql`) chứng minh: HS không sửa được điểm, sao, đáp án,
   AI chấm, duyệt bài, TT27, không xem dữ liệu bạn khác; phụ huynh chỉ thấy con mình và bài đã duyệt. Chạy lại sau
-  mỗi lần đổi migration: `tools/run-db-tests.sh`.
+  mỗi lần đổi migration: `tools/run-db-tests.sh` (CI chạy tự động).
 - AI không nhận tên HS. Khóa AI chỉ ở Supabase Secrets.
 - Khi tắt app cũ: xóa cột `public.parents.password`, gỡ `public` khỏi *Exposed schemas* (`docs/CUTOVER.md`).
 - Yêu cầu xóa dữ liệu của HS (chuyển trường, phụ huynh đề nghị): Dashboard → Authentication → xóa user → dữ liệu `v2` xóa theo.
 
-## 6. App di động
-App HS Android/iOS: `apps/learner/resources/README.md` (đóng gói, quyền camera, chính sách cửa hàng cho trẻ em).
-App GV: chỉ cài dạng PWA.
+## 8. App di động
+- App HS/phụ huynh và app GV đều **cài từ trình duyệt** (Thêm vào màn hình chính) và nhận thông báo đẩy.
+- App HS Android/iOS đóng gói cho cửa hàng: `apps/learner/resources/README.md` (quyền camera, chính sách cửa hàng cho trẻ em).
 
-## 6b. Google Tasks trên Tổng quan GV
+## 9. Google (Tasks, Classroom)
+Một **OAuth client** Google dùng chung cho Google Classroom (Xuất / nhập dữ liệu) và Google Tasks (Tổng quan GV).
 Cài một lần cho cả trường:
-1. Google Cloud: bật **Google Tasks API**, tạo OAuth client *Web application*.
-2. Vercel: biến `VITE_GOOGLE_CLIENT_ID` cho app giáo viên.
-3. Supabase Secrets: `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`.
-4. Chạy **SQL 38**.
-5. Triển khai hàm `google-tasks`.
+1. Google Cloud: bật **Google Tasks API** (và Classroom API nếu dùng), tạo OAuth client *Web application*.
+2. Vercel: biến `VITE_GOOGLE_CLIENT_ID` cho app giáo viên, rồi Redeploy.
+3. Supabase Secrets: `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` (cho Google Tasks).
+4. Chạy **SQL 38**, triển khai hàm `google-tasks`.
 
-Sau đó đăng kí **Email Google** cho từng GV ở **Quản trị → Tài khoản → Giáo viên**. GV chỉ kết nối được bằng đúng email
-này; GV đăng nhập bằng tên ngắn thì bắt buộc phải đăng kí.
+Sau đó đăng kí **Email Google** cho từng GV ở **Tài khoản → Giáo viên**. GV chỉ kết nối Google Tasks được bằng đúng
+email này; GV đăng nhập bằng tên ngắn thì bắt buộc phải đăng kí.
 
-Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B.
+![Đăng kí Email Google](img/qt-google-email.png)
 
-## 7. Sự cố thường gặp
+Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. Classroom: `docs/CAU_NOI_VNEDU_CLASSROOM.md`.
+
+## 10. Sự cố thường gặp
 | Hiện tượng | Kiểm tra |
 |---|---|
 | Không ai đăng nhập được | Project bị tạm dừng? Dashboard → *Restore*. Hết băng thông/quota? |
-| AI không chấm (bài kẹt "Đang chấm") | Secrets `OPENROUTER_API_KEY`/`GEMINI_API_KEY`; nhật ký Edge Function `ai-grade` |
+| GV đăng nhập ở địa chỉ chung không được chuyển sang app GV | Thiếu `VITE_TEACHER_URL` ở dự án Vercel học sinh |
+| AI không chấm (bài kẹt "Đang chấm") | Secrets `OPENROUTER_API_KEY`/`GEMINI_API_KEY`; nhật ký Edge Function `ai-grade`; hạn mức AI trong ngày |
 | Lớp trực tiếp chập chờn | > 200 kết nối Realtime đồng thời? Dùng máy chủ LAN `pnpm relay` |
-| Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con |
+| TV báo "Quản trị trường chạy SQL 21" | Chạy SQL 21 (màn hình lớp không cần đăng nhập) |
+| Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
+| Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |
-| GV không thấy thẻ Google Tasks | Thiếu `VITE_GOOGLE_CLIENT_ID` / Secrets Google / hàm `google-tasks` (xem mục 6b) |
+| GV không thấy thẻ Google Tasks | Thiếu `VITE_GOOGLE_CLIENT_ID` / Secrets Google / hàm `google-tasks` (xem mục 9) |
+| Trang báo lỗi ngay sau khi cập nhật bản mới | Bấm **Tải lại**; app tự tải lại khi gặp tệp cũ đã bị thay |
