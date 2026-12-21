@@ -105,6 +105,11 @@ export interface DataSource {
   completePasswordReset?(next: string): Promise<void>;
   /** Nhận phiên do exportSession của app khác chuyển sang. Trả người dùng, hoặc null nếu phiên không hợp lệ. */
   importSession?(packed: string): Promise<Profile | null>;
+  /**
+   * Phiên mất ngoài ý app: đăng xuất ở tab khác, phiên bị thu hồi trên máy chủ (đăng xuất mọi thiết bị, đổi mật khẩu…).
+   * Gọi onOut khi phát hiện; trả hàm huỷ theo dõi. App dùng để về ngay màn hình đăng nhập.
+   */
+  watchSignOut?(onOut: () => void): () => void;
   /** Chỉ chế độ demo: danh sách tài khoản mẫu để chọn nhanh. */
   listDemoUsers(): Promise<Profile[]>;
   updateSettings(userId: string, settings: Partial<StudentSettings>): Promise<Profile>;

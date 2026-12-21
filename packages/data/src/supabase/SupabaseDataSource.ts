@@ -260,9 +260,26 @@ export class SupabaseDataSource implements DataSource {
     return profile;
   }
 
+  /** Đăng xuất MÁY NÀY. Không dùng mặc định "mọi thiết bị": thoát ở máy tính trường không làm điện thoại của GV
+   *  (hay tab khác) mất phiên giữa chừng — lỗi "Phiên đăng nhập đã hết hạn" khi đặt lại mật khẩu HS, 12/2026. */
   async signOut(): Promise<void> {
     const sb = await this.db();
-    await sb.auth.signOut();
+    await sb.auth.signOut({ scope: 'local' });
+  }
+
+  watchSignOut(onOut: () => void): () => void {
+    let off: (() => void) | null = null;
+    let closed = false;
+    void this.db().then((sb) => {
+      if (closed) return;
+      // Không gọi thư viện Supabase ngay trong hàm nghe (dễ kẹt khoá phiên) — để sang nhịp sau.
+      const { data } = sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') setTimeout(onOut, 0); });
+      off = () => data.subscription.unsubscribe();
+      // Phiên có thể đã bị thu hồi ở máy khác: hỏi máy chủ một lần lúc mở app. Hết hiệu lực → thư viện tự bỏ phiên
+      // và báo SIGNED_OUT ở trên. Mất mạng → giữ phiên (học không cần mạng vẫn chạy).
+      void sb.auth.getSession().then(({ data: s }) => (s.session ? sb.auth.getUser() : null)).catch(() => undefined);
+    }).catch(() => undefined);
+    return () => { closed = true; off?.(); };
   }
 
   /** Đăng nhập chung: đóng gói phiên rồi bỏ phiên ở app này mà KHÔNG gọi máy chủ (signOut sẽ thu hồi luôn phiên). */

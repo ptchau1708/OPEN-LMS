@@ -28,7 +28,8 @@
 2. Nhập **tên đăng nhập** (hoặc email) và **mật khẩu** — dùng đúng tài khoản app cũ OpenLMS.
 3. Quản trị cấp **mật khẩu tạm** thì lần đầu app bắt đặt mật khẩu mới.
 
-- Đổi mật khẩu: bấm tên mình ở cuối thanh bên → **Đổi mật khẩu**.
+- Đổi mật khẩu: bấm tên mình ở cuối thanh bên → **Đổi mật khẩu**. **Đăng xuất** cũng ở đây — chỉ thoát máy đang
+  dùng, điện thoại và máy khác vẫn đăng nhập.
 - Quên mật khẩu: tài khoản có email thật thì bấm *Quên mật khẩu?*; còn lại báo quản trị trường cấp lại.
 - Không đăng nhập chung tài khoản với người khác.
 

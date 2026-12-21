@@ -93,7 +93,10 @@ export async function syncPush(src: NotifySource, app: 'hoc' | 'gv'): Promise<vo
 /** Đăng xuất: máy này thôi nhận thông báo của tài khoản vừa thoát (giữ đăng kí trình duyệt cho người khác). */
 export async function forgetPushOnSignOut(src: NotifySource): Promise<void> {
   try {
-    const sub = await currentSubscription();
+    // Không đợi service worker "sẵn sàng" (có thể tới 8 giây — nút Đăng xuất như bị treo): máy chưa có service worker
+    // thì cũng chưa đăng kí nhận thông báo, bỏ qua ngay.
+    const reg = await env().nav?.serviceWorker?.getRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (sub) await src.unsubscribe(sub.endpoint);
   } catch { /* không chặn đăng xuất */ }
 }

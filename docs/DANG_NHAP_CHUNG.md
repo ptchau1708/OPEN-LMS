@@ -27,6 +27,9 @@ Ngược lại, học sinh / phụ huynh lỡ đăng nhập ở địa chỉ app
   ⚠ Chưa chạy với project Supabase thật.
 
 ## Lưu ý
+- **Đăng xuất** chỉ thoát máy (trình duyệt) đang dùng; điện thoại, máy khác của cùng tài khoản vẫn đăng nhập.
+  Phiên bị thu hồi trên máy chủ (vd quản trị xoá phiên trong Dashboard) thì app tự về màn hình đăng nhập: lúc mở app,
+  hoặc ngay khi một Edge Function báo phiên không còn (`packages/data/src/signedOut.ts`, `watchSignOut`).
 - Giáo viên đã sang app giáo viên thì app học sinh trên máy đó không còn đăng nhập (muốn xem thử góc học sinh thì
   dùng tài khoản học sinh).
 - Muốn địa chỉ dễ nhớ: đặt tên dự án học sinh là `openedu` (→ `openedu.vercel.app`) hoặc gắn tên miền riêng ở

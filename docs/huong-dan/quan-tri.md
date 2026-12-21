@@ -147,4 +147,5 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |
 | GV không thấy thẻ Google Tasks | Thiếu `VITE_GOOGLE_CLIENT_ID` / Secrets Google / hàm `google-tasks` (xem mục 9) |
+| Báo "Phiên đăng nhập đã hết hạn" khi bấm nút (đặt lại mật khẩu, AI chấm…) | Phiên trên máy đó đã bị thu hồi (bản cũ: đăng xuất ở máy khác thoát luôn mọi máy). Đăng xuất rồi đăng nhập lại. Bản mới: đăng xuất chỉ thoát máy đang dùng; phiên bị thu hồi thì app tự về màn đăng nhập |
 | Trang báo lỗi ngay sau khi cập nhật bản mới | Bấm **Tải lại**; app tự tải lại khi gặp tệp cũ đã bị thay |

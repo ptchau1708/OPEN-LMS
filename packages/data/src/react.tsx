@@ -43,6 +43,7 @@ import type {
 } from '@openedu/contracts';
 import { getDataSource, listChildren } from './getDataSource';
 import { isChunkLoadError, reloadForNewVersion } from './clientErrors';
+import { dropSession } from './signedOut';
 import { isStatusful, type ChannelStatus } from './live/types';
 
 /* ================= Provider ================= */
@@ -73,6 +74,8 @@ export interface DataProviderProps {
 export function DataProvider({ children, dataSource, queryClient }: DataProviderProps) {
   const ds = useMemo(() => dataSource ?? getDataSource(), [dataSource]);
   const [qc] = useState(() => queryClient ?? createQueryClient());
+  // Phiên mất ngoài ý app (đăng xuất ở tab khác, bị thu hồi ở máy khác) → về ngay màn hình đăng nhập.
+  useEffect(() => ds.watchSignOut?.(() => { if (qc.getQueryData(qk.me)) dropSession(qc); }), [ds, qc]);
   return (
     <DataContext.Provider value={ds}>
       <QueryClientProvider client={qc}>{children}</QueryClientProvider>
@@ -194,8 +197,7 @@ export function useSignOut() {
       return ds.signOut();
     },
     onSuccess: () => {
-      qc.clear();
-      qc.setQueryData(qk.me, null);
+      dropSession(qc);
     },
   });
 }
