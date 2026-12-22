@@ -29,7 +29,8 @@ function check<T>(r: { data: T; error: PgErr | null }): T {
 }
 
 interface LtiCfg { clientId: string; deploymentId: string; loginUrl: string; launchUrl: string; deepLinkUrl?: string; redirectUris?: string[]; jwksUrl?: string; publicKey?: string }
-interface AppRow { id: string; name: string; enabled: boolean; lti: LtiCfg | null }
+/** scope, created_by: app riêng của giáo viên (SQL 40). CSDL chưa chạy SQL 40 thì không có cột scope → coi là app chung. */
+interface AppRow { id: string; name: string; enabled: boolean; lti: LtiCfg | null; scope?: string; created_by?: string | null }
 interface LiRow { id: string; app_id: string; class_id: string; label: string; score_maximum: number | string; resource_link_id: string | null; resource_id: string | null; tag: string | null }
 
 const keyCache = new Map<string, JsonWebKey>();
@@ -53,6 +54,7 @@ async function toTool(r: AppRow | null): Promise<LtiTool | null> {
     appId: r.id, name: r.name, enabled: r.enabled, clientId: c.clientId, deploymentId: c.deploymentId,
     loginUrl: c.loginUrl, launchUrl: c.launchUrl, redirectUris: Array.isArray(c.redirectUris) ? c.redirectUris : [],
     ...(c.jwksUrl ? { jwksUrl: c.jwksUrl } : {}), ...(publicJwk ? { publicJwk } : {}), ...(c.deepLinkUrl ? { deepLinkUrl: c.deepLinkUrl } : {}),
+    ...(r.scope === 'teacher' ? { ownerId: r.created_by ?? null } : {}),
   };
 }
 
@@ -83,11 +85,11 @@ class SupabaseLtiStore implements LtiStore {
   }
 
   async toolByClientId(clientId: string) {
-    const r = check(await this.db.from('external_apps').select('id,name,enabled,lti').eq('lti->>clientId', clientId).maybeSingle()) as AppRow | null;
+    const r = check(await this.db.from('external_apps').select('*').eq('lti->>clientId', clientId).maybeSingle()) as AppRow | null;
     return toTool(r);
   }
   async tool(appId: string) {
-    const r = check(await this.db.from('external_apps').select('id,name,enabled,lti').eq('id', appId).maybeSingle()) as AppRow | null;
+    const r = check(await this.db.from('external_apps').select('*').eq('id', appId).maybeSingle()) as AppRow | null;
     return toTool(r);
   }
 
@@ -221,8 +223,8 @@ class SupabaseLtiStore implements LtiStore {
 
   async connectApp(appId: string) {
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(appId)) return null;
-    const r = check(await this.db.from('external_apps').select('id,enabled,allowed_origins').eq('id', appId).maybeSingle()) as { id: string; enabled: boolean; allowed_origins: string[] } | null;
-    return r ? { appId: r.id, enabled: r.enabled, allowedOrigins: r.allowed_origins ?? [] } : null;
+    const r = check(await this.db.from('external_apps').select('*').eq('id', appId).maybeSingle()) as { id: string; enabled: boolean; allowed_origins: string[]; scope?: string } | null;
+    return r && r.scope !== 'teacher' ? { appId: r.id, enabled: r.enabled, allowedOrigins: r.allowed_origins ?? [] } : null;
   }
 
   async saveXapi(appId: string, rows: XapiRow[]): Promise<void> {

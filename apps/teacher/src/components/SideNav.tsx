@@ -43,7 +43,7 @@ export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavIt
     setSaved(v);
     try { window.localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* máy không cho lưu */ }
   };
-  const items = NAV.filter((n) => !n.admin || admin);
+  const items = NAV.filter((n) => (admin ? !n.teacher : !n.admin));
   const top = items.filter((n) => !n.group);
   const pinned = saved.pins.map((to) => items.find((n) => n.to === to && n.group)).filter((n): n is NavItem => !!n);
   const groups = NAV_GROUPS

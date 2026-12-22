@@ -64,6 +64,11 @@ export interface LtiTool {
   /** Địa chỉ chọn bài (Deep Linking). Không có = app không cho GV chọn bài. */
   deepLinkUrl?: string;
   enabled: boolean;
+  /**
+   * App riêng của một giáo viên (docs/UNG_DUNG_RIENG.md): mã giáo viên đã thêm (null = người đó không còn) → chỉ dùng ở lớp người đó dạy.
+   * Không có trường này = app chung của trường.
+   */
+  ownerId?: string | null;
 }
 
 /** "Trang học" của lớp mở một bài trong app LTI. */
@@ -219,6 +224,13 @@ function sameAppOrigin(tool: LtiTool, url: string | undefined): boolean {
   return !!url && /^https?:\/\//.test(url) && originOf(url) === originOf(tool.launchUrl);
 }
 
+/** App chung: lớp nào cũng dùng. App riêng: chỉ lớp mà giáo viên đã thêm app đang dạy. */
+async function allowedIn(store: LtiStore, tool: LtiTool, contextId: string): Promise<boolean> {
+  if (tool.ownerId === undefined) return true;
+  return !!tool.ownerId && store.canTeach(tool.ownerId, contextId);
+}
+const OTHER_CLASS = 'Ứng dụng này là app riêng của một giáo viên, chỉ dùng ở lớp thầy/cô ấy dạy.';
+
 /* ================================ /authorize ================================ */
 export interface AuthorizeInput {
   client_id: string;
@@ -247,6 +259,8 @@ export async function authorize(deps: LtiDeps, userId: string, p: AuthorizeInput
   if (str(p.login_hint, 200) !== userId) throw new LtiError(403, 'Phiên đăng nhập không khớp. Em mở lại ứng dụng từ OPEN-EDU nhé.', 'login_required');
   const user = await deps.store.user(userId);
   if (!user) throw new LtiError(403, 'Không thấy tài khoản.', 'login_required');
+  // App riêng: giáo viên khác không mở được; học sinh chỉ mở trong lớp mà chủ app dạy.
+  if (tool.ownerId !== undefined && user.role === 'teacher' && tool.ownerId !== user.id) throw new LtiError(403, OTHER_CLASS, 'access_denied');
   const contexts = await deps.store.contextsOf(userId);
   const hint = str(p.lti_message_hint, 200);
 
@@ -266,9 +280,11 @@ export async function authorize(deps: LtiDeps, userId: string, p: AuthorizeInput
     ctx = contexts.find((c) => c.id === hint.slice(3));
     if (!ctx || !(await deps.store.canTeach(userId, ctx.id))) throw new LtiError(403, 'Chỉ giáo viên của lớp mới chọn bài cho lớp.', 'access_denied');
   } else {
-    ctx = hint ? contexts.find((c) => c.id === hint) : contexts[0];
+    if (hint) ctx = contexts.find((c) => c.id === hint);
+    else for (const c of contexts) if (await allowedIn(deps.store, tool, c.id)) { ctx = c; break; }
     if (!ctx) throw new LtiError(403, hint ? 'Em không thuộc lớp này.' : 'Em chưa có lớp nên chưa mở được ứng dụng.', 'access_denied');
   }
+  if (!(await allowedIn(deps.store, tool, ctx.id))) throw new LtiError(403, OTHER_CLASS, 'access_denied');
   const target = mode === 'dl' ? (tool.deepLinkUrl as string) : mode === 'page' && sameAppOrigin(tool, page?.url) ? (page?.url as string) : tool.launchUrl;
   const redirect = str(p.redirect_uri);
   const allowed = new Set([...(tool.redirectUris.length ? tool.redirectUris : []), tool.launchUrl, ...(tool.deepLinkUrl ? [tool.deepLinkUrl] : []), target]);
@@ -415,11 +431,16 @@ async function ags(deps: LtiDeps, req: Request, parts: string[]): Promise<Respon
   // parts: [ctx, 'lineitems', id?, 'scores'|'results'?]
   const [ctxId, kw, liId, sub] = parts.map((p) => decodeURIComponent(p));
   if (!ctxId || kw !== 'lineitems' || parts.length > 4) throw new LtiError(404, 'Không có đường dẫn này.', 'not_found');
+  const access = async (scopes: string[]) => {
+    const a = await requireAccess(deps, req, scopes);
+    if (!(await allowedIn(deps.store, a.tool, ctxId))) throw new LtiError(403, OTHER_CLASS, 'forbidden');
+    return a;
+  };
   const LI = 'application/vnd.ims.lis.v2.lineitem+json';
   const container = 'application/vnd.ims.lis.v2.lineitemcontainer+json';
   if (!liId) {
     if (req.method === 'GET') {
-      const { tool } = await requireAccess(deps, req, [SCOPE.lineitem, SCOPE.lineitemRead]);
+      const { tool } = await access([SCOPE.lineitem, SCOPE.lineitemRead]);
       const q = new URL(req.url).searchParams;
       let list = await deps.store.lineItems(tool.appId, ctxId);
       if (q.get('resource_link_id')) list = list.filter((x) => x.resourceLinkId === q.get('resource_link_id'));
@@ -430,7 +451,7 @@ async function ags(deps: LtiDeps, req: Request, parts: string[]): Promise<Respon
       return json(list.map((x) => lineItemJson(deps.issuer, x)), 200, {}, container);
     }
     if (req.method === 'POST') {
-      const { tool } = await requireAccess(deps, req, [SCOPE.lineitem]);
+      const { tool } = await access([SCOPE.lineitem]);
       if (!(await deps.store.context(ctxId))) throw new LtiError(404, 'Không thấy lớp.', 'not_found');
       const b = await readJson(req);
       const max = num(b.scoreMaximum);
@@ -448,7 +469,7 @@ async function ags(deps: LtiDeps, req: Request, parts: string[]): Promise<Respon
   }
   const need = !sub ? [SCOPE.lineitem, SCOPE.lineitemRead] : sub === 'scores' ? [SCOPE.score] : sub === 'results' ? [SCOPE.resultRead] : [];
   if (!need.length) throw new LtiError(404, 'Không có đường dẫn này.', 'not_found');
-  const { tool } = await requireAccess(deps, req, need);
+  const { tool } = await access(need);
   const li = await deps.store.lineItem(liId);
   if (!li || li.appId !== tool.appId || li.contextId !== ctxId) throw new LtiError(404, 'Không thấy cột điểm.', 'not_found');
   if (!sub) {
@@ -522,6 +543,7 @@ export async function acceptDeepLink(deps: LtiDeps, jwt: string): Promise<DeepLi
   const ctxId = str(st.ctx, 200);
   const uid = str(st.uid, 80);
   if (!(await deps.store.canTeach(uid, ctxId))) throw new LtiError(403, 'Chỉ giáo viên của lớp mới giao bài cho lớp.', 'access_denied');
+  if (!(await allowedIn(deps.store, tool, ctxId))) throw new LtiError(403, OTHER_CLASS, 'access_denied');
   const raw = Array.isArray(p[`${DL_CLAIM}content_items`]) ? (p[`${DL_CLAIM}content_items`] as unknown[]) : [];
   const items: LtiPageInput[] = [];
   for (const it of raw.slice(0, 50)) {
@@ -632,6 +654,7 @@ async function xapi(deps: LtiDeps, req: Request, parts: string[]): Promise<Respo
   // 2) Trang HTML: phiên đăng nhập OPEN-EDU của chính em (openedu-connect.js) + X-OpenEdu-App, origin phải được đăng kí.
   let appId = '';
   let forcedUser: string | null = null;
+  let ltiTool: LtiTool | null = null;
   const key = await deps.store.platformKey();
   let lti: Json | null = null;
   try { lti = await verifyJwt(token, key.publicJwk); } catch { lti = null; }
@@ -642,6 +665,7 @@ async function xapi(deps: LtiDeps, req: Request, parts: string[]): Promise<Respo
     const tool = await deps.store.tool(str(lti.sub, 80));
     if (!tool || !tool.enabled) throw new LtiError(401, 'Ứng dụng đã tắt.', 'invalid_token');
     appId = tool.appId;
+    ltiTool = tool;
   } else {
     const uid = await deps.authenticate(req);
     if (!uid) throw new LtiError(401, 'Phiên đăng nhập đã hết hạn.', 'invalid_token');
@@ -658,6 +682,7 @@ async function xapi(deps: LtiDeps, req: Request, parts: string[]): Promise<Respo
   const list = Array.isArray(body) ? body : [body];
   if (!list.length || list.length > 50) throw new LtiError(400, 'Gửi 1–50 câu xAPI mỗi lần.');
   const rows: XapiRow[] = [];
+  const okUsers = new Set<string>(); // app riêng: học sinh đã kiểm là thuộc lớp chủ app dạy
   for (const raw of list) {
     let uid = forcedUser;
     if (!uid) {
@@ -666,6 +691,12 @@ async function xapi(deps: LtiDeps, req: Request, parts: string[]): Promise<Respo
       if (!uid) throw new LtiError(400, 'actor.account.name phải là mã học sinh OPEN-EDU (sub trong id_token).');
       const u = await deps.store.user(uid);
       if (!u || u.role !== 'student') throw new LtiError(403, 'Không thấy học sinh này.', 'forbidden');
+      if (ltiTool && ltiTool.ownerId !== undefined && !okUsers.has(uid)) {
+        let ok = false;
+        for (const c of await deps.store.contextsOf(uid)) if (await allowedIn(deps.store, ltiTool, c.id)) { ok = true; break; }
+        if (!ok) throw new LtiError(403, OTHER_CLASS, 'forbidden');
+        okUsers.add(uid);
+      }
     }
     const id = new URL(req.url).searchParams.get('statementId');
     rows.push(parseStatement(req.method === 'PUT' && id ? { ...(raw as Json), id } : raw, uid, now));

@@ -33,7 +33,7 @@ export default function LtiApps() {
               <Button size="lg" onClick={() => go(`/trang/${p.id}`)} data-testid={`page-open-${p.id}`}>Mở</Button>
             </Card>
           ))}
-          {(tools.data ?? []).length ? <h2 className="ln-h2">Ứng dụng của trường</h2> : null}
+          {(tools.data ?? []).length ? <h2 className="ln-h2">Ứng dụng của trường, của thầy/cô</h2> : null}
           {(tools.data ?? []).map((t) => (
             <Card key={t.id} className="ln-apps__card">
               <div className="ln-apps__icon" aria-hidden><Icon name="puzzle" size={34} /></div>

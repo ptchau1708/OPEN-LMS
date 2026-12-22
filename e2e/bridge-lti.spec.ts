@@ -141,3 +141,50 @@ test('học sinh: Ứng dụng học → mở trang ngay trong OPEN-EDU (trang �
   await expect(page.getByTestId('page-newtab')).toHaveAttribute('href', 'https://example.com/bai');
   w.expectClean();
 });
+
+test('giáo viên: Ứng dụng của tôi — thêm app riêng, thấy ở Trang học; giáo viên khác không thấy; quản trị tắt thì không tự bật lại', async ({ page }) => {
+  const w = watchErrors(page);
+  const relogin = async (u: string) => { await page.evaluate(() => localStorage.removeItem('openedu:v1:session')); await teacherLogin(page, u); };
+  await teacherLogin(page, 'cothu');
+  await spaGo(page, '/ung-dung-cua-toi');
+  await expect(page.getByRole('heading', { name: 'Ứng dụng của tôi', level: 1 })).toBeVisible();
+  await expect(page.getByText('Chưa có ứng dụng nào')).toBeVisible();
+  await page.getByTestId('app-add').click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByLabel('Mã ứng dụng')).toHaveCount(0);
+  await expect(dlg.getByLabel('Địa chỉ được phép')).toHaveCount(0);
+  await dlg.getByLabel('Tên ứng dụng').fill('Toán vui 4A');
+  await expect(dlg.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await dlg.getByTestId('lti-login').fill('https://toan.vn/lti/login');
+  await dlg.getByTestId('lti-launch').fill('https://toan.vn/lti/launch');
+  await dlg.getByTestId('lti-jwks').fill('https://toan.vn/lti/jwks');
+  await dlg.getByRole('button', { name: 'Lưu' }).click();
+  await expect(dlg).toBeHidden();
+  const row = page.getByRole('row').filter({ hasText: 'Toán vui 4A' });
+  await expect(row).toContainText('Đang bật');
+  await row.getByRole('button', { name: 'Cấu hình LTI' }).click();
+  await expect(page.getByTestId('lti-info')).toContainText('Client ID');
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng', exact: true }).last().click();
+  await spaGo(page, '/trang-hoc');
+  await expect(page.getByText('App riêng của tôi')).toBeVisible();
+
+  await relogin('thaynam');
+  await spaGo(page, '/ung-dung-cua-toi');
+  await expect(page.getByText('Chưa có ứng dụng nào')).toBeVisible();
+  await expect(page.getByText('Toán vui 4A')).toHaveCount(0);
+
+  await relogin('admin');
+  await spaGo(page, '/ung-dung-cua-toi');
+  await expect(page.getByRole('heading', { name: 'Ứng dụng kết nối', level: 1 })).toBeVisible();
+  await expect(row).toContainText('App riêng');
+  await row.getByRole('button', { name: 'Tắt' }).click();
+  await expect(row).toContainText('Quản trị đã tắt');
+
+  await relogin('cothu');
+  await spaGo(page, '/ung-dung-cua-toi');
+  await expect(row).toContainText('Quản trị đã tắt');
+  await expect(row.getByRole('button', { name: 'Bật' })).toHaveCount(0);
+  await spaGo(page, '/trang-hoc');
+  await expect(page.getByText('App riêng của tôi')).toHaveCount(0);
+  w.expectClean();
+});

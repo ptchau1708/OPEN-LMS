@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  activityRatio, buildConnectSnippet, isAllowedOrigin, normalizeOrigin, parseConnectRequest, parseOrigins, summarizeExternal,
+  APP_ID_RE, activityRatio, buildConnectSnippet, isAllowedOrigin, newAppId, normalizeOrigin, parseConnectRequest, parseOrigins, summarizeExternal,
   type ExternalActivity,
 } from '../connect';
 import { DEMO_CONNECT_APP_ID, DemoConnectSource } from '../connect/demo';
+import { SupabaseConnectSource } from '../connect/supabase';
+import type { V2Client } from '../supabase/client';
 import { MemoryStorage } from '../storage';
 
 describe('connect: origin', () => {
@@ -92,6 +94,55 @@ describe('connect: nguồn demo', () => {
     await d.deleteApp('toan-vui');
     expect((await d.listApps()).some((a) => a.id === 'toan-vui')).toBe(false);
     await expect(d.deleteApp(DEMO_CONNECT_APP_ID)).rejects.toThrow(/không xóa được/);
+  });
+});
+
+describe('connect: ứng dụng riêng của giáo viên', () => {
+  const lti = { clientId: 'openedu-000011112222', deploymentId: '1', loginUrl: 'https://app.vn/login', launchUrl: 'https://app.vn/launch', jwksUrl: 'https://app.vn/jwks' };
+  const app = { id: 'app-thu', name: 'App cô Thu', description: '', allowedOrigins: [], enabled: true, lti, scope: 'teacher' as const };
+  it('mã app tự đặt từ tên, luôn hợp lệ và không trùng', () => {
+    expect(newAppId('Đọc hiểu vui!')).toMatch(/^doc-hieu-vui-[0-9a-f]{6}$/);
+    for (const n of ['', '🐯', 'Toán '.repeat(40), '---', 'Ứng dụng của tôi']) expect(newAppId(n), n).toMatch(APP_ID_RE);
+    expect(newAppId('Toán')).not.toBe(newAppId('Toán'));
+  });
+  it('demo: ai thêm người đó thấy và sửa; quản trị thấy hết, tắt thì giáo viên không bật lại được', async () => {
+    const kv = new MemoryStorage();
+    const as = (userId: string) => kv.set('session', JSON.stringify({ userId }));
+    kv.set('users', JSON.stringify([{ id: 'thu', role: 'teacher' }, { id: 'nam', role: 'teacher' }, { id: 'qt', role: 'admin' }]));
+    const d = new DemoConnectSource(kv);
+    as('thu');
+    await d.saveApp(app, true);
+    expect((await d.listApps()).map((a) => a.id)).toEqual(['app-thu']);
+    expect((await d.listLtiTools()).map((a) => [a.id, a.scope])).toEqual([['app-thu', 'teacher']]);
+    await expect(d.saveApp({ ...app, id: 'chung', scope: 'school' }, true)).rejects.toThrow(/không có quyền/);
+    await expect(d.saveApp({ ...app, id: 'nhung', allowedOrigins: ['https://app.vn'] }, true)).rejects.toThrow(/LTI/);
+    as('nam');
+    expect(await d.listApps()).toEqual([]);
+    expect(await d.listLtiTools()).toEqual([]);
+    await expect(d.saveApp({ ...app, name: 'Hỏng' }, false)).rejects.toThrow(/không có quyền/);
+    await expect(d.deleteApp('app-thu')).rejects.toThrow(/không có quyền/);
+    as('qt');
+    expect((await d.listApps()).length).toBe(3);
+    await d.saveApp({ ...app, scope: undefined, enabled: false, adminOff: true }, false);
+    as('thu');
+    expect((await d.listApps())[0]).toMatchObject({ enabled: false, adminOff: true, scope: 'teacher' });
+    await expect(d.saveApp(app, false)).rejects.toThrow(/quản trị đã tắt/);
+  });
+  it('Supabase chưa chạy SQL 40: danh sách vẫn mở được, thêm app riêng thì báo cần SQL 40', async () => {
+    const miss = { code: '42703', message: 'column external_apps.scope does not exist' };
+    const cols: string[] = [];
+    const row = { id: 'a', name: 'A', description: '', allowed_origins: [], enabled: true, created_at: '2026-12-01', lti: null, created_by: 'qt' };
+    const sb = {
+      auth: { getSession: async () => ({ data: { session: { user: { id: 'thu' } } } }) },
+      from: () => ({
+        select: (c: string) => { cols.push(c); return { order: async () => (c.includes('scope') ? { data: null, error: miss } : { data: [row], error: null }) }; },
+        insert: async () => ({ error: { code: 'PGRST204', message: "Could not find the 'scope' column" } }),
+      }),
+    } as unknown as V2Client;
+    const s = new SupabaseConnectSource(sb);
+    expect(await s.listApps()).toEqual([expect.objectContaining({ id: 'a', scope: 'school', adminOff: false })]);
+    expect(cols).toHaveLength(2);
+    await expect(s.saveApp(app, true)).rejects.toThrow(/SQL 40/);
   });
 });
 

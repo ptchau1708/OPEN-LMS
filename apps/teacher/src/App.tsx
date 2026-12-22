@@ -138,6 +138,7 @@ export function App() {
         <Route path="bao-cao-bai-giao" element={<Suspense fallback={<Loading />}><AssignReport user={user} /></Suspense>} />
         <Route path="doi-mat-khau" element={<Suspense fallback={<Loading />}><ChangePassword /></Suspense>} />
         <Route path="trang-hoc" element={<Suspense fallback={<Loading />}><ClassPages user={user} /></Suspense>} />
+        <Route path="ung-dung-cua-toi" element={user.role === 'admin' ? <Navigate to="/quan-tri/ung-dung" replace /> : <Suspense fallback={<Loading />}><ConnectApps mine /></Suspense>} />
         <Route path="xuat-nhap" element={<Suspense fallback={<Loading />}><BridgePage user={user} /></Suspense>} />
         <Route path="quan-tri/lop" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminClasses /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminUsers /></Suspense> : <AdminOnly />} />

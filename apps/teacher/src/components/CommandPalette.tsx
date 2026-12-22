@@ -74,7 +74,7 @@ export function CommandPalette({ user, open, onClose }: { user: Profile; open: b
     ACTIONS.forEach((a) => out.push({ id: `a-${a.to}`, group: 'Thao tác nhanh', label: a.label, icon: a.icon, to: a.to, hay: fold(`${a.label} ${a.keywords}`) }));
     NAV.forEach((i) => {
       const section = NAV_GROUPS.find((g) => g.id === i.group)?.label ?? '';
-      if (i.admin && user.role !== 'admin') return;
+      if (user.role === 'admin' ? i.teacher : i.admin) return;
       out.push({ id: `p-${i.to}`, group: 'Trang', label: i.label, sub: section || undefined, icon: i.icon, color: i.color, to: i.to, hay: fold(`${i.label} ${i.keywords ?? ''} ${section}`) });
     });
     clsList.forEach((c) => out.push({ id: `c-${c.id}`, group: 'Lớp', label: `Lớp ${c.name}`, sub: `Khối ${c.grade} · bản đồ kiến thức`, icon: 'team', color: C.sky, to: `/lop/${c.id}/ban-do-kien-thuc`, hay: fold(`lop ${c.name} khoi ${c.grade}`) }));

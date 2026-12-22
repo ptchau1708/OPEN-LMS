@@ -15,7 +15,7 @@ function useCs() {
   return () => getConnectSource(ds);
 }
 
-/** Quản trị: sổ đăng kí app ngoài. */
+/** Sổ đăng kí app ngoài: quản trị thấy hết, giáo viên chỉ thấy app riêng của mình. */
 export function useExternalApps() {
   const cs = useCs();
   return useQuery({ queryKey: connectKeys.apps, queryFn: async () => (await cs()).listApps() });

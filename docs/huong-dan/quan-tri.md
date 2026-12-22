@@ -84,6 +84,10 @@ Chỉ đăng kí app nhà trường tin cậy. Điểm từ app ngoài hiện ri
 thêm ở đây rồi GV chọn bài ở *Trang học*. Chi tiết: `docs/KET_NOI_APP_NGOAI.md`, `docs/KET_NOI_LTI.md`.
 Gửi cho người viết app LTI: tệp *lti_config.json* (nút **Cấu hình LTI**) kèm `docs/LTI13_HUONG_DAN_KET_NOI.md`.
 
+**App riêng của giáo viên**: giáo viên tự thêm app ở *Ứng dụng của tôi*, chỉ người đó và học sinh lớp người đó dạy thấy. Danh sách ở đây
+có cả các app này, ghi tên giáo viên. **Tắt** thì giáo viên không tự bật lại được; **Cho cả trường dùng** để chuyển thành app chung.
+Chi tiết: `docs/UNG_DUNG_RIENG.md`.
+
 **Trang được phép nhúng** (trong *Trang học*): danh sách trang web được hiện trong bài giảng và Trang học (có sẵn YouTube,
 Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). GV và quản trị đều thêm / bớt được.
 
@@ -163,6 +167,7 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | TV báo "Quản trị trường chạy SQL 21" | Chạy SQL 21 (màn hình lớp không cần đăng nhập) |
 | Người mới đăng kí báo "Đang chờ quản trị duyệt" | Đúng như thiết kế: vào **Duyệt tài khoản** |
 | Trang đăng kí / duyệt / sao lưu báo cần SQL 39 | Chạy `supabase/migrations/20261222000001_v2_duyet_tai_khoan.sql` trong SQL Editor |
+| Ứng dụng của tôi (app giáo viên) báo cần SQL 40 | Triển khai lại hàm `lti`, rồi chạy `supabase/migrations/20261222000002_v2_ung_dung_rieng.sql` (`docs/UNG_DUNG_RIENG.md`) |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |

@@ -3,7 +3,7 @@
  * OPEN-EDU (mục "Ứng dụng học"). Kèm danh sách "Trang được phép nhúng" (GV và quản trị đều thêm / bớt được).
  */
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import {
   buildPageTree, flattenTree, isEmbeddable, launchStartUrl, MAX_PAGE_DEPTH, moveAmongSiblings, parentOptions, siteOrigin, useAddEmbedSite, useClassPages,
@@ -142,11 +142,11 @@ export default function ClassPages({ user }: { user: Profile }) {
 
       <section className="tc-card">
         <header className="tc-card__head"><h2>Bài trong ứng dụng học tập (LTI)</h2></header>
-        {!(tools.data ?? []).length ? <p className="tc-small tc-muted">Chưa có ứng dụng LTI nào. Quản trị thêm ở “Ứng dụng kết nối”.</p> : (
+        {!(tools.data ?? []).length ? <p className="tc-small tc-muted">Chưa có ứng dụng nào. {user.role === 'admin' ? <>Thêm ở <Link to="/quan-tri/ung-dung">Ứng dụng kết nối</Link>.</> : <>Thầy/cô thêm app của mình ở <Link to="/ung-dung-cua-toi">Ứng dụng của tôi</Link>, hoặc nhờ quản trị thêm app dùng chung.</>}</p> : (
           <ul className="pg-list">
             {(tools.data ?? []).map((t) => (
               <li key={t.id}>
-                <div className="pg-list__main"><strong>{t.name}</strong>{t.description ? <span className="tc-small tc-muted">{t.description}</span> : null}</div>
+                <div className="pg-list__main"><span><strong>{t.name}</strong>{t.scope === 'teacher' ? <> <span className="tc-chip">App riêng của tôi</span></> : null}</span>{t.description ? <span className="tc-small tc-muted">{t.description}</span> : null}</div>
                 <span className="pg-list__actions">
                   {t.deepLinkUrl ? <Btn size="sm" kind="primary" disabled={!issuer || !cls} onClick={() => pickInApp(t)} title={!issuer ? 'Cần nối Supabase' : undefined}>Chọn bài trong app</Btn> : null}
                   <Btn size="sm" disabled={!cls || save.isPending} onClick={() => addWholeApp(t)}>Thêm cả ứng dụng</Btn>

@@ -15,6 +15,8 @@ Hai mức đầu ghi dữ liệu **cùng một định dạng (xAPI)**: câu tr�
 Dành cho app đã viết sẵn theo chuẩn **LTI 1.3** — ví dụ app luyện đọc hiểu dùng **FastAPI + pylti1p3**. Học sinh mở app
 từ OPEN-EDU, app biết em là ai, lớp nào, và gửi điểm về **hồ sơ học tập** của em (giáo viên xem ở “Hồ sơ học sinh”).
 
+Quản trị thêm app dùng chung cho cả trường; giáo viên tự thêm app riêng cho lớp mình ở **Ứng dụng của tôi** — xem `docs/UNG_DUNG_RIENG.md`.
+
 App không dùng LTI (trang HTML đơn giản) thì dùng cách nhẹ hơn: `openedu-connect.js` — xem `docs/KET_NOI_APP_NGOAI.md`.
 
 > **Người viết app:** đọc `docs/LTI13_HUONG_DAN_KET_NOI.md`. Đó là hướng dẫn kết nối đầy đủ cho mọi ngôn ngữ, có từng

@@ -19,6 +19,9 @@ export interface LtiConfig {
   publicKey?: string;
 }
 
+/** 'school' = app chung, quản trị thêm · 'teacher' = app riêng của một giáo viên (docs/UNG_DUNG_RIENG.md). */
+export type AppScope = 'school' | 'teacher';
+
 /** App LTI đang bật — phần học sinh / giáo viên thấy để mở app. */
 export interface LtiToolPublic {
   id: string;
@@ -29,6 +32,8 @@ export interface LtiToolPublic {
   loginUrl: string;
   launchUrl: string;
   deepLinkUrl?: string | null;
+  /** 'teacher' = app riêng của giáo viên (chỉ người thêm và học sinh lớp người đó dạy thấy). */
+  scope?: AppScope;
 }
 
 /** Tham số app ngoài gửi tới trang /lti/auth (bước 2 của OIDC). */
@@ -48,10 +53,16 @@ export interface ExternalApp {
   createdAt: string;
   /** null = không dùng LTI (chỉ dùng openedu-connect.js). */
   lti: LtiConfig | null;
+  scope: AppScope;
+  /** Quản trị đã tắt app riêng này: giáo viên không tự bật lại được. */
+  adminOff: boolean;
+  /** Mã và tên người đã thêm (null = không rõ). */
+  ownerId: string | null;
+  ownerName?: string;
 }
 /** Phần học sinh (trang /ket-noi) được biết về app. */
 export type ExternalAppPublic = Pick<ExternalApp, 'id' | 'name' | 'allowedOrigins'>;
-export type ExternalAppInput = Pick<ExternalApp, 'id' | 'name' | 'description' | 'allowedOrigins' | 'enabled'> & { lti?: LtiConfig | null };
+export type ExternalAppInput = Pick<ExternalApp, 'id' | 'name' | 'description' | 'allowedOrigins' | 'enabled'> & { lti?: LtiConfig | null; scope?: AppScope; adminOff?: boolean };
 
 /** Một kết quả học do app ngoài gửi về. Không đổi sao/xu, không đổi mức thành thạo. */
 export interface ExternalActivity {
@@ -96,11 +107,11 @@ export interface ConnectMessage {
 }
 
 export interface ConnectSource {
-  /** Quản trị: toàn bộ sổ đăng kí. */
+  /** Quản trị: toàn bộ sổ đăng kí. Giáo viên: chỉ app riêng của mình. */
   listApps(): Promise<ExternalApp[]>;
-  /** Quản trị: thêm (isNew) hoặc sửa. */
+  /** Thêm (isNew) hoặc sửa. Quản trị: mọi app. Giáo viên: app riêng của mình (scope 'teacher'). */
   saveApp(input: ExternalAppInput, isNew: boolean): Promise<void>;
-  /** Quản trị: xóa (chỉ được khi app chưa có dữ liệu). */
+  /** Xóa (chỉ được khi app chưa có dữ liệu). */
   deleteApp(id: string): Promise<void>;
   /** Người đã đăng nhập: app đang bật, hoặc null. */
   getApp(id: string): Promise<ExternalAppPublic | null>;

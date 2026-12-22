@@ -296,3 +296,74 @@ describe('Lưu trạng thái qua nền tảng (app trong khung)', () => {
     expect(st.handle('https://doc.vn', { type: 'khac' })).toBeNull();
   });
 });
+
+describe('LTI: app riêng của giáo viên (chỉ lớp người đó dạy)', () => {
+  // gv1 dạy 5a1 (hs1); gv2 dạy 5a2 (hs2) và dạy cùng 5a1. App 'luyen-doc' (cid) là app riêng của gv1.
+  async function rieng(ownerId: string | null = 'gv1') {
+    const s = await setup();
+    s.store.data.tools[0].ownerId = ownerId;
+    s.store.data.tools[0].deepLinkUrl = `${TOOL}/lti/chon-bai`;
+    s.store.data.users.push({ id: 'gv2', name: 'Thầy Nam', role: 'teacher' }, { id: 'qt', name: 'Quản trị', role: 'admin' });
+    s.store.data.contexts[1].teachers.push('gv2');
+    s.store.data.contexts[0].teachers.push('gv2');
+    s.store.data.contexts[0].teachers.push('qt');
+    s.store.data.pages = [
+      { id: 'p1', contextId: '5a1', appId: 'luyen-doc', title: 'Bài 1' },
+      { id: 'p2', contextId: '5a2', appId: 'luyen-doc', title: 'Bài 2' },
+    ];
+    const t = await (await s.token()).json() as { access_token: string };
+    const api = (path: string, body?: unknown) => s.call(path, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { ...s, api };
+  }
+
+  it('mở app: người thêm và học sinh lớp người đó dạy được; lớp khác, giáo viên khác thì không', async () => {
+    const { authorize } = await rieng();
+    expect((await authorize('hs1', { lti_message_hint: '5a1' })).status).toBe(200);
+    expect((await authorize('gv1', { lti_message_hint: '5a1' })).status).toBe(200);
+    expect((await authorize('hs1', { lti_message_hint: 'page:p1' })).status).toBe(200);
+    for (const [uid, hint] of [['hs2', '5a2'], ['hs2', ''], ['hs2', 'page:p2'], ['gv2', '5a1'], ['gv2', '5a2'], ['gv2', 'dl:5a1'], ['gv2', 'page:p1']] as const) {
+      const r = await authorize(uid, hint ? { lti_message_hint: hint } : {});
+      expect(r.status, `${uid} ${hint}`).toBe(403);
+    }
+    expect((await authorize('qt', { lti_message_hint: 'page:p1' })).status).toBe(200);
+  });
+
+  it('em học hai lớp: không ghi hint thì vào lớp của chủ app; hint lớp kia thì bị chặn', async () => {
+    const { authorize, store } = await rieng();
+    store.data.contexts.reverse();
+    store.data.contexts.find((c) => c.id === '5a2')?.learners.push('hs1');
+    const r = await authorize('hs1', {});
+    const c = decodeJwt(((await r.json()) as { fields: { id_token: string } }).fields.id_token).payload;
+    expect((c[`${LTI_CLAIM}context`] as { id: string }).id).toBe('5a1');
+    expect((await authorize('hs1', { lti_message_hint: '5a2' })).status).toBe(403);
+  });
+
+  it('cột điểm và xAPI: app không đọc, không ghi được ở lớp giáo viên khác', async () => {
+    const { api, store } = await rieng();
+    expect((await api('/ags/5a1/lineitems', { label: 'Bài 1', scoreMaximum: 10 })).status).toBe(201);
+    expect((await api('/ags/5a2/lineitems', { label: 'Bài 1', scoreMaximum: 10 })).status).toBe(403);
+    expect((await api('/ags/5a2/lineitems')).status).toBe(403);
+    const li = await store.createLineItem({ appId: 'luyen-doc', contextId: '5a2', label: 'Cũ', scoreMaximum: 10 });
+    expect((await api(`/ags/5a2/lineitems/${li.id}/scores`, { userId: 'hs2', scoreGiven: 10, scoreMaximum: 10, activityProgress: 'Completed', gradingProgress: 'FullyGraded', timestamp: new Date().toISOString() })).status).toBe(403);
+    expect((await api(`/ags/5a2/lineitems/${li.id}/results`)).status).toBe(403);
+    const st = (name: string) => ({ actor: { account: { homePage: 'open-edu', name } }, verb: { id: 'http://adlnet.gov/expapi/verbs/answered' }, object: { id: 'https://doc.vn/c1' }, result: { success: true } });
+    expect((await api('/xapi/statements', st('hs1'))).status).toBe(200);
+    expect((await api('/xapi/statements', [st('hs1'), st('hs2')])).status).toBe(403);
+    expect(store.xapi).toHaveLength(1);
+  });
+
+  it('người thêm không còn (null) hoặc thôi dạy lớp: không ai mở được', async () => {
+    expect((await (await rieng(null)).authorize('hs1', { lti_message_hint: '5a1' })).status).toBe(403);
+    const { authorize, store } = await rieng();
+    store.data.contexts[0].teachers = ['gv2'];
+    expect((await authorize('hs1', { lti_message_hint: '5a1' })).status).toBe(403);
+  });
+
+  it('app chung của trường: như cũ', async () => {
+    const { authorize, api, store } = await rieng();
+    delete store.data.tools[0].ownerId;
+    expect((await authorize('hs2', { lti_message_hint: '5a2' })).status).toBe(200);
+    expect((await authorize('gv2', { lti_message_hint: '5a2' })).status).toBe(200);
+    expect((await api('/ags/5a2/lineitems', { label: 'Bài 1', scoreMaximum: 10 })).status).toBe(201);
+  });
+});

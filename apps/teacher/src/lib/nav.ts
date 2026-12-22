@@ -17,6 +17,8 @@ export interface NavItem {
   /** Nhóm trên thanh bên; không có = luôn hiện trên cùng. */
   group?: NavGroupId;
   admin?: boolean;
+  /** Mục chỉ dành cho giáo viên (quản trị có trang riêng tương đương). */
+  teacher?: boolean;
   /** Từ khóa thêm cho ô tìm nhanh (không dấu). */
   keywords?: string;
   /** Khóa đếm việc cần làm (lib/todayWork). */
@@ -51,6 +53,7 @@ export const NAV: NavItem[] = [
   { group: 'day', to: '/truc-tiep', label: 'Trực tiếp', icon: 'tv', color: C.red, match: /^\/truc-tiep/, keywords: 'lop truc tiep tv trinh chieu' },
   { group: 'day', to: '/on-thi', label: 'Ôn thi', icon: 'scroll', color: C.amber, match: /^\/on-thi/, keywords: 'on thi trang nguyen vioedu violympic luyen thi de word' },
   { group: 'day', to: '/trang-hoc', label: 'Trang học', icon: 'puzzle', color: C.indigo, keywords: 'trang noi dung nhung web' },
+  { group: 'day', to: '/ung-dung-cua-toi', label: 'Ứng dụng của tôi', icon: 'puzzle', color: C.violet, teacher: true, keywords: 'them app rieng lti ung dung ngoai ket noi' },
   { group: 'day', to: '/thao-luan', label: 'Thảo luận', icon: 'team', color: C.cyan, match: /^\/thao-luan/, keywords: 'thao luan tro chuyen y kien' },
   { group: 'day', to: '/ki-nang', label: 'Danh mục kĩ năng', icon: 'puzzle', color: C.violet, keywords: 'ky nang chuong trinh' },
   { group: 'giao', to: '/giao-bai', label: 'Giao bài', icon: 'check', color: C.green, keywords: 'bai tap ve nha han nop' },

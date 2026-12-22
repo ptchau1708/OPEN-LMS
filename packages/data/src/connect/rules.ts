@@ -1,4 +1,5 @@
 /** Cầu nối với app ngoài — hàm thuần (kiểm thử: __tests__/connect.test.ts). */
+import { foldVietnamese } from '../text';
 import type { ExternalActivity } from './types';
 
 export const APP_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
@@ -128,6 +129,14 @@ export function newLtiClientId(): string {
   const b = new Uint8Array(12);
   crypto.getRandomValues(b);
   return `openedu-${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Mã app riêng của giáo viên: tự đặt từ tên (vd "Đọc hiểu vui" → doc-hieu-vui-3f9a1c), để không đụng mã app của người khác. */
+export function newAppId(name: string): string {
+  const b = new Uint8Array(3);
+  crypto.getRandomValues(b);
+  const slug = foldVietnamese(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+  return `${slug || 'app'}-${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Lỗi đầu tiên của cấu hình LTI (tiếng Việt), hoặc null nếu hợp lệ. */
