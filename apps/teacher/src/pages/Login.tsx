@@ -52,6 +52,7 @@ export function Login({ wrongRole }: { wrongRole: Profile | null }) {
           <Btn kind="primary" size="lg" type="submit" disabled={signIn.isPending || !u}>{signIn.isPending ? 'Đang đăng nhập…' : 'Đăng nhập'}</Btn>
         </form>
         <p className="tc-muted"><a href={`${learnerBase()}/quen-mat-khau`} data-testid="login-forgot">Quên mật khẩu?</a> Đăng nhập bằng tên đăng nhập thì nhờ quản trị trường cấp lại.</p>
+        <p className="tc-muted" data-testid="login-signup">Chưa có tài khoản? <a href={`${learnerBase()}/dang-ky`}>Đăng kí</a> — quản trị trường duyệt xong là dùng được.</p>
         {ds.mode === 'demo' && quick.length ? (
           <section className="tc-login__demo">
             <h2>Tài khoản mẫu (chế độ demo, mật khẩu 123456)</h2>

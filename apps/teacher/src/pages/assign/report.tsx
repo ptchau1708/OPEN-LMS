@@ -13,9 +13,9 @@ import {
   useAssignments, useCreateAssignment, useDataSource, useItemsByIds, useLessons, useStudents,
   type AssignmentReport, type ReportPeriod, type StudentResult,
 } from '@openedu/data';
-import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { Avatar, Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ClassPicker, useClassPick } from '../../lib/assess';
-import { cx, fmtDateTime, shorten, toLocalInput } from '../../lib/format';
+import { cx, dueProblem, fmtDateTime, shorten, toLocalInput } from '../../lib/format';
 
 /** Xuất Excel (mã ghi Excel nằm trong gói cầu nối dữ liệu). */
 async function saveXlsx(name: string, build: (m: typeof bridge) => Uint8Array) {
@@ -72,7 +72,7 @@ export function RetryDialog({ base, rounds, report, students, me, onClose, onDon
   const root = rounds[0] ?? base;
   const [title, setTitle] = useState(root.title.replace(/\s*\(lượt \d+\)$/i, ''));
   const ids = who === 'all' ? [] : who === 'weak' ? weak : picked;
-  const bad = (who !== 'all' && !ids.length) || !dueAt || new Date(dueAt) < new Date(openAt);
+  const bad = (who !== 'all' && !ids.length) || !dueAt || !!dueProblem(openAt, dueAt);
   const submit = () => create.mutate({
     targetType: base.targetType, targetId: base.targetId, title: title.trim() || root.title, classId: base.classId, studentIds: ids,
     openAt: new Date(openAt).toISOString(), dueAt: new Date(dueAt).toISOString(), createdBy: me.id,
@@ -104,10 +104,11 @@ export function RetryDialog({ base, rounds, report, students, me, onClose, onDon
             </div>
           ) : null}
         </div>
-        <div className="tc-grid2 tc-grid2--tight">
-          <Field label="Mở lúc"><input className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
-          <Field label="Hạn nộp"><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
+        <div className="tc-grid2 tc-grid2--tight tc-grid2--dates">
+          <Field label="Mở lúc"><DateInput className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
+          <Field label="Hạn nộp"><DateInput className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
         </div>
+        {dueProblem(openAt, dueAt) ? <p className="tc-small tc-warn" role="alert">{dueProblem(openAt, dueAt)}</p> : null}
         <LateField value={late} onChange={setLate} />
         <ErrorNote error={create.error} />
       </div>
@@ -233,7 +234,7 @@ export default function AssignReportPage({ user }: { user: Profile }) {
       </>} />
       <div className="tc-toolbar">
         <Seg label="Đợt" value={period} onChange={setPeriod} options={(Object.keys(PERIOD_LABEL) as ReportPeriod[]).map((p) => ({ value: p, label: PERIOD_LABEL[p] }))} />
-        <input className="tc-input" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày trong đợt" />
+        <DateInput className="tc-input" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày trong đợt" />
         <strong data-testid="report-range">{range.label}</strong>
         <span className="tc-ebar__spacer" />
         {reports.length ? <span className="tc-small tc-muted">{reports.length} bài · điểm TB {avg ?? '—'}{avg !== null ? '%' : ''}</span> : null}

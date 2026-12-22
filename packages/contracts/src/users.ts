@@ -23,6 +23,19 @@ export interface Profile {
   externalCode?: string;
   /** Đang dùng mật khẩu tạm do thầy/cô / quản trị cấp → phải đổi trước khi dùng tiếp (docs/MAT_KHAU.md). */
   mustChangePassword?: boolean;
+  /** Tự đăng kí, quản trị CHƯA duyệt (SQL 39, docs/DUYET_TAI_KHOAN.md) → app chỉ hiện màn chờ. Đã duyệt thì không có trường này. */
+  approval?: AccountApproval;
+}
+
+/** Vai trò người mới xin khi tự đăng kí (không bao giờ là quản trị). */
+export type SignupRole = 'student' | 'teacher' | 'parent';
+
+export interface AccountApproval {
+  status: 'pending' | 'rejected';
+  wantRole: SignupRole;
+  /** Lí do từ chối (nếu quản trị có ghi). */
+  reason?: string;
+  requestedAt: string;
 }
 
 export interface StudentSettings {

@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes } from 'react-router';
 import { CatalogGate, useCurrentUser, useEmbedOriginsSync } from '@openedu/data';
 import { setEmbedOrigins } from '@openedu/lesson-player';
 import { Layout } from './components/Layout';
 import { FocusGradeProvider } from './lib/focusGrade';
-import { Loading } from './components/common';
+import { Empty, Loading } from './components/common';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Lessons } from './pages/Lessons';
@@ -65,14 +65,18 @@ const ArenaHome = lazy(() => import('./pages/arena/ArenaHome'));
 const CupDetail = lazy(() => import('./pages/arena/CupDetail'));
 const CupTv = lazy(() => import('./pages/arena/CupTv'));
 const Certificates = lazy(() => import('./pages/arena/Certificates'));
+const Waiting = lazy(() => import('./pages/Waiting'));
+const AdminSignups = lazy(() => import('./pages/admin/Signups'));
 const ForcedChange = lazy(() => import('./pages/Password').then((m) => ({ default: m.ForcedChange })));
 
 export function App() {
   const me = useCurrentUser();
-  const staff = me.data?.role === 'teacher' || me.data?.role === 'admin';
+  const staff = !me.data?.approval && (me.data?.role === 'teacher' || me.data?.role === 'admin');
   useEmbedOriginsSync(setEmbedOrigins, staff);
   if (me.isLoading) return <div className="tc-app theme-pro tc-center"><Loading /></div>;
   const user = me.data;
+  // Tự đăng kí, quản trị chưa duyệt → chỉ thấy màn chờ.
+  if (user?.approval) return <Suspense fallback={<Loading />}><Waiting user={user} /></Suspense>;
   if (!user || (user.role !== 'teacher' && user.role !== 'admin')) return <Login wrongRole={user ?? null} />;
   // Mật khẩu tạm do quản trị cấp → đổi trước khi vào (docs/MAT_KHAU.md).
   if (user.mustChangePassword) return <Suspense fallback={<Loading />}><ForcedChange user={user} /></Suspense>;
@@ -135,15 +139,28 @@ export function App() {
         <Route path="doi-mat-khau" element={<Suspense fallback={<Loading />}><ChangePassword /></Suspense>} />
         <Route path="trang-hoc" element={<Suspense fallback={<Loading />}><ClassPages user={user} /></Suspense>} />
         <Route path="xuat-nhap" element={<Suspense fallback={<Loading />}><BridgePage user={user} /></Suspense>} />
-        <Route path="quan-tri/lop" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminClasses /></Suspense> : <Navigate to="/" replace />} />
-        <Route path="quan-tri/tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminUsers /></Suspense> : <Navigate to="/" replace />} />
-        <Route path="quan-tri/luu-tru" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminStorage /></Suspense> : <Navigate to="/" replace />} />
-        <Route path="quan-tri/cai-dat" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminSettings /></Suspense> : <Navigate to="/" replace />} />
-        <Route path="quan-tri/ung-dung" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><ConnectApps /></Suspense> : <Navigate to="/" replace />} />
+        <Route path="quan-tri/lop" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminClasses /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminUsers /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/duyet-tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminSignups /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/luu-tru" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminStorage /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/cai-dat" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminSettings /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/ung-dung" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><ConnectApps /></Suspense> : <AdminOnly />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
     </FocusGradeProvider>
     </CatalogGate>
+  );
+}
+
+/** GV mở địa chỉ của quản trị (vd bấm link được gửi): nói rõ thay vì lặng lẽ đưa về Tổng quan. */
+function AdminOnly() {
+  return (
+    <div className="tc-page" data-testid="admin-only">
+      <Empty icon="lock" title="Trang này chỉ dành cho quản trị trường">
+        <p className="tc-muted">Cần dùng trang này, thầy/cô nhờ quản trị trường làm giúp hoặc đăng nhập bằng tài khoản quản trị.</p>
+        <Link className="tc-btn tc-btn--primary" to="/">Về Tổng quan</Link>
+      </Empty>
+    </div>
   );
 }

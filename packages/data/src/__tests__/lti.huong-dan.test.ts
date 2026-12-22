@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { MemoryLtiStore, SCOPE, decodeJwt, generateKeyPair, handleLti, toolConfigJson, verifyJwt, type Json, type LtiDeps } from '../lti';
 
 const ROOT = resolve(__dirname, '../../../..');
-const DOC = readFileSync(resolve(ROOT, 'docs/LTI13_HUONG_DAN_KET_NOI.md'), 'utf8');
+// Git trên Windows có thể đổi xuống dòng thành \r\n khi lấy tệp về.
+const DOC = readFileSync(resolve(ROOT, 'docs/LTI13_HUONG_DAN_KET_NOI.md'), 'utf8').replace(/\r\n/g, '\n');
 
 /** Nội dung khối mã ngay sau dấu `<!-- kiem-thu:<tên> -->`. */
 function block(name: string): string {

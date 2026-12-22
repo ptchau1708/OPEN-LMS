@@ -127,6 +127,35 @@ export function GroupField({ label, help, children }: { label: string; help?: Re
   );
 }
 
+const DOW = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+/** "2026-12-22T20:00" → "Thứ Ba, 22/12/2026 · 20:00" (không phụ thuộc ngôn ngữ của trình duyệt). */
+export function dateText(value: string): string {
+  const d = new Date(value.length === 10 ? `${value}T00:00` : value);
+  if (!value || Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${DOW[d.getDay()]}, ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}${value.length > 10 ? ` · ${p(d.getHours())}:${p(d.getMinutes())}` : ''}`;
+}
+/** Ô chọn ngày (giờ) kèm dòng ngày viết đầy đủ: ô của trình duyệt tiếng Anh hiện 12/22/2026, dễ nhầm ngày với tháng. */
+export function DateInput(props: React.InputHTMLAttributes<HTMLInputElement> & { type: 'date' | 'datetime-local'; value: string }) {
+  const text = dateText(props.value);
+  return (
+    <span className="tc-date">
+      <input {...props} />
+      {text ? <small aria-hidden="true">{text}</small> : null}
+    </span>
+  );
+}
+
+/** Nhắc "còn phần đang làm dở" sau khi mở lại trang (lib/draft.ts). */
+export function DraftNote({ onDrop, children }: { onDrop: () => void; children: ReactNode }) {
+  return (
+    <div className="tc-alert tc-alert--info tc-row tc-wrap" role="status" data-testid="draft-note">
+      <span>{children}</span>
+      <Btn size="sm" onClick={onDrop} data-testid="draft-drop">Bỏ phần đang dở</Btn>
+    </div>
+  );
+}
+
 export function PageHead({ title, sub, actions, icon, color }: { title: string; sub?: ReactNode; actions?: ReactNode; icon?: IconName; color?: string }) {
   // Ô biểu tượng màu ở đầu trang: lấy theo mục thanh bên của trang đang xem (lib/nav.ts).
   const item = navFor(useLocation().pathname);

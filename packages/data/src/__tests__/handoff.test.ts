@@ -69,6 +69,7 @@ describe('đăng nhập chung — Supabase (client giả)', () => {
         setSession: async (t: { access_token: string; refresh_token: string }) => { calls.push(`set:${t.access_token}:${t.refresh_token}`); return { error: null }; },
       },
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+      rpc: async () => ({ data: null, error: null }),
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ds = new SupabaseDataSource(fake as any);

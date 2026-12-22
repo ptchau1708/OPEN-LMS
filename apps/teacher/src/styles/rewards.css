@@ -6,7 +6,7 @@
 .tc-garden__side { display: flex; flex-direction: column; gap: 16px; }
 .tc-garden__h { margin: 0 0 10px; font-size: 16px; }
 .tc-garden__plants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.tc-garden__plant { display: flex; flex-direction: column; align-items: center; padding: 4px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); font: inherit; font-size: 12px; cursor: pointer; text-align: center; }
+.tc-garden__plant { display: flex; flex-direction: column; align-items: center; padding: 4px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); font: inherit; font-size: 13px; cursor: pointer; text-align: center; }
 .tc-garden__plant.is-on { border-color: var(--p-accent); box-shadow: 0 0 0 3px var(--p-accent-soft); }
 .tc-garden__pots { display: flex; flex-wrap: wrap; gap: 4px; }
 .tc-garden form > * + * { margin-top: 12px; }

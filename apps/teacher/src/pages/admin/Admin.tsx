@@ -3,10 +3,10 @@ import { builtinSubject, SUBJECTS, subjectGradeNote, TT27_TERM_LABEL, type Accou
 import {
   accountSlipRows, csvFileName, downloadText, generateStudentAccounts, importSampleContent, parseNameList, toCsv, useCurrentUser, useDataSource, useItems,
   type ImportProgress, type ImportReport,
-  useBulkCreateStudents, useClasses, useCreateTeacher, useResetPassword, useSaveClass, useSaveSchoolSettings, useSchoolSettings, useSchoolUsers, useStaffGoogleEmails,
+  useBulkCreateStudents, useClasses, useCreateTeacher, useSaveClass, useSaveSchoolSettings, useSchoolSettings, useSchoolUsers, useStaffGoogleEmails,
 } from '@openedu/data';
 import { Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
-import { AccountSlipCard } from './util';
+import { AccountSlipCard, ResetPasswordDialog } from './util';
 import { GoogleEmailCell } from './GoogleEmail';
 import '../../styles/admin.css';
 import { useFocusGrade } from '../../lib/focusGrade';
@@ -89,7 +89,7 @@ export function AdminUsers() {
   const all = useSchoolUsers();
   const bulk = useBulkCreateStudents();
   const createT = useCreateTeacher();
-  const reset = useResetPassword();
+  const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null);
   const gmails = useStaffGoogleEmails(tab === 'teacher');
   const gmailOf = useMemo(() => new Map((gmails.data ?? []).map((r) => [r.userId, r])), [gmails.data]);
   // null = CSDL chưa chạy SQL 38 → ẩn cột.
@@ -105,7 +105,7 @@ export function AdminUsers() {
   return (
     <div className="tc-page ad-page">
       <PageHead title="Tài khoản" sub="Tạo tài khoản giáo viên, học sinh hàng loạt, in phiếu, cấp lại mật khẩu (giáo viên nhận mật khẩu tạm, phải đổi khi đăng nhập). Phụ huynh: cấp lại ở mục Liên kết phụ huynh." actions={<Seg label="Loại tài khoản" value={tab} onChange={setTab} options={[{ value: 'student', label: 'Học sinh' }, { value: 'teacher', label: 'Giáo viên' }]} />} />
-      <ErrorNote error={bulk.error ?? createT.error ?? reset.error ?? users.error} />
+      <ErrorNote error={bulk.error ?? createT.error ?? users.error} />
       {tab === 'student' ? (
         <div className="ad-split">
           <section className="tc-card">
@@ -138,7 +138,7 @@ export function AdminUsers() {
                     <tr key={u.id}>
                       <td>{u.name}</td>
                       <td><code className="ad-code">{u.username}</code></td>
-                      <td className="ad-actions"><Btn size="sm" disabled={reset.isPending} onClick={() => reset.mutate(u.id, { onSuccess: (s) => setSlips({ list: [s], title: `mat-khau-${s.username}` }) })}>Đặt lại mật khẩu</Btn></td>
+                      <td className="ad-actions"><Btn size="sm" onClick={() => setResetFor({ id: u.id, name: u.name })} data-testid="user-reset-pw">Cấp lại mật khẩu</Btn></td>
                     </tr>
                   ))}
                 </tbody>
@@ -158,13 +158,14 @@ export function AdminUsers() {
                   <td><code className="ad-code">{u.username}</code></td>
                   <td>{(u.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name).filter(Boolean).join(', ') || <span className="tc-muted">–</span>}</td>
                   {showGmail ? <td><GoogleEmailCell row={gmailOf.get(u.id)} name={u.name} userId={u.id} /></td> : null}
-                  <td className="ad-actions"><Btn size="sm" disabled={reset.isPending} onClick={() => reset.mutate(u.id, { onSuccess: (s) => setSlips({ list: [s], title: `mat-khau-${s.username}` }) })}>Đặt lại mật khẩu</Btn></td>
+                  <td className="ad-actions"><Btn size="sm" onClick={() => setResetFor({ id: u.id, name: u.name })} data-testid="user-reset-pw">Cấp lại mật khẩu</Btn></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
       )}
+      {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
       <Dialog open={!!tForm} onClose={() => setTForm(null)} title="Thêm giáo viên"
         footer={<><Btn onClick={() => setTForm(null)}>Hủy</Btn><Btn kind="primary" disabled={!tForm?.name.trim() || createT.isPending} onClick={() => tForm && createT.mutate({ name: tForm.name, username: tForm.username || undefined }, { onSuccess: (s) => { setTForm(null); setSlips({ list: [s], title: `tai-khoan-${s.username}` }); } })}>Tạo & in phiếu</Btn></>}>
         {tForm ? (

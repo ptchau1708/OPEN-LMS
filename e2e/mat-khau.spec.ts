@@ -18,6 +18,7 @@ test('phụ huynh tự đổi mật khẩu rồi đăng nhập bằng mật kh�
   await page.goto(`${LEARNER}/dang-nhap`);
   await page.getByText('Mẹ bạn Minh An', { exact: true }).click();
   await page.waitForURL('**/phu-huynh');
+  await page.getByTestId('parent-menu').click();
   await page.getByTestId('parent-change-pw').click();
   await page.getByTestId('pw-current').fill('123456');
   await page.getByTestId('pw-new').fill('Meo-lan-2026');
@@ -25,6 +26,7 @@ test('phụ huynh tự đổi mật khẩu rồi đăng nhập bằng mật kh�
   await page.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
   await expect(page.getByText('Đã đổi mật khẩu!')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await page.getByTestId('parent-menu').click();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await page.waitForURL('**/dang-nhap');
   await page.getByRole('button', { name: 'Đăng nhập bằng tên' }).click();
@@ -38,7 +40,12 @@ test('GVCN cấp lại mật khẩu cho phụ huynh lớp mình → phiếu mậ
   const w = watchErrors(page);
   await teacherLogin(page, 'colan');
   await spaGo(page, '/phu-huynh?the=lien-ket');
+  // Chạm nhầm thì Hủy được: mật khẩu cũ vẫn dùng
   await page.getByTestId('parent-reset-pw').first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click();
+  await expect(page.locator('.ad-slip--acc')).toHaveCount(0);
+  await page.getByTestId('parent-reset-pw').first().click();
+  await page.getByTestId('reset-pw-go').click();
   await expect(page.locator('.ad-slip--acc')).toContainText('Mật khẩu tạm');
   await expect(page.locator('.ad-slip--acc')).toContainText('Phụ huynh');
   w.expectClean();
@@ -50,8 +57,10 @@ test('quản trị cấp mật khẩu tạm cho giáo viên → giáo viên ph�
   await page.getByRole('radio', { name: 'Giáo viên' }).or(page.getByRole('button', { name: 'Giáo viên', exact: true })).first().click();
   const row = page.locator('tr', { hasText: 'Cô Lan' });
   await row.getByRole('button', { name: /mật khẩu/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Cô Lan');
+  await page.getByTestId('reset-pw-go').click();
   const temp = (await page.locator('.ad-slip__acc dd').nth(1).innerText()).trim();
-  expect(temp).toMatch(/^\d{6}$/);
+  expect(temp).toMatch(/^[a-z2-9]{10}$/);
   await page.locator('.tc-user__btn').click();
   await page.getByRole('menuitem', { name: /Đăng xuất/ }).click();
   await page.goto(`${TEACHER}/`);

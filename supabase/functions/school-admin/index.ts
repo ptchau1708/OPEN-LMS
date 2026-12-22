@@ -4,7 +4,10 @@
  *   { action: 'register-parent', login, password, name, code, relation? }   (KHÔNG cần đăng nhập)
  *       Kiểm tra mã liên kết TRƯỚC, rồi tạo tài khoản phụ huynh (email hoặc <SĐT>@parent.<miền>, đã xác nhận),
  *       gọi v2.redeem_guardian_code thay phụ huynh. Mã sai → không tạo tài khoản. → { ok, userId }
- *   { action: 'create-teacher', name, username?, password? }                (admin)  → AccountSlip
+ *   { action: 'sign-up', wantRole, login, password, name, note? }           (KHÔNG cần đăng nhập)
+ *       Người mới tự đăng kí (docs/DUYET_TAI_KHOAN.md): tạo tài khoản KHÔNG có vai trò → vào danh sách chờ duyệt
+ *       (v2.signup_requests, SQL 39). Quản trị duyệt thì mới có hồ sơ và dùng được. → { ok }
+ *   { action: 'create-teacher', name, username?, password? }                (admin)  → AccountSlip (mật khẩu tạm)
  *   { action: 'create-students', classId, names: string[] }                 (admin)  → { slips: AccountSlip[] }
  *   { action: 'reset-password', userId }     (admin: mọi TK; GVCN: HS lớp mình + phụ huynh của các em) → AccountSlip
  *       Phụ huynh / GV / admin nhận mật khẩu tạm (app_metadata.must_change_password = true).
@@ -12,7 +15,7 @@
  *
  * Mật khẩu chỉ trả về một lần trong phản hồi (để in phiếu), không lưu dạng chữ ở đâu cả.
  * Miền email HS/GV: STUDENT_EMAIL_DOMAIN (mặc định openlms.edu) — trùng VITE_STUDENT_EMAIL_DOMAIN của app.
- * config.toml: verify_jwt = false (register-parent không có JWT); các action khác tự kiểm tra bằng requireCaller.
+ * config.toml: verify_jwt = false (register-parent, sign-up không có JWT); các action khác tự kiểm tra bằng requireCaller.
  */
 import { HttpError, isObject, readJsonObject, serveJson } from '../_shared/http.ts';
 import { adminClient, fromPgError, requireCaller } from '../_shared/supabase.ts';
@@ -35,6 +38,15 @@ function password(): string {
   for (let i = 1; i < 6; i++) s += String(a[i] % 10);
   return s === '123456' || /^(\d)\1{5}$/.test(s) ? password() : s;
 }
+/** Mật khẩu tạm cho GV / phụ huynh / quản trị: 10 kí tự chữ thường + số, bỏ kí tự dễ nhầm (0 o 1 l i). */
+function tempPassword(): string {
+  const ABC = 'abcdefghjkmnpqrstuvwxyz';
+  const NUM = '23456789';
+  const a = new Uint32Array(10);
+  crypto.getRandomValues(a);
+  const s = Array.from(a, (x, i) => (i % 5 === 4 ? NUM : ABC + NUM)[x % (i % 5 === 4 ? NUM.length : ABC.length + NUM.length)]).join('');
+  return /[a-z]/.test(s) ? s : tempPassword();
+}
 function str(v: unknown, max = 200): string {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
@@ -45,9 +57,9 @@ async function usernameTaken(u: string): Promise<boolean> {
   return !!data;
 }
 
-async function createAuthUser(email: string, pw: string, name: string, app: Record<string, unknown>): Promise<string> {
+async function createAuthUser(email: string, pw: string, name: string, app: Record<string, unknown>, extra: Record<string, unknown> = {}): Promise<string> {
   const { data, error } = await adminClient().auth.admin.createUser({
-    email, password: pw, email_confirm: true, user_metadata: { name }, app_metadata: app,
+    email, password: pw, email_confirm: true, user_metadata: { ...extra, name }, app_metadata: app,
   });
   if (error || !data.user) {
     if (/already|exists|registered/i.test(error?.message ?? '')) throw new HttpError(409, 'Tài khoản này đã có trên hệ thống.', 'exists');
@@ -57,6 +69,56 @@ async function createAuthUser(email: string, pw: string, name: string, app: Reco
   return data.user.id;
 }
 
+/** Email (chữ thường) hoặc số điện thoại Việt Nam 10 số; sai dạng → báo lỗi. */
+function normalizeLogin(raw: string): string {
+  if (raw.includes('@')) {
+    const e = raw.toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new HttpError(400, 'Email chưa đúng dạng.', 'invalid');
+    return e;
+  }
+  const p = raw.replace(/[\s.\-()]/g, '').replace(/^\+84/, '0');
+  if (!/^0\d{9}$/.test(p)) throw new HttpError(400, 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.', 'invalid');
+  return p;
+}
+
+async function ipHash(req: Request): Promise<string> {
+  const ip = req.headers.get('cf-connecting-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`openedu:${ip || 'khong-ro'}`));
+  return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** Người mới tự đăng kí: chỉ tạo tài khoản đăng nhập + yêu cầu chờ duyệt, KHÔNG cấp vai trò nào. */
+async function signUp(req: Request, b: Record<string, unknown>) {
+  const role = str(b.wantRole, 20);
+  if (!['teacher', 'parent', 'student'].includes(role)) throw new HttpError(400, 'Chọn thầy/cô là giáo viên, phụ huynh hay học sinh nhé.', 'invalid');
+  const name = str(b.name, 80);
+  const note = str(b.note, 300);
+  const pw = typeof b.password === 'string' ? b.password : '';
+  if (name.length < 2) throw new HttpError(400, 'Nhập họ và tên nhé.', 'invalid');
+  if (pw.length < 6 || pw.length > 72) throw new HttpError(400, 'Mật khẩu cần 6–72 kí tự.', 'invalid');
+  const login = normalizeLogin(str(b.login, 120));
+  const email = login.includes('@') ? login : `${login}@parent.${DOMAIN}`;
+  // Địa chỉ của hệ thống (<tên>@openlms.edu…) chỉ nhà trường tạo được.
+  if (login.includes('@') && (login.endsWith(`@${DOMAIN}`) || login.endsWith(`@parent.${DOMAIN}`))) {
+    throw new HttpError(400, 'Dùng email của mình (ví dụ ten@gmail.com) hoặc số điện thoại nhé.', 'invalid');
+  }
+  const db = adminClient();
+  // Cổng chống đăng kí ồ ạt. CSDL chưa chạy SQL 39 → chưa mở đăng kí (nếu không, tài khoản mới sẽ dùng được ngay).
+  const gate = await db.rpc('signup_gate', { p_ip_hash: await ipHash(req) });
+  if (gate.error) {
+    if (['PGRST202', '42883'].includes(gate.error.code ?? '')) throw new HttpError(503, 'Trường chưa mở phần tự đăng kí. Xin liên hệ quản trị trường.', 'not_ready');
+    throw fromPgError(gate.error);
+  }
+  if (await usernameTaken(login)) throw new HttpError(409, 'Email / số điện thoại này đã có tài khoản. Bấm “Đăng nhập” hoặc “Quên mật khẩu”.', 'exists');
+  const id = await createAuthUser(email, pw, name, {}, { role, note });
+  const { error } = await db.rpc('signup_submit', { p_user: id, p_name: name, p_login: email, p_role: role, p_note: note });
+  if (error) {
+    await db.auth.admin.deleteUser(id).catch(() => undefined);
+    throw fromPgError(error);
+  }
+  return { ok: true };
+}
+
 async function registerParent(b: Record<string, unknown>) {
   const raw = str(b.login, 120);
   const name = str(b.name, 80);
@@ -64,14 +126,7 @@ async function registerParent(b: Record<string, unknown>) {
   const code = str(b.code, 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!name) throw new HttpError(400, 'Bố mẹ nhập tên hiển thị nhé.', 'invalid');
   if (pw.length < 6 || pw.length > 72) throw new HttpError(400, 'Mật khẩu cần 6–72 kí tự.', 'invalid');
-  let login: string;
-  if (raw.includes('@')) {
-    login = raw.toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login)) throw new HttpError(400, 'Email chưa đúng dạng.', 'invalid');
-  } else {
-    login = raw.replace(/[\s.\-()]/g, '').replace(/^\+84/, '0');
-    if (!/^0\d{9}$/.test(login)) throw new HttpError(400, 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.', 'invalid');
-  }
+  const login = normalizeLogin(raw);
   if (!CODE_RE.test(code)) throw new HttpError(400, 'Mã chưa đúng. Bố mẹ kiểm tra lại 8 kí tự trên phiếu nhé.', 'invalid');
   const db = adminClient();
   const { data: c, error } = await db.from('guardian_codes').select('code, used_at, revoked_at, expires_at').eq('code', code).maybeSingle();
@@ -107,11 +162,11 @@ async function createTeacher(b: Record<string, unknown>) {
     username = base;
     for (let i = 2; await usernameTaken(username); i++) username = `${base}${i}`;
   } else if (await usernameTaken(username)) throw new HttpError(409, `Tên đăng nhập “${username}” đã có người dùng.`, 'exists');
-  const pw = str(b.password, 72) || password();
+  const pw = str(b.password, 72) || tempPassword();
   if (pw.length < 6) throw new HttpError(400, 'Mật khẩu cần ít nhất 6 kí tự.', 'invalid');
   const email = username.includes('@') ? username : `${username}@${DOMAIN}`;
-  const id = await createAuthUser(email, pw, name, { role: 'teacher', username: username.split('@')[0] });
-  return { userId: id, role: 'teacher', name, username, password: pw };
+  const id = await createAuthUser(email, pw, name, { role: 'teacher', username: username.split('@')[0], must_change_password: true });
+  return { userId: id, role: 'teacher', name, username, password: pw, temporary: true };
 }
 
 async function createStudents(req: Request, b: Record<string, unknown>) {
@@ -178,8 +233,8 @@ async function resetPassword(req: Request, b: Record<string, unknown>) {
   }
   if (!ok) throw new HttpError(403, 'Thầy/cô chỉ cấp lại mật khẩu cho học sinh lớp mình chủ nhiệm và phụ huynh của các em.', 'forbidden');
   if (u.id === caller.id) throw new HttpError(400, 'Muốn đổi mật khẩu của chính mình, thầy/cô dùng mục Đổi mật khẩu.', 'invalid');
-  const pw = password();
   const temp = u.role !== 'student';
+  const pw = temp ? tempPassword() : password();
   const { data: au, error: ge } = await db.auth.admin.getUserById(u.id);
   if (ge || !au.user) throw new HttpError(404, 'Tài khoản này chưa có trong hệ thống đăng nhập.', 'not_found');
   // Giữ role / username trong app_metadata khớp hồ sơ: trigger v2.sync_auth_app_meta nạp lại role từ app_metadata khi nó đổi.
@@ -207,6 +262,7 @@ serveJson(async (req) => {
   if (!isObject(b)) throw new HttpError(400, 'Yêu cầu không hợp lệ.', 'invalid');
   switch (b.action) {
     case 'register-parent': return registerParent(b);
+    case 'sign-up': return signUp(req, b);
     case 'create-teacher': await requireAdmin(req); return createTeacher(b);
     case 'create-students': return createStudents(req, b);
     case 'reset-password': return resetPassword(req, b);

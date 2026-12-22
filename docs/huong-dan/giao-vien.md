@@ -31,7 +31,9 @@
 - Đổi mật khẩu: bấm tên mình ở cuối thanh bên → **Đổi mật khẩu**. **Đăng xuất** cũng ở đây — chỉ thoát máy đang
   dùng, điện thoại và máy khác vẫn đăng nhập.
 - Quên mật khẩu: tài khoản có email thật thì bấm *Quên mật khẩu?*; còn lại báo quản trị trường cấp lại.
+- Chưa có tài khoản: trang đăng nhập → *Đăng kí tài khoản* → **Giáo viên**, rồi chờ quản trị trường duyệt.
 - Không đăng nhập chung tài khoản với người khác.
+- Đang gõ dở **Nhận xét TT27**, **Điểm danh**, **tin gửi phụ huynh** mà rời trang hay mất mạng: máy giữ lại, lần sau mở trang có dòng nhắc *chưa lưu* (giữ 14 ngày, xoá khi đăng xuất).
 
 ## 2. Tổng quan, tìm nhanh, cài đặt
 ![Tổng quan](img/gv-01-tong-quan.png)
@@ -54,36 +56,39 @@
 - **Thông báo trên điện thoại**: bật để nhận tin ngay cả khi không mở app (cần cài app lên màn hình chính).
 
 ## 3. Thanh bên có gì
-Ẩn / hiện thanh bên: **Ctrl+\\**. Số trên mục (vd *Chấm bài 3*) là việc đang chờ.
+- **Hay dùng** ở trên cùng: các mục ghim sẵn. Bấm **Chọn** rồi bấm ngôi sao cạnh mục để ghim hay bỏ ghim mục mình cần.
+- Các mục khác nằm trong **nhóm**: bấm tên nhóm để mở. Muốn thấy hết, bấm **Mở hết các nhóm** ở cuối danh sách.
+- Số bên cạnh (vd *Chấm bài 3*) là việc đang chờ. Ẩn / hiện thanh bên: **Ctrl+\\**.
+- Trên điện thoại có **thanh dưới**: Tổng quan, Điểm danh, Chấm bài, Tin nhắn, **Tất cả**.
 
 | Nhóm | Mục | Làm gì | Xem |
 |---|---|---|---|
-| Dạy học | Tổng quan | Việc hôm nay | [2](#2-tổng-quan-tìm-nhanh-cài-đặt) |
-| | Bài giảng | Soạn bài nhiều trang, nhập gói HTML5 | [4](#4-bài-giảng) |
-| | Ngân hàng câu hỏi | Câu hỏi dùng chung, gói câu hỏi | [5](#5-ngân-hàng-câu-hỏi), [6](#6-gói-câu-hỏi) |
-| | Đọc hiểu | Bài đọc + câu hỏi Tiếng Việt | [7](#7-đọc-hiểu) |
-| | Giao bài | Giao bài giảng, gói câu hỏi, gói HTML5 | [15](#15-giao-bài) |
-| | Báo cáo bài giao | Kết quả bài giao theo ngày/tuần/tháng/kì | [16](#16-báo-cáo-bài-giao) |
-| | Lớp học | Danh sách HS, tổ, mật khẩu HS | [21](#21-lớp-học) |
-| | Hồ sơ học sinh | Mỗi em nắm được gì, cần gì | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
-| | Kiến thức | Bản đồ kiến thức (bảng nhiệt) | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
-| | Danh mục kĩ năng | Yêu cầu cần đạt dùng chung toàn trường | [5](#5-ngân-hàng-câu-hỏi) |
-| | Trực tiếp | Chiếu bài lên TV, đố vui | [11](#11-dạy-trực-tiếp-trên-tv), [12](#12-đố-vui-trực-tiếp) |
-| | Đấu trường | Giải đấu, bảng xếp hạng | [13](#13-đấu-trường) |
-| | Ôn thi | Luyện kiểu Trạng Nguyên / VioEdu | [8](#8-ôn-thi) |
-| | Trang học | Trang web nhỏ của lớp | [10](#10-trang-học) |
-| | Thảo luận | Bảng thảo luận, trò chuyện nhóm | [14](#14-thảo-luận) |
-| | Phụ huynh | Thông báo, tin nhắn, liên kết | [27](#27-phụ-huynh) |
-| Đánh giá | Bài viết · Chấm bài | Giao bài viết, AI chấm, duyệt | [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) |
-| | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
-| | Đề kiểm tra | Ma trận, ra đề, in đề, làm trực tuyến | [17](#17-đề-kiểm-tra) |
-| | Tiêu chí chấm | Rubric cho bài viết | [9](#9-tiêu-chí-chấm-rubric) |
-| | Nhận xét TT27 | Nhận xét định kì, chốt, in | [20](#20-nhận-xét-tt27) |
-| | Thi đua | Khen, nhắc nhở, vinh danh | [24](#24-thi-đua) |
-| | Vườn lớp & huy hiệu | Cây lớp, huy hiệu tặng riêng | [25](#25-vườn-lớp--huy-hiệu) |
-| | Điểm danh | Chuyên cần hằng ngày | [26](#26-điểm-danh) |
-| Trường | Báo cáo · Xuất / nhập dữ liệu | Báo cáo lớp, VnEdu, Classroom | [28](#28-báo-cáo-lớp), [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom) |
-| Quản trị | (chỉ tài khoản quản trị) | Lớp, tài khoản, lưu trữ, năm học | [quan-tri.md](quan-tri.md) |
+| | Tổng quan | Việc hôm nay | [2](#2-tổng-quan-tìm-nhanh-cài-đặt) |
+| Dạy học | Bài giảng | Soạn bài nhiều trang, nhập gói HTML5 | [4](#4-bài-giảng) |
+|  | Ngân hàng câu hỏi | Câu hỏi dùng chung, gói câu hỏi | [5](#5-ngân-hàng-câu-hỏi), [6](#6-gói-câu-hỏi) |
+|  | Đọc hiểu | Bài đọc + câu hỏi Tiếng Việt | [7](#7-đọc-hiểu) |
+|  | Ôn thi | Luyện kiểu Trạng Nguyên / VioEdu | [8](#8-ôn-thi) |
+|  | Trang học | Trang web nhỏ của lớp | [10](#10-trang-học) |
+|  | Thảo luận | Bảng thảo luận, trò chuyện nhóm | [14](#14-thảo-luận) |
+|  | Danh mục kĩ năng | Yêu cầu cần đạt dùng chung toàn trường | [5](#5-ngân-hàng-câu-hỏi) |
+|  | Trực tiếp | Chiếu bài lên TV, đố vui | [11](#11-dạy-trực-tiếp-trên-tv), [12](#12-đố-vui-trực-tiếp) |
+| Giao và chấm | Giao bài | Giao bài giảng, gói câu hỏi, gói HTML5 | [15](#15-giao-bài) |
+|  | Báo cáo bài giao | Kết quả bài giao theo ngày/tuần/tháng/kì | [16](#16-báo-cáo-bài-giao) |
+|  | Bài viết · Chấm bài | Giao bài viết, AI chấm, duyệt | [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) |
+|  | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
+|  | Đề kiểm tra | Ma trận, ra đề, in đề, làm trực tuyến | [17](#17-đề-kiểm-tra) |
+|  | Tiêu chí chấm | Rubric cho bài viết | [9](#9-tiêu-chí-chấm-rubric) |
+| Lớp và học sinh | Lớp học | Danh sách HS, tổ, mật khẩu HS | [21](#21-lớp-học) |
+|  | Hồ sơ học sinh | Mỗi em nắm được gì, cần gì | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
+|  | Kiến thức | Bản đồ kiến thức (bảng nhiệt) | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
+|  | Phụ huynh | Thông báo, tin nhắn, liên kết | [27](#27-phụ-huynh) |
+|  | Điểm danh | Chuyên cần hằng ngày | [26](#26-điểm-danh) |
+|  | Nhận xét TT27 | Nhận xét định kì, chốt, in | [20](#20-nhận-xét-tt27) |
+| Thi đua, đấu trường | Thi đua | Khen, nhắc nhở, vinh danh | [24](#24-thi-đua) |
+|  | Vườn lớp & huy hiệu | Cây lớp, huy hiệu tặng riêng | [25](#25-vườn-lớp--huy-hiệu) |
+|  | Đấu trường | Giải đấu, bảng xếp hạng | [13](#13-đấu-trường) |
+| Báo cáo, dữ liệu | Báo cáo · Xuất / nhập dữ liệu | Báo cáo lớp, VnEdu, Classroom | [28](#28-báo-cáo-lớp), [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom) |
+| Quản trị | (chỉ tài khoản quản trị) | Duyệt tài khoản, lớp, tài khoản, lưu trữ, năm học | [quan-tri.md](quan-tri.md) |
 
 ---
 
@@ -396,8 +401,8 @@ Mở từ **Chấm bài → Bài nộp & lưu trữ** hoặc thanh bên.
 # F. Lớp & học sinh
 
 ## 21. Lớp học
-- Danh sách học sinh: tên, **tên đăng nhập**, bạn đồng hành, tổ. Nút **Hồ sơ**, **Mật khẩu** (GVCN đặt lại mật khẩu
-  cho HS lớp mình → in phiếu).
+- Danh sách học sinh: tên, **tên đăng nhập**, bạn đồng hành, tổ. Nút **Hồ sơ**, **Cấp lại mật khẩu** (GVCN cấp
+  cho HS lớp mình; app hỏi xác nhận rồi mới đổi → in phiếu).
 - **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
 - **Bản đồ kiến thức** của lớp: mục 22.
 

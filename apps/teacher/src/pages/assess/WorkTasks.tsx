@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { SUBJECTS, type ClassInfo, type Profile, type Rubric, type SubmissionStatus, type WorkTask } from '@openedu/contracts';
 import { compressWorkImage, isLegacyTaskId, useDeleteWorkTask, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
-import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
+import { Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
 import { ClassPicker, LegacyBadge, QUEUE_TABS, useClassPick, useRoster } from '../../lib/assess';
 import { fmtDateTime, shorten, toLocalInput } from '../../lib/format';
 import { RubricEditor, blankRubric } from './Rubrics';
@@ -64,7 +64,7 @@ function TaskDialog({ user, cls, initial, rubrics, onClose }: { user: Profile; c
             </select>
           </Field>
           <Btn icon="plus" onClick={() => setRubricNew(blankRubric(user, t.subject, cls.grade))}>Tạo tiêu chí mới</Btn>
-          <Field label="Hạn nộp"><input className="tc-input" type="datetime-local" value={t.dueAt ? toLocalInput(new Date(t.dueAt)) : ''} onChange={(e) => set({ dueAt: e.target.value ? new Date(e.target.value).toISOString() : undefined })} /></Field>
+          <Field label="Hạn nộp"><DateInput className="tc-input" type="datetime-local" value={t.dueAt ? toLocalInput(new Date(t.dueAt)) : ''} onChange={(e) => set({ dueAt: e.target.value ? new Date(e.target.value).toISOString() : undefined })} /></Field>
         </div>
         <div className="tc-row tc-wrap">
           <label className="tc-switch"><input type="checkbox" checked={t.allowPhoto} onChange={(e) => set({ allowPhoto: e.target.checked })} /> Nộp bằng ảnh chụp</label>

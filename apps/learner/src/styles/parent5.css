@@ -40,3 +40,10 @@
 .ln-pt__note p { margin: 4px 0 0; font-size: 16px; line-height: 1.5; }
 .ln-pt__note-k { font-size: 13px; font-weight: 700; color: var(--k-sub); text-transform: uppercase; letter-spacing: 0.03em; }
 .ln-pt__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+/* /dang-ky: chọn "Tôi là" */
+.ln-su__roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; }
+.ln-su__roles legend { padding: 0; }
+.ln-su__roles button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 84px; padding: 10px 6px; border: 2px solid var(--k-line); border-radius: 16px; background: var(--k-card); color: var(--k-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ln-su__roles button .k-icon { margin-bottom: 6px; color: var(--k-info); }
+.ln-su__roles button[aria-pressed="true"] { border-color: var(--k-info); box-shadow: 0 0 0 3px var(--k-focus); }

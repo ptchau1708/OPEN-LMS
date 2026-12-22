@@ -17,9 +17,10 @@ Thầy/cô chủ nhiệm gửi về nhà **phiếu liên kết** có **mã 8 kí
    **email hoặc số điện thoại**, **mật khẩu** (ít nhất 6 kí tự).
 3. Bấm **Tạo tài khoản & liên kết** → **Xem việc học** của con.
 
+- **Chưa có phiếu?** Trang đăng nhập → *Đăng kí tài khoản* → **Phụ huynh**, ghi rõ con tên gì, học lớp nào. Cách này phải **chờ nhà trường duyệt**; trong lúc chờ, màn hình ghi *Đang chờ quản trị duyệt*. Có mã của con thì vào được ngay.
 - Đã có tài khoản (vd đã liên kết với anh/chị của bé): chọn thẻ **Đã có tài khoản**, đăng nhập rồi nhập mã.
 - Mỗi con có tối đa 4 tài khoản phụ huynh (bố, mẹ, ông bà…). Mỗi người nên có tài khoản riêng.
-- Có nhiều con học ở trường: trên trang phụ huynh bấm **Thêm con** và nhập mã của từng con.
+- Có nhiều con học ở trường: trên trang phụ huynh bấm **Tài khoản** (góc trên) → **Thêm con** và nhập mã của từng con.
 - Tài khoản phụ huynh của app cũ: mật khẩu cũ không dùng lại được, hãy tạo tài khoản mới theo phiếu.
 
 <br clear="right">
@@ -30,7 +31,7 @@ Thầy/cô chủ nhiệm gửi về nhà **phiếu liên kết** có **mã 8 kí
 - **Cài lên màn hình chính** để mở nhanh và nhận thông báo:
   - Android: mở bằng **Chrome** → menu ⋮ → *Thêm vào màn hình chính* (hoặc *Cài đặt ứng dụng*).
   - iPhone/iPad (iOS 16.4 trở lên): mở bằng **Safari** → nút Chia sẻ → *Thêm vào MH chính*.
-- **Đổi mật khẩu**: nút *Đổi mật khẩu* trên trang phụ huynh. **Quên mật khẩu**: đăng kí bằng email thật thì bấm
+- **Đổi mật khẩu**, **Đăng xuất**: bấm **Tài khoản** ở góc trên trang phụ huynh. **Quên mật khẩu**: đăng kí bằng email thật thì bấm
   *Quên mật khẩu?*; đăng kí bằng số điện thoại thì nhờ **GVCN** cấp mật khẩu tạm (đăng nhập xong phải đặt mật khẩu mới).
 
 ## 3. Trang phụ huynh xem được gì

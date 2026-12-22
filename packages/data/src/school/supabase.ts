@@ -5,6 +5,7 @@
 import {
   SKILL_BY_CODE,
   type AccountSlip,
+  type BackupTable,
   type ClassReportRow,
   type CreateTeacherInput,
   type DataSource,
@@ -25,6 +26,10 @@ import {
   type SchoolSettings,
   type SchoolSource,
   type SchoolUser,
+  type SignupDecision,
+  type SignupInput,
+  type SignupRequest,
+  type SignupStatus,
   type SubjectId,
 } from '@openedu/contracts';
 import { vnWeekStart } from '../engagement';
@@ -61,6 +66,23 @@ function fromCode(r: Row): GuardianCode {
   };
 }
 
+const NEED_SQL39 = 'Phần này cần chạy tệp SQL 39 trên Supabase trước.';
+
+function fromSignup(r: Row): SignupRequest {
+  return {
+    userId: String(r.userId),
+    name: String(r.name ?? ''),
+    login: String(r.login ?? '').replace(/@parent\..*$/, ''),
+    wantRole: r.wantRole as SignupRequest['wantRole'],
+    ...(r.note ? { note: String(r.note) } : {}),
+    status: r.status as SignupStatus,
+    ...(r.reason ? { reason: String(r.reason) } : {}),
+    createdAt: String(r.createdAt ?? ''),
+    ...(r.decidedAt ? { decidedAt: String(r.decidedAt) } : {}),
+    ...(r.decidedBy ? { decidedBy: String(r.decidedBy) } : {}),
+  };
+}
+
 export class SupabaseSchoolSource implements SchoolSource {
   private clientP: Promise<V2Client>;
   constructor(private ds: DataSource, client?: V2Client | Promise<V2Client>) {
@@ -72,6 +94,14 @@ export class SupabaseSchoolSource implements SchoolSource {
   private async rpc<T>(fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
     const sb = await this.db();
     const { data, error } = await sb.rpc(fn, args);
+    if (error) fail(error, vi);
+    return data as T;
+  }
+  /** RPC của SQL 39: CSDL chưa chạy tệp này thì báo rõ. */
+  private async rpc39<T>(fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
+    const sb = await this.db();
+    const { data, error } = await sb.rpc(fn, args);
+    if (error && ['PGRST202', '42883'].includes(error.code ?? '')) throw new Error(NEED_SQL39);
     if (error) fail(error, vi);
     return data as T;
   }
@@ -255,6 +285,34 @@ export class SupabaseSchoolSource implements SchoolSource {
     return r.slips ?? [];
   }
   async resetPassword(userId: string): Promise<AccountSlip> {
-    return this.admin<AccountSlip>({ action: 'reset-password', userId }, 'Chưa đặt lại được mật khẩu');
+    return this.admin<AccountSlip>({ action: 'reset-password', userId }, 'Chưa cấp lại được mật khẩu');
+  }
+
+  /* ---------- tự đăng kí, chờ duyệt (SQL 39) ---------- */
+  async signUp(input: SignupInput): Promise<Profile> {
+    const login = normalizeParentLogin(input.login);
+    if (!login.ok) throw new Error(login.reason.replace('Bố mẹ nhập', 'Nhập'));
+    await this.admin({ action: 'sign-up', wantRole: input.wantRole, name: input.name, login: login.username, password: input.password, note: input.note ?? '' }, 'Chưa đăng kí được. Thử lại sau nhé.');
+    const domain = readEnv('VITE_STUDENT_EMAIL_DOMAIN') ?? 'openlms.edu';
+    return this.ds.signIn(parentLoginEmail(login.username, domain), input.password);
+  }
+  async listSignups(status: SignupStatus): Promise<SignupRequest[]> {
+    return ((await this.rpc39<Row[]>('signup_list', { p_status: status }, 'Chưa tải được danh sách đăng kí')) ?? []).map(fromSignup);
+  }
+  async countSignups(): Promise<number> {
+    return num(await this.rpc39<number>('signup_pending_count', {}, 'Chưa đếm được tài khoản chờ duyệt'));
+  }
+  async decideSignup(d: SignupDecision): Promise<SignupRequest> {
+    return fromSignup(await this.rpc39<Row>('signup_decide', {
+      p_user: d.userId, p_ok: d.ok, p_role: d.role ?? null, p_class: d.classId ?? null, p_student: d.studentId ?? null, p_name: d.name ?? null, p_reason: d.reason ?? null,
+    }, d.ok ? 'Chưa duyệt được' : 'Chưa từ chối được'));
+  }
+
+  /* ---------- sao lưu (SQL 39) ---------- */
+  async backupTables(): Promise<BackupTable[]> {
+    return ((await this.rpc39<Row[]>('backup_tables', {}, 'Chưa đọc được danh sách bảng')) ?? []).map((r) => ({ name: String(r.name), rows: num(r.rows) }));
+  }
+  async backupRows(table: string, offset: number, limit: number): Promise<unknown[]> {
+    return (await this.rpc39<unknown[]>('backup_rows', { p_table: table, p_offset: offset, p_limit: limit }, `Chưa đọc được bảng ${table}`)) ?? [];
   }
 }

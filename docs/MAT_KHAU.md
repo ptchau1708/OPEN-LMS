@@ -6,14 +6,15 @@ nên khôi phục chủ yếu nhờ người khác cấp lại.
 
 | Ai quên | Cách lấy lại |
 |---|---|
-| Học sinh | GVCN (Lớp học) hoặc quản trị (Tài khoản) bấm **Đặt lại mật khẩu** → in phiếu. Không bắt đổi — mật khẩu trên phiếu là mật khẩu của em. |
+| Học sinh | GVCN (Lớp học) hoặc quản trị (Tài khoản) bấm **Cấp lại mật khẩu** → xác nhận → in phiếu. Không bắt đổi — mật khẩu trên phiếu là mật khẩu của em. |
 | Phụ huynh | GVCN của con hoặc quản trị: **Liên kết phụ huynh** → **Cấp lại mật khẩu** → in phiếu **mật khẩu tạm**. Phụ huynh có email thật cũng tự lấy lại qua thư được. |
-| Giáo viên | Quản trị: **Tài khoản → Giáo viên → Đặt lại mật khẩu** → mật khẩu tạm. GV dùng email thật tự lấy lại qua thư được. |
+| Giáo viên | Quản trị: **Tài khoản → Giáo viên → Cấp lại mật khẩu** → mật khẩu tạm. GV dùng email thật tự lấy lại qua thư được. |
 | Quản trị | Tự lấy lại qua thư (tài khoản quản trị dùng email thật), hoặc Supabase Dashboard → Authentication → Users. |
 
-- **Mật khẩu tạm** (phụ huynh, giáo viên, quản trị): đăng nhập xong bị chặn ở màn **Đặt mật khẩu mới** cho tới khi đổi.
+- Cấp lại luôn hỏi **xác nhận** (ghi rõ tên người được cấp): bấm *Cấp lại* thì mật khẩu cũ hết dùng ngay, bấm *Hủy* thì không đổi gì.
+- **Mật khẩu tạm** (phụ huynh, giáo viên, quản trị — cả giáo viên mới tạo): 10 kí tự, bỏ các chữ dễ nhìn nhầm. Đăng nhập xong bị chặn ở màn **Đặt mật khẩu mới** cho tới khi đổi.
   Cờ nằm ở `app_metadata.must_change_password` (chỉ máy chủ ghi được).
-- **Tự đổi**: phụ huynh — nút *Đổi mật khẩu* trên trang phụ huynh; giáo viên — menu tên mình → *Đổi mật khẩu*.
+- **Tự đổi**: phụ huynh — nút **Tài khoản** ở góc trên trang phụ huynh → *Đổi mật khẩu*; giáo viên — menu tên mình → *Đổi mật khẩu*.
   Phải nhập đúng mật khẩu đang dùng. Học sinh không có nút này (tránh các em tự đổi rồi quên); địa chỉ `/doi-mat-khau` vẫn dùng được nếu cần.
 - **Quên mật khẩu** (`/quen-mat-khau`, link ở trang đăng nhập chung và app giáo viên): chỉ nhận **email thật**. Nhập tên
   đăng nhập / số điện thoại / địa chỉ hệ thống tự ghép → trang hướng dẫn nhờ thầy/cô, **không gửi thư**.

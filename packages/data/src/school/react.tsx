@@ -1,7 +1,8 @@
 /** Hook React Query cho Phase 5 (khóa bắt đầu bằng 'school'). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateTeacherInput, Grade, ParentRegisterInput, ReportRange, Role, SaveClassInput, SchoolSettings, SchoolSource, SubjectId } from '@openedu/contracts';
-import { qk, useDataSource } from '../react';
+import { useEffect } from 'react';
+import type { CreateTeacherInput, Grade, ParentRegisterInput, ReportRange, Role, SaveClassInput, SchoolSettings, SchoolSource, SignupDecision, SignupInput, SignupStatus, SubjectId } from '@openedu/contracts';
+import { qk, useCurrentUser, useDataSource } from '../react';
 import { getSchoolSource } from './source';
 
 export const schoolKeys = {
@@ -13,6 +14,8 @@ export const schoolKeys = {
   gradeHeatmap: (grade?: Grade, subject?: SubjectId) => ['school', 'gradeHeatmap', grade, subject ?? 'toan'] as const,
   settings: ['school', 'settings'] as const,
   users: (f?: { role?: Role; classId?: string }) => ['school', 'users', f ?? {}] as const,
+  signups: (status: SignupStatus) => ['school', 'signups', status] as const,
+  signupCount: ['school', 'signups', 'count'] as const,
 };
 
 export function useSchoolSource(): SchoolSource {
@@ -122,6 +125,52 @@ export function useBulkCreateStudents() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { classId: string; names: string[] }) => s.bulkCreateStudents(v.classId, v.names), onSuccess: () => invalidateRoster(qc) });
 }
+/* ---- tự đăng kí, chờ duyệt (SQL 39) ---- */
+export function useSignUp() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: SignupInput) => s.signUp(v),
+    onSuccess: (p) => {
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+      qc.setQueryData(qk.me, p);
+    },
+  });
+}
+export function useSignups(status: SignupStatus) {
+  const s = useSchoolSource();
+  return useQuery({ queryKey: schoolKeys.signups(status), queryFn: () => s.listSignups(status), retry: false });
+}
+/** Số tài khoản chờ duyệt (quản trị). Lỗi / chưa chạy SQL 39 → 0. */
+export function useSignupCount(enabled: boolean): number {
+  const s = useSchoolSource();
+  const q = useQuery({ queryKey: schoolKeys.signupCount, queryFn: () => s.countSignups().catch(() => 0), enabled, refetchInterval: 120_000, retry: false });
+  return enabled ? q.data ?? 0 : 0;
+}
+export function useDecideSignup() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: SignupDecision) => s.decideSignup(v), onSuccess: () => invalidateRoster(qc) });
+}
+/** Màn chờ duyệt: tự hỏi lại 30 giây một lần (và khi mở lại trang). Vừa được duyệt → tải lại mọi dữ liệu. */
+export function useApprovalWatch() {
+  const q = useCurrentUser();
+  const qc = useQueryClient();
+  const { refetch } = q;
+  const waiting = !!q.data?.approval;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => void refetch(), 30_000);
+    return () => { clearInterval(t); };
+  }, [waiting, refetch]);
+  const check = async () => {
+    const r = await refetch();
+    if (r.data && !r.data.approval) await qc.invalidateQueries({ predicate: (x) => x.queryKey[0] !== 'me' });
+    return r.data ?? null;
+  };
+  return { me: q.data ?? null, checking: q.isFetching, check };
+}
+
 export function useResetPassword() {
   const s = useSchoolSource();
   return useMutation({ mutationFn: (userId: string) => s.resetPassword(userId) });

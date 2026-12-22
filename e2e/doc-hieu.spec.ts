@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { learnerLogin, spaGo, teacherLogin, watchErrors } from './helpers';
+import { learnerLogin, spaGo, teacherLogin, watchErrors, openAllNav } from './helpers';
 
 /**
  * Đọc hiểu Tiếng Việt (docs/DOC_HIEU.md): mục riêng ở app GV (bài đọc + câu hỏi), tải lên từ mẫu Word đọc hiểu;
@@ -17,6 +17,7 @@ test.describe('Đọc hiểu — thầy/cô', () => {
   test('mục Đọc hiểu riêng: tải mẫu Word đọc hiểu → 2 bài đọc; câu đọc hiểu không lẫn vào ngân hàng; xem như HS; tạo gói & giao', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
+    await openAllNav(page);
     await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Đọc hiểu' }).click();
     await expect(page.getByRole('heading', { name: 'Đọc hiểu', level: 1 })).toBeVisible();
     await expect(page.getByTestId('dh-card').filter({ hasText: 'Mùa gặt ở quê em' })).toBeVisible();

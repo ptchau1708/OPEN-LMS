@@ -69,3 +69,16 @@
 .ln-pp-work__tip { display: flex; align-items: flex-start; margin: 8px 0 0 44px; padding: 10px 12px; border-radius: var(--k-radius-sm); background: var(--k-bg); line-height: 1.45; }
 .ln-pp-work__tip .k-icon { flex: none; margin: 2px 8px 0 0; color: var(--k-star-dark); }
 @media (max-width: 480px) { .ln-pp-work__s, .ln-pp-work__tip { margin-left: 0; } }
+
+/* Nút "Tài khoản" */
+.ln-pp-menu { position: relative; }
+.ln-pp-menu__list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; min-width: 220px; padding: 6px; border: 1px solid var(--k-line); border-radius: 14px; background: var(--k-card); box-shadow: 0 14px 34px -14px var(--k-press-deep, rgba(21, 41, 74, 0.4)); }
+.ln-pp-menu__list > * { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--k-ink); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.ln-pp-menu__list > *:hover, .ln-pp-menu__list > *:focus-visible { background: var(--k-bg); }
+/* Mục gập được */
+.ln-pp-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 32px; list-style: none; cursor: pointer; }
+.ln-pp-fold > summary::-webkit-details-marker { display: none; }
+.ln-pp-fold > summary .ln-pp-h { margin: 0; }
+.ln-pp-fold > summary .k-icon { flex: none; color: var(--k-sub); transition: transform 150ms ease; }
+.ln-pp-fold[open] > summary { margin-bottom: 10px; }
+.ln-pp-fold[open] > summary .k-icon { transform: rotate(90deg); }

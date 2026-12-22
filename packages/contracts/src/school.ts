@@ -8,7 +8,7 @@ import type { SubjectId } from './subjects';
 import type { StudentWorkEntry, Tt27Level } from './assess';
 import type { Tt27Rating, Tt27TermId } from './engagement';
 import type { MasteryLevel } from './mastery';
-import type { Profile, Role } from './users';
+import type { Profile, Role, SignupRole } from './users';
 
 /* ======================= mã liên kết phụ huynh ======================= */
 /** 8 kí tự, bỏ 0/O/1/I/L cho dễ đọc khi in. */
@@ -226,6 +226,50 @@ export interface CreateTeacherInput {
   password?: string;
 }
 
+/* ======================= tự đăng kí, chờ duyệt (SQL 39) ======================= */
+export interface SignupInput {
+  wantRole: SignupRole;
+  name: string;
+  /** Email hoặc số điện thoại — dùng để đăng nhập. */
+  login: string;
+  password: string;
+  /** Lời nhắn cho quản trị (dạy môn gì, lớp nào, con là ai…). */
+  note?: string;
+}
+export type SignupStatus = 'pending' | 'approved' | 'rejected';
+export interface SignupRequest {
+  userId: string;
+  name: string;
+  login: string;
+  wantRole: SignupRole;
+  note?: string;
+  status: SignupStatus;
+  reason?: string;
+  createdAt: string;
+  decidedAt?: string;
+  /** Tên quản trị đã duyệt / từ chối. */
+  decidedBy?: string;
+}
+export interface SignupDecision {
+  userId: string;
+  ok: boolean;
+  /** Duyệt thành vai trò nào (mặc định: vai trò người đó xin). */
+  role?: SignupRole;
+  /** Bắt buộc khi duyệt thành học sinh. */
+  classId?: string;
+  /** Phụ huynh: gắn luôn với con (không bắt buộc). */
+  studentId?: string;
+  name?: string;
+  /** Từ chối: lí do cho người đăng kí đọc. */
+  reason?: string;
+}
+
+/** Một bảng trong bản sao lưu dữ liệu. */
+export interface BackupTable {
+  name: string;
+  rows: number;
+}
+
 /**
  * Nguồn dữ liệu Phase 5 (demo + Supabase). Quyền: GV chỉ lớp mình; admin toàn trường; phụ huynh chỉ con mình.
  */
@@ -256,4 +300,16 @@ export interface SchoolSource {
   /** Danh sách "Họ tên" → tài khoản HS (tên đăng nhập kiểu an4a1 + mật khẩu). */
   bulkCreateStudents(classId: string, names: string[]): Promise<AccountSlip[]>;
   resetPassword(userId: string): Promise<AccountSlip>;
+
+  /* ---- tự đăng kí, chờ duyệt ---- */
+  /** Người mới tự đăng kí → đăng nhập luôn, nhưng chỉ thấy màn chờ (Profile.approval) tới khi quản trị duyệt. */
+  signUp(input: SignupInput): Promise<Profile>;
+  /** Quản trị. */
+  listSignups(status: SignupStatus): Promise<SignupRequest[]>;
+  countSignups(): Promise<number>;
+  decideSignup(d: SignupDecision): Promise<SignupRequest>;
+
+  /* ---- sao lưu (quản trị) ---- */
+  backupTables(): Promise<BackupTable[]>;
+  backupRows(table: string, offset: number, limit: number): Promise<unknown[]>;
 }

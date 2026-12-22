@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { ClassInfo, Exam } from '@openedu/contracts';
 import { copyExamFor, useSaveExam } from '@openedu/data';
-import { Btn, Dialog, Field, Seg } from '../../components/common';
+import { Btn, DateInput, Dialog, Field, Seg } from '../../components/common';
 import { toLocalInput } from '../../lib/format';
 
 export function DuplicateDialog({ exam, classes, onClose, onDone }: { exam: Exam | null; classes: ClassInfo[]; onClose: () => void; onDone: (msg: string, ids: string[]) => void }) {
@@ -74,8 +74,8 @@ export function DuplicateDialog({ exam, classes, onClose, onDone }: { exam: Exam
         <label className="tc-switch"><input type="checkbox" checked={keepTime} onChange={(e) => setKeepTime(e.target.checked)} /> Giữ giờ mở / đóng như đề gốc</label>
         {!keepTime ? (
           <div className="ex-dates ex-dates--row">
-            <Field label="Mở đề"><input type="datetime-local" className="tc-input" value={toLocalInput(new Date(openAt))} onChange={(e) => e.target.value && setOpenAt(new Date(e.target.value).toISOString())} /></Field>
-            <Field label="Đóng đề"><input type="datetime-local" className="tc-input" value={toLocalInput(new Date(closeAt))} onChange={(e) => e.target.value && setCloseAt(new Date(e.target.value).toISOString())} /></Field>
+            <Field label="Mở đề"><DateInput type="datetime-local" className="tc-input" value={toLocalInput(new Date(openAt))} onChange={(e) => e.target.value && setOpenAt(new Date(e.target.value).toISOString())} /></Field>
+            <Field label="Đóng đề"><DateInput type="datetime-local" className="tc-input" value={toLocalInput(new Date(closeAt))} onChange={(e) => e.target.value && setCloseAt(new Date(e.target.value).toISOString())} /></Field>
           </div>
         ) : null}
         <Field label="Sau khi tạo"><Seg label="Trạng thái bản sao" value={status} onChange={setStatus} options={[{ value: 'draft', label: 'Lưu nháp' }, { value: 'published', label: 'Giao ngay cho lớp' }]} /></Field>

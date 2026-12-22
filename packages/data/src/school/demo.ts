@@ -9,6 +9,7 @@ import {
   type AccountSlip,
   type AiGrade,
   type AttendanceRecord,
+  type BackupTable,
   type ClassInfo,
   type CreateTeacherInput,
   type Grade,
@@ -27,6 +28,10 @@ import {
   type SchoolSettings,
   type SchoolSource,
   type SchoolUser,
+  type SignupDecision,
+  type SignupInput,
+  type SignupRequest,
+  type SignupStatus,
   type SkillMastery,
   type Submission,
   type SubjectId,
@@ -36,7 +41,7 @@ import type { DemoDataSource } from '../demo/DemoDataSource';
 import { vnWeekStart } from '../engagement';
 import { vnDayKey } from '../mastery';
 import { readJson, writeJson, type KVStorage } from '../storage';
-import { generatePassword, generateStudentAccounts, slugAscii, teacherUsername } from './accounts';
+import { generatePassword, generateStudentAccounts, generateTempPassword, slugAscii, teacherUsername } from './accounts';
 import { checkRedeem, codeExpiry, codeStatus, generateGuardianCode, isWellFormedCode, maskLogin, normalizeCode, type Rand } from './codes';
 import { digestFromDataSource } from './generic';
 import { aggregateGradeHeatmap, attendanceCounts, buildClassReportRow, buildSchoolOverview } from './reports';
@@ -87,6 +92,14 @@ export class DemoSchoolSource implements SchoolSource {
       links: { 'u-phuhuynh4a|u-lan4a2': { createdAt: at(19), relation: 'Bố' }, 'u-phuhuynh|u-an2a1': { createdAt: at(30), relation: 'Mẹ' } },
     };
     this.p(s, 'school', store);
+    // Hai người vừa tự đăng kí — để thử trang Duyệt tài khoản.
+    if (s.get('signups') === null) {
+      const signups: SignupRequest[] = [
+        { userId: 'u-dk-hanh', name: 'Phạm Thị Hạnh', login: 'hanh.pham@gmail.com', wantRole: 'teacher', note: 'Em dạy Mĩ thuật, mới về trường tháng này.', status: 'pending', createdAt: at(1) },
+        { userId: 'u-dk-mevy', name: 'Mẹ bé Vy', login: '0987654321', wantRole: 'parent', note: 'Con là Khánh Vy lớp 4A.', status: 'pending', createdAt: at(0.2) },
+      ];
+      this.p(s, 'signups', signups);
+    }
   }
 
   private users(s: KVStorage): Profile[] {
@@ -412,12 +425,13 @@ export class DemoSchoolSource implements SchoolSource {
     const existing = users.map((u) => u.username ?? '');
     const username = (input.username?.trim().toLowerCase() || teacherUsername(name, existing)).replace(/\s+/g, '');
     if (existing.includes(username)) throw err(`Tên đăng nhập “${username}” đã có người dùng.`);
-    const password = input.password?.trim() || generatePassword(this.rand);
+    const password = input.password?.trim() || generateTempPassword(this.rand);
     if (password.length < 6) throw err('Mật khẩu cần ít nhất 6 kí tự.');
     const t: Profile = { id: uid('u-gv'), role: 'teacher', name, username, avatarMascot: 'capybara', avatarColor: '#0ea5a4' };
     this.p(s, 'users', [...users, t]);
     this.setPassword(s, t.id, password);
-    return { userId: t.id, role: 'teacher', name, username, password };
+    this.p(s, 'mustChange', { ...this.g<Record<string, boolean>>(s, 'mustChange', {}), [t.id]: true });
+    return { userId: t.id, role: 'teacher', name, username, password, temporary: true };
   }
 
   async bulkCreateStudents(classId: string, names: string[]): Promise<AccountSlip[]> {
@@ -472,14 +486,107 @@ export class DemoSchoolSource implements SchoolSource {
       if (!ok) throw err('Thầy/cô chỉ cấp lại mật khẩu cho học sinh lớp mình chủ nhiệm và phụ huynh của các em.');
     }
     if (v && v.id === u.id) throw err('Muốn đổi mật khẩu của chính mình, thầy/cô dùng mục Đổi mật khẩu.');
-    const password = generatePassword(this.rand);
-    this.setPassword(s, u.id, password);
     const temporary = u.role !== 'student';
+    const password = temporary ? generateTempPassword(this.rand) : generatePassword(this.rand);
+    this.setPassword(s, u.id, password);
     const mc = this.g<Record<string, boolean>>(s, 'mustChange', {});
     if (temporary) mc[u.id] = true; else delete mc[u.id];
     this.p(s, 'mustChange', mc);
     const cls = u.classId ? this.classes(s).find((c) => c.id === u.classId) : undefined;
     return { userId: u.id, role: u.role, name: u.name, username: u.username ?? '', password, temporary, ...(u.role === 'student' && cls ? { classId: cls.id, className: cls.name } : {}) };
+  }
+
+  /* ================= tự đăng kí, chờ duyệt ================= */
+  /** Chặt hơn requireAdmin: chưa có hồ sơ (đang chờ duyệt) hay chưa đăng nhập cũng không được. */
+  private onlyAdmin(s: KVStorage): void {
+    if (this.viewer(s)?.role !== 'admin') throw err('Chỉ quản trị trường dùng được phần này.');
+  }
+  private signups(s: KVStorage): SignupRequest[] {
+    return this.g<SignupRequest[]>(s, 'signups', []);
+  }
+
+  async signUp(input: SignupInput): Promise<Profile> {
+    const { s, now, changed } = await this.kv();
+    const login = normalizeParentLogin(input.login);
+    if (!login.ok) throw err(login.reason.replace('Bố mẹ nhập', 'Nhập'));
+    const name = (input.name ?? '').trim();
+    if (name.length < 2) throw err('Nhập họ và tên nhé.');
+    if ((input.password ?? '').length < 6) throw err('Mật khẩu cần ít nhất 6 kí tự.');
+    const list = this.signups(s);
+    if (this.users(s).some((u) => (u.username ?? '').toLowerCase() === login.username) || list.some((r) => r.login === login.username)) {
+      throw err('Email / số điện thoại này đã có tài khoản. Bấm “Đăng nhập” hoặc “Quên mật khẩu”.');
+    }
+    const note = (input.note ?? '').trim().slice(0, 300);
+    const r: SignupRequest = { userId: uid('u-dk'), name, login: login.username, wantRole: input.wantRole, ...(note ? { note } : {}), status: 'pending', createdAt: now.toISOString() };
+    this.p(s, 'signups', [r, ...list]);
+    this.setPassword(s, r.userId, input.password);
+    this.p(s, 'session', { userId: r.userId });
+    changed();
+    return (await this.ds.getCurrentUser()) as Profile;
+  }
+
+  async listSignups(status: SignupStatus): Promise<SignupRequest[]> {
+    const { s } = await this.kv();
+    this.onlyAdmin(s);
+    return this.signups(s).filter((r) => r.status === status).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async countSignups(): Promise<number> {
+    const { s } = await this.kv();
+    const v = this.viewer(s);
+    return v?.role !== 'admin' ? 0 : this.signups(s).filter((r) => r.status === 'pending').length;
+  }
+
+  async decideSignup(d: SignupDecision): Promise<SignupRequest> {
+    const { s, now, changed } = await this.kv();
+    this.onlyAdmin(s);
+    const list = this.signups(s);
+    const r = list.find((x) => x.userId === d.userId);
+    if (!r) throw err('Không tìm thấy yêu cầu đăng kí này.');
+    if (r.status === 'approved') throw err('Tài khoản này đã được duyệt rồi.');
+    r.decidedAt = now.toISOString();
+    r.decidedBy = this.viewer(s)?.name ?? 'Quản trị';
+    if (!d.ok) {
+      r.status = 'rejected';
+      r.reason = (d.reason ?? '').trim();
+      this.p(s, 'signups', list);
+      return { ...r };
+    }
+    const role = d.role ?? r.wantRole;
+    const name = d.name?.trim() || r.name;
+    const classes = this.classes(s);
+    const cls = role === 'student' ? classes.find((c) => c.id === d.classId) : undefined;
+    if (role === 'student' && !cls) throw err('Chọn lớp cho học sinh này nhé.');
+    const users = this.users(s);
+    if (role === 'parent' && d.studentId && !users.some((u) => u.id === d.studentId && u.role === 'student')) throw err('Không tìm thấy học sinh để liên kết.');
+    this.p(s, 'users', [...users, { id: r.userId, role, name, username: r.login, ...(cls ? { grade: cls.grade, classId: cls.id } : {}), avatarMascot: 'nghe', avatarColor: '#2f7bf6' } satisfies Profile]);
+    if (cls) { cls.studentIds.push(r.userId); this.p(s, 'classes', classes); }
+    if (role === 'parent' && d.studentId) {
+      const g = this.guardians(s);
+      g[r.userId] = [d.studentId];
+      this.p(s, 'guardians', g);
+    }
+    Object.assign(r, { status: 'approved', name });
+    delete r.reason;
+    this.p(s, 'signups', list);
+    changed();
+    return { ...r };
+  }
+
+  /* ================= sao lưu ================= */
+  private static readonly BACKUP_SKIP = new Set(['session', 'passwords', 'mustChange', 'guardianCodes', 'codeAttempts']);
+  async backupTables(): Promise<BackupTable[]> {
+    const { s } = await this.kv();
+    this.onlyAdmin(s);
+    return ['users', 'classes', 'guardians', 'signups', 'school', 'items', 'lessons', 'assignments', 'events', 'submissions', 'attendance', 'tt27']
+      .filter((k) => !DemoSchoolSource.BACKUP_SKIP.has(k) && s.get(k) !== null)
+      .map((name) => { const v = this.g<unknown>(s, name, []); return { name, rows: Array.isArray(v) ? v.length : 1 }; });
+  }
+  async backupRows(table: string, offset: number, limit: number): Promise<unknown[]> {
+    if (!(await this.backupTables()).some((t) => t.name === table)) throw err('Bảng này không có trong bản sao lưu.');
+    const { s } = await this.kv();
+    const v = this.g<unknown>(s, table, []);
+    return (Array.isArray(v) ? v : [v]).slice(offset, offset + limit);
   }
 
   private setPassword(s: KVStorage, userId: string, password: string): void {

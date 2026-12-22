@@ -137,7 +137,7 @@ export default function DiscussRoom() {
   useEffect(() => { if (!done) return; const t = window.setTimeout(() => setDone(null), 3000); return () => window.clearTimeout(t); }, [done]);
 
   if (dq.isPending) return <LoadingScreen />;
-  if (!d) return <ErrorState title="Không tìm thấy phòng" message={(dq.error as Error | null)?.message} onRetry={() => nav('/thao-luan')} />;
+  if (!d) return <ErrorState title="Không tìm thấy phòng" message={(dq.error as Error | null)?.message} extra={<Button size="lg" onClick={() => nav('/thao-luan')}>Xem các phòng khác</Button>} />;
   if (d.kind === 'chat') return <ChatRoom d={d} />;
   const roomId = myRooms.some((r) => r.id === room) ? room : myRooms[0]?.id ?? '';
   const tabId = d.tabs.some((t) => t.id === tab) ? tab : d.tabs[0]?.id ?? '';

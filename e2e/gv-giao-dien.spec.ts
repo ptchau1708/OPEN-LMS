@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { teacherLogin, watchErrors } from './helpers';
+import { openAllNav, teacherLogin, watchErrors } from './helpers';
 
 test('GV: Việc hôm nay, thanh bên màu ẩn/hiện (Ctrl+\\), số việc, tìm nhanh Ctrl+K', async ({ page }) => {
   const w = watchErrors(page);
@@ -13,9 +13,18 @@ test('GV: Việc hôm nay, thanh bên màu ẩn/hiện (Ctrl+\\), số việc, t
   const side = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await expect(side.getByRole('link', { name: 'Chấm bài', exact: true })).toContainText(/\d/);
 
-  // Thanh bên phẳng như cũ: mục nào cũng thấy, có tiêu đề "Đánh giá", ô biểu tượng màu
+  // Thanh bên: mục hay dùng ghim sẵn, phần còn lại trong nhóm mở / đóng; mở hết thì mục nào cũng thấy
+  await expect(side.getByRole('link', { name: 'Bài giảng', exact: true })).toHaveCount(0);
+  await page.getByTestId('nav-g-day').click();
   await expect(side.getByRole('link', { name: 'Bài giảng', exact: true })).toBeVisible();
-  await expect(side.getByText('Đánh giá', { exact: true })).toBeVisible();
+  await openAllNav(page);
+  await expect(side.getByRole('link', { name: 'Nhận xét TT27', exact: true })).toBeVisible();
+  // Ghim một mục: lên đầu, nhớ sau khi tải lại
+  await page.getByTestId('nav-edit').click();
+  await side.getByRole('button', { name: 'Ghim Bài giảng' }).click();
+  await side.getByRole('button', { name: 'Bỏ ghim Trực tiếp' }).click();
+  await page.getByTestId('nav-edit').click();
+  await expect(side.getByRole('link').nth(5)).toHaveAccessibleName('Bài giảng');
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 
   // Ẩn thanh bên → còn dải biểu tượng; nhớ sau khi tải lại; rê chuột vào thì hiện đầy đủ; bấm để hiện lại
@@ -70,7 +79,12 @@ test('GV điện thoại: ngăn kéo và ô tìm nhanh', async ({ browser }) => 
   await page.getByTestId('cmdk-input').fill('phu huynh');
   await page.getByRole('option', { name: /^Phụ huynh/ }).first().click();
   await expect(page).toHaveURL(/\/phu-huynh/);
+  // Thanh dưới: việc hằng ngày trong một chạm
+  const bar = page.getByRole('navigation', { name: 'Thanh dưới' });
+  await bar.getByRole('link', { name: /Điểm danh/ }).click();
+  await expect(page).toHaveURL(/\/diem-danh/);
   await page.getByRole('button', { name: 'Mở menu' }).click();
+  await openAllNav(page);
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Thảo luận', exact: true })).toBeVisible();
   await ctx.close();
 });

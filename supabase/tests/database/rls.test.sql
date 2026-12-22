@@ -125,10 +125,10 @@ select is((select answers from v2.lesson_progress where user_id = '0000000c-0000
 select is((select slide_index from v2.lesson_progress where user_id = '0000000c-0000-0000-0000-000000000001' and lesson_id = 'l-cong'),
   1, 'HS ghi được slide_index');
 
--- HS không tự đổi vai trò
+-- HS không tự đổi vai trò, tên (SQL 39)
 update v2.profiles set role = 'admin', name = 'Minh An 2A1' where id = '0000000c-0000-0000-0000-000000000001';
 select is((select role || '|' || name from v2.profiles where id = '0000000c-0000-0000-0000-000000000001'),
-  'student|Minh An 2A1', 'HS đổi được tên nhưng KHÔNG đổi được vai trò');
+  'student|Minh An', 'HS KHÔNG tự đổi được vai trò và tên');
 
 -- ---------------------------------------------------------------------------
 -- Chấm bài (giả lập Edge Function bằng service role) + hoàn thành bài

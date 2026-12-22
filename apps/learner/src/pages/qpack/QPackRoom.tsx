@@ -244,8 +244,8 @@ export default function QPackRoom() {
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && (psq.isPending || (planQ.isPending && !!psq.data?.length)))) return <LoadingScreen label="Đang mở bài" />;
-  if (phase === 'error') return <ErrorState message={err} onRetry={() => nav(back)} extra={null} />;
-  if (!s || !cur) return <ErrorState message="Bài chưa có câu hỏi." onRetry={() => nav(back)} />;
+  if (phase === 'error') return <ErrorState message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
+  if (!s || !cur) return <ErrorState message="Bài chưa có câu hỏi." extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;
   const low = left !== null && left < 60_000 * 2;

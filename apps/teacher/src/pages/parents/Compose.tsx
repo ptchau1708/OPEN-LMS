@@ -1,9 +1,10 @@
 /** Soạn thông báo gửi phụ huynh: cả lớp hoặc chọn em, mẫu soạn sẵn, cần xác nhận, hẹn giờ. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ClassInfo } from '@openedu/contracts';
 import { useCreateParentPost, useGuardianLinks } from '@openedu/data';
-import { Btn, ErrorNote, Field, GroupField, Seg } from '../../components/common';
+import { Btn, DateInput, DraftNote, ErrorNote, Field, GroupField, Seg } from '../../components/common';
 import { useRoster } from '../../lib/assess';
+import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 import { cx, fmtDateTime, toLocalInput } from '../../lib/format';
 
 const TEMPLATES: { id: string; label: string; title: string; body: string; ack?: boolean; one?: boolean }[] = [
@@ -15,15 +16,26 @@ const TEMPLATES: { id: string; label: string; title: string; body: string; ack?:
   { id: 'trao-doi', label: 'Mời trao đổi (gửi riêng)', title: 'Thầy/cô muốn trao đổi về con', body: 'Chào gia đình, thầy/cô muốn trao đổi thêm về ……. Gia đình nhắn lại cho thầy/cô thời gian thuận tiện nhé.', one: true, ack: true },
 ];
 
-export function ComposePanel({ cls, onSent, onLinks }: { cls: ClassInfo; onSent: () => void; onLinks: () => void }) {
+interface PostDraft { title: string; body: string; ack: boolean; audience: 'class' | 'students'; picked: string[] }
+
+export function ComposePanel({ userId, cls, onSent, onLinks }: { userId: string; cls: ClassInfo; onSent: () => void; onLinks: () => void }) {
   const { roster } = useRoster(cls);
   const links = useGuardianLinks(cls.id);
   const create = useCreateParentPost();
-  const [audience, setAudience] = useState<'class' | 'students'>('class');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [ack, setAck] = useState(false);
+  // Tin soạn dở được giữ trên máy theo từng lớp (lib/draft.ts).
+  const draftKey = `${userId}.gui-ph.${cls.id}`;
+  const [first] = useState(() => readDraft<PostDraft>(draftKey));
+  const [restored, setRestored] = useState(!!first);
+  const [audience, setAudience] = useState<'class' | 'students'>(first?.audience ?? 'class');
+  const [picked, setPicked] = useState<string[]>(first?.picked ?? []);
+  const [title, setTitle] = useState(first?.title ?? '');
+  const [body, setBody] = useState(first?.body ?? '');
+  const [ack, setAck] = useState(first?.ack ?? false);
+  useEffect(() => {
+    if (title.trim() || body.trim()) writeDraft(draftKey, { title, body, ack, audience, picked } satisfies PostDraft);
+    else dropDraft(draftKey);
+  }, [draftKey, title, body, ack, audience, picked]);
+  const clear = () => { setTitle(''); setBody(''); setAck(false); setPicked([]); setRestored(false); };
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [at, setAt] = useState(() => { const d = new Date(Date.now() + 3_600_000); d.setMinutes(0, 0, 0); return toLocalInput(d); });
   const [done, setDone] = useState<{ text: string; none?: boolean } | null>(null);
@@ -52,7 +64,7 @@ export function ComposePanel({ cls, onSent, onLinks }: { cls: ClassInfo; onSent:
       if (!p.sent) setDone({ text: `Đã hẹn gửi “${p.title}” lúc ${fmtDateTime(p.sendAt)}.` });
       else if (p.parents > 0) setDone({ text: `Đã gửi “${p.title}” tới ${p.parents} phụ huynh.` });
       else setDone({ none: true, text: `Đã lưu “${p.title}”, nhưng chưa phụ huynh nào nhận được vì ${audience === 'class' ? `lớp ${cls.name}` : 'các em đã chọn'} chưa có phụ huynh liên kết tài khoản. Phụ huynh liên kết sau vẫn đọc được thông báo này trong hộp thư.` });
-      setTitle(''); setBody(''); setAck(false); setPicked([]);
+      clear();
     },
   });
 
@@ -74,6 +86,7 @@ export function ComposePanel({ cls, onSent, onLinks }: { cls: ClassInfo; onSent:
           <Btn size="sm" kind="primary" icon="qr" onClick={onLinks} data-testid="ph-nolink-go">Tạo mã liên kết</Btn>
         </div>
       ) : null}
+      {restored ? <DraftNote onDrop={clear}>Tin thầy/cô soạn dở lần trước vẫn còn, chưa gửi.</DraftNote> : null}
       <div className="tc-ph-compose__grid">
         <div className="tc-col">
           <GroupField label="Gửi tới">
@@ -107,7 +120,7 @@ export function ComposePanel({ cls, onSent, onLinks }: { cls: ClassInfo; onSent:
           <GroupField label="Thời điểm gửi">
             <div className="tc-row tc-wrap">
               <Seg label="Thời điểm gửi" value={when} onChange={setWhen} options={[{ value: 'now', label: 'Gửi ngay' }, { value: 'later', label: 'Hẹn giờ' }]} />
-              {when === 'later' ? <input type="datetime-local" className="tc-input tc-input--sm" value={at} onChange={(e) => setAt(e.target.value)} aria-label="Giờ gửi" /> : null}
+              {when === 'later' ? <DateInput type="datetime-local" className="tc-input tc-input--sm" value={at} onChange={(e) => setAt(e.target.value)} aria-label="Giờ gửi" /> : null}
             </div>
           </GroupField>
         </div>

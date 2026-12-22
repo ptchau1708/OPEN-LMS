@@ -41,6 +41,7 @@ import {
   type MascotId,
   type Passport,
   type Profile,
+  type SignupRequest,
   type RewardEntry,
   type StudentSettings,
   type SubjectId,
@@ -291,10 +292,20 @@ export class DemoDataSource implements DataSource {
     const s = this.get<{ userId: string } | null>(K.session, null);
     if (!s) return null;
     const u = this.findUser(s.userId);
-    if (!u) return null;
+    if (!u) return this.waitingProfile((r) => r.userId === s.userId);
     const out = clone(u);
     if (this.get<Record<string, boolean>>('mustChange', {})[u.id]) out.mustChangePassword = true;
     return out;
+  }
+
+  /** Người tự đăng kí, quản trị chưa duyệt (school/demo.ts ghi khóa 'signups'). */
+  private waitingProfile(match: (r: SignupRequest) => boolean): Profile | null {
+    const r = this.get<SignupRequest[]>('signups', []).find((x) => x.status !== 'approved' && match(x));
+    if (!r) return null;
+    return {
+      id: r.userId, role: r.wantRole, name: r.name, username: r.login, avatarMascot: 'nghe', avatarColor: '#2f7bf6',
+      approval: { status: r.status === 'rejected' ? 'rejected' : 'pending', wantRole: r.wantRole, ...(r.reason ? { reason: r.reason } : {}), requestedAt: r.createdAt },
+    };
   }
 
   async changePassword(current: string, next: string): Promise<void> {
@@ -325,7 +336,7 @@ export class DemoDataSource implements DataSource {
     const phone = raw.includes('@') ? null : normalizeParentLogin(raw);
     if (phone?.ok && phone.kind === 'phone') raw = phone.username;
     const name = raw.includes('@') ? raw.slice(0, raw.indexOf('@')) : raw;
-    const user = this.users().find((u) => (u.username ?? '').toLowerCase() === raw) ?? this.users().find((u) => (u.username ?? '').toLowerCase() === name);
+    const user = this.users().find((u) => (u.username ?? '').toLowerCase() === raw) ?? this.users().find((u) => (u.username ?? '').toLowerCase() === name) ?? this.waitingProfile((r) => r.login === raw);
     if (!user) throw friendly('Không tìm thấy tài khoản này. Kiểm tra lại tên đăng nhập (ví dụ: an2a1), email hoặc số điện thoại nhé.');
     const { DEMO_PASSWORD } = await import('../seed');
     const own = this.get<Record<string, string>>(K.passwords, {})[user.id];

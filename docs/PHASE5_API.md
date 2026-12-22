@@ -58,5 +58,5 @@ Demo lưu mật khẩu tự đặt ở khoá `passwords` (chỉ demo, trên máy
 ## 5. Bảo mật & dữ liệu cũ
 - `public.parents.password` (chữ thường, hệ cũ) **không được đọc, chép hay dùng để đăng nhập**; trigger chỉ lấy tên. Phụ huynh đăng ký lại bằng mã.
   Khi app cũ ngừng: `alter table public.parents drop column password;` (hoặc ít nhất `revoke select on public.parents from anon, authenticated`).
-- Vá `v2.handle_new_auth_user`: tài khoản tạo qua GoTrue chỉ nhận vai trò từ `app_metadata` (Edge Function đặt); `user_metadata.role` chỉ được `parent` → tự đăng ký không thành GV/admin.
+- Vá `v2.handle_new_auth_user`: tài khoản tạo qua GoTrue chỉ nhận vai trò từ `app_metadata` (Edge Function đặt); người tự đăng ký chờ quản trị duyệt (SQL 39, `docs/DUYET_TAI_KHOAN.md`).
 - `guardian_codes`, `guardian_code_attempts`: không ai ghi trực tiếp (chỉ RPC security definer). Edge Function `school-admin` dùng service role sau khi tự kiểm tra quyền.

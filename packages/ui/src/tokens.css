@@ -8,7 +8,7 @@
 :root {
   /* màu theo môn */
   --k-math: #2f7bf6;
-  --k-viet: #ff8a3d;
+  --k-viet: #c2540a; /* đủ đậm để chữ trắng đọc rõ (4,6:1) */
   --k-eng: #8b5cf6;
   --k-nat: #20a974;
   --k-sci: #0ea5a4;

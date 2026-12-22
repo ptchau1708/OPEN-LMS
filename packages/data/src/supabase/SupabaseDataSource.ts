@@ -38,6 +38,7 @@ import {
   type MascotId,
   type Passport,
   type Profile,
+  type SignupRole,
   type QPackTaskInfo,
   type RewardEntry,
   type ScoreResult,
@@ -197,12 +198,28 @@ export class SupabaseDataSource implements DataSource {
     const sb = await this.db();
     const { data, error } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
     if (error) fail(error, 'Không tải được hồ sơ người dùng');
-    if (!data) return null;
+    if (!data) return this.waitingProfile(sb, id);
     const p = fromProfile(data as Row);
     // Cờ “mật khẩu tạm” nằm trong app_metadata (chỉ máy chủ ghi được) — docs/MAT_KHAU.md.
     const { data: s } = await sb.auth.getSession();
     if (s.session?.user.app_metadata?.must_change_password === true) p.mustChangePassword = true;
     return p;
+  }
+
+  /** Đăng nhập được nhưng chưa có hồ sơ: người tự đăng kí đang chờ quản trị duyệt (SQL 39). CSDL cũ chưa có hàm → null như trước. */
+  private async waitingProfile(sb: V2Client, id: string): Promise<Profile | null> {
+    const { data, error } = await sb.rpc('my_signup', {});
+    if (error || !data) return null;
+    const r = data as Row;
+    const want = (['teacher', 'parent'].includes(String(r.wantRole)) ? r.wantRole : 'student') as SignupRole;
+    return {
+      id,
+      role: want,
+      name: String(r.name ?? ''),
+      avatarMascot: 'nghe',
+      avatarColor: '#2f7bf6',
+      approval: { status: r.status === 'rejected' ? 'rejected' : 'pending', wantRole: want, ...(r.reason ? { reason: String(r.reason) } : {}), requestedAt: String(r.createdAt ?? '') },
+    };
   }
 
   async changePassword(current: string, next: string): Promise<void> {

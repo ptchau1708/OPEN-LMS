@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { GUARDIAN_CODE_STATUS_LABEL, MAX_GUARDIANS_PER_CHILD, type GuardianCode, type Profile } from '@openedu/contracts';
-import { codeStatus, formatCode, useResetPassword, useCreateGuardianCodes, useGuardianCodes, useGuardianLinks, useRevokeGuardianCode, useRevokeGuardianLink, useSchoolSettings } from '@openedu/data';
+import { codeStatus, formatCode, useCreateGuardianCodes, useGuardianCodes, useGuardianLinks, useRevokeGuardianCode, useRevokeGuardianLink, useSchoolSettings } from '@openedu/data';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ClassPicker, useClassPick, useRoster } from '../../lib/assess';
 import { cx, fmtDate } from '../../lib/format';
-import { AccountSlipCard, CodeSlip } from './util';
+import { AccountSlipCard, CodeSlip, ResetPasswordDialog } from './util';
 import type { AccountSlip } from '@openedu/contracts';
 import '../../styles/admin.css';
 
@@ -19,7 +19,7 @@ export default function ParentLinks({ user, embedded }: { user: Profile; embedde
   const revokeLink = useRevokeGuardianLink();
   const school = useSchoolSettings().data;
   const [print, setPrint] = useState<GuardianCode[] | null>(null);
-  const reset = useResetPassword();
+  const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null);
   const [pwSlip, setPwSlip] = useState<AccountSlip | null>(null);
   const [confirm, setConfirm] = useState<{ parentId: string; studentId: string; text: string } | null>(null);
   const now = new Date();
@@ -78,7 +78,8 @@ export default function ParentLinks({ user, embedded }: { user: Profile; embedde
       {embedded ? (
         <div className="tc-row tc-wrap ad-embedhead"><p className="tc-small tc-muted">{sub}</p><span className="tc-spacer" />{actions}</div>
       ) : <PageHead title="Liên kết phụ huynh" sub={sub} actions={actions} />}
-      <ErrorNote error={create.error ?? codes.error ?? links.error ?? revokeLink.error ?? revokeCode.error ?? reset.error} />
+      <ErrorNote error={create.error ?? codes.error ?? links.error ?? revokeLink.error ?? revokeCode.error} />
+      {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setPwSlip(s); }} /> : null}
       {confirm ? <ConfirmBar text={confirm.text} confirmLabel="Gỡ liên kết" busy={revokeLink.isPending} onCancel={() => setConfirm(null)} onConfirm={() => revokeLink.mutate({ parentId: confirm.parentId, studentId: confirm.studentId }, { onSuccess: () => setConfirm(null) })} /> : null}
       {!cls ? <Empty icon="team" title="Chưa có lớp" /> : codes.isPending || links.isPending ? <Loading /> : (
         <section className="tc-card tc-card--flush">
@@ -99,7 +100,7 @@ export default function ParentLinks({ user, embedded }: { user: Profile; embedde
                               <li key={l.parentId}>
                                 <span>{l.parentName}{l.relation ? ` (${l.relation})` : ''}</span>
                                 <span className="tc-muted">{l.parentLogin ?? ''} · từ {fmtDate(l.createdAt)}</span>
-                                <Btn size="sm" disabled={reset.isPending} onClick={() => reset.mutate(l.parentId, { onSuccess: setPwSlip })} data-testid="parent-reset-pw">Cấp lại mật khẩu</Btn>
+                                <Btn size="sm" onClick={() => setResetFor({ id: l.parentId, name: l.parentName })} data-testid="parent-reset-pw">Cấp lại mật khẩu</Btn>
                                 <Btn size="sm" kind="ghost" icon="close" aria-label={`Gỡ liên kết ${l.parentName}`} title="Gỡ liên kết" onClick={() => setConfirm({ parentId: l.parentId, studentId: s.id, text: `Gỡ liên kết ${l.parentName} khỏi ${s.name}? Phụ huynh sẽ không xem được kết quả của con nữa.` })} />
                               </li>
                             ))}

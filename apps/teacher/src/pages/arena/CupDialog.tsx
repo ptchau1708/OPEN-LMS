@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fitSubjectToGrade, SUBJECTS, type ArenaScope, type ClassInfo, type CupEntry, type CupPace, type CupSeeding, type SubjectId } from '@openedu/contracts';
 import { roundsFor, useArenaSettings, useCreateCup } from '@openedu/data';
-import { Btn, Dialog, ErrorNote, Field, Seg } from '../../components/common';
+import { Btn, DateInput, Dialog, ErrorNote, Field, Seg } from '../../components/common';
 import { SubjectOptions } from '../../components/SubjectOptions';
 import { GroupField } from './shared';
 import { useFocusGrade } from '../../lib/focusGrade';
@@ -104,7 +104,7 @@ export function CupDialog({ classes, classId: initClass, itemIds, onClose }: { c
               <Seg label="Thời điểm bắt đầu" value={later ? 'later' : 'now'} onChange={(v) => setLater(v === 'later')} options={[
                 { value: 'now', label: entry === 'signup' ? 'Sau 1 ngày' : 'Ngay bây giờ' }, { value: 'later', label: 'Hẹn giờ' },
               ]} />
-              {later ? <input className="tc-input" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} aria-label="Giờ bắt đầu" /> : null}
+              {later ? <DateInput className="tc-input" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} aria-label="Giờ bắt đầu" /> : null}
             </div>
           </GroupField>
           <GroupField label="Hạt giống">

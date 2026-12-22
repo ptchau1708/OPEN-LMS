@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { learnerLogin, spaGo, teacherLogin, watchErrors } from './helpers';
+import { learnerLogin, spaGo, teacherLogin, watchErrors, openAllNav } from './helpers';
 
 test('GV: cài đặt Đấu trường, mở giải loại trực tiếp, đóng vòng đến khi có vô địch, in giấy khen, kết thúc mùa', async ({ page }) => {
   test.slow();
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
+  await openAllNav(page);
   await page.getByRole('link', { name: 'Đấu trường' }).click();
   await expect(page.getByRole('heading', { name: 'Đấu trường' })).toBeVisible();
 

@@ -31,6 +31,13 @@ export async function learnerLogin(page: Page, name = 'Minh An') {
   }
 }
 
+/** Thanh bên gom nhóm: mở hết các nhóm để thấy mọi mục. */
+export async function openAllNav(page: Page) {
+  const all = page.getByTestId('nav-all');
+  if ((await all.innerText()).includes('Mở hết')) await all.click();
+  await expect(all).toHaveText('Thu gọn các nhóm');
+}
+
 /** Chuyển trang trong SPA mà không tải lại (giữ phiên demo). */
 export async function spaGo(page: Page, path: string) {
   await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);

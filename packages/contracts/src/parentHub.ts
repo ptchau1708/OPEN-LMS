@@ -206,6 +206,7 @@ export const NOTIFY_KINDS: NotifyKindInfo[] = [
   { kind: 'gv-xac-nhan', label: 'Phụ huynh đã xác nhận đủ', who: 'gv' },
   { kind: 'gv-lien-ket', label: 'Phụ huynh mới liên kết', who: 'gv' },
   { kind: 'gv-giai-dau', label: 'Giải đấu sang vòng / kết thúc', who: 'gv' },
+  { kind: 'gv-dang-ky', label: 'Tài khoản mới chờ duyệt (quản trị)', who: 'gv' },
 ];
 
 export interface AppNotification {

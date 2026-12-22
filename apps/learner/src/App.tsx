@@ -28,6 +28,8 @@ const ParentLink = lazy(() => import('./pages/parent/ParentLink'));
 const ChangePassword = lazy(() => import('./pages/account/Password'));
 const ForgotPassword = lazy(() => import('./pages/account/Password').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPassword = lazy(() => import('./pages/account/Password').then((m) => ({ default: m.ResetPasswordPage })));
+const SignUp = lazy(() => import('./pages/account/SignUp'));
+const Waiting = lazy(() => import('./pages/account/Waiting'));
 const ForcedChange = lazy(() => import('./pages/account/Password').then((m) => ({ default: m.ForcedChange })));
 const Remediation = lazy(() => import('./pages/Remediation'));
 const WorkPage = lazy(() => import('./pages/WorkPage'));
@@ -62,6 +64,14 @@ export function App() {
   // Cửa sổ /ket-noi (app ngoài mở): không hiện màn chúc mừng che mất màn xin phép.
   const path = useLocation().pathname;
   const quiet = path === '/ket-noi' || path === '/lti/auth';
+  // Tự đăng kí, quản trị chưa duyệt → chỉ thấy màn chờ, ở mọi địa chỉ (docs/DUYET_TAI_KHOAN.md).
+  if (me?.approval) {
+    return (
+      <KidShell bigText={s.bigText} reducedMotion={s.reducedMotion}>
+        <Suspense fallback={<LoadingScreen />}><Waiting me={me} /></Suspense>
+      </KidShell>
+    );
+  }
   return (
     <KidShell bigText={s.bigText} reducedMotion={s.reducedMotion}>
       <Suspense fallback={null}><OfflineHost /></Suspense>
@@ -69,6 +79,7 @@ export function App() {
         <CatalogGate enabled={!!me}>
         <Routes>
           <Route path="/dang-nhap" element={<Login />} />
+          <Route path="/dang-ky" element={<SignUp />} />
           <Route path="/phu-huynh/lien-ket" element={<ParentLink />} />
           <Route path="/quen-mat-khau" element={<ForgotPassword />} />
           <Route path="/dat-lai-mat-khau" element={<ResetPassword />} />

@@ -9,7 +9,7 @@ import type { Profile } from '@openedu/contracts';
 import { SUBJECTS } from '@openedu/contracts';
 import { useDataSource, useLessons } from '@openedu/data';
 import { Icon, type IconName } from '@openedu/ui';
-import { C, NAV, fold, tint } from '../lib/nav';
+import { C, NAV, NAV_GROUPS, fold, tint } from '../lib/nav';
 import { useClasses } from '../lib/focusGrade';
 import { useTodayWork } from '../lib/todayWork';
 import { cx } from '../lib/format';
@@ -72,9 +72,8 @@ export function CommandPalette({ user, open, onClose }: { user: Profile; open: b
     if (w.attendanceTodo) todo.push({ id: 'w-att', group: 'Việc cần làm', label: 'Điểm danh hôm nay', icon: 'clock', to: '/diem-danh', hay: 'diem danh hom nay' });
     out.push(...todo);
     ACTIONS.forEach((a) => out.push({ id: `a-${a.to}`, group: 'Thao tác nhanh', label: a.label, icon: a.icon, to: a.to, hay: fold(`${a.label} ${a.keywords}`) }));
-    let section = '';
     NAV.forEach((i) => {
-      if (i.section) section = i.section;
+      const section = NAV_GROUPS.find((g) => g.id === i.group)?.label ?? '';
       if (i.admin && user.role !== 'admin') return;
       out.push({ id: `p-${i.to}`, group: 'Trang', label: i.label, sub: section || undefined, icon: i.icon, color: i.color, to: i.to, hay: fold(`${i.label} ${i.keywords ?? ''} ${section}`) });
     });

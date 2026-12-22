@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { QrCode } from '@openedu/ui';
-import { formatCode } from '@openedu/data';
+import { formatCode, useResetPassword } from '@openedu/data';
 import type { AccountSlip, GuardianCode, MasteryLevel } from '@openedu/contracts';
+import { Btn, Dialog, ErrorNote } from '../../components/common';
 import { cx } from '../../lib/format';
 
 function env(name: string): string | undefined {
@@ -61,6 +62,21 @@ export function CodeSlip({ code, studentName, className, schoolName }: { code: G
         </div>
       </div>
     </article>
+  );
+}
+
+/** Hỏi lại trước khi cấp mật khẩu mới: mật khẩu cũ hết hiệu lực ngay, chạm nhầm là em không vào được. */
+export function ResetPasswordDialog({ who, onClose, onDone }: { who: { id: string; name: string }; onClose: () => void; onDone: (s: AccountSlip) => void }) {
+  const reset = useResetPassword();
+  return (
+    <Dialog open onClose={onClose} title={`Cấp lại mật khẩu cho ${who.name}?`}
+      footer={<><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" disabled={reset.isPending} onClick={() => reset.mutate(who.id, { onSuccess: onDone })} data-testid="reset-pw-go">{reset.isPending ? 'Đang cấp…' : 'Cấp mật khẩu mới'}</Btn></>}>
+      <div className="tc-stack">
+        <ErrorNote error={reset.error} />
+        <p>Mật khẩu đang dùng của <strong>{who.name}</strong> sẽ không vào được nữa.</p>
+        <p className="tc-muted">Mật khẩu mới hiện một lần trên phiếu để thầy/cô in hoặc chép lại.</p>
+      </div>
+    </Dialog>
   );
 }
 

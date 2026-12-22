@@ -63,9 +63,9 @@ supabase/
 7. **R2**: tạo bucket, bật CORS cho phép `PUT` từ origin app GV (header `Content-Type`, `Content-Length`);
    gắn domain riêng `CONTENT_ORIGIN` (origin khác app để cô lập gói HTML5). Gói nằm ở `pkg/<packageId>/…`.
 8. **Việc định kì** (xem `docs/VAN_HANH.md`): migration `…03_v2_schedule` tự đặt lịch `v2.run_maintenance()` hằng tháng nếu project có `pg_cron`.
-   Giữ dự án không bị tạm dừng và sao lưu hằng tuần chạy bằng GitHub Actions (`keepalive.yml`, `backup.yml`).
-9. **Tài khoản quản trị đầu tiên**: Authentication → Users → Add user (bật Auto Confirm), rồi
-   `update v2.profiles set role = 'admin', username = 'admin' where id = (select id from auth.users where email = '<email>');`
+   Sao lưu hằng tuần và giữ dự án không bị tạm dừng: làm tay, xem `docs/VAN_HANH.md` mục 1.
+9. **Tài khoản quản trị đầu tiên**: Authentication → Users → Add user (bật Auto Confirm), rồi chạy đoạn SQL ở
+   `docs/DUYET_TAI_KHOAN.md` → *Quản trị đầu tiên của một trường mới*.
    Giáo viên, học sinh tạo trong app (Quản trị → Tài khoản; giáo viên chủ nhiệm: Lớp học → Thêm học sinh).
 
 Chạy thử ở máy (cần Docker): `supabase start`, `supabase db reset`, `supabase test db`, `supabase functions serve`.

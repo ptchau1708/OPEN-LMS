@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { MASCOT_BY_ID, type Profile } from '@openedu/contracts';
 import type { AccountSlip } from '@openedu/contracts';
-import { generateStudentAccounts, parseNameList, useBulkCreateStudents, useDataSource, useResetPassword, useSchoolUsers, useStudents } from '@openedu/data';
+import { generateStudentAccounts, parseNameList, useBulkCreateStudents, useDataSource, useSchoolUsers, useStudents } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { SlipSheet } from './admin/Admin';
+import { ResetPasswordDialog } from './admin/util';
 import { canPersistTeams, defaultTeams, MAX_TEAMS, MIN_TEAMS, persistTeams, TEAM_COLORS, teamsFor, useTeamsStore, type TeamDef } from '../lib/teams';
 import { cx } from '../lib/format';
 
@@ -24,7 +25,7 @@ export default function Classes({ user }: { user: Profile }) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const persist = canPersistTeams(ds);
   const bulk = useBulkCreateStudents();
-  const reset = useResetPassword();
+  const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null);
   const allUsers = useSchoolUsers();
   const [addOpen, setAddOpen] = useState(false);
   const [paste, setPaste] = useState('');
@@ -118,7 +119,6 @@ export default function Classes({ user }: { user: Profile }) {
                 </span>
               </div>
             )}
-            <ErrorNote error={reset.error} />
             {students.isLoading ? <Loading /> : !(students.data ?? []).length ? (
               <p className="tc-muted" style={{ padding: '0 16px 16px' }}>Lớp chưa có học sinh. Bấm <strong>Thêm học sinh</strong> rồi dán danh sách họ tên để tạo tài khoản và in phiếu.</p>
             ) : (
@@ -133,8 +133,10 @@ export default function Classes({ user }: { user: Profile }) {
                         <span><strong>{s.name}</strong><small className="tc-muted">{s.username} · bạn {MASCOT_BY_ID[s.avatarMascot]?.name}</small></span>
                         {t ? <span className="tc-teamtag" style={{ background: t.color }}>{t.name}</span> : <span className="tc-muted tc-small">Chưa có tổ</span>}
                       </button>
-                      <Link className="tc-rosterlink" to={`/hoc-sinh/${s.id}`} aria-label={`Hồ sơ ${s.name}`}>Hồ sơ</Link>
-                      <button type="button" className="tc-rosterlink tc-rosterlink--pw" disabled={reset.isPending} onClick={() => reset.mutate(s.id, { onSuccess: (sl) => setSlips({ list: [sl], title: `mat-khau-${sl.username}` }) })}>Mật khẩu</button>
+                      <div className="tc-rosteracts">
+                        <Link className="tc-btn tc-btn--sm" to={`/hoc-sinh/${s.id}`} aria-label={`Hồ sơ ${s.name}`}>Hồ sơ</Link>
+                        <Btn size="sm" onClick={() => setResetFor({ id: s.id, name: s.name })} aria-label={`Cấp lại mật khẩu ${s.name}`} data-testid="roster-reset-pw">Cấp lại mật khẩu</Btn>
+                      </div>
                     </li>
                   );
                 })}

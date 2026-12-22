@@ -79,7 +79,8 @@ export default function Login() {
         </div>
       )}
 
-      <p className="ln-login__teacher">Bố mẹ? <Link to="/phu-huynh/lien-ket">Tạo tài khoản phụ huynh bằng mã của con</Link> · Đăng nhập bằng email / số điện thoại ở ô “Đăng nhập bằng tên”.</p>
+      <p className="ln-login__teacher" data-testid="login-signup">Chưa có tài khoản? <Link to="/dang-ky">Đăng kí</Link> (quản trị trường duyệt xong là dùng được).</p>
+      <p className="ln-login__teacher">Bố mẹ có mã của con? <Link to="/phu-huynh/lien-ket">Tạo tài khoản phụ huynh bằng mã của con</Link> · Đăng nhập bằng email / số điện thoại ở ô “Đăng nhập bằng tên”.</p>
       <p className="ln-login__teacher" data-testid="login-staff-note">Thầy/cô và quản trị cũng đăng nhập ở đây (bằng email hoặc tên đăng nhập) — trang tự chuyển sang Bàn làm việc giáo viên.</p>
     </div>
   );

@@ -44,7 +44,7 @@ export default function ParentHub({ user }: { user: Profile }) {
           { value: 'lien-ket', label: 'Liên kết tài khoản' },
         ]} />
       </div>
-      {tab === 'gui' ? <ComposePanel key={cls.id} cls={cls} onSent={() => setTab('da-gui')} onLinks={() => setTab('lien-ket')} /> : null}
+      {tab === 'gui' ? <ComposePanel key={cls.id} userId={user.id} cls={cls} onSent={() => setTab('da-gui')} onLinks={() => setTab('lien-ket')} /> : null}
       {tab === 'tin-nhan' ? <MessagesPanel key={cls.id} cls={cls} /> : null}
       {tab === 'cho-duyet' ? <QueuePanel key={cls.id} cls={cls} onSettings={() => setTab('thay-gi')} /> : null}
       {tab === 'da-gui' ? <SentPanel key={cls.id} cls={cls} onNew={() => setTab('gui')} /> : null}

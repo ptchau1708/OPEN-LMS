@@ -17,6 +17,7 @@
 3. Bấm **Vào học**.
 
 - Quên mật khẩu? **Nhờ thầy/cô** in lại phiếu. Em không cần tự đổi mật khẩu.
+- Màn hình ghi *Đang chờ quản trị duyệt*? Tài khoản em mới đăng kí, nhà trường chưa duyệt. Em báo thầy/cô nhé.
 - Thầy/cô gửi link bài qua Zalo: em bấm vào link, đăng nhập là vào **thẳng bài** đó.
 - Cài lên màn hình máy (để lần sau mở nhanh): Android — Chrome → ⋮ → **Thêm vào màn hình chính**;
   iPhone/iPad — Safari → nút Chia sẻ → **Thêm vào MH chính**.

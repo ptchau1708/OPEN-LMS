@@ -78,6 +78,9 @@ async function assertNotInContest(userId: string, itemId: string): Promise<void>
     .limit(1);
   if (exam.error) throw fromPgError(exam.error);
   if ((exam.data ?? []).length) throw new HttpError(403, 'Em đang làm bài kiểm tra nên chưa xin gợi ý được nhé.', 'exam_in_progress');
+  // Câu có trong đề đang mở của em, dù em chưa vào làm (SQL 39). CSDL cũ chưa có hàm → bỏ qua.
+  const lock = await admin.rpc('exam_item_locked', { p_user: userId, p_item: itemId });
+  if (!lock.error && lock.data === true) throw new HttpError(403, 'Câu này đang có trong bài kiểm tra của lớp nên chưa xin gợi ý được nhé.', 'exam_locked');
   const duel = await admin
     .from('duels')
     .select('id')

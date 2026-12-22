@@ -10,7 +10,7 @@ import {
   useOnThiStudentAttempts, useRemindOnThi,
 } from '@openedu/data';
 import { Icon, KidShell } from '@openedu/ui';
-import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { fmtDateTime, toLocalInput, typeLabel } from '../../lib/format';
 import { AssignDialog } from './AssignDialog';
 import { ShareLinkButton } from '../../components/ShareLink';
@@ -237,7 +237,7 @@ function ExtendDialog({ a, rows, busy, onClose, onSave }: { a: OnThiAssignReport
       <div className="ot-asg">
         <p className="tc-small">{rows.map((x) => x.name).join(', ')}</p>
         <p className="tc-small tc-muted">Hạn chung: {a.dueAt ? fmtDateTime(a.dueAt) : 'không hạn'}{a.latePolicy === 'lock' ? ' (khóa sau hạn)' : ''}. Các em này làm được tới hạn riêng, kể cả khi bài đã khóa với cả lớp.</p>
-        <Field label="Hạn mới"><input className="tc-input" type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} data-testid="ot-ext-due" /></Field>
+        <Field label="Hạn mới"><DateInput className="tc-input" type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} data-testid="ot-ext-due" /></Field>
         {bad && v ? <p className="tc-alert tc-alert--warn tc-small">{bad}</p> : null}
       </div>
     </Dialog>

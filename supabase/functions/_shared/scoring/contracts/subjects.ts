@@ -68,7 +68,7 @@ export interface SubjectMeta {
 
 const ALL = [1, 2, 3, 4, 5] as const;
 export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
-  'tieng-viet': { id: 'tieng-viet', name: 'Tiếng Việt', short: 'TV', colorVar: '--k-viet', color: '#ff8a3d', mascot: 'nghe', grades: ALL, periodic: true },
+  'tieng-viet': { id: 'tieng-viet', name: 'Tiếng Việt', short: 'TV', colorVar: '--k-viet', color: '#c2540a', mascot: 'nghe', grades: ALL, periodic: true },
   toan: { id: 'toan', name: 'Toán', short: 'Toán', colorVar: '--k-math', color: '#2f7bf6', mascot: 'shiba', grades: ALL, periodic: true },
   'tieng-anh': { id: 'tieng-anh', name: 'Tiếng Anh', short: 'TA', colorVar: '--k-eng', color: '#8b5cf6', mascot: 'kiwi', grades: ALL, elective: [1, 2], periodic: true },
   'dao-duc': { id: 'dao-duc', name: 'Đạo đức', short: 'ĐĐ', colorVar: '--k-ethic', color: '#d97706', mascot: 'voi', grades: ALL },

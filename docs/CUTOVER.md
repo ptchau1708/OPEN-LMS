@@ -58,7 +58,7 @@ tài khoản cũ.
 
 ## 4. Ngày chuyển (16/08/2027) — đóng băng & chuyển
 1. **T-7 ngày**: thông báo GV/phụ huynh: "Từ 16/08 app cũ chỉ để xem". Tắt `nightly-migrate` tự động, chạy tay từ đây.
-2. **T-1, 17:00**: tải bản sao lưu (Dashboard → Database → Backups; hoặc `pg_dump --schema=public --schema=v2`), lưu 2 nơi.
+2. **T-1, 17:00**: tải bản sao lưu bằng `pg_dump --schema=public --schema=v2 --schema=auth` (gói Free không có sao lưu sẵn trên Dashboard), thêm một bản từ *Quản trị → Lưu trữ → Tải bản sao lưu*. Lưu 2 nơi.
 3. **T0, 06:00 — đóng băng app cũ (chỉ đọc)**: chạy trong SQL Editor:
    ```sql
    -- thu hồi quyền ghi bảng cũ từ client; giữ quyền đọc

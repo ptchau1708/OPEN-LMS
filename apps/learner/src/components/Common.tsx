@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import type { MascotId } from '@openedu/contracts';
 import { isChunkLoadError } from '@openedu/data';
 import { Button, Icon, Mascot, TabBar, sfx } from '@openedu/ui';
@@ -25,7 +25,10 @@ export function LoadingScreen({ label = 'Đang tải', mascot = 'nghe' }: { labe
   );
 }
 
-export function ErrorState({ title = 'Ôi, có trục trặc rồi!', message, onRetry, mascot = 'nghe', extra }: { title?: string; message?: string; onRetry?: () => void; mascot?: MascotId; extra?: ReactNode }) {
+/** Màn lỗi. Luôn có nút về trang chính để không bị kẹt (trừ khi đang ở chính trang đó, hoặc `home={false}`). */
+export function ErrorState({ title = 'Ôi, có trục trặc rồi!', message, onRetry, mascot = 'nghe', extra, home = true }: { title?: string; message?: string; onRetry?: () => void; mascot?: MascotId; extra?: ReactNode; home?: boolean }) {
+  const path = useLocation().pathname;
+  const base = path.startsWith('/phu-huynh') ? '/phu-huynh' : '/';
   // App vừa có bản mới, trang đang mở bản cũ: "Thử lại" không chữa được — phải tải lại trang.
   if (message && isChunkLoadError(message)) {
     return (
@@ -47,6 +50,11 @@ export function ErrorState({ title = 'Ôi, có trục trặc rồi!', message, o
       <div className="ln-row ln-row--center">
         {onRetry && <Button size="lg" onClick={onRetry} icon={<Icon name="retry" size={24} />}>Thử lại</Button>}
         {extra}
+        {home && path !== base ? (
+          <Link className={`k-btn k-btn--${onRetry || extra ? 'secondary' : 'primary'} k-btn--lg`} to={base} data-testid="error-home">
+            <span className="k-btn__label"><Icon name="home" size={24} /> {base === '/' ? 'Về trang Hôm nay' : 'Về trang phụ huynh'}</span>
+          </Link>
+        ) : null}
       </div>
     </div>
   );

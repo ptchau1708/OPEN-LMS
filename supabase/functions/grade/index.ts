@@ -207,6 +207,14 @@ serveJson(async (req) => {
   const row = itemRes.data as ItemRow;
   if (!ITEM_TYPES.has(row.type)) throw new HttpError(400, `Dạng câu hỏi "${row.type}" chưa hỗ trợ chấm.`, 'invalid');
 
+  // Câu đang nằm trong đề kiểm tra đang mở của em → không chấm thử ở chỗ khác (SQL 39). CSDL cũ chưa có hàm → bỏ qua.
+  if (caller.role === 'student' && !ctx.duelId) {
+    const lock = await admin.rpc('exam_item_locked', { p_user: caller.id, p_item: itemId });
+    if (!lock.error && lock.data === true) {
+      throw new HttpError(403, 'Câu này đang có trong bài kiểm tra của lớp. Hết giờ kiểm tra em làm lại nhé.', 'exam_locked');
+    }
+  }
+
   const keyRow = keyRes.data as { key: unknown } | null;
   const item = toItem(row, keyRow ? keyRow.key : undefined);
   const result = safeScore(item, response);

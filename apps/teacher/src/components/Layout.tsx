@@ -1,13 +1,15 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
-import { Icon } from '@openedu/ui';
-import { legacyAppUrl, useDataSource, useNotifications, usePushSync, useSignOut } from '@openedu/data';
+import { Icon, type IconName } from '@openedu/ui';
+import { legacyAppUrl, useDataSource, useNotifications, usePushSync, useSignOut, useSignupCount } from '@openedu/data';
 import { Avatar } from './common';
 import { NotifyBell } from './NotifyBell';
 import { useFocusGrade } from '../lib/focusGrade';
+import { dropAllDrafts } from '../lib/draft';
 import { cx } from '../lib/format';
-import { NAV, tint, type NavItem } from '../lib/nav';
+import type { NavItem } from '../lib/nav';
+import { SideNav } from './SideNav';
 import { navBadge, TodayWorkProvider, useTodayWork } from '../lib/todayWork';
 
 const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })));
@@ -28,27 +30,13 @@ export function Brand() {
   return (
     <span className="tc-brand">
       <span className="tc-brand__mark" aria-hidden="true">OE</span>
-      <span className="tc-brand__text"><strong>OPEN-EDU</strong><small>Bàn làm việc giáo viên</small></span>
+      <span className="tc-brand__text"><strong>OPEN-EDU</strong><small>Dành cho giáo viên</small></span>
     </span>
   );
 }
 
 export function Layout({ user }: { user: Profile }) {
   return <TodayWorkProvider user={user}><Shell user={user} /></TodayWorkProvider>;
-}
-
-function NavRow({ n, active, badge }: { n: NavItem; active: boolean; badge: number }) {
-  // Tên đọc của liên kết giữ nguyên (ví dụ "Phụ huynh"); số việc đọc như phần mô tả.
-  const descId = badge ? `nav-d${n.to.replace(/[^a-z0-9]/gi, '-')}` : undefined;
-  const style = { ['--c' as string]: n.color, ['--c-soft' as string]: tint(n.color, 0.2) } as CSSProperties;
-  return (
-    <NavLink to={n.to} end={n.end} className={cx('tc-nav__link', active && 'is-active')} title={n.label} aria-describedby={descId} style={style}>
-      <span className="tc-nav__ico" aria-hidden="true"><Icon name={n.icon} size={18} /></span>
-      <span>{n.label}</span>
-      {badge ? <b className="tc-nav__badge" aria-hidden="true">{badge > 99 ? '99+' : badge}</b> : null}
-      {badge ? <span id={descId} hidden>{badge} việc cần làm</span> : null}
-    </NavLink>
-  );
 }
 
 function Shell({ user }: { user: Profile }) {
@@ -66,7 +54,11 @@ function Shell({ user }: { user: Profile }) {
   // Trình soạn bài giảng luôn thu gọn thanh bên cho rộng chỗ soạn.
   const editor = /^\/bai-giang\/[^/]+/.test(loc.pathname);
   const rail = editor || side === 'mini';
+  // Thanh dưới (điện thoại) nhường chỗ cho trình soạn và bảng điều khiển lớp trực tiếp (đã có thanh riêng ở đáy).
+  const bottomBar = !editor && !/^\/truc-tiep\/(?!the-giay)[^/]+/.test(loc.pathname);
   const toggleSide = () => setSide(flipSide);
+  const signups = useSignupCount(user.role === 'admin');
+  const badgeOf = (n: NavItem) => (n.badge === 'signups' ? signups : navBadge(work, n.badge));
   const notes = useNotifications();
   const focus = useFocusGrade().grade;
   const legacy = legacyAppUrl();
@@ -83,10 +75,9 @@ function Shell({ user }: { user: Profile }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const isActive = (n: NavItem) => (n.match ? n.match.test(loc.pathname) : n.end ? loc.pathname === n.to : loc.pathname === n.to || loc.pathname.indexOf(n.to + '/') === 0);
   const userBox = (
     <div className="tc-user">
-      <button type="button" className="tc-user__btn" aria-expanded={userMenu} onClick={() => setUserMenu((v) => !v)}>
+      <button type="button" className="tc-user__btn" aria-expanded={userMenu} aria-label={`Tài khoản của ${user.name}`} title={user.name} onClick={() => setUserMenu((v) => !v)}>
         <Avatar mascot={user.avatarMascot} color={user.avatarColor} size={34} />
         <span className="tc-user__text"><strong>{user.name}</strong><small>{user.role === 'admin' ? 'Quản trị' : 'Giáo viên'} · ưu tiên lớp {focus}{ds.mode === 'demo' ? ' · demo' : ''}</small></span>
       </button>
@@ -103,7 +94,7 @@ function Shell({ user }: { user: Profile }) {
               <Icon name="clock" size={16} /> Mở app cũ (chỉ xem lịch sử)
             </a>
           ) : null}
-          <button type="button" role="menuitem" onClick={() => signOut.mutate(undefined, { onSuccess: () => nav('/') })}>
+          <button type="button" role="menuitem" onClick={() => signOut.mutate(undefined, { onSuccess: () => { dropAllDrafts(); nav('/'); } })}>
             <Icon name="back" size={16} /> Đăng xuất
           </button>
         </div>
@@ -112,7 +103,7 @@ function Shell({ user }: { user: Profile }) {
   );
 
   return (
-    <div className={cx('tc-app theme-pro', rail && 'tc-app--rail')}>
+    <div className={cx('tc-app theme-pro', rail && 'tc-app--rail', bottomBar && 'tc-app--bottombar')}>
       <aside
         className={cx('tc-side', menu && 'is-open', peek && 'is-peek')}
         data-testid="side"
@@ -128,12 +119,7 @@ function Shell({ user }: { user: Profile }) {
           <span className="tc-search__text">Tìm nhanh…</span>
           <kbd className="tc-search__kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
-        <nav className="tc-nav" aria-label="Điều hướng chính">
-          {NAV.filter((n) => !n.admin || user.role === 'admin').map((n) => [
-            n.section ? <span key={`s-${n.section}`} className="tc-nav__section">{n.section}</span> : null,
-            <NavRow key={n.to} n={n} active={isActive(n)} badge={navBadge(work, n.badge)} />,
-          ])}
-        </nav>
+        <SideNav admin={user.role === 'admin'} badgeOf={badgeOf} />
         <div className="tc-side__bottom">
           {editor ? null : (
             <button type="button" className="tc-side__toggle" onClick={(e) => { toggleSide(); if (e.detail > 0) e.currentTarget.blur(); }} aria-pressed={side === 'mini'} data-testid="side-toggle"
@@ -159,7 +145,26 @@ function Shell({ user }: { user: Profile }) {
       <main className="tc-main">
         <Outlet />
       </main>
+      {!bottomBar ? null : (
+        <nav className="tc-bottombar" aria-label="Thanh dưới">
+          <BottomLink to="/" end icon="home" label="Tổng quan" />
+          <BottomLink to="/diem-danh" icon="clock" label="Điểm danh" badge={work.total.attendanceTodo} />
+          <BottomLink to="/cham-bai" icon="eye" label="Chấm bài" badge={work.total.review} />
+          <BottomLink to="/phu-huynh" icon="chat" label="Tin nhắn" badge={work.total.parentUnread + work.total.parentQueue} />
+          <button type="button" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="menu" size={22} /><span>Tất cả</span></button>
+        </nav>
+      )}
       {cmdk ? <Suspense fallback={null}><CommandPalette user={user} open={cmdk} onClose={() => setCmdk(false)} /></Suspense> : null}
     </div>
+  );
+}
+
+/** Thanh dưới trên điện thoại: 4 việc làm hằng ngày + "Tất cả" (mở ngăn kéo). */
+function BottomLink({ to, end, icon, label, badge }: { to: string; end?: boolean; icon: IconName; label: string; badge?: number }) {
+  return (
+    <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'is-active' : undefined)}>
+      <Icon name={icon} size={22} /><span>{label}</span>
+      {badge ? <b aria-label={`${badge} việc cần làm`}>{badge > 99 ? '99+' : badge}</b> : null}
+    </NavLink>
   );
 }

@@ -44,6 +44,15 @@ export function generatePassword(rand: Rand = secureRandom): string {
   }
 }
 
+/** Mật khẩu tạm cho GV / phụ huynh / quản trị: 10 kí tự chữ thường + số, bỏ kí tự dễ nhầm (0 o 1 l i). HS vẫn dùng 6 số cho dễ gõ. */
+export function generateTempPassword(rand: Rand = secureRandom): string {
+  const ABC = 'abcdefghjkmnpqrstuvwxyz';
+  const NUM = '23456789';
+  let s = '';
+  for (let i = 0; i < 10; i++) { const set = i % 5 === 4 ? NUM : ABC + NUM; s += set[Math.floor(rand() * set.length) % set.length]; }
+  return /[a-z]/.test(s) ? s : generateTempPassword(secureRandom);
+}
+
 export interface NewAccount {
   name: string;
   username: string;

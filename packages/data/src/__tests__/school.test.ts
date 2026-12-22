@@ -245,3 +245,72 @@ describe('phụ huynh', () => {
     expect(d.headline).toMatch(/chưa học/);
   });
 });
+
+describe('tự đăng kí, chờ quản trị duyệt', () => {
+  const input = { wantRole: 'teacher' as const, name: 'Lê Thị Mới', login: 'Moi.Le@gmail.com', password: 'Bong-hoa-28', note: 'Dạy Mĩ thuật' };
+
+  it('đăng kí xong chỉ có hồ sơ chờ; duyệt thì mới có vai trò', async () => {
+    const { ds, school } = setup();
+    const me = await school.signUp(input);
+    expect(me.approval).toMatchObject({ status: 'pending', wantRole: 'teacher' });
+    expect((await ds.getCurrentUser())?.approval?.status).toBe('pending');
+    // Người chờ duyệt không tự duyệt được, không xem được danh sách.
+    await expect(school.listSignups('pending')).rejects.toThrow();
+    await expect(school.decideSignup({ userId: me.id, ok: true })).rejects.toThrow();
+    await expect(school.backupTables()).rejects.toThrow();
+    await expect(school.signUp(input)).rejects.toThrow(/đã có tài khoản/);
+
+    await ds.signIn('admin', '123456');
+    expect(await school.countSignups()).toBe(3); // 2 mẫu + 1
+    const r = await school.decideSignup({ userId: me.id, ok: true });
+    expect(r.status).toBe('approved');
+    await expect(school.decideSignup({ userId: me.id, ok: true })).rejects.toThrow(/đã được duyệt/);
+    const p = await ds.signIn('moi.le@gmail.com', 'Bong-hoa-28');
+    expect(p).toMatchObject({ id: me.id, role: 'teacher', name: 'Lê Thị Mới' });
+    expect(p.approval).toBeUndefined();
+  });
+
+  it('từ chối có lí do; duyệt lại được; học sinh phải có lớp', async () => {
+    const { ds, school } = setup();
+    const me = await school.signUp({ ...input, wantRole: 'student', login: '0912 000 111' });
+    await ds.signIn('admin', '123456');
+    await school.decideSignup({ userId: me.id, ok: false, reason: 'Chưa rõ em học lớp nào' });
+    expect((await ds.signIn('0912000111', 'Bong-hoa-28')).approval).toMatchObject({ status: 'rejected', reason: 'Chưa rõ em học lớp nào' });
+    await ds.signIn('admin', '123456');
+    await expect(school.decideSignup({ userId: me.id, ok: true })).rejects.toThrow(/Chọn lớp/);
+    await school.decideSignup({ userId: me.id, ok: true, classId: 'c-4a' });
+    expect(await ds.signIn('0912000111', 'Bong-hoa-28')).toMatchObject({ role: 'student', classId: 'c-4a', grade: 4 });
+    expect((await ds.listClasses()).find((c) => c.id === 'c-4a')?.studentIds).toContain(me.id);
+  });
+
+  it('phụ huynh được duyệt kèm con thì thấy con ngay', async () => {
+    const { ds, school } = setup();
+    const me = await school.signUp({ ...input, wantRole: 'parent', login: '0912000222' });
+    await ds.signIn('admin', '123456');
+    await school.decideSignup({ userId: me.id, ok: true, studentId: 'u-khoa4a3' });
+    await ds.signIn('0912000222', 'Bong-hoa-28');
+    expect((await ds.listChildren(me.id)).map((c) => c.id)).toEqual(['u-khoa4a3']);
+  });
+
+  it('giáo viên mới nhận mật khẩu tạm mạnh hơn và phải đổi khi đăng nhập', async () => {
+    const { ds, school } = setup();
+    await ds.signIn('admin', '123456');
+    const t = await school.createTeacher({ name: 'Trần Văn Bình' });
+    expect(t.password).toMatch(/^[a-z2-9]{10}$/);
+    expect(t.temporary).toBe(true);
+    expect((await ds.signIn(t.username, t.password)).mustChangePassword).toBe(true);
+  });
+
+  it('bản sao lưu: chỉ quản trị, không có mật khẩu', async () => {
+    const { ds, school } = setup();
+    await ds.signIn('admin', '123456');
+    const tables = await school.backupTables();
+    expect(tables.map((t) => t.name)).not.toContain('passwords');
+    const users = tables.find((t) => t.name === 'users')!;
+    expect(await school.backupRows('users', 0, 5)).toHaveLength(5);
+    expect((await school.backupRows('users', 0, 1000)).length).toBe(users.rows);
+    await expect(school.backupRows('passwords', 0, 5)).rejects.toThrow();
+    await ds.signIn('cothu', '123456');
+    await expect(school.backupTables()).rejects.toThrow();
+  });
+});

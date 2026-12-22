@@ -220,9 +220,9 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading') return <LoadingScreen label="Đang mở bài luyện" />;
-  if (phase === 'error') return <ErrorState message={err} onRetry={() => nav(back)} extra={null} />;
+  if (phase === 'error') return <ErrorState message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
   if (phase === 'intro' && card) return <Intro style={style} title={card.round ? `Vòng ${card.round} · ${card.title}` : card.title} questions={card.questions} minutes={card.minutes} points={card.points} passScore={card.passScore} maxScore={card.maxScore} onStart={() => { sfx.tap(); void load(); }} back={back} />;
-  if (!s || !cur) return <ErrorState message="Bài luyện chưa có câu hỏi." onRetry={() => nav(back)} />;
+  if (!s || !cur) return <ErrorState message="Bài luyện chưa có câu hỏi." extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;
   const low = left < 60_000 * Math.min(5, Math.max(1, s.minutes / 6));

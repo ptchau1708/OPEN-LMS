@@ -4,7 +4,7 @@ import {
   COMMON_ROOM, DEFAULT_QUICK_REPLIES, discussionProblem, DISCUSSION_MAX_ROOMS, DISCUSSION_MAX_TABS, roomsFromTeams, slugId, TAB_COLORS, useSaveDiscussion,
   type Discussion, type DiscussionInput,
 } from '@openedu/data';
-import { Btn, Dialog, ErrorNote, Field, Seg } from '../../components/common';
+import { Btn, DateInput, Dialog, ErrorNote, Field, Seg } from '../../components/common';
 import { teamsFor, useTeamsStore } from '../../lib/teams';
 import { cx } from '../../lib/format';
 
@@ -63,8 +63,8 @@ export function DiscussEditor({ value, cls, roster, onClose, onSaved }: {
           {'id' in d && d.id ? <label className="tc-row tc-small"><input type="checkbox" checked={d.archived} onChange={(e) => set({ archived: e.target.checked })} /> Lưu trữ (HS không thấy nữa)</label> : null}
         </div>
         <div className="tc-row tc-wrap">
-          <Field label="Mở lúc (bỏ trống = mở ngay)"><input className="tc-input" type="datetime-local" value={toLocal(d.opensAt)} onChange={(e) => set({ opensAt: fromLocal(e.target.value) })} /></Field>
-          <Field label="Đóng lúc (bỏ trống = không đóng)"><input className="tc-input" type="datetime-local" value={toLocal(d.closesAt)} onChange={(e) => set({ closesAt: fromLocal(e.target.value) })} /></Field>
+          <Field label="Mở lúc (bỏ trống = mở ngay)"><DateInput className="tc-input" type="datetime-local" value={toLocal(d.opensAt)} onChange={(e) => set({ opensAt: fromLocal(e.target.value) })} /></Field>
+          <Field label="Đóng lúc (bỏ trống = không đóng)"><DateInput className="tc-input" type="datetime-local" value={toLocal(d.closesAt)} onChange={(e) => set({ closesAt: fromLocal(e.target.value) })} /></Field>
         </div>
 
         <section className="tc-card tc-card--flat tc-stack">

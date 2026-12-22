@@ -11,7 +11,7 @@ import {
   type ReportPeriod, type StudentBehaviorStats,
 } from '@openedu/data';
 import { Icon } from '@openedu/ui';
-import { Avatar, Btn, Dialog, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
+import { Avatar, Btn, DateInput, Dialog, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
 import { ClassPicker, useClassPick, useRoster } from '../../lib/assess';
 import { cx, fmtDateTime } from '../../lib/format';
 
@@ -103,7 +103,7 @@ export default function BehaviorStats({ user }: { user: Profile }) {
       </>} />
       <div className="tc-toolbar">
         <Seg label="Đợt" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))} />
-        <input className="tc-input" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày trong đợt" />
+        <DateInput className="tc-input" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày trong đợt" />
         <strong data-testid="bh-range">{range.label}</strong>
         <span className="tc-ebar__spacer" />
         {stats ? <span className="tc-small tc-muted">{stats.totals.logs} lần ghi nhận · {stats.totals.positive} tích cực · {stats.totals.needsWork} cần cố gắng</span> : null}

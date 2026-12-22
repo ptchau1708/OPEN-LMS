@@ -20,6 +20,7 @@
 /* /trang/:id, /ung-dung/:id — mở trong OPEN-EDU */
 .ln-pageview { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .ln-pageview__bar { gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--k-line, #e5e7eb); flex: none; }
+.ln-pageview .ln-pageview__bar { margin: 0; }
 .ln-pageview__title { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ln-pageview__open { color: var(--k-sub); font-size: 15px; white-space: nowrap; }
 .ln-pageview__frame { flex: 1; width: 100%; border: 0; background: #fff; }

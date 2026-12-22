@@ -14,6 +14,7 @@ test('phụ huynh: quét QR → tạo tài khoản bằng SĐT → xem việc h�
   await expect(page.getByRole('heading', { name: 'Bảo Chi' })).toBeVisible();
   await expect(page.getByText('Bài được giao')).toBeVisible();
   for (const login of ['0912 345 678', '+84912345678', '84 912 345 678']) {
+    await page.getByTestId('parent-menu').click();
     await page.getByRole('button', { name: 'Đăng xuất' }).click();
     await page.waitForURL('**/dang-nhap');
     await page.getByRole('button', { name: 'Đăng nhập bằng tên' }).click();

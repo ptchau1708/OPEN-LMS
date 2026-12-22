@@ -1,35 +1,29 @@
 # Vận hành OPEN-EDU trên Supabase Free
 
-## 1. Ba việc tự động (GitHub Actions)
+## 1. Việc tự động và việc làm tay
 
-Đưa mã lên một repo GitHub **riêng tư**, vào Settings → Secrets and variables → Actions, thêm:
-
-| Secret | Giá trị | Dùng cho |
+| Workflow (GitHub Actions) | Lịch | Làm gì |
 |---|---|---|
-| `SUPABASE_URL` | `https://<ref>.supabase.co` | keepalive |
-| `SUPABASE_ANON_KEY` | khóa publishable / anon (công khai) | keepalive |
-| `SUPABASE_DB_URL` | chuỗi kết nối Postgres (Dashboard → Connect → Session pooler), có mật khẩu CSDL | backup |
-| `BACKUP_PASSPHRASE` | mật khẩu mã hóa bản sao lưu, trường tự đặt và cất ở nơi an toàn | backup |
-
-| Workflow | Lịch | Làm gì |
-|---|---|---|
-| `keepalive.yml` | Thứ Hai, thứ Năm 08:23 | Gọi `public.openedu_ping()` để dự án không bị tạm dừng sau 7 ngày không dùng (nghỉ hè, nghỉ Tết) |
-| `backup.yml` | Chủ nhật 01:41 | `pg_dump` schema `v2` + tài khoản, mã hóa AES-256, lưu artifact 60 ngày. Tuần đầu tháng chạy thêm `v2.run_maintenance()` |
 | `ci.yml` | Mỗi lần đẩy mã | typecheck, ESLint, kiểm thử, build, ngân sách dung lượng, E2E, pgTAP |
+| `nightly-migrate.yml` | Chỉ chạy tay | Chuyển dữ liệu từ app cũ (`docs/CUTOVER.md`) |
 
-**Gói Free không có sao lưu tự động.** Trước khi dùng thật, bấm chạy tay `backup` một lần (Actions → backup → Run workflow), tải artifact về và thử giải mã:
-`gpg -d openedu-YYYY-MM-DD.sql.gz.gpg | gunzip | head`.
+**Gói Supabase Free không có sao lưu tự động.** Mỗi tuần quản trị làm hai việc:
 
-Khôi phục vào một dự án trống: chạy các migration trước, rồi `gpg -d <tệp> | gunzip | psql "$SUPABASE_DB_URL"`.
+1. **Quản trị → Lưu trữ → Tải bản sao lưu**: tệp `.zip` gồm mọi bảng dữ liệu (mỗi bảng một tệp JSON). Không có mật khẩu, khoá bí mật và ảnh. Cất 2 nơi.
+2. Mở app ít nhất một lần (kể cả nghỉ hè, nghỉ Tết) để dự án không bị tạm dừng sau 7 ngày không dùng.
 
-Không dùng GitHub: mỗi tuần mở app một lần là đủ để dự án không tạm dừng; mỗi tháng chạy `select v2.run_maintenance();` trong SQL Editor; sao lưu bằng `pg_dump` trên máy quản trị.
+Bản sao lưu đầy đủ (khôi phục được nguyên trạng, có cả tài khoản), làm trên máy có PostgreSQL trước những lần thay đổi lớn:
+`pg_dump "$DATABASE_URL" --schema=v2 --schema=auth -Fc -f openedu-$(date +%F).dump` (chuỗi kết nối: Dashboard → Connect → Session pooler; đừng lưu vào mã nguồn).
+Khôi phục vào dự án trống: chạy các migration trước, rồi `pg_restore --data-only`.
+
+Mỗi tháng chạy `select v2.run_maintenance();` trong SQL Editor nếu dự án chưa bật `pg_cron`.
 
 ## 2. Kiểm thử trước khi cập nhật
 
 ```
 pnpm typecheck && pnpm lint && pnpm test     # mã
-pnpm e2e                                      # 15 kịch bản giao diện ở chế độ demo (cần: pnpm exec playwright install chromium)
-tools/run-db-tests.sh --plain                 # 299 kiểm tra CSDL (cần Postgres 16 + pgTAP)
+pnpm e2e                                      # các kịch bản giao diện ở chế độ demo (cần: pnpm exec playwright install chromium)
+tools/run-db-tests.sh --plain                 # hơn 1.000 kiểm tra CSDL (cần Postgres 16 + pgTAP)
 ```
 
 ## 3. Cập nhật lên Supabase thật

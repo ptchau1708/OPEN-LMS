@@ -1,0 +1,94 @@
+/**
+ * Danh sách mục trên thanh bên (docs/GIAO_DIEN_MOI.md): Tổng quan + mục đã ghim luôn hiện; phần còn lại gom nhóm mở / đóng.
+ * Nhóm của trang đang xem tự mở. Ghim và nhóm đang mở được nhớ trên máy. Muốn thấy hết như trước: nút "Mở hết các nhóm".
+ */
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { NavLink, useLocation } from 'react-router';
+import { Icon } from '@openedu/ui';
+import { cx } from '../lib/format';
+import { DEFAULT_PINS, MAX_PINS, NAV, NAV_GROUPS, navFor, tint, type NavGroupId, type NavItem } from '../lib/nav';
+
+const KEY = 'tc-nav';
+interface Saved { pins: string[]; open: NavGroupId[] }
+function read(): Saved {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(KEY) ?? '') as Partial<Saved>;
+    return { pins: Array.isArray(v.pins) ? v.pins : DEFAULT_PINS, open: Array.isArray(v.open) ? v.open : [] };
+  } catch { return { pins: DEFAULT_PINS, open: [] }; }
+}
+
+function NavRow({ n, active, badge }: { n: NavItem; active: boolean; badge: number }) {
+  // Tên đọc của liên kết giữ nguyên (ví dụ "Phụ huynh"); số việc đọc như phần mô tả.
+  const descId = badge ? `nav-d${n.to.replace(/[^a-z0-9]/gi, '-')}` : undefined;
+  const style = { ['--c' as string]: n.color, ['--c-soft' as string]: tint(n.color, 0.2) } as CSSProperties;
+  return (
+    <NavLink to={n.to} end={n.end} className={cx('tc-nav__link', active && 'is-active')} title={n.label} aria-describedby={descId} style={style}>
+      <span className="tc-nav__ico" aria-hidden="true"><Icon name={n.icon} size={18} /></span>
+      <span>{n.label}</span>
+      {badge ? <b className="tc-nav__badge" aria-hidden="true">{badge > 99 ? '99+' : badge}</b> : null}
+      {badge ? <span id={descId} hidden>{badge} việc cần làm</span> : null}
+    </NavLink>
+  );
+}
+
+export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavItem) => number }) {
+  const path = useLocation().pathname;
+  const here = navFor(path);
+  const [saved, setSaved] = useState<Saved>(read);
+  const [editing, setEditing] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  // Mục đang mở luôn nằm trong tầm nhìn của thanh bên (nhóm Quản trị ở tận cuối).
+  useEffect(() => { nav.current?.querySelector('.tc-nav__link.is-active')?.scrollIntoView({ block: 'nearest' }); }, [here?.to]);
+  const save = (v: Saved) => {
+    setSaved(v);
+    try { window.localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* máy không cho lưu */ }
+  };
+  const items = NAV.filter((n) => !n.admin || admin);
+  const top = items.filter((n) => !n.group);
+  const pinned = saved.pins.map((to) => items.find((n) => n.to === to && n.group)).filter((n): n is NavItem => !!n);
+  const groups = NAV_GROUPS
+    .map((g) => ({ ...g, items: items.filter((n) => n.group === g.id && !saved.pins.includes(n.to)) }))
+    .filter((g) => g.items.length);
+  const allOpen = groups.every((g) => saved.open.includes(g.id));
+
+  const togglePin = (to: string) => save({ ...saved, pins: saved.pins.includes(to) ? saved.pins.filter((x) => x !== to) : [...saved.pins, to] });
+  const row = (n: NavItem) => {
+    const link = <NavRow key={n.to} n={n} active={here?.to === n.to} badge={badgeOf(n)} />;
+    if (!editing || !n.group) return link;
+    const on = saved.pins.includes(n.to);
+    return (
+      <div key={n.to} className="tc-nav__edit">
+        {link}
+        <button type="button" className="tc-nav__pin" aria-pressed={on} disabled={!on && pinned.length >= MAX_PINS} aria-label={`${on ? 'Bỏ ghim' : 'Ghim'} ${n.label}`} title={on ? 'Bỏ ghim' : 'Ghim lên đầu'} onClick={() => togglePin(n.to)}><Icon name="star" size={16} /></button>
+      </div>
+    );
+  };
+  return (
+    <nav ref={nav} className="tc-nav" aria-label="Điều hướng chính">
+      {top.map(row)}
+      <div className="tc-nav__section tc-nav__pins">
+        <span>Hay dùng</span>
+        <button type="button" onClick={() => setEditing((v) => !v)} aria-pressed={editing} aria-label="Chọn mục hay dùng" data-testid="nav-edit">{editing ? 'Xong' : 'Chọn'}</button>
+      </div>
+      {pinned.map(row)}
+      {!pinned.length ? <p className="tc-nav__hint">Bấm “Chọn” rồi bấm ngôi sao để ghim.</p> : null}
+      {groups.map((g) => {
+        const active = here?.group === g.id && g.items.includes(here);
+        const open = editing || active || saved.open.includes(g.id);
+        const count = open ? 0 : g.items.reduce((t, n) => t + badgeOf(n), 0);
+        return (
+          <div key={g.id} className="tc-nav__group">
+            <button type="button" className="tc-nav__section tc-nav__toggle" aria-expanded={open} disabled={active || editing} data-testid={`nav-g-${g.id}`}
+              onClick={() => save({ ...saved, open: open ? saved.open.filter((x) => x !== g.id) : [...saved.open, g.id] })}>
+              <span>{g.label}</span>
+              {count ? <b className="tc-nav__badge" aria-label={`${count} việc cần làm`}>{count > 99 ? '99+' : count}</b> : null}
+              <Icon name="chevron" size={14} />
+            </button>
+            {open ? g.items.map(row) : null}
+          </div>
+        );
+      })}
+      <button type="button" className="tc-nav__all" onClick={() => save({ ...saved, open: allOpen ? [] : NAV_GROUPS.map((g) => g.id) })} data-testid="nav-all">{allOpen ? 'Thu gọn các nhóm' : 'Mở hết các nhóm'}</button>
+    </nav>
+  );
+}

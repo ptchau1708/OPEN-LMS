@@ -1,5 +1,5 @@
 import { ParentDiscuss } from './parent/ParentDiscuss';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
 import type { Lesson, ParentSummary, Profile, ShareKind, StudentProfile, TimelineKind } from '@openedu/contracts';
@@ -38,6 +38,34 @@ function ParentAccount({ parent }: { parent: Profile }) {
   if (!list.length) return <div className="ln-parent"><EmptyState title="Chưa liên kết với con" text="Bố mẹ nhập mã liên kết 8 kí tự trên phiếu thầy/cô gửi về (hoặc quét mã QR trên phiếu)." action={<Link className="k-btn k-btn--primary k-btn--lg" to="/phu-huynh/lien-ket"><span className="k-btn__label">Nhập mã liên kết</span></Link>} /><SignOutRow /></div>;
   const child = list.find((k) => k.id === sel) ?? list[0];
   return <ParentView child={child} siblings={list} onPick={setSel} parent={parent} />;
+}
+
+/** Mục phụ: máy tính mở sẵn, điện thoại gập lại cho trang ngắn. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [open] = useState(() => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 700px)').matches);
+  return (
+    <details className="ln-pp-card ln-pp-fold" open={open}>
+      <summary><h2 className="ln-pp-h">{title}</h2><Icon name="chevron" size={20} /></summary>
+      {children}
+    </details>
+  );
+}
+
+/** Nút "Tài khoản" ở đầu trang: gom các việc ít dùng. */
+function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="ln-pp-menu" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}>
+      <Button variant="secondary" icon={<Icon name="user" size={22} />} aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="parent-menu">Tài khoản</Button>
+      {open ? (
+        <div className="ln-pp-menu__list">
+          <Link to="/phu-huynh/lien-ket"><Icon name="plus" size={20} /> Thêm con</Link>
+          <Link to="/doi-mat-khau" data-testid="parent-change-pw"><Icon name="lock" size={20} /> Đổi mật khẩu</Link>
+          <button type="button" onClick={onSignOut}><Icon name="back" size={20} /> Đăng xuất</button>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function SignOutRow() {
@@ -100,15 +128,13 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
         <div className="ln-pp-head__brand"><Icon name="parent" size={26} /> Chế độ phụ huynh</div>
         <div className="ln-row">
           {parent && <NotifyBell className="ln-bell--pp" />}
-          {parent && <Link className="k-btn k-btn--ghost" to="/doi-mat-khau" data-testid="parent-change-pw"><span className="k-btn__label">Đổi mật khẩu</span></Link>}
-          <Button variant="secondary" onClick={exit}>{onExitLabel ?? 'Đăng xuất'}</Button>
+          {parent ? <AccountMenu onSignOut={exit} /> : <Button variant="secondary" onClick={exit}>{onExitLabel ?? 'Đăng xuất'}</Button>}
         </div>
       </header>
 
-      {parent && siblings && (
+      {parent && siblings && siblings.length > 1 && (
         <div className="ln-pp-kids" role="tablist" aria-label="Chọn con">
-          {siblings.length > 1 && siblings.map((k) => <button key={k.id} type="button" role="tab" aria-selected={k.id === child.id} className={`ln-pp-kid${k.id === child.id ? ' is-on' : ''}`} onClick={() => onPick?.(k.id)}>{k.name}</button>)}
-          <Link className="ln-pp-add" to="/phu-huynh/lien-ket"><Icon name="plus" size={18} /> Thêm con</Link>
+          {siblings.map((k) => <button key={k.id} type="button" role="tab" aria-selected={k.id === child.id} className={`ln-pp-kid${k.id === child.id ? ' is-on' : ''}`} onClick={() => onPick?.(k.id)}>{k.name}</button>)}
         </div>
       )}
 
@@ -127,8 +153,8 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
         <section className="ln-pp-card"><p className="ln-pp-muted">Chưa tải được tóm tắt. <button type="button" className="ln-link" onClick={() => void sumQ.refetch()}>Thử lại</button></p></section>
       ) : (
         <>
-          {sum && show('study') && <section className="ln-pp-headline"><p className="ln-pp-headline__lead">{sum.headline}</p>{otherSentences(sum).length > 0 && <ul className="ln-pp-sents">{otherSentences(sum).map((t, i) => <li key={i}>{t}</li>)}</ul>}</section>}
           {sum && <SchoolCard sum={sum} prof={prof} />}
+          {sum && show('study') && <section className="ln-pp-headline"><p className="ln-pp-headline__lead">{sum.headline}</p>{otherSentences(sum).length > 0 && <ul className="ln-pp-sents">{otherSentences(sum).map((t, i) => <li key={i}>{t}</li>)}</ul>}</section>}
           <ParentWeek child={child} showDigest={show('study')} />
           {show('discuss') ? <ParentDiscuss child={child} /> : null}
           {show('study') ? <>
@@ -157,13 +183,11 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
       )}
 
       <div className="ln-pp-two">
-        {show('skills') ? <section className="ln-pp-card">
-          <h2 className="ln-pp-h">Con đã vững</h2>
+        {show('skills') ? <Fold title="Con đã vững">
           {sum && sum.strengths.length ? <div className="ln-pp-chips">{sum.strengths.map((t) => <span key={t} className="ln-pp-chip"><Icon name="check" size={16} /> {t}</span>)}</div>
             : <p className="ln-pp-muted">{sumQ.isPending ? 'Đang tải…' : 'Con đang tích lũy dần — cứ khuyến khích con học đều mỗi ngày.'}</p>}
-        </section> : null}
-        {show('assignments') ? <section className="ln-pp-card">
-          <h2 className="ln-pp-h">Lịch ôn sắp tới</h2>
+        </Fold> : null}
+        {show('assignments') ? <Fold title="Lịch ôn sắp tới">
           {upcoming.length ? (
             <ul className="ln-pp-list">{upcoming.map((r) => {
               const due = new Date(r.dueAt).getTime() <= Date.now();
@@ -176,11 +200,10 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
               );
             })}</ul>
           ) : <p className="ln-pp-muted">{profQ.isPending ? 'Đang tải…' : 'Chưa có bài ôn nào được hẹn.'}</p>}
-        </section> : null}
+        </Fold> : null}
       </div>
 
-      {show('study') ? <section className="ln-pp-card">
-        <h2 className="ln-pp-h">Sao mỗi ngày</h2>
+      {show('study') ? <Fold title="Sao mỗi ngày">
         <div className="ln-pp-bars" role="img" aria-label={`Sao 7 ngày qua: ${week.days.map((d) => `${d.label} ${d.stars}`).join(', ')}`}>
           {week.days.map((d) => (
             <div key={d.key} className="ln-pp-bar">
@@ -190,7 +213,7 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
             </div>
           ))}
         </div>
-      </section> : null}
+      </Fold> : null}
 
       <div className="ln-pp-two">
         {show('assignments') ? <section className="ln-pp-card">
@@ -216,8 +239,7 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
           )}
         </section> : null}
 
-        {show('study') ? <section className="ln-pp-card">
-          <h2 className="ln-pp-h">Hoạt động gần đây</h2>
+        {show('study') ? <Fold title="Hoạt động gần đây">
           {profQ.isError ? <p className="ln-pp-muted">Chưa tải được hoạt động. <button type="button" className="ln-link" onClick={() => void profQ.refetch()}>Thử lại</button></p> :
             !prof ? <p className="ln-pp-muted">Đang tải…</p> : prof.timeline.length === 0 ? <p className="ln-pp-muted">Chưa có hoạt động nào.</p> : (
               <ul className="ln-pp-list">
@@ -230,7 +252,7 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
                 ))}
               </ul>
             )}
-        </section> : null}
+        </Fold> : null}
       </div>
 
       <div className="ln-pp-legacy"><LegacyAppButton size="md" /></div>

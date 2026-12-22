@@ -96,7 +96,7 @@ export function useTodayWork(): TodayWork {
 }
 
 /** Số hiện cạnh mục trên thanh bên. */
-export function navBadge(w: TodayWork, key?: 'review' | 'parents' | 'attendance'): number {
+export function navBadge(w: TodayWork, key?: 'review' | 'parents' | 'attendance' | 'signups'): number {
   if (key === 'review') return w.total.review;
   if (key === 'parents') return w.total.parentUnread + w.total.parentQueue;
   if (key === 'attendance') return w.total.attendanceTodo;

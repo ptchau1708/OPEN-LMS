@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import type { ClassInfo, Profile } from '@openedu/contracts';
 import { NOTE_CATEGORIES, NOTE_CATEGORY_LABEL, useImportStudentNotes, type NoteCategory, type NotesSheet } from '@openedu/data';
-import { Btn, Dialog, ErrorNote, Field } from './common';
+import { Btn, DateInput, Dialog, ErrorNote, Field } from './common';
 import { downloadBytes, loadImportLib } from '../pages/itembank/lib';
 import { cx } from '../lib/format';
 
@@ -77,7 +77,7 @@ export function NotesExcelImport({ cls, students, onClose, onDone }: { cls: Clas
               <Field label="Tiêu đề cho các ghi chép"><input className="tc-input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="vd: Khám sức khoẻ đầu năm" aria-label="Tiêu đề ghi chép" /></Field>
               <div className="tc-grid2 tc-grid2--tight">
                 <Field label="Nhóm"><select className="tc-input" value={category} onChange={(e) => setCategory(e.target.value as NoteCategory)} aria-label="Nhóm ghi chép">{NOTE_CATEGORIES.map((c) => <option key={c} value={c}>{NOTE_CATEGORY_LABEL[c]}</option>)}</select></Field>
-                <Field label="Ngày"><input className="tc-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Ngày ghi nhận" /></Field>
+                <Field label="Ngày"><DateInput className="tc-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Ngày ghi nhận" /></Field>
               </div>
             </div>
             <p className="tc-small" data-testid="nx-summary">

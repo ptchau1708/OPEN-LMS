@@ -23,7 +23,19 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 - Tài khoản phụ huynh tạo **mới** bằng mã liên kết do GVCN in (mật khẩu phụ huynh của app cũ không dùng lại).
 
 ## 2. Các trang Quản trị trong app
-Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên.
+Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên (bấm tên nhóm để mở).
+
+### 2.0 Duyệt tài khoản
+![Duyệt tài khoản](img/qt-06-duyet-tai-khoan.png)
+
+Người tự đăng kí chỉ dùng được app **sau khi thầy/cô duyệt**; trước đó họ chỉ thấy màn *Đang chờ quản trị duyệt*.
+Số cạnh mục là số người đang chờ.
+
+- **Duyệt**: xem lại vai trò, chọn **lớp** (học sinh) hoặc **con** (phụ huynh) → *Duyệt*. Người đó vào được ngay.
+- **Từ chối**: ghi lí do để họ đọc. Từ chối nhầm thì mở thẻ *Đã từ chối* và bấm *Duyệt*.
+- Chỉ duyệt người mình biết. Phụ huynh có **mã của con** trên phiếu thì không cần duyệt.
+
+Cài đặt và chi tiết: `docs/DUYET_TAI_KHOAN.md` (cần chạy **SQL 39**).
 
 ### 2.1 Quản lí lớp
 ![Quản lí lớp](img/qt-01-quan-li-lop.png)
@@ -38,7 +50,8 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 - **Tạo học sinh từ danh sách**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
   tiêu đề tự bỏ) → **Tạo tài khoản & in phiếu**. **Mật khẩu chỉ hiện một lần** — in hoặc tải về ngay.
 - **Thêm giáo viên**: họ tên, tên đăng nhập (tuỳ chọn), lớp chủ nhiệm → *Tạo & in phiếu*.
-- **Đặt lại mật khẩu**: học sinh nhận mật khẩu mới trên phiếu; giáo viên nhận **mật khẩu tạm** (phải đổi khi đăng nhập).
+- Giáo viên mới nhận **mật khẩu tạm**, lần đầu đăng nhập phải đặt mật khẩu mới.
+- **Cấp lại mật khẩu**: app hỏi xác nhận trước khi đổi. Học sinh nhận mật khẩu mới trên phiếu; giáo viên nhận **mật khẩu tạm** (phải đổi khi đăng nhập).
 - Cột **Email Google (Google Tasks)** ở bảng giáo viên: đăng kí email Google cho từng GV (mục [9](#9-google-tasks-classroom)).
 - Lớp nhiều em: GVCN cũng tạo được tài khoản cho lớp mình từ tệp VnEdu (*Xuất / nhập dữ liệu → Nhập danh sách*).
 
@@ -47,6 +60,7 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 
 Tổng dung lượng ảnh bài nộp, ảnh thảo luận, **tệp mồ côi** (ảnh của bài đã xoá — xem và xoá được). Bảng theo **từng
 giáo viên**: số lớp, HS, bài nộp, dung lượng, lần tải lên gần nhất; **Tính lại**, **Xuất Excel**.
+**Sao lưu dữ liệu**: bấm **Tải bản sao lưu** mỗi tuần (mục [5](#5-sao-lưu--khôi-phục)).
 Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu trữ* tải bài về máy rồi **Xoá ảnh, giữ kết quả**.
 
 ### 2.4 Năm học & kì
@@ -76,9 +90,9 @@ Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). GV và quản tr�
 ## 3. Mật khẩu
 | Ai quên | Ai cấp lại | Ở đâu |
 |---|---|---|
-| Học sinh | GVCN hoặc quản trị | *Lớp học → Mật khẩu* hoặc *Tài khoản → Học sinh → Đặt lại mật khẩu* → in phiếu |
+| Học sinh | GVCN hoặc quản trị | *Lớp học → Cấp lại mật khẩu* hoặc *Tài khoản → Học sinh → Cấp lại mật khẩu* → in phiếu |
 | Phụ huynh | GVCN hoặc quản trị | *Phụ huynh → Liên kết tài khoản → Cấp lại mật khẩu* (mật khẩu tạm) |
-| Giáo viên | Quản trị | *Tài khoản → Giáo viên → Đặt lại mật khẩu* (mật khẩu tạm) |
+| Giáo viên | Quản trị | *Tài khoản → Giáo viên → Cấp lại mật khẩu* (mật khẩu tạm) |
 | Quản trị | Tự lấy lại qua thư | *Quên mật khẩu?* hoặc Supabase Dashboard → Authentication → Users |
 
 Ai đăng kí bằng **email thật** tự lấy lại được qua *Quên mật khẩu?* (cần cài gửi thư trên Supabase, xem `docs/MAT_KHAU.md`).
@@ -88,6 +102,8 @@ Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhậ
 | Khi nào | Việc |
 |---|---|
 | Hằng ngày (thí điểm, khi đã bật lịch đồng bộ) | Xem kết quả *Đồng bộ dữ liệu app cũ* (GitHub Actions); đỏ → báo Kĩ thuật. Lịch đang tắt: chạy tay bằng *Run workflow* |
+| Hằng ngày | **Duyệt tài khoản**: xem ai đang chờ |
+| Hằng tuần | **Lưu trữ → Tải bản sao lưu** |
 | Hằng tuần | Dashboard → Reports: dung lượng CSDL (< 500 MB), lượt gọi Edge Functions (< 500 000/tháng), Realtime; trang **Lưu trữ** |
 | Hằng tuần (nghỉ hè/Tết) | Mở app ít nhất 1 lần — project gói Free bị tạm dừng sau 7 ngày không dùng |
 | Hằng tháng | `select v2.monthly_cleanup();` (nếu chưa bật `pg_cron`) |
@@ -95,8 +111,9 @@ Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhậ
 | Trước kì TT27 | Nhắc GV **Chốt chính thức** đúng hạn; *Báo cáo* xem tỉ lệ TT27 đã chốt; in bản in TT27 |
 
 ## 5. Sao lưu & khôi phục
-- Gói Free có bản sao lưu hằng ngày (Dashboard → Database → Backups, giữ vài ngày). **Tự tải thêm** mỗi tuần:
-  `pg_dump "$DATABASE_URL" --schema=v2 --schema=public -Fc -f openedu-$(date +%F).dump`, cất 2 nơi (ổ trường + đám mây trường).
+- Gói Supabase Free **không có sao lưu tự động**. Mỗi tuần: *Quản trị → Lưu trữ → **Tải bản sao lưu*** → cất 2 nơi (ổ trường + đám mây trường).
+  Tệp có thông tin học sinh, đừng gửi qua nhóm chat. Trong tệp không có mật khẩu và ảnh.
+- Bản đầy đủ bằng `pg_dump` trước những lần thay đổi lớn: `docs/VAN_HANH.md` mục 1.
 - Ảnh bài làm ở Storage bucket `submissions`; gói HTML5/ảnh bài giảng ở Cloudflare R2.
 
 ## 6. Chuyển dữ liệu từ app cũ
@@ -144,9 +161,11 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | AI không chấm (bài kẹt "Đang chấm") | Secrets `OPENROUTER_API_KEY`/`GEMINI_API_KEY`; nhật ký Edge Function `ai-grade`; hạn mức AI trong ngày |
 | Lớp trực tiếp chập chờn | > 200 kết nối Realtime đồng thời? Dùng máy chủ LAN `pnpm relay` |
 | TV báo "Quản trị trường chạy SQL 21" | Chạy SQL 21 (màn hình lớp không cần đăng nhập) |
+| Người mới đăng kí báo "Đang chờ quản trị duyệt" | Đúng như thiết kế: vào **Duyệt tài khoản** |
+| Trang đăng kí / duyệt / sao lưu báo cần SQL 39 | Chạy `supabase/migrations/20261222000001_v2_duyet_tai_khoan.sql` trong SQL Editor |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |
 | GV không thấy thẻ Google Tasks | Thiếu `VITE_GOOGLE_CLIENT_ID` / Secrets Google / hàm `google-tasks` (xem mục 9) |
-| Báo "Phiên đăng nhập đã hết hạn" khi bấm nút (đặt lại mật khẩu, AI chấm…) | Phiên trên máy đó đã bị thu hồi (bản cũ: đăng xuất ở máy khác thoát luôn mọi máy). Đăng xuất rồi đăng nhập lại. Bản mới: đăng xuất chỉ thoát máy đang dùng; phiên bị thu hồi thì app tự về màn đăng nhập |
+| Báo "Phiên đăng nhập đã hết hạn" khi bấm nút (cấp lại mật khẩu, AI chấm…) | Phiên trên máy đó đã bị thu hồi (bản cũ: đăng xuất ở máy khác thoát luôn mọi máy). Đăng xuất rồi đăng nhập lại. Bản mới: đăng xuất chỉ thoát máy đang dùng; phiên bị thu hồi thì app tự về màn đăng nhập |
 | Trang báo lỗi ngay sau khi cập nhật bản mới | Bấm **Tải lại**; app tự tải lại khi gặp tệp cũ đã bị thay |

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Grade, OnThiAssignment, OnThiStyle, OnThiTarget, Profile } from '@openedu/contracts';
 import { useOnThiSets, useSaveOnThiAssignment, useStudents, validateAssignment } from '@openedu/data';
-import { Avatar, Btn, Dialog, ErrorNote, Field, Seg } from '../../components/common';
+import { Avatar, Btn, DateInput, Dialog, ErrorNote, Field, Seg } from '../../components/common';
 import { useClasses } from '../../lib/focusGrade';
 import { toLocalInput } from '../../lib/format';
 import { STYLE_LABEL } from './OnThiHome';
@@ -185,12 +185,12 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
           )}
         </div>
 
-        <div className="tc-grid2 tc-grid2--tight">
-          <Field label="Mở lúc"><input className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
+        <div className="tc-grid2 tc-grid2--tight tc-grid2--dates">
+          <Field label="Mở lúc"><DateInput className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
           <Field label="Hạn nộp" help={<span className="ot-duechips">
             {[[3, '+3 ngày'], [7, '+1 tuần'], [14, '+2 tuần']].map(([d, l]) => <button key={l} type="button" className="tc-linkbtn" onClick={() => setDueAt(dueFrom(openAt, d as number))}>{l}</button>)}
             <button type="button" className="tc-linkbtn" onClick={() => setDueAt('')} data-testid="ot-asg-nodue">Không hạn</button>
-          </span>}><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} data-testid="ot-asg-due" /></Field>
+          </span>}><DateInput className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} data-testid="ot-asg-due" /></Field>
         </div>
         <div className="tc-grid2 tc-grid2--tight">
           <Field label="Số lần làm mỗi vòng" help="0 = không giới hạn. Thầy/cô cho làm thêm từng em sau.">

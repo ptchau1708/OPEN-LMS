@@ -31,6 +31,8 @@ Mở từ trang Chấm bài (nút *Bài nộp & lưu trữ*), trang Bài viết 
   ảnh bài nộp (số ảnh, dung lượng), ảnh thảo luận, tổng, lần tải lên gần nhất. Sắp xếp theo cột, tìm GV, **Xuất Excel**.
   Lớp nhiều GV thì ảnh của lớp tính cho mỗi GV.
 - **Tệp mồ côi** (ảnh của bài viết / thảo luận đã xoá): xem danh sách và xoá.
+- **Sao lưu dữ liệu** (cần SQL 39): *Tải bản sao lưu* → `sao-luu-openedu_<ngày>.zip`, mỗi bảng một tệp JSON. Không gồm mật khẩu, khoá bí mật và ảnh.
+  Máy nhớ ngày tải gần nhất và nhắc khi quá một tuần. Tệp có thông tin học sinh: cất ở nơi chỉ nhà trường mở được.
 - Bản dùng thử (demo): dung lượng ảnh mẫu là ước tính.
 
 ## Dữ liệu (SQL 30 — `supabase/migrations/20261205000001_v2_luu_tru.sql`)

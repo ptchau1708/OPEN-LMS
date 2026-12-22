@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { LEARNER, learnerLogin, spaGo, teacherLogin, watchErrors } from './helpers';
+import { LEARNER, learnerLogin, spaGo, teacherLogin, watchErrors, openAllNav } from './helpers';
 
 /** Ôn thi (docs/ON_THI.md): HS lớp 5A làm bài kiểu Trạng Nguyên, kiểu VioEdu, luyện theo dạng; GV tạo bài, xem kết quả. */
 const shot = async (page: Page, name: string) => {
@@ -187,7 +187,8 @@ test.describe('Ôn thi — giáo viên', () => {
   test('tải tệp Word mẫu, tạo bài luyện từ tệp, bài mới vào danh sách khối', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
-    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await openAllNav(page);
+  await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
     await expect(page.getByTestId('ot-sets')).toContainText('Tiếng Việt 5 – Bài luyện 1');
     await shot(page, 'gv-on-thi-danh-sach');
     const dl = page.waitForEvent('download');
@@ -216,7 +217,8 @@ test.describe('Ôn thi — giáo viên', () => {
   test('kết quả cả khối, tỉ lệ đúng theo câu, sửa mức đạt', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
-    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await openAllNav(page);
+  await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
     await page.getByTestId('ot-sets').getByRole('row', { name: /Tiếng Việt 5 – Bài luyện 1/ }).getByRole('button', { name: 'Kết quả' }).click();
     await expect(page.getByTestId('ot-results').locator('tbody tr')).toHaveCount(4);
     await expect(page.getByTestId('ot-results').locator('tbody tr').first()).toContainText('Bảo Ngân');
@@ -232,7 +234,8 @@ test.describe('Ôn thi — giáo viên', () => {
   test('giao bài ôn cho từng em, xem tiến độ từng vòng, cho làm thêm, xem bài, xuất Excel', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
-    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await openAllNav(page);
+  await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
     await page.getByRole('button', { name: 'Bài đã giao' }).click();
     await expect(page.getByTestId('ot-asgs').locator('tbody tr')).toHaveCount(1);
     await expect(page.getByTestId('ot-asgs')).toContainText('Ôn thi Trạng Nguyên – Tuần 1');
@@ -278,7 +281,8 @@ test.describe('Ôn thi — giáo viên', () => {
   test('tiến độ: lọc, nhắc em chưa xong, cho nhiều em làm thêm, gia hạn riêng, tổng hợp từng vòng; nhân bản bài giao', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
-    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await openAllNav(page);
+  await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
     await page.getByRole('button', { name: 'Bài đã giao' }).click();
     const row = page.getByTestId('ot-asgs').getByRole('row', { name: /Ôn thi Trạng Nguyên – Tuần 1/ });
     await expect(row).toContainText('Đang mở');

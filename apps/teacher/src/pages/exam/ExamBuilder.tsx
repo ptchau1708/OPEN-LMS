@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { EXAM_LEVEL_LABEL, EXAM_QTYPE_LABEL, EXAM_SORT_LABEL, type Exam, type ExamEssay, type ExamMatrix, type ExamShortfall, type ExamSlot, type ExamSortMode, type ExamVariant, type Item, type Profile } from '@openedu/contracts';
 import { ESSAY_MAX, SWAP_DEFAULT, essayErrors, essayFromItem, essayMax, itemLevel, useDocHieuService, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
-import { Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
 import { shorten, toLocalInput } from '../../lib/format';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
@@ -207,8 +207,8 @@ export default function ExamBuilder({ user }: { user: Profile }) {
           <Field label="Tên bài"><input className="tc-input" value={exam.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field label="Lớp"><select className="tc-input" value={exam.classId} onChange={(e) => set({ classId: e.target.value })}><option value="">Chọn lớp…</option>{(classes.data ?? []).map((c) => <option key={c.id} value={c.id}>Lớp {c.name}</option>)}</select></Field>
           <div className="ex-dates">
-            <Field label="Mở đề"><input type="datetime-local" className="tc-input" value={toLocalInput(new Date(exam.openAt))} onChange={(e) => e.target.value && set({ openAt: new Date(e.target.value).toISOString() })} /></Field>
-            <Field label="Đóng đề"><input type="datetime-local" className="tc-input" value={toLocalInput(new Date(exam.closeAt))} onChange={(e) => e.target.value && set({ closeAt: new Date(e.target.value).toISOString() })} /></Field>
+            <Field label="Mở đề"><DateInput type="datetime-local" className="tc-input" value={toLocalInput(new Date(exam.openAt))} onChange={(e) => e.target.value && set({ openAt: new Date(e.target.value).toISOString() })} /></Field>
+            <Field label="Đóng đề"><DateInput type="datetime-local" className="tc-input" value={toLocalInput(new Date(exam.closeAt))} onChange={(e) => e.target.value && set({ closeAt: new Date(e.target.value).toISOString() })} /></Field>
           </div>
           <Field label="Thời gian làm bài (phút)"><input className="tc-input tc-input--num" inputMode="numeric" value={exam.durationMin} onChange={(e) => set({ durationMin: Math.max(5, Math.min(180, Number(e.target.value) || 5)) })} /></Field>
           <Field label="Điểm hiện cho học sinh"><Seg label="Khi nào hiện điểm" value={exam.resultsPolicy} onChange={(v) => set({ resultsPolicy: v })} options={[{ value: 'immediate', label: 'Ngay khi nộp' }, { value: 'after-release', label: 'Khi GV công bố' }]} /></Field>

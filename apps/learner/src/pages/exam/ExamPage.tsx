@@ -305,7 +305,7 @@ export default function ExamPage() {
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && psq.isPending)) return <LoadingScreen label="Đang mở bài kiểm tra" />;
-  if (phase === 'error') return <ErrorState message={err} onRetry={() => nav('/')} extra={null} />;
+  if (phase === 'error') return <ErrorState message={err} />;
 
   if (phase === 'intro' && intro) {
     return (
@@ -363,7 +363,7 @@ export default function ExamPage() {
     );
   }
 
-  if (!s || (!cur && !curEssay)) return <ErrorState message="Bài kiểm tra chưa có câu hỏi." onRetry={() => nav('/')} />;
+  if (!s || (!cur && !curEssay)) return <ErrorState message="Bài kiểm tra chưa có câu hỏi." />;
   const done = items.filter((it) => answered(it, resp[it.id])).length + essays.filter((e) => essayDone(e.id)).length;
   const flaggedCount = items.filter((it) => flags[it.id]).length;
   const curId = cur?.id ?? '';

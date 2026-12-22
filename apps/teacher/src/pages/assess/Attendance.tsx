@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ATTENDANCE_LABEL, type AttendanceStatus, type Profile } from '@openedu/contracts';
 import { useAttendance, useSaveAttendance } from '@openedu/data';
-import { Avatar, Btn, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
+import { Avatar, Btn, DateInput, DraftNote, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ClassPicker, useClassPick, useRoster, vnToday } from '../../lib/assess';
+import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 import { cx } from '../../lib/format';
 
 const STATUSES: AttendanceStatus[] = ['co-mat', 'muon', 'vang-co-phep', 'vang-khong-phep'];
@@ -28,11 +29,18 @@ export default function Attendance({ user }: { user: Profile }) {
   const [saved, setSaved] = useState(false);
   const rec = q.data?.find((r) => r.date === date);
 
-  useEffect(() => { setEntries(rec?.entries ?? {}); setDirty(false); setSaved(false); }, [rec, date, classId]);
+  // Chưa bấm Lưu mà rời trang: giữ trên máy (lib/draft.ts), quay lại thì hiện tiếp.
+  const draftKey = `${user.id}.diem-danh.${classId}.${date}`;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const d = classId ? readDraft<Record<string, AttendanceStatus>>(draftKey) : null;
+    setEntries(d ?? rec?.entries ?? {}); setDirty(!!d); setRestored(!!d); setSaved(false);
+  }, [rec, draftKey, classId]);
+  const dropLocal = () => { dropDraft(draftKey); setRestored(false); };
   const st = (id: string): AttendanceStatus => entries[id] ?? 'co-mat';
-  const set = (id: string, s: AttendanceStatus) => { setEntries((e) => ({ ...e, [id]: s })); setDirty(true); setSaved(false); };
+  const set = (id: string, s: AttendanceStatus) => { const next = { ...entries, [id]: s }; setEntries(next); writeDraft(draftKey, next); setDirty(true); setSaved(false); };
   const counts = STATUSES.map((s) => ({ s, n: roster.filter((r) => st(r.id) === s).length }));
-  const onSave = () => save.mutate({ classId, date, entries: Object.fromEntries(roster.map((r) => [r.id, st(r.id)])) }, { onSuccess: () => { setDirty(false); setSaved(true); } });
+  const onSave = () => save.mutate({ classId, date, entries: Object.fromEntries(roster.map((r) => [r.id, st(r.id)])) }, { onSuccess: () => { dropLocal(); setDirty(false); setSaved(true); } });
 
   const days = useMemo(() => [...(q.data ?? [])].sort((a, b) => a.date.localeCompare(b.date)), [q.data]);
   const isWeekend = date ? [0, 6].includes(new Date(`${date}T12:00:00`).getDay()) : false;
@@ -41,7 +49,7 @@ export default function Attendance({ user }: { user: Profile }) {
     <div className="tc-page tc-page--wide">
       <PageHead title="Điểm danh" sub="Mặc định mọi em có mặt — chỉ chạm vào em vắng hoặc đi muộn rồi bấm Lưu." actions={<>
         <ClassPicker list={list} value={classId} onChange={setClassId} />
-        <label className="tc-row tc-small">Ngày <input className="tc-input tc-input--sm" type="date" value={date} max={vnToday()} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
+        <label className="tc-row tc-small">Ngày <DateInput className="tc-input tc-input--sm" type="date" value={date} max={vnToday()} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
       </>} />
       <ErrorNote error={classes.error ?? q.error ?? save.error} onRetry={() => void q.refetch()} />
       {rl || q.isLoading ? <Loading /> : !roster.length ? <Empty icon="team" title="Lớp chưa có học sinh" /> : (
@@ -53,6 +61,7 @@ export default function Attendance({ user }: { user: Profile }) {
             {rec && !dirty ? <span className="tc-small tc-ok">Đã điểm danh ngày này</span> : saved ? <span className="tc-small tc-ok" role="status">Đã lưu</span> : dirty ? <span className="tc-small tc-warn">Chưa lưu</span> : <span className="tc-small tc-muted">Chưa điểm danh</span>}
             <Btn kind="primary" icon="check" size="lg" disabled={save.isPending || (!dirty && !!rec)} onClick={onSave}>{save.isPending ? 'Đang lưu…' : 'Lưu điểm danh'}</Btn>
           </div>
+          {restored ? <DraftNote onDrop={() => { dropLocal(); setEntries(rec?.entries ?? {}); setDirty(false); }}>Phần thầy/cô chấm dở lần trước vẫn còn, chưa lưu. Bấm Lưu điểm danh để ghi lại.</DraftNote> : null}
           <ul className="tc-attgrid">
             {roster.map((s) => {
               const v = st(s.id);

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SUBJECTS, isPeriodicAt, subjectsForGrade, TT27_COMPETENCY_LABEL, TT27_LEVEL_LABEL, TT27_QUALITY_LABEL, TT27_RATING_LABEL, TT27_TERM_LABEL, schoolYearOf, type Grade, type Profile, type SubjectId, type Tt27Competency, type Tt27Evaluation, type Tt27Level, type Tt27Quality, type Tt27Rating, type Tt27SubjectResult, type Tt27TermId } from '@openedu/contracts';
 import { bankable, useAddToBank, useCommentBankList, usePref, useSaveTt27, useSuggestTt27, useTt27, type BankAdd } from '@openedu/data';
-import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { Avatar, Btn, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ClassPicker, useClassPick, useRoster } from '../../lib/assess';
+import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 import { cx } from '../../lib/format';
 import { BankProvider, CommentInput } from '../../components/CommentInput';
 import { TT27_GENERAL_SCOPE, Tt27BankDialog, Tt27ColumnsDialog, tt27Scope, useBankAuto } from './Tt27Bank';
@@ -108,6 +109,8 @@ export default function Tt27({ user }: { user: Profile }) {
   const bankQ = useCommentBankList();
   const addBank = useAddToBank();
   const bankAuto = useBankAuto(user.id);
+  const draftKey = `${user.id}.tt27.${classId}.${termId}.${schoolYear}`;
+  const [restored, setRestored] = useState(0);
   /** Nhận xét lúc tải về — để chỉ lưu câu MỚI / ĐÃ SỬA vào ngân hàng. */
   const orig = useRef<Record<string, Record<string, string>>>({});
 
@@ -115,10 +118,23 @@ export default function Tt27({ user }: { user: Profile }) {
     const m: Record<string, Tt27Evaluation> = {};
     for (const e of q.data ?? []) m[e.studentId] = e;
     orig.current = Object.fromEntries((q.data ?? []).map((e) => [e.studentId, { ...Object.fromEntries(Object.entries(e.subjects).map(([k, v]) => [k, v?.comment ?? ''])), _chung: e.generalComment ?? '' }]));
-    setDrafts(m); setDirty(new Set()); setBasis({});
-  }, [q.data]);
+    // Chữ gõ dở lần trước (chưa bấm Lưu) được giữ trên máy — đặt đè lên bản đã lưu.
+    const local = q.data ? readDraft<Record<string, Tt27Evaluation>>(draftKey) : null;
+    setDrafts({ ...m, ...local }); setDirty(new Set(Object.keys(local ?? {}))); setRestored(Object.keys(local ?? {}).length); setBasis({});
+  }, [q.data, draftKey]);
+  // Tự giữ phần chưa lưu trên máy sau mỗi lần gõ. Chỉ ghi nhận xét đúng lớp + kì đang mở.
+  useEffect(() => {
+    const mine = Array.from(dirty).map((id) => drafts[id]).filter((e) => e && e.classId === classId && e.termId === termId && e.schoolYear === schoolYear);
+    if (mine.length) writeDraft(draftKey, Object.fromEntries(mine.map((e) => [e.studentId, e])));
+  }, [drafts, dirty, draftKey, classId, termId, schoolYear]);
   useEffect(() => { setPicked(new Set()); }, [classId, termId]);
 
+  /** Em này đã lưu lên máy chủ → bỏ khỏi phần giữ trên máy. */
+  const forget = (sid: string) => {
+    const { [sid]: _saved, ...rest } = readDraft<Record<string, Tt27Evaluation>>(draftKey) ?? {};
+    if (Object.keys(rest).length) writeDraft(draftKey, rest); else dropDraft(draftKey);
+    setDirty((s) => { const n = new Set(s); n.delete(sid); return n; });
+  };
   const evalOf = (sid: string) => drafts[sid] ?? blank(sid, classId, termId, schoolYear);
   const edit = (sid: string, fn: (e: Tt27Evaluation) => Tt27Evaluation) => {
     setDrafts((d) => ({ ...d, [sid]: fn(d[sid] ?? blank(sid, classId, termId, schoolYear)) }));
@@ -179,10 +195,11 @@ export default function Tt27({ user }: { user: Profile }) {
     for (let i = 0; i < ids.length; i++) {
       setBusy(`Đang lưu ${i + 1}/${ids.length}…`);
       const e = evalOf(ids[i]);
-      try { await save.mutateAsync({ ...e, ...(status ? { status } : {}), updatedBy: user.id }); done.push(ids[i]); } catch { break; }
+      try { await save.mutateAsync({ ...e, ...(status ? { status } : {}), updatedBy: user.id }); done.push(ids[i]); forget(ids[i]); } catch { break; }
     }
     setBusy(null);
     const fresh = candidates.filter((c) => done.includes(c.id)).flatMap((c) => c.items);
+    if (done.length === ids.length) setRestored(0);
     if (fresh.length) addBank.mutate(fresh);
     if (!save.error) setMsg(`${status === 'final' ? 'Đã chốt bản chính thức — phụ huynh và học sinh xem được.' : 'Đã lưu nháp.'}${fresh.length ? ` ${fresh.length} câu nhận xét mới đã vào ngân hàng.` : ''}`);
   };
@@ -245,6 +262,11 @@ export default function Tt27({ user }: { user: Profile }) {
         <Btn kind="primary" icon="check" disabled={!!busy} onClick={() => void saveAll('final')}>Chốt chính thức</Btn>
       </div>
       <ErrorNote error={classes.error ?? q.error ?? save.error ?? suggest.error ?? addBank.error} onRetry={() => void q.refetch()} />
+      {restored ? (
+        <DraftNote onDrop={() => { dropDraft(draftKey); setDrafts(Object.fromEntries((q.data ?? []).map((e) => [e.studentId, e]))); setDirty(new Set()); setRestored(0); }}>
+          Nhận xét viết dở của {restored} em vẫn còn, chưa lưu. Bấm Lưu nháp để ghi lại.
+        </DraftNote>
+      ) : null}
       {!picked.size && roster.length ? <p className="tc-small tc-muted tc-tt27hint">Mẹo: tích chọn các em ở cột đầu (hoặc bấm <b>Nhập chung cho nhiều em</b>) để đặt mức và nhận xét một lần; bấm vào ô nhận xét để chọn câu từ ngân hàng.</p> : null}
       {picked.size > 0 && (
         <BulkBar count={picked.size} subjects={subjects} busy={!!busy} onClear={() => setPicked(new Set())}

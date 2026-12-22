@@ -5,7 +5,7 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import { NOTE_CATEGORIES, NOTE_CATEGORY_LABEL, NOTE_SOURCE_LABEL, useDeleteStudentNote, useSaveStudentNote, useStudentNotes, type NoteCategory, type StudentNote, type StudentNoteInput } from '@openedu/data';
-import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading } from './common';
+import { Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading } from './common';
 import { cx } from '../lib/format';
 import { loadImportLib } from '../pages/itembank/lib';
 
@@ -120,7 +120,7 @@ function NoteDialog({ value, studentName, onClose }: { value: StudentNoteInput |
           <Field label="Tiêu đề"><input className="tc-input" value={n.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} placeholder="vd: Khám sức khoẻ đầu năm" aria-label="Tiêu đề ghi chép" /></Field>
           <div className="tc-grid2 tc-grid2--tight">
             <Field label="Nhóm"><select className="tc-input" value={n.category} onChange={(e) => set({ category: e.target.value as NoteCategory })} aria-label="Nhóm ghi chép">{NOTE_CATEGORIES.map((c) => <option key={c} value={c}>{NOTE_CATEGORY_LABEL[c]}</option>)}</select></Field>
-            <Field label="Ngày"><input className="tc-input" type="date" value={n.date} onChange={(e) => set({ date: e.target.value })} aria-label="Ngày ghi nhận" /></Field>
+            <Field label="Ngày"><DateInput className="tc-input" type="date" value={n.date} onChange={(e) => set({ date: e.target.value })} aria-label="Ngày ghi nhận" /></Field>
           </div>
         </div>
         <Field label="Nội dung"><textarea className="tc-input" rows={8} maxLength={20000} value={n.body} onChange={(e) => set({ body: e.target.value })} aria-label="Nội dung ghi chép" placeholder="Ghi lại điều thầy/cô quan sát / thu thập được…" /></Field>

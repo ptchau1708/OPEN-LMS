@@ -46,6 +46,14 @@ export function toLocalInput(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+/** Kiểm tra giờ mở / hạn nộp của ô nhập; null = ổn. */
+export function dueProblem(openAt: string, dueAt: string): string | null {
+  if (!openAt) return 'Chọn giờ mở bài nhé.';
+  if (dueAt && new Date(dueAt).getTime() <= new Date(openAt).getTime()) return 'Hạn nộp phải sau giờ mở.';
+  return null;
+}
+/** Hạn nộp hợp lệ nhưng đã ở trong quá khứ: vẫn cho giao, chỉ nhắc. */
+export const duePast = (dueAt: string) => !!dueAt && new Date(dueAt).getTime() < Date.now();
 export function cx(...p: Array<string | false | null | undefined>): string {
   return p.filter(Boolean).join(' ');
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { readXlsx, writeXlsx } from '../packages/data/src/import/xlsx';
 import { openZip } from '../packages/data/src/export/xlsx';
-import { spaGo, teacherLogin, watchErrors } from './helpers';
+import { spaGo, teacherLogin, watchErrors, openAllNav } from './helpers';
 
 /**
  * Tiêu chí chấm từ tệp + "không tính điểm"; Bài nộp & lưu trữ (tải bài làm cả lớp, bảng chấm, xoá ảnh / xoá hẳn);
@@ -162,8 +162,14 @@ test.describe('Quản trị → Lưu trữ', () => {
   test('dung lượng theo tài khoản GV (gồm HS các lớp), xuất Excel', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'admin');
+    await openAllNav(page);
     await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Lưu trữ', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Lưu trữ', level: 1 })).toBeVisible();
+    // Tải bản sao lưu dữ liệu: một tệp .zip, ghi lại ngày tải trên máy
+    const zip = page.waitForEvent('download');
+    await page.getByTestId('backup-go').click();
+    expect((await zip).suggestedFilename()).toMatch(/^sao-luu-openedu_\d{4}-\d{2}-\d{2}\.zip$/);
+    await expect(page.getByTestId('backup-last')).toContainText('Lần tải gần nhất');
     await expect(page.getByTestId('st-total')).toContainText(/[\d,]+ (KB|MB)/);
     const thu = page.getByTestId('st-row').filter({ hasText: 'Thu' }).first();
     await expect(thu).toContainText(/[\d,]+ (KB|MB) · \d+ ảnh/);

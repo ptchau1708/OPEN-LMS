@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DEFAULT_ASSIGNMENT_READING, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
 import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, usePassagesForItems, useQPackReport, useQPacks, useSaveAssignmentReading, useStudents, useUpdateAssignment } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
-import { Avatar, Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
-import { cx, fmtDateTime, toLocalInput } from '../lib/format';
+import { Avatar, Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
+import { cx, duePast, dueProblem, fmtDateTime, toLocalInput } from '../lib/format';
 import { ShareClassroomButton } from './bridge/ShareClassroom';
 import { ShareLinkButton, ShareLinkDialog, type ShareInfo, type ShareKind } from '../components/ShareLink';
 import { AssignmentDetail, LateField, RetryDialog, roundLabel, StudentChip, useAssignmentReports } from './assign/report';
@@ -155,10 +155,11 @@ export default function Assign({ user }: { user: Profile }) {
               </div>
             ) : null}
           </div>
-          <div className="tc-grid2 tc-grid2--tight">
-            <Field label="4. Mở lúc"><input className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
-            <Field label="Hạn nộp"><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
+          <div className="tc-grid2 tc-grid2--tight tc-grid2--dates">
+            <Field label="4. Mở lúc"><DateInput className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
+            <Field label="Hạn nộp"><DateInput className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></Field>
           </div>
+          {dueProblem(openAt, dueAt) ? <p className="tc-small tc-warn" role="alert" data-testid="due-problem">{dueProblem(openAt, dueAt)}</p> : duePast(dueAt) ? <p className="tc-small tc-warn">Hạn nộp này đã qua rồi. Thầy/cô xem lại nhé.</p> : null}
           <LateField value={late} onChange={setLate} />
           <ErrorNote error={create.error} />
           {saveReading.error ? <div className="tc-small tc-warn" data-testid="assign-reading-error">Đã giao bài, nhưng chưa lưu được cách đọc: <ErrorNote error={saveReading.error} /> Thầy/cô mở Theo dõi › Đổi cách đọc để lưu lại.</div> : null}
@@ -169,7 +170,7 @@ export default function Assign({ user }: { user: Profile }) {
             </div>
           ) : null}
           {qsBad ? <p className="tc-small tc-warn">{qsBad}</p> : null}
-          <Btn kind="primary" size="lg" onClick={submit} disabled={!targetId || !classId || (!all && !picked.length) || create.isPending || !!qsBad} data-testid="assign-go">Giao bài</Btn>
+          <Btn kind="primary" size="lg" onClick={submit} disabled={!targetId || !classId || (!all && !picked.length) || create.isPending || !!qsBad || !!dueProblem(openAt, dueAt)} data-testid="assign-go">Giao bài</Btn>
         </section>
 
         <section className="tc-stack">
@@ -234,7 +235,7 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
   const [qs, setQs] = useState<QPackSettings>({ ...QPACK_DEFAULT_SETTINGS, ...(a.qpack ?? {}) });
   const isPack = a.targetType === 'qpack';
   const [readingOpen, setReadingOpen] = useState(false);
-  const bad = !title.trim() || (!all && !picked.length) || (!!dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime()) || (isPack && !!qpackSettingsError(qs));
+  const bad = !title.trim() || (!all && !picked.length) || !!dueProblem(openAt, dueAt) || (isPack && !!qpackSettingsError(qs));
   const submit = () => {
     const next: Assignment = { ...a, title: title.trim(), studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), latePolicy: late, ...(isPack ? { qpack: qs } : {}) };
     if (dueAt) next.dueAt = new Date(dueAt).toISOString(); else delete next.dueAt;
@@ -260,9 +261,9 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
             </div>
           ) : null}
         </div>
-        <div className="tc-grid2 tc-grid2--tight">
-          <Field label="Mở lúc"><input className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
-          <Field label="Hạn nộp (để trống = không hạn)"><input className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Hạn nộp" /></Field>
+        <div className="tc-grid2 tc-grid2--tight tc-grid2--dates">
+          <Field label="Mở lúc"><DateInput className="tc-input" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></Field>
+          <Field label="Hạn nộp (để trống = không hạn)"><DateInput className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Hạn nộp" /></Field>
         </div>
         <LateField value={late} onChange={setLate} />
         {isPack ? <QPackSettingsFields value={qs} onChange={setQs} /> : null}
@@ -273,7 +274,7 @@ function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Assignment
           </div>
         ) : null}
         {readingOpen ? <ReadingModeDialog assignmentId={a.id} title={a.title} students={readingStudents(students.filter((s) => all || picked.includes(s.id)))} onClose={() => setReadingOpen(false)} /> : null}
-        {dueAt && new Date(dueAt).getTime() < new Date(openAt).getTime() ? <p className="tc-small tc-warn">Hạn nộp phải sau giờ mở.</p> : null}
+        {dueProblem(openAt, dueAt) ? <p className="tc-small tc-warn" role="alert" data-testid="due-problem">{dueProblem(openAt, dueAt)}</p> : null}
         <ErrorNote error={save.error} />
       </div>
     </Dialog>
