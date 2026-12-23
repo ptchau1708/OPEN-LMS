@@ -174,7 +174,7 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-main { margin-left: var(--tc-side-w); min-height: 100vh; transition: margin-left 0.18s ease; }
 .tc-side-scrim { display: none; }
 
-/* Thanh bên ẩn: dải biểu tượng 64px; rê chuột / Tab vào → tạm hiện đầy đủ đè lên nội dung */
+/* Thanh bên ẩn: dải biểu tượng 64px; rê chuột / Tab vào (.is-peek, Layout.tsx) → tạm hiện đầy đủ đè lên nội dung */
 .tc-app--rail { --tc-side-w: 64px; }
 .tc-app--rail .tc-brand__text, .tc-app--rail .tc-nav__link > span:not(.tc-nav__ico), .tc-app--rail .tc-user__text,
 .tc-app--rail .tc-search__text, .tc-app--rail .tc-search__kbd, .tc-app--rail .tc-side__top .tc-bell, .tc-app--rail .tc-side__toggle > span, .tc-app--rail .tc-side__toggle kbd { display: none; }
@@ -188,19 +188,19 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-app--rail .tc-user__btn { padding: 6px 7px; }
 .tc-app--rail .tc-user__menu { left: 0; right: auto; }
 @media (min-width: 761px) {
-  .tc-app--rail .tc-side:hover, .tc-app--rail .tc-side.is-peek { width: 248px; box-shadow: 12px 0 40px -12px rgba(9, 20, 40, 0.55); }
-  .tc-app--rail .tc-side:hover .tc-brand__text, .tc-app--rail .tc-side.is-peek .tc-brand__text,
-  .tc-app--rail .tc-side:hover .tc-user__text, .tc-app--rail .tc-side.is-peek .tc-user__text { display: flex; }
-  .tc-app--rail .tc-side:hover .tc-side__toggle, .tc-app--rail .tc-side.is-peek .tc-side__toggle { padding: 6px 8px 6px 6px; }
-  .tc-app--rail .tc-side:hover .tc-nav__link > span:not(.tc-nav__ico):not([hidden]), .tc-app--rail .tc-side.is-peek .tc-nav__link > span:not(.tc-nav__ico):not([hidden]),
-  .tc-app--rail .tc-side:hover .tc-search__text, .tc-app--rail .tc-side.is-peek .tc-search__text { display: block; }
-  .tc-app--rail .tc-side:hover .tc-side__toggle > span, .tc-app--rail .tc-side.is-peek .tc-side__toggle > span,
-  .tc-app--rail .tc-side:hover .tc-side__toggle kbd, .tc-app--rail .tc-side.is-peek .tc-side__toggle kbd,
-  .tc-app--rail .tc-side:hover .tc-side__top .tc-bell, .tc-app--rail .tc-side.is-peek .tc-side__top .tc-bell { display: inline-flex; }
-  .tc-app--rail .tc-side:hover .tc-search, .tc-app--rail .tc-side.is-peek .tc-search { width: calc(100% - 24px); justify-content: flex-start; padding: 7px 8px 7px 10px; }
-  .tc-app--rail .tc-side:hover .tc-nav__link, .tc-app--rail .tc-side.is-peek .tc-nav__link { padding: 5px 8px 5px 5px; }
-  .tc-app--rail .tc-side:hover .tc-nav__badge, .tc-app--rail .tc-side.is-peek .tc-nav__badge { position: static; min-width: 20px; height: 20px; font-size: 13px; line-height: 20px; }
-  .tc-app--rail .tc-side:hover .tc-nav__section, .tc-app--rail .tc-side.is-peek .tc-nav__section { height: auto; margin: 14px 10px 4px; overflow: visible; color: var(--tc-side-muted); background: none; }
+  .tc-app--rail .tc-side.is-peek { width: 248px; box-shadow: 12px 0 40px -12px rgba(9, 20, 40, 0.55); }
+  .tc-app--rail .tc-side.is-peek .tc-brand__text,
+  .tc-app--rail .tc-side.is-peek .tc-user__text { display: flex; }
+  .tc-app--rail .tc-side.is-peek .tc-side__toggle { padding: 6px 8px 6px 6px; }
+  .tc-app--rail .tc-side.is-peek .tc-nav__link > span:not(.tc-nav__ico):not([hidden]),
+  .tc-app--rail .tc-side.is-peek .tc-search__text { display: block; }
+  .tc-app--rail .tc-side.is-peek .tc-side__toggle > span,
+  .tc-app--rail .tc-side.is-peek .tc-side__toggle kbd,
+  .tc-app--rail .tc-side.is-peek .tc-side__top .tc-bell { display: inline-flex; }
+  .tc-app--rail .tc-side.is-peek .tc-search { width: calc(100% - 24px); justify-content: flex-start; padding: 7px 8px 7px 10px; }
+  .tc-app--rail .tc-side.is-peek .tc-nav__link { padding: 5px 8px 5px 5px; }
+  .tc-app--rail .tc-side.is-peek .tc-nav__badge { position: static; min-width: 20px; height: 20px; font-size: 13px; line-height: 20px; }
+  .tc-app--rail .tc-side.is-peek .tc-nav__section { height: auto; margin: 14px 10px 4px; overflow: visible; color: var(--tc-side-muted); background: none; }
 }
 
 @media (max-width: 760px) {
@@ -232,6 +232,8 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-side .tc-nav__section.tc-nav__toggle { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 6px 0 0; padding: 0 8px 0 10px; border: 0; border-radius: 8px; background: transparent; font-family: inherit; text-align: left; opacity: 1; cursor: pointer; }
 .tc-nav__toggle:not(:disabled):hover { background: var(--tc-side-hover) !important; color: var(--tc-side-ink) !important; }
 .tc-nav__toggle:disabled { cursor: default; }
+/* Nhóm đang thu gọn nhưng chứa trang đang xem */
+.tc-side .tc-nav__section.tc-nav__toggle.is-here { background: rgba(255, 255, 255, 0.12); color: #ffffff; opacity: 1; }
 .tc-nav__toggle > span { flex: 1; }
 .tc-nav__toggle .k-icon { flex: none; transition: transform 0.15s ease; }
 .tc-nav__toggle[aria-expanded="true"] .k-icon { transform: rotate(90deg); }
@@ -244,9 +246,9 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-nav__pin:disabled { opacity: 0.35; cursor: default; }
 .tc-nav__hint { margin: 2px 10px; font-size: 13px; color: var(--tc-side-muted); }
 .tc-nav__all { align-self: flex-start; margin: 10px 4px 0; padding: 6px; border: 0; background: transparent; color: var(--tc-side-muted); font: 500 13px/1.3 var(--f-pro); text-decoration: underline; cursor: pointer; }
-/* Thanh bên đang ẩn: tiêu đề nhóm chỉ còn một vạch ngăn. */
-.tc-app--rail .tc-side:not(:hover):not(.is-peek):not(.is-open) .tc-nav__section.tc-nav__toggle, .tc-app--rail .tc-side:not(:hover):not(.is-peek):not(.is-open) .tc-nav__section.tc-nav__pins { min-height: 0; height: 1px; margin: 8px; padding: 0; overflow: hidden; background: var(--tc-side-line); color: transparent; }
-.tc-app--rail .tc-side:not(:hover):not(.is-peek):not(.is-open) .tc-nav__section > *, .tc-app--rail .tc-side:not(:hover):not(.is-peek):not(.is-open) .tc-nav__all, .tc-app--rail .tc-side:not(:hover):not(.is-peek):not(.is-open) .tc-nav__hint, .tc-app--rail .tc-side:not(:hover):not(.is-peek):not(.is-open) .tc-nav__pin { display: none; }
+/* Thanh bên đang ẩn: tiêu đề nhóm đang mở chỉ còn một vạch ngăn, nhóm đang đóng thì bỏ hẳn. */
+.tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__section.tc-nav__toggle, .tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__section.tc-nav__pins { min-height: 0; height: 1px; margin: 8px; padding: 0; overflow: hidden; background: var(--tc-side-line); color: transparent; }
+.tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__toggle[aria-expanded="false"], .tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__section > *, .tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__all, .tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__hint, .tc-app--rail .tc-side:not(.is-peek):not(.is-open) .tc-nav__pin { display: none; }
 
 /* Thanh dưới trên điện thoại */
 .tc-bottombar { display: none; }
@@ -841,8 +843,11 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-bell { position: relative; }
 .tc-bell__btn { position: relative; }
 .tc-bell__n { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--p-danger, #d93838); color: #fff; font-size: 13px; font-weight: 700; line-height: 18px; text-align: center; }
-.tc-bell__panel { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: var(--p-surface); border: 1px solid var(--p-line); border-radius: 12px; box-shadow: var(--tc-shadow-pop); }
+.tc-bell__panel { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: var(--p-surface); border: 1px solid var(--p-line); border-radius: 12px; box-shadow: var(--tc-shadow-pop); color: var(--p-ink); }
 .tc-topbar .tc-bell__panel { left: auto; right: 0; }
+/* Trong thanh bên: đặt theo màn hình (fixed), vì thanh bên cắt mọi thứ tràn ra ngoài nó. */
+.tc-side .tc-bell__panel { position: fixed; top: 58px; left: 192px; }
+@media (max-width: 760px) { .tc-side .tc-bell__panel { left: 12px; } }
 .tc-bell__panel > header { padding: 10px 12px; border-bottom: 1px solid var(--p-line); }
 .tc-bell__panel > footer { padding: 8px 12px; border-top: 1px solid var(--p-line); font-size: 13px; }
 .tc-bell__panel > p { padding: 12px; margin: 0; }

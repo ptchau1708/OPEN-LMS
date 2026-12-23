@@ -1,6 +1,6 @@
 # Đăng nhập chung
 
-Mọi người đăng nhập ở **một địa chỉ**: địa chỉ app học sinh (ví dụ `https://openedu.vercel.app` hoặc `https://hoc.truong.edu.vn`).
+Mọi người đăng nhập ở **một địa chỉ**: địa chỉ app học sinh (ví dụ `https://hoc.truong.edu.vn`; xem địa chỉ thật ở Vercel → dự án app học sinh → Domains).
 
 | Ai đăng nhập | Đi đâu |
 |---|---|
@@ -32,5 +32,5 @@ Ngược lại, học sinh / phụ huynh lỡ đăng nhập ở địa chỉ app
   hoặc ngay khi một Edge Function báo phiên không còn (`packages/data/src/signedOut.ts`, `watchSignOut`).
 - Giáo viên đã sang app giáo viên thì app học sinh trên máy đó không còn đăng nhập (muốn xem thử góc học sinh thì
   dùng tài khoản học sinh).
-- Muốn địa chỉ dễ nhớ: đặt tên dự án học sinh là `openedu` (→ `openedu.vercel.app`) hoặc gắn tên miền riêng ở
-  Vercel → Settings → Domains.
+- Muốn địa chỉ dễ nhớ: gắn tên miền riêng của trường ở Vercel → Settings → Domains. Chỉ gửi cho học sinh, phụ huynh
+  địa chỉ ghi ở mục Domains; các địa chỉ `.vercel.app` có tên gần giống có thể là trang của người khác.

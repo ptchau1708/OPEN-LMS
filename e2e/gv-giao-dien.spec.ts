@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { openAllNav, teacherLogin, watchErrors } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { openAllNav, spaGo, teacherLogin, watchErrors } from './helpers';
 
 test('GV: Việc hôm nay, thanh bên màu ẩn/hiện (Ctrl+\\), số việc, tìm nhanh Ctrl+K', async ({ page }) => {
   const w = watchErrors(page);
@@ -87,4 +87,54 @@ test('GV điện thoại: ngăn kéo và ô tìm nhanh', async ({ browser }) => 
   await openAllNav(page);
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Thảo luận', exact: true })).toBeVisible();
   await ctx.close();
+});
+
+/** Ô có thật sự nhìn thấy trọn vẹn không (không bị phần tử khác cắt hoặc che): dò lưới điểm bên trong ô. */
+const fullySeen = (page: Page, selector: string) => page.evaluate((sel) => {
+  const el = document.querySelector(sel);
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  if (r.left < 0 || r.right > innerWidth) return false;
+  for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+    if (!el.contains(document.elementFromPoint(r.left + (r.width * i) / 10, r.top + (r.height * j) / 10))) return false;
+  }
+  return true;
+}, selector);
+
+test('quản trị: bảng thông báo không bị thanh bên cắt; ẩn thanh bên là ẩn ngay; nhóm đang xem thu lại được', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.setViewportSize({ width: 1110, height: 830 });
+  await teacherLogin(page, 'admin');
+  await spaGo(page, '/quan-tri/tai-khoan');
+
+  // Bảng thông báo hiện trọn vẹn, đè lên trang
+  await page.getByTestId('notify-bell').click();
+  await expect(page.getByTestId('notify-panel')).toBeVisible();
+  await expect.poll(() => fullySeen(page, '.tc-bell__panel')).toBe(true);
+  await page.keyboard.press('Escape');
+
+  // Nhóm Quản trị (đang chứa trang này) thu lại được; sang trang khác trong nhóm thì tự mở
+  const group = page.getByTestId('nav-g-quan-tri');
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await group.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('side').getByRole('link', { name: 'Tài khoản', exact: true })).toHaveCount(0);
+  await spaGo(page, '/quan-tri/lop');
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+
+  // Bấm "Ẩn thanh bên": thu ngay dù chuột còn trên thanh; rê ra rồi vào lại thì tạm hiện, thông báo vẫn đủ
+  const side = page.getByTestId('side');
+  const width = () => side.evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  await page.getByTestId('side-toggle').click();
+  await expect.poll(width).toBe(64);
+  await page.mouse.move(700, 400);
+  await page.mouse.move(30, 300);
+  await expect.poll(width).toBe(248);
+  await page.getByTestId('notify-bell').click();
+  await expect.poll(() => fullySeen(page, '.tc-bell__panel')).toBe(true);
+  // Rời chuột: thanh bên và bảng thông báo cùng đóng
+  await page.mouse.move(900, 700);
+  await expect.poll(width).toBe(64);
+  await expect(page.getByTestId('notify-panel')).toHaveCount(0);
+  expect(w.errors).toEqual([]);
 });

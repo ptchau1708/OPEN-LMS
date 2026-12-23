@@ -53,12 +53,12 @@ Triển khai: chạy `25_linh-vat-moi.sql` trong SQL Editor (thêm 4 dòng vào 
 ## Thanh bên (`apps/teacher/src/lib/nav.ts`, `components/Layout.tsx`)
 
 - **Hay dùng** ở trên cùng: 5 mục ghim sẵn (Giao bài, Chấm bài, Điểm danh, Phụ huynh, Trực tiếp). Bấm **Chọn** rồi bấm ngôi sao cạnh mục để ghim / bỏ ghim (`components/SideNav.tsx`).
-- Các mục còn lại gom thành nhóm mở / đóng: **Dạy học · Giao và chấm · Lớp và học sinh · Thi đua, đấu trường · Báo cáo, dữ liệu · Quản trị**. Nhóm của trang đang xem tự mở; nhóm đóng vẫn hiện tổng số việc đang chờ.
+- Các mục còn lại gom thành nhóm mở / đóng: **Dạy học · Giao và chấm · Lớp và học sinh · Thi đua, đấu trường · Báo cáo, dữ liệu · Quản trị**. Nhóm của trang đang xem tự mở, bấm tên nhóm để thu lại; nhóm đóng vẫn hiện tổng số việc đang chờ.
 - Muốn thấy hết như trước: **Mở hết các nhóm** ở cuối danh sách. Máy nhớ mục đã ghim và nhóm đang mở.
 - **Màu**: thanh bên nền xanh mực; mỗi mục có một ô biểu tượng màu riêng (Bài giảng chàm, Giao bài xanh lá, Trực tiếp đỏ, Đấu trường cam, Phụ huynh hồng, Chấm bài vàng…). Mục đang mở: ô biểu tượng tô đậm, vạch màu bên trái.
 - **Ẩn / hiện thanh bên**: nút "Ẩn thanh bên" ở cuối thanh bên, hoặc phím **Ctrl+\**.
   - Khi ẩn, thanh bên chỉ còn dải biểu tượng màu (64px), nội dung rộng ra.
-  - Rê chuột vào dải (hoặc Tab bằng bàn phím) thì thanh bên tạm hiện đầy đủ, đè lên nội dung; rời chuột ra thì ẩn lại.
+  - Rê chuột vào dải (hoặc Tab bằng bàn phím) thì thanh bên tạm hiện đầy đủ, đè lên nội dung; rời chuột ra thì ẩn lại. Vừa bấm "Ẩn thanh bên" thì ẩn ngay, dù chuột còn nằm trên thanh.
   - Máy nhớ lựa chọn ẩn / hiện. Trình soạn bài giảng luôn ẩn thanh bên cho rộng chỗ soạn.
   - Điện thoại: ngăn kéo mở bằng nút ☰ hoặc **Tất cả** ở thanh dưới. Thanh dưới có sẵn Tổng quan, Điểm danh, Chấm bài, Tin nhắn.
 - Số việc cần làm hiện cạnh mục: **Chấm bài**, **Phụ huynh**, **Điểm danh**, **Duyệt tài khoản** (quản trị).

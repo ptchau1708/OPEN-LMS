@@ -1,6 +1,6 @@
 /**
  * Danh sách mục trên thanh bên (docs/GIAO_DIEN_MOI.md): Tổng quan + mục đã ghim luôn hiện; phần còn lại gom nhóm mở / đóng.
- * Nhóm của trang đang xem tự mở. Ghim và nhóm đang mở được nhớ trên máy. Muốn thấy hết như trước: nút "Mở hết các nhóm".
+ * Nhóm của trang đang xem tự mở, bấm tên nhóm để thu lại. Ghim và nhóm đang mở được nhớ trên máy. Muốn thấy hết như trước: nút "Mở hết các nhóm".
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { NavLink, useLocation } from 'react-router';
@@ -37,8 +37,10 @@ export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavIt
   const [saved, setSaved] = useState<Saved>(read);
   const [editing, setEditing] = useState(false);
   const nav = useRef<HTMLElement>(null);
+  // Trang mà người dùng đã tự thu gọn nhóm của nó; sang trang khác trong nhóm thì nhóm lại tự mở.
+  const [shut, setShut] = useState<string | null>(null);
   // Mục đang mở luôn nằm trong tầm nhìn của thanh bên (nhóm Quản trị ở tận cuối).
-  useEffect(() => { nav.current?.querySelector('.tc-nav__link.is-active')?.scrollIntoView({ block: 'nearest' }); }, [here?.to]);
+  useEffect(() => { nav.current?.querySelector('.tc-nav__link.is-active')?.scrollIntoView({ block: 'nearest' }); setShut(null); }, [here?.to]);
   const save = (v: Saved) => {
     setSaved(v);
     try { window.localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* máy không cho lưu */ }
@@ -49,7 +51,15 @@ export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavIt
   const groups = NAV_GROUPS
     .map((g) => ({ ...g, items: items.filter((n) => n.group === g.id && !saved.pins.includes(n.to)) }))
     .filter((g) => g.items.length);
-  const allOpen = groups.every((g) => saved.open.includes(g.id));
+  const isHere = (g: { id: NavGroupId; items: NavItem[] }) => !!here && here.group === g.id && g.items.includes(here);
+  const isOpen = (g: { id: NavGroupId; items: NavItem[] }) => editing || (isHere(g) ? shut !== here?.to : saved.open.includes(g.id));
+  const allOpen = groups.every(isOpen);
+  const toggleGroup = (g: { id: NavGroupId; items: NavItem[] }) => {
+    const open = isOpen(g);
+    if (isHere(g)) setShut(open ? here?.to ?? null : null);
+    if (isHere(g) && !open) return;
+    save({ ...saved, open: open ? saved.open.filter((x) => x !== g.id) : [...new Set([...saved.open, g.id])] });
+  };
 
   const togglePin = (to: string) => save({ ...saved, pins: saved.pins.includes(to) ? saved.pins.filter((x) => x !== to) : [...saved.pins, to] });
   const row = (n: NavItem) => {
@@ -73,13 +83,12 @@ export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavIt
       {pinned.map(row)}
       {!pinned.length ? <p className="tc-nav__hint">Bấm “Chọn” rồi bấm ngôi sao để ghim.</p> : null}
       {groups.map((g) => {
-        const active = here?.group === g.id && g.items.includes(here);
-        const open = editing || active || saved.open.includes(g.id);
+        const open = isOpen(g);
         const count = open ? 0 : g.items.reduce((t, n) => t + badgeOf(n), 0);
         return (
           <div key={g.id} className="tc-nav__group">
-            <button type="button" className="tc-nav__section tc-nav__toggle" aria-expanded={open} disabled={active || editing} data-testid={`nav-g-${g.id}`}
-              onClick={() => save({ ...saved, open: open ? saved.open.filter((x) => x !== g.id) : [...saved.open, g.id] })}>
+            <button type="button" className={cx('tc-nav__section tc-nav__toggle', !open && isHere(g) && 'is-here')} aria-expanded={open} disabled={editing} data-testid={`nav-g-${g.id}`}
+              onClick={() => toggleGroup(g)}>
               <span>{g.label}</span>
               {count ? <b className="tc-nav__badge" aria-label={`${count} việc cần làm`}>{count > 99 ? '99+' : count}</b> : null}
               <Icon name="chevron" size={14} />
@@ -88,7 +97,7 @@ export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavIt
           </div>
         );
       })}
-      <button type="button" className="tc-nav__all" onClick={() => save({ ...saved, open: allOpen ? [] : NAV_GROUPS.map((g) => g.id) })} data-testid="nav-all">{allOpen ? 'Thu gọn các nhóm' : 'Mở hết các nhóm'}</button>
+      <button type="button" className="tc-nav__all" onClick={() => { setShut(allOpen ? here?.to ?? null : null); save({ ...saved, open: allOpen ? [] : NAV_GROUPS.map((g) => g.id) }); }} data-testid="nav-all">{allOpen ? 'Thu gọn các nhóm' : 'Mở hết các nhóm'}</button>
     </nav>
   );
 }

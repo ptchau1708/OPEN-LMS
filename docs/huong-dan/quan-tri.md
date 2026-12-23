@@ -23,7 +23,7 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 - Tài khoản phụ huynh tạo **mới** bằng mã liên kết do GVCN in (mật khẩu phụ huynh của app cũ không dùng lại).
 
 ## 2. Các trang Quản trị trong app
-Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên (bấm tên nhóm để mở).
+Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên (bấm tên nhóm để mở hoặc thu lại).
 
 ### 2.0 Duyệt tài khoản
 ![Duyệt tài khoản](img/qt-06-duyet-tai-khoan.png)

@@ -6,12 +6,14 @@ import { useMarkNotificationsRead } from '@openedu/data';
 import { Icon } from '@openedu/ui';
 import { cx, relTime } from '../lib/format';
 
-export function NotifyBell({ data, id, testId = 'notify-bell' }: { data?: NotifyList; id: string; testId?: string }) {
+/** shown = false: thanh bên vừa ẩn, chuông không còn trên màn hình → đóng luôn bảng thông báo. */
+export function NotifyBell({ data, id, testId = 'notify-bell', shown = true }: { data?: NotifyList; id: string; testId?: string; shown?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const nav = useNavigate();
   const read = useMarkNotificationsRead();
   const unread = data?.unread ?? 0;
+  useEffect(() => { if (!shown) setOpen(false); }, [shown]);
   useEffect(() => {
     if (!open) return;
     const h = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { Icon, type IconName } from '@openedu/ui';
@@ -48,15 +48,18 @@ function Shell({ user }: { user: Profile }) {
   const [userMenu, setUserMenu] = useState(false);
   const [cmdk, setCmdk] = useState(false);
   const [side, setSide] = useState<'full' | 'mini'>(readSide);
-  // Thanh bên đang ẩn mà người dùng Tab (bàn phím) vào → tạm hiện đầy đủ; rời ra thì ẩn lại. Chuột thì dùng :hover trong CSS.
-  const [peek, setPeek] = useState(false);
+  // Thanh bên đang ẩn mà rê chuột hoặc Tab (bàn phím) vào → tạm hiện đầy đủ; rời ra thì ẩn lại.
+  // Vừa bấm "Ẩn thanh bên" thì ẩn ngay dù chuột còn nằm trên thanh; muốn xem lại thì rê chuột ra rồi vào.
+  const [hover, setHover] = useState(false);
+  const [focusIn, setFocusIn] = useState(false);
   const work = useTodayWork();
   // Trình soạn bài giảng luôn thu gọn thanh bên cho rộng chỗ soạn.
   const editor = /^\/bai-giang\/[^/]+/.test(loc.pathname);
   const rail = editor || side === 'mini';
   // Thanh dưới (điện thoại) nhường chỗ cho trình soạn và bảng điều khiển lớp trực tiếp (đã có thanh riêng ở đáy).
   const bottomBar = !editor && !/^\/truc-tiep\/(?!the-giay)[^/]+/.test(loc.pathname);
-  const toggleSide = () => setSide(flipSide);
+  const peek = rail && (hover || focusIn);
+  const toggleSide = useCallback(() => { setSide(flipSide); setHover(false); setFocusIn(false); }, []);
   const signups = useSignupCount(user.role === 'admin');
   const badgeOf = (n: NavItem) => (n.badge === 'signups' ? signups : navBadge(work, n.badge));
   const notes = useNotifications();
@@ -69,11 +72,11 @@ function Shell({ user }: { user: Profile }) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); setCmdk((v) => !v); }
       // Ctrl+\ : ẩn / hiện thanh bên.
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '\\') { e.preventDefault(); setSide(flipSide); }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '\\') { e.preventDefault(); toggleSide(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [toggleSide]);
 
   const userBox = (
     <div className="tc-user">
@@ -107,12 +110,14 @@ function Shell({ user }: { user: Profile }) {
       <aside
         className={cx('tc-side', menu && 'is-open', peek && 'is-peek')}
         data-testid="side"
-        onFocus={(e) => { if (rail && (e.target as HTMLElement).matches?.(':focus-visible')) setPeek(true); }}
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false); }}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onFocus={(e) => { if (rail && (e.target as HTMLElement).matches?.(':focus-visible')) setFocusIn(true); }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); }}
       >
         <div className="tc-side__top">
           <Brand />
-          <NotifyBell data={notes.data} id="bell-side" />
+          <NotifyBell data={notes.data} id="bell-side" shown={!rail || peek || menu} />
         </div>
         <button type="button" className="tc-search" onClick={() => setCmdk(true)} data-testid="cmdk-open" title="Tìm nhanh (Ctrl+K)">
           <Icon name="search" size={16} />

@@ -57,7 +57,7 @@
 
 ## 3. Thanh bên có gì
 - **Hay dùng** ở trên cùng: các mục ghim sẵn. Bấm **Chọn** rồi bấm ngôi sao cạnh mục để ghim hay bỏ ghim mục mình cần.
-- Các mục khác nằm trong **nhóm**: bấm tên nhóm để mở. Muốn thấy hết, bấm **Mở hết các nhóm** ở cuối danh sách.
+- Các mục khác nằm trong **nhóm**: bấm tên nhóm để mở, bấm lần nữa để thu lại. Muốn thấy hết, bấm **Mở hết các nhóm** ở cuối danh sách.
 - Số bên cạnh (vd *Chấm bài 3*) là việc đang chờ. Ẩn / hiện thanh bên: **Ctrl+\\**.
 - Trên điện thoại có **thanh dưới**: Tổng quan, Điểm danh, Chấm bài, Tin nhắn, **Tất cả**.
 
