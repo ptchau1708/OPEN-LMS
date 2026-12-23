@@ -36,6 +36,30 @@ test('phụ huynh tự đổi mật khẩu rồi đăng nhập bằng mật kh�
   await page.waitForURL('**/phu-huynh');
 });
 
+test('GVCN cấp lại mật khẩu cho học sinh ở trang Lớp học → hỏi lại, rồi hiện phiếu mật khẩu mới', async ({ page }) => {
+  const w = watchErrors(page);
+  await teacherLogin(page, 'colan');
+  await spaGo(page, '/lop');
+  const btn = page.getByTestId('roster-reset-pw').first();
+  const name = ((await btn.getAttribute('aria-label')) ?? '').replace('Cấp lại mật khẩu ', '');
+  // Chạm nhầm thì Hủy được: không cấp gì
+  await btn.click();
+  const dialog = page.getByRole('dialog', { name: `Cấp lại mật khẩu cho ${name}?` });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await expect(dialog).toHaveCount(0);
+  await btn.click();
+  await page.getByTestId('reset-pw-go').click();
+  const slip = page.locator('.ad-slip--acc');
+  await expect(slip).toHaveCount(1);
+  await expect(slip).toContainText(name);
+  await expect(slip.locator('dd').nth(1)).toHaveText(/^\d{6}$/);
+  // Quay lại vẫn ở danh sách lớp
+  await page.getByRole('button', { name: 'Quay lại' }).click();
+  await expect(btn).toBeVisible();
+  w.expectClean();
+});
+
 test('GVCN cấp lại mật khẩu cho phụ huynh lớp mình → phiếu mật khẩu tạm', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'colan');

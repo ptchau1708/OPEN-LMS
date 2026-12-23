@@ -178,6 +178,7 @@ export default function Classes({ user }: { user: Profile }) {
           </section>
         </div>
       ) : null}
+      {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} title={`Thêm học sinh vào lớp ${cls?.name ?? ''}`} wide
         footer={<><Btn onClick={() => setAddOpen(false)}>Hủy</Btn><Btn kind="primary" icon="plus" disabled={!names.length || bulk.isPending || !cls} onClick={() => cls && bulk.mutate({ classId: cls.id, names }, { onSuccess: (list) => { setPaste(''); setAddOpen(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); } })}>{bulk.isPending ? 'Đang tạo…' : `Tạo ${names.length || ''} tài khoản & in phiếu`}</Btn></>}>
         <div className="tc-stack">
