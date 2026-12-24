@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
-import { SUBJECTS, type Lesson, type LessonProgress, type SubjectId } from '@openedu/contracts';
+import { SUBJECTS, type LessonInfo, type LessonProgress, type SubjectId } from '@openedu/contracts';
 import { qk, useAssignments, useCourses, useDataSource, useLessons, usePassport, useWallet } from '@openedu/data';
 import { Button, Icon, Mascot, ProgressBar, Sheet, StarCount, StarShape, SubjectBadge, sfx } from '@openedu/ui';
 import { AppTabs, EmptyState, ErrorState, LoadingScreen } from '../components/Common';
@@ -10,7 +10,7 @@ import { subjectColor, useMe } from '../lib/util';
 const DownloadLessonButton = lazy(() => import('../offline/DownloadButtons'));
 
 type NodeState = 'done' | 'current' | 'next' | 'locked' | 'finish';
-interface Station { key: string; lesson?: Lesson; state: NodeState; progress?: LessonProgress | null }
+interface Station { key: string; lesson?: LessonInfo; state: NodeState; progress?: LessonProgress | null }
 
 const W = 360;
 const V = 150;
@@ -34,7 +34,7 @@ export default function Learn() {
   const bySubject = useMemo(() => {
     const map: Partial<Record<SubjectId, string[]>> = {};
     const all = lessons.data ?? [];
-    const byId: Record<string, Lesson> = {};
+    const byId: Record<string, LessonInfo> = {};
     all.forEach((l) => (byId[l.id] = l));
     const add = (s: SubjectId, id: string) => { const a = (map[s] = map[s] ?? []); if (a.indexOf(id) < 0) a.push(id); };
     (courses.data ?? []).forEach((c) => c.lessonIds.forEach((id) => byId[id] && add(c.subject, id)));

@@ -68,6 +68,10 @@ test('Ngân hàng câu hỏi: nút Sửa / Xoá từng câu, xoá nhiều câu �
   await spaGo(page, '/ngan-hang');
   const rows = page.locator('.tc-qbrow');
   await expect(rows.first()).toBeVisible();
+  // Danh sách hiện 40 câu đầu; "Xem thêm" hiện nốt.
+  await expect(rows).toHaveCount(40);
+  await page.getByTestId('qb-more-rows').click();
+  await expect(page.getByTestId('qb-more-rows')).toHaveCount(0);
   const total = await rows.count();
 
   // Sửa: mở thẳng trình sửa

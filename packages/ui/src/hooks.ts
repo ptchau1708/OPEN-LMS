@@ -3,9 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 const RM = '(prefers-reduced-motion: reduce)';
 
 export function usePrefersReducedMotion(): boolean {
-  const [r, setR] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(RM).matches);
+  return useMediaQuery(RM);
+}
+
+/** Điều kiện CSS @media đang đúng hay không (tự cập nhật khi xoay máy, đổi cỡ cửa sổ). */
+export function useMediaQuery(query: string): boolean {
+  const [r, setR] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches);
   useEffect(() => {
-    const m = window.matchMedia?.(RM);
+    const m = window.matchMedia?.(query);
     if (!m) return;
     const h = () => setR(m.matches);
     h();
@@ -13,7 +18,7 @@ export function usePrefersReducedMotion(): boolean {
     // Safari < 14
     m.addListener(h);
     return () => m.removeListener(h);
-  }, []);
+  }, [query]);
   return r;
 }
 

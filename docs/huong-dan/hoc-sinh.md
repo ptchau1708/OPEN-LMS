@@ -150,10 +150,10 @@ Lớp chơi **thẻ giấy** thì em không cần máy: xoay thẻ cho chữ đ�
 <img src="img/hs-07-toi.png" alt="Trang Tôi" width="240" align="right">
 
 - Tên, lớp, **tên đăng nhập** của em, cấp độ và điểm kinh nghiệm.
+- **Cài đặt của em**: *Chữ to*, *Tự đọc đề bài*, *Âm thanh và rung*; bấm **Thêm … cài đặt** để thấy *Giảm chuyển động*,
+  *Bài đọc dễ đọc*, *Hỗ trợ nghe bài đọc*, *Đọc bản dễ trước*.
 - **Kỹ năng của em**: mỗi kĩ năng là một cái cây — 🌸 *Nở hoa* (vững), *Đang lớn*, *Cần tưới* (nên ôn), *Hạt giống* (chưa học).
 - **Bài viết của em**, **Bài đã tải về (học không cần mạng)**.
-- **Cài đặt của em**: *Âm thanh và rung*, *Chữ to*, *Giảm chuyển động*, *Bài đọc dễ đọc*, *Hỗ trợ nghe bài đọc*,
-  *Đọc bản dễ trước*.
 - **Đăng xuất** khi dùng máy chung với bạn.
 
 <br clear="right">

@@ -8,6 +8,9 @@ import { fromPgError, type AdminClient } from './supabase.ts';
 
 /** Ngày lấy sự kiện để tính lại mức thành thạo (trọng số độ mới bán rã 10 ngày → 180 ngày là đủ). */
 const MASTERY_WINDOW_DAYS = 180;
+/** Tối đa bao nhiêu sự kiện gần nhất. PostgREST trả tối đa 1000 dòng mỗi lần nên phải đọc theo trang, MỚI NHẤT trước. */
+const MASTERY_MAX_EVENTS = 5000;
+const PAGE = 1000;
 
 /**
  * Mã kĩ năng hợp lệ: có trong danh mục gốc, hoặc là kĩ năng thầy/cô tự thêm (có trong v2.skills — danh mục mở, SQL 19).
@@ -27,17 +30,24 @@ export async function refreshMastery(admin: AdminClient, userId: string, skills:
   const codes = await knownSkillCodes(admin, skills);
   if (!codes.length) return [];
   const since = new Date(Date.now() - MASTERY_WINDOW_DAYS * 86_400_000).toISOString();
-  const { data, error } = await admin
+  const rows: Record<string, unknown>[] = [];
+  const query = () => admin
     .from('learning_events')
     .select('id, verb, object_type, object_id, at, correct:result->correct, score:result->score, weight:result->weight, skills:result->skills, misconceptions:result->misconceptions')
     .eq('user_id', userId)
     .in('verb', ['answered', 'completed'])
     .in('object_type', ['item', 'arena', 'remediation', 'work', 'exam', 'external'])
     .gte('at', since)
-    .order('at', { ascending: true })
-    .limit(5000);
-  if (error) throw fromPgError(error);
-  const events: LearningEvent[] = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    .order('at', { ascending: false })
+    .order('id', { ascending: false });
+  for (let from = 0; from < MASTERY_MAX_EVENTS; from += PAGE) {
+    const { data, error } = await query().range(from, from + PAGE - 1);
+    if (error) throw fromPgError(error);
+    rows.push(...((data ?? []) as Record<string, unknown>[]));
+    if ((data ?? []).length < PAGE) break;
+  }
+  // Tính theo thứ tự thời gian: cũ → mới.
+  const events: LearningEvent[] = rows.reverse().map((r) => ({
     id: String(r.id),
     userId,
     verb: r.verb as LearningEvent['verb'],

@@ -21,6 +21,7 @@ export default function SkillGarden() {
   const sets = useRemediationSets(me.id).data ?? [];
   const [openSeeds, setOpenSeeds] = useState<Record<string, boolean>>({});
   const [openBed, setOpenBed] = useState<Record<string, boolean>>({});
+  const [allBeds, setAllBeds] = useState(false);
   const big = (me.grade ?? 1) >= 4;
 
   const groups = useMemo(() => {
@@ -42,18 +43,16 @@ export default function SkillGarden() {
   if (mq.isPending) return <div className="ln-skeleton-list"><i /><i /></div>;
   if (mq.isError) return <p className="k-muted">Chưa tải được vườn cây. <button type="button" className="ln-link" onClick={() => void mq.refetch()}>Thử lại</button></p>;
 
-  // Mặc định chỉ mở luống cần tưới; không có thì mở luống đầu tiên đã có cây mọc. Các luống khác thu gọn thành một dòng.
-  const autoOpen = (() => {
-    const need = groups.filter((g) => g.plants.some((x) => x.level === 'can-on')).map((g) => g.subject as string);
-    if (need.length) return need;
-    const grown = groups.find((g) => g.plants.some((x) => x.level !== 'chua-hoc'));
-    return grown ? [grown.subject as string] : groups.length ? [groups[0].subject as string] : [];
-  })();
+  // Cho trang gọn: chỉ mở sẵn luống cần tưới, luống khác thu thành một dòng; môn chưa có cây mọc nằm sau nút "Xem thêm".
+  const autoOpen = groups.filter((g) => g.plants.some((x) => x.level === 'can-on')).map((g) => g.subject as string);
+  const grownBeds = groups.filter((g) => g.plants.some((x) => x.level !== 'chua-hoc'));
+  const firstBeds = grownBeds.length ? grownBeds : groups.slice(0, 1);
+  const beds = allBeds ? [...firstBeds, ...groups.filter((g) => firstBeds.indexOf(g) < 0)] : firstBeds;
   const isOpen = (subj: string) => (openBed[subj] === undefined ? autoOpen.indexOf(subj) >= 0 : openBed[subj]);
 
   return (
     <div className="ln-garden">
-      {groups.map(({ subject, plants }) => {
+      {beds.map(({ subject, plants }) => {
         const count = (l: MasteryLevel) => plants.filter((x) => x.level === l).length;
         const grown = plants.filter((x) => x.level !== 'chua-hoc');
         const seeds = plants.length - grown.length;
@@ -115,6 +114,11 @@ export default function SkillGarden() {
           </section>
         );
       })}
+      {groups.length > firstBeds.length ? (
+        <button type="button" className="ln-garden__more" aria-expanded={allBeds} onClick={() => { sfx.tap(); setAllBeds((v) => !v); }} data-testid="garden-more">
+          {allBeds ? 'Thu gọn' : `Xem thêm ${groups.length - firstBeds.length} môn`}
+        </button>
+      ) : null}
     </div>
   );
 }

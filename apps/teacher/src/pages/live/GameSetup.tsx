@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '@openedu/ui';
-import { SUBJECTS, uid, type Item, type Lesson, type LiveGameMode, type Profile } from '@openedu/contracts';
+import { SUBJECTS, uid, type Item, type Lesson, type LessonInfo, type LiveGameMode, type Profile } from '@openedu/contracts';
 import { GAME_MODE_LABEL, paperFriendly, useCreateLiveSession, useSaveLesson } from '@openedu/data';
 import { useClasses, useFocusGrade } from '../../lib/focusGrade';
 import { Btn, Dialog, ErrorNote, Field, Seg } from '../../components/common';
@@ -21,7 +21,7 @@ export function gameUrl(sessionId: string, mode: LiveGameMode, seconds: number, 
  * Chơi trực tiếp các câu đã chọn trong ngân hàng (hoặc các câu hỏi của một bài giảng): chọn lớp, kiểu chơi, giây mỗi câu.
  * Từ ngân hàng: gộp thành bài "Đố vui" (nháp, mỗi câu một trang hoạt động) rồi mở lớp trực tiếp.
  */
-export function GameSetupDialog({ user, items, lesson, onClose }: { user: Profile; items?: Item[]; lesson?: Lesson; onClose: () => void }) {
+export function GameSetupDialog({ user, items, lesson, onClose }: { user: Profile; items?: Item[]; lesson?: LessonInfo; onClose: () => void }) {
   const nav = useNavigate();
   const classes = useClasses(user.role === 'admin' ? undefined : user.id);
   const focus = useFocusGrade().grade;

@@ -6,6 +6,8 @@ export type EnvName =
   | 'VITE_SUPABASE_URL'
   | 'VITE_SUPABASE_ANON_KEY'
   | 'VITE_DATA_MODE'
+  /** Vùng chạy Edge Function (vùng của cơ sở dữ liệu, mặc định ap-south-1; 'auto' = Supabase tự chọn) — docs/TOC_DO.md. */
+  | 'VITE_FUNCTION_REGION'
   | 'VITE_RELAY_URL'
   | 'VITE_CONTENT_ORIGIN'
   | 'VITE_STUDENT_EMAIL_DOMAIN'

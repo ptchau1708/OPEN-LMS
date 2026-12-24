@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Assignment, Item, LatePolicy, Lesson, Profile } from '@openedu/contracts';
+import type { Assignment, Item, LatePolicy, LessonInfo, Profile } from '@openedu/contracts';
 import {
   bridge, buildAssignmentReport, inPeriod, needsRetry, PERIOD_LABEL, periodRange, roundsOf,
   useAssignments, useCreateAssignment, useDataSource, useItemsByIds, useLessons, useStudents,
@@ -23,7 +23,7 @@ async function saveXlsx(name: string, build: (m: typeof bridge) => Uint8Array) {
 }
 
 /** Kết quả của nhiều lần giao một lúc (một truy vấn). */
-export function useAssignmentReports(assignments: Assignment[], students: Pick<Profile, 'id' | 'name'>[], lessons: Lesson[]) {
+export function useAssignmentReports(assignments: Assignment[], students: Pick<Profile, 'id' | 'name'>[], lessons: LessonInfo[]) {
   const ds = useDataSource();
   const ids = assignments.map((a) => a.id).sort();
   const ev = useQuery({

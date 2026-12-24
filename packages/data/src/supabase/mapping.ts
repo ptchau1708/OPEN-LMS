@@ -13,6 +13,7 @@ import type {
   Item,
   LearningEvent,
   Lesson,
+  LessonInfo,
   LessonProgress,
   LiveResponse,
   LiveSessionInfo,
@@ -192,6 +193,19 @@ export function fromLesson(r: Row): Lesson {
     minutes: pick<number>(r, 'minutes'),
     updatedAt: str(r, 'updatedAt'),
   });
+}
+
+/** Hàng lessons với cột rút gọn của slide (LESSON_INFO_SELECT). */
+export function fromLessonInfo(r: Row): LessonInfo {
+  const rows = arr<Row>(r, 'lessonSlides', 'lesson_slides').slice().sort((a, b) => num(a, 'position') - num(b, 'position'));
+  return {
+    ...fromLesson({ ...r, lesson_slides: [] }),
+    slides: rows.map((s) => {
+      const questions = pick<{ itemId: string }[]>(s, 'questions');
+      const itemId = optStr(s, 'itemId');
+      return { id: str(s, 'id'), layout: str(s, 'layout') as Slide['layout'], ...(itemId ? { itemId } : {}), ...(questions?.length ? { video: { questions: questions.map((q) => ({ itemId: q.itemId })) } } : {}) };
+    }),
+  };
 }
 
 export function toLessonJson(l: Lesson): Row {

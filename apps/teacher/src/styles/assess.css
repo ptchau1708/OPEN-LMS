@@ -277,6 +277,7 @@
 /* TT27: chọn nhiều học sinh */
 .tc-tt27__pick { width: 36px; text-align: center; vertical-align: top; padding-top: 14px !important; }
 .tc-tt27__pick input { width: 18px; height: 18px; cursor: pointer; }
+@media (max-width: 760px), (pointer: coarse) { .tc-tt27__pick input { width: 24px; height: 24px; } }
 .tc-tt27 tr.is-picked > * { background: var(--tc-accent-soft, #eef0ff); }
 .tc-tt27bulk { position: sticky; top: 8px; z-index: 5; border: 2px solid var(--tc-accent, #5b4ff5); margin-bottom: 12px; }
 .tc-tt27bulk__grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 10px; }

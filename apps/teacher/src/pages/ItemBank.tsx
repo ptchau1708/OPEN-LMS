@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '@openedu/ui';
 import { hintLeak, uid, subjectInGrade, subjectOptionsFor, type QPack } from '@openedu/contracts';
 import { ACTIVITY_TYPES, SUBJECTS, type Grade, type Item, type ItemType, type SubjectId } from '@openedu/contracts';
 import { itemTopics, qpackTopicsFor, useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, usePassages, useQPacks, useSaveItem } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
-import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../components/common';
+import { Btn, ConfirmBar, Empty, ErrorNote, FoldBtn, Loading, PageHead, Seg } from '../components/common';
 import { HintExplain, PackDialog, PackList } from './qpack/packs';
 import { SampleContent } from './admin/Admin';
 import { ItemPreview, ItemStudio, newItemOfType, TypeBadge, TypePickerDialog } from '../components/items';
@@ -14,6 +14,10 @@ import { exportBankXlsx, QuickAddDialog } from './itembank/QuickAdd';
 import { GameSetupDialog } from './live/GameSetup';
 import { ArenaPoolDialog } from './arena/ArenaPoolDialog';
 import { byFocus, useFocusGrade } from '../lib/focusGrade';
+
+/** Hiện từng phần cho nhẹ máy và dễ cuộn: 40 câu đầu, mỗi lần bấm "Xem thêm" 100 câu nữa. */
+const FIRST_ROWS = 40;
+const MORE_ROWS = 100;
 
 export default function ItemBank() {
   const nav = useNavigate();
@@ -33,6 +37,11 @@ export default function ItemBank() {
   const [topic, setTopic] = useState('');
   const [help, setHelp] = useState<'' | 'full' | 'no-hint' | 'no-expl'>('');
   const [inPack, setInPack] = useState('');
+  // Điện thoại: ô lọc sau nút "Lọc", nút ít dùng sau nút "Thêm".
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [actsOpen, setActsOpen] = useState(false);
+  const [shown, setShown] = useState(FIRST_ROWS);
+  useEffect(() => { setShown(FIRST_ROWS); }, [subject, grade, type, search, topic, help, inPack]);
   const [open, setOpen] = useState<{ item: Item; mode: 'view' | 'edit'; isNew?: boolean } | null>(null);
   const [typePick, setTypePick] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -80,6 +89,8 @@ export default function ItemBank() {
     return grade ? f : byFocus(f, focus, (it) => it.grade);
   }, [bank, grade, focus, topic, help, inPack, packOf]);
   const moreFilters = !!(topic || help || inPack);
+  const filterLabel = [grade ? `Lớp ${grade}` : 'Mọi lớp', subject && SUBJECTS[subject].name, type && ACTIVITY_TYPES.find((t) => t.type === type)?.label].filter(Boolean).join(', ')
+    + (moreFilters ? ` +${[topic, help, inPack].filter(Boolean).length}` : '');
 
   const close = () => { setOpen(null); setConfirm(false); save.reset(); };
   const doSave = () => open && save.mutate(open.item, { onSuccess: (it) => setOpen({ item: it, mode: 'view' }) });
@@ -135,10 +146,13 @@ export default function ItemBank() {
 
   return (
     <div className={cx('tc-page tc-bank', open && 'has-drawer')}>
-      <PageHead title="Ngân hàng câu hỏi" sub="Câu hỏi dùng chung cho bài giảng, luyện tập, lớp trực tiếp. Gom câu thành gói (theo chủ đề / bài, 1–3 mạch kiến thức) để giao cho học sinh ôn luyện; câu trong gói vẫn dùng riêng cho việc khác." actions={<>
+      <PageHead title="Ngân hàng câu hỏi" sub="Câu hỏi dùng chung cho bài giảng, luyện tập, lớp trực tiếp. Gom câu thành gói để giao cho học sinh ôn." actions={<>
+        <FoldBtn open={actsOpen} onToggle={() => setActsOpen((o) => !o)} testId="qb-acts">Thêm</FoldBtn>
+        <div className={cx('tc-fold', actsOpen && 'is-open')}>
         <Link className="tc-btn tc-btn--ghost" to="/ki-nang" title="Xem, thêm, sửa, xoá kĩ năng; xuất danh mục kĩ năng ra Excel" data-testid="qb-skills"><Icon name="puzzle" size={16} /><span>Danh mục kĩ năng</span></Link>
         <Btn icon="upload" onClick={() => void doExport()} disabled={!list.length} title="Xuất các câu đang hiện (theo bộ lọc) ra Excel, cùng mẫu với nhập">Xuất ra Excel</Btn>
         <Btn icon="plus" onClick={() => setQuick(true)} data-testid="qb-open">Thêm nhanh nhiều câu</Btn>
+        </div>
         <Btn kind="primary" icon="plus" onClick={() => setTypePick(true)}>Tạo hoạt động</Btn>
       </>} />
       {toast ? <div className={cx('tc-alert tc-bank__toast', toast.error ? 'tc-alert--error' : 'tc-alert--ok')} role="status"><span>{toast.text}</span><Btn size="sm" kind="ghost" icon="close" aria-label="Đóng thông báo" onClick={() => setToast(null)} /></div> : null}
@@ -147,14 +161,17 @@ export default function ItemBank() {
       </div>
       <div className="tc-filters tc-card tc-card--flat">
         {view === 'items' ? <input className="tc-input tc-filters__search" placeholder="Tìm theo đề bài, kĩ năng, thẻ…" value={search} onChange={(e) => setSearch(e.target.value)} /> : null}
+        <FoldBtn open={filtersOpen} onToggle={() => setFiltersOpen((o) => !o)} testId="qb-filters">Lọc: {filterLabel}</FoldBtn>
+        <div className={cx('tc-fold', filtersOpen && 'is-open')}>
         <select className="tc-input" value={subject} onChange={(e) => setSubject(e.target.value as SubjectId | '')} aria-label="Môn"><option value="">Mọi môn</option>{subjectOptionsFor(grade, [subject]).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <select className="tc-input" value={grade} onChange={(e) => { const g = Number(e.target.value) as Grade | 0; setGrade(g); if (g && subject && !subjectInGrade(subject, g)) setSubject(''); }} aria-label="Lớp"><option value={0}>Mọi lớp</option>{[1, 2, 3, 4, 5].map((g) => <option key={g} value={g}>Lớp {g}</option>)}</select>
         {view === 'items' ? <select className="tc-input" value={type} onChange={(e) => setType(e.target.value as ItemType | '')} aria-label="Dạng"><option value="">Mọi dạng</option>{ACTIVITY_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}{t.isNew ? ' (mới)' : ''}</option>)}</select> : null}
+        </div>
         <span className="tc-muted tc-small" data-testid="qb-count">{view === 'items' && bank ? (moreFilters ? `${list.length}/${bank.length} câu` : `${bank.length} câu`) : ''}</span>
         {view === 'items' && hiddenReading > 0 ? <Link className="tc-small" to="/doc-hieu" data-testid="qb-dochieu-link" title="Câu hỏi đọc hiểu (có bài đọc) để riêng ở mục Đọc hiểu">+ {hiddenReading} câu đọc hiểu ở mục Đọc hiểu</Link> : null}
       </div>
       {view === 'items' ? (
-        <div className="tc-filters tc-card tc-card--flat qb-more" role="group" aria-label="Lọc thêm">
+        <div className={cx('tc-filters tc-card tc-card--flat qb-more tc-foldcard', filtersOpen && 'is-open')} role="group" aria-label="Lọc thêm">
           <select className="tc-input" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Mạch kiến thức" data-testid="qb-filter-topic">
             <option value="">Mọi mạch kiến thức</option>
             {topicOptions.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -178,7 +195,7 @@ export default function ItemBank() {
       ) : null}
       {view === 'items' && list.length ? (
         <div className="tc-qbbar" data-testid="qb-bar">
-          <label className="tc-row tc-small"><input type="checkbox" checked={list.length > 0 && list.every((it) => picked.includes(it.id))} onChange={(e) => setPicked(e.target.checked ? Array.from(new Set([...picked, ...list.map((it) => it.id)])) : picked.filter((id) => !list.some((it) => it.id === id)))} data-testid="qb-pick-all" /> Chọn tất cả câu đang hiện</label>
+          <label className="tc-row tc-small"><input type="checkbox" checked={list.length > 0 && list.every((it) => picked.includes(it.id))} onChange={(e) => setPicked(e.target.checked ? Array.from(new Set([...picked, ...list.map((it) => it.id)])) : picked.filter((id) => !list.some((it) => it.id === id)))} data-testid="qb-pick-all" /> {list.length > shown ? `Chọn cả ${list.length} câu (gồm câu chưa hiện)` : 'Chọn tất cả câu đang hiện'}</label>
           {picked.length ? <>
             <strong className="tc-small">Đã chọn {picked.length} câu</strong>
             <Btn size="sm" kind="ghost" onClick={() => setPicked([])}>Bỏ chọn</Btn>
@@ -208,8 +225,9 @@ export default function ItemBank() {
           </div>
         )
       ) : (
+        <>
         <ul className="tc-list tc-card tc-card--flush">
-          {list.map((it) => (
+          {list.slice(0, shown).map((it) => (
             <li key={it.id} className={cx('tc-qbrow', picked.includes(it.id) && 'is-picked')}>
               <input type="checkbox" className="tc-qbrow__pick" checked={picked.includes(it.id)} onChange={() => togglePick(it.id)} aria-label={`Chọn câu: ${shorten(it.prompt.text, 60)}`} />
               <button type="button" className={cx('tc-listrow', open?.item.id === it.id && 'is-active')} onClick={() => { setConfirm(false); setOpen({ item: it, mode: 'view' }); }}>
@@ -237,6 +255,13 @@ export default function ItemBank() {
             </li>
           ))}
         </ul>
+        {list.length > shown ? (
+          <div className="tc-more">
+            <span className="tc-muted tc-small">Đang hiện {shown}/{list.length} câu</span>
+            <Btn onClick={() => setShown(shown + MORE_ROWS)} data-testid="qb-more-rows">Xem thêm {Math.min(MORE_ROWS, list.length - shown)} câu</Btn>
+          </div>
+        ) : null}
+        </>
       )}
 
       {open ? (

@@ -6,6 +6,7 @@
 import type { DataSource } from '@openedu/contracts';
 import { foldVietnamese } from '../text';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
+import { readRows } from '../supabase/pages';
 
 export type BankLevel = 'T' | 'H' | 'C' | 'Đ';
 export interface BankComment {
@@ -93,7 +94,8 @@ class SupabaseBank implements CommentBankSource {
   async list() {
     const sb = await this.clientP;
     const me = await this.uid(sb);
-    const { data, error } = await sb.from('comment_bank').select('id,owner_id,scope,level,text,uses,shared,updated_at').order('uses', { ascending: false }).limit(5000);
+    const q = sb.from('comment_bank').select('id,owner_id,scope,level,text,uses,shared,updated_at').order('uses', { ascending: false }).order('id');
+    const { data, error } = await readRows(5000, (a, b) => q.range(a, b));
     if (error) {
       if (missing(error)) { this.fallback = true; return this.local.list(); }
       throw new Error('Chưa tải được ngân hàng nhận xét.');
@@ -101,7 +103,7 @@ class SupabaseBank implements CommentBankSource {
     this.fallback = false;
     return {
       synced: true,
-      items: ((data ?? []) as Row[]).map((r) => ({
+      items: data.map((r) => ({
         id: String(r.id), scope: String(r.scope), ...(r.level ? { level: r.level as BankLevel } : {}), text: String(r.text), uses: Number(r.uses ?? 1),
         shared: !!r.shared, ownerId: String(r.owner_id), mine: r.owner_id === me, updatedAt: String(r.updated_at ?? ''),
       })),

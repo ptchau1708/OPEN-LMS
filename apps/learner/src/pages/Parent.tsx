@@ -2,7 +2,7 @@ import { ParentDiscuss } from './parent/ParentDiscuss';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
-import type { Lesson, ParentSummary, Profile, ShareKind, StudentProfile, TimelineKind } from '@openedu/contracts';
+import type { LessonInfo, ParentSummary, Profile, ShareKind, StudentProfile, TimelineKind } from '@openedu/contracts';
 import { TT27_LEVEL_LABEL } from '@openedu/contracts';
 import { dayKey, qk, useAssignments, useChildren, useClass, useDataSource, useLessons, useParentInbox, useParentSummary, useStudentProfile, useRewards, useSignOut, useWallet } from '@openedu/data';
 import { Button, Icon, Mascot } from '@openedu/ui';
@@ -98,7 +98,7 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
   const show = (k: ShareKind) => !modes || modes[k] !== 'off';
 
   const lessons = useMemo(() => {
-    const m: Record<string, Lesson> = {};
+    const m: Record<string, LessonInfo> = {};
     (lessonsQ.data ?? []).forEach((l) => (m[l.id] = l));
     return m;
   }, [lessonsQ.data]);

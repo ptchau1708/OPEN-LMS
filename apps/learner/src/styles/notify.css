@@ -18,10 +18,11 @@
 .ln-ntf__ios, .ln-ntf__kinds { border: 2px solid var(--k-line); border-radius: 14px; padding: 10px 14px; }
 .ln-ntf__ios summary, .ln-ntf__kinds summary { cursor: pointer; font-weight: 700; }
 .ln-ntf__ios ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; }
-.ln-ntf__kinds ul { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
-.ln-ntf__kinds label, .ln-ntf__q { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.ln-ntf__kinds input[type=checkbox], .ln-ntf__q input { width: 22px; height: 22px; accent-color: var(--k-info); }
-.ln-ntf__q { margin: 8px 0; }
+.ln-ntf__kinds ul { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 14px; }
+/* Cả dòng bấm được, cao ít nhất 48px cho dễ chạm. */
+.ln-ntf__kinds summary { min-height: 44px; display: flex; align-items: center; }
+.ln-ntf__kinds li label, .ln-ntf__q { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; cursor: pointer; }
+.ln-ntf__kinds input[type=checkbox], .ln-ntf__q input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--k-info); }
 .ln-ntf__hours { margin: 4px 0 10px; }
 .ln-ntf__hours label { display: flex; align-items: center; gap: 6px; }
 .ln-ntf__hours .ln-input { min-height: 44px; width: auto; font-size: 16px; padding: 0 10px; border-width: 2px; border-radius: 12px; font-family: var(--f-pro, system-ui); }

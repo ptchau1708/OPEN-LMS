@@ -2,9 +2,9 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ATTENDANCE_LABEL, MASTERY_LEVEL_LABEL, SUBJECTS, type AttendanceStatus, type ClassInfo, type MascotId, type MasteryLevel, type Profile, type SubmissionStatus } from '@openedu/contracts';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
-import { useAssignments, useAttendance, useClassGarden, useClassHeatmap, useClassLeaderboard, useEvents, useExams, useLessons, useStudents, useSubmissions } from '@openedu/data';
+import { useAssignments, useAttendance, useClassActivity, useClassGarden, useClassHeatmap, useClassLeaderboard, useExams, useLessons, useStudents, useSubmissions } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
-import { Avatar, Empty, Loading, Seg, SubjectDot } from '../components/common';
+import { Avatar, Btn, Empty, ErrorNote, Loading, Seg, SubjectDot } from '../components/common';
 import { cx, fmtDate, relTime } from '../lib/format';
 import { useTodayWork, type ClassWork } from '../lib/todayWork';
 import { GoogleTasksCard } from '../components/GoogleTasksCard';
@@ -19,7 +19,6 @@ const DAY_MS = 86_400_000;
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const LEVELS: MasteryLevel[] = ['vung', 'dang-hoc', 'can-on', 'chua-hoc'];
 const LV_CLASS: Record<MasteryLevel, string> = { vung: 'vung', 'dang-hoc': 'dang', 'can-on': 'canon', 'chua-hoc': 'chua' };
-const dayStart = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 function greet(): string {
@@ -141,9 +140,16 @@ function HBar({ label, value, max, cls, right, to }: { label: ReactNode; value: 
   return to ? <Link to={to} className="db-hbar">{row}</Link> : <div className="db-hbar">{row}</div>;
 }
 
+/** Nội dung một thẻ: đang tải / chưa tải được / nội dung. */
+function Part({ q, children }: { q: { data?: unknown; isError: boolean; isPending: boolean }; children?: ReactNode }) {
+  if (q.data) return <>{children}</>;
+  if (q.isPending) return <Loading />;
+  return <p className="tc-muted">{q.isError ? 'Chưa tải được phần này.' : 'Chưa có dữ liệu.'}</p>;
+}
+
 function ClassBoard({ cls }: { cls: ClassInfo }) {
   const students = useStudents(cls.id);
-  const events = useEvents({ limit: 2000 });
+  const activity = useClassActivity(cls.id);
   const hm = useClassHeatmap(cls.id);
   const assignments = useAssignments({ classId: cls.id });
   const subs = useSubmissions({ classId: cls.id });
@@ -157,35 +163,20 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
   const ids = useMemo(() => new Set(list.map((s) => s.id)), [list]);
   const n = list.length;
 
-  /* --- hoạt động --- */
+  /* --- hoạt động (đếm sẵn ở máy chủ) --- */
   const act = useMemo(() => {
-    const today = dayStart(new Date());
-    const days: DayStat[] = Array.from({ length: 14 }, (_, i) => ({ date: new Date(today.getTime() - (13 - i) * DAY_MS), correct: 0, wrong: 0, other: 0, users: 0 }));
-    const usersPerDay = days.map(() => new Set<string>());
-    const weekUsers = new Set<string>();
-    const lastSeen = new Map<string, number>();
-    const completedBy = new Map<string, Set<string>>();
-    let wC = 0; let wW = 0; let offline = 0;
-    for (const e of events.data ?? []) {
-      if (!ids.has(e.userId)) continue;
-      const t = new Date(e.at).getTime();
-      if (t > (lastSeen.get(e.userId) ?? 0)) lastSeen.set(e.userId, t);
-      if (e.verb === 'completed') {
-        for (const k of [e.assignmentId, e.lessonId, e.objectId]) if (k) { if (!completedBy.has(k)) completedBy.set(k, new Set()); completedBy.get(k)!.add(e.userId); }
-      }
-      const idx = Math.floor((dayStart(new Date(t)).getTime() - days[0]!.date.getTime()) / DAY_MS);
-      if (idx < 0 || idx > 13) continue;
-      const d = days[idx]!;
-      usersPerDay[idx]!.add(e.userId);
-      const inWeek = idx >= 7;
-      if (inWeek) { weekUsers.add(e.userId); if (e.offline) offline++; }
-      if (e.verb === 'answered' && e.result?.correct === true) { d.correct++; if (inWeek) wC++; }
-      else if (e.verb === 'answered' && e.result?.correct === false) { d.wrong++; if (inWeek) wW++; }
-      else d.other++;
-    }
-    days.forEach((d, i) => { d.users = usersPerDay[i]!.size; });
-    return { days, weekUsers, lastSeen, completedBy, weekAcc: wC + wW ? wC / (wC + wW) : null, weekAnswers: wC + wW, offline };
-  }, [events.data, ids]);
+    const d = activity.data;
+    const answers = d ? d.week.correct + d.week.wrong : 0;
+    return {
+      days: (d?.days ?? []).map((x): DayStat => ({ ...x, date: new Date(`${x.date}T00:00:00`) })),
+      weekUsers: new Set(d?.week.userIds ?? []),
+      lastSeen: d?.lastSeen ?? {},
+      doneBy: d?.doneBy ?? {},
+      weekAcc: d && answers ? d.week.correct / answers : null,
+      weekAnswers: answers,
+      offline: d?.week.offline ?? 0,
+    };
+  }, [activity.data]);
 
   /* --- thành thạo --- */
   const mastery = useMemo(() => {
@@ -231,12 +222,12 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
   /* --- giao bài --- */
   const asg = useMemo(() => (assignments.data ?? []).slice().sort((a, b) => b.openAt.localeCompare(a.openAt)).slice(0, 5).map((a) => {
     const target = a.studentIds.length ? a.studentIds.filter((id) => ids.has(id)) : [...ids];
-    const done = new Set([...(act.completedBy.get(a.id) ?? []), ...(act.completedBy.get(a.targetId) ?? [])]);
+    const done = new Set(act.doneBy[a.id] ?? []);
     const late = !!a.dueAt && new Date(a.dueAt).getTime() < Date.now();
     return { a, total: target.length, done: target.filter((id) => done.has(id)).length, late };
-  }), [assignments.data, ids, act.completedBy]);
+  }), [assignments.data, ids, act.doneBy]);
 
-  const inactive = useMemo(() => list.filter((s) => !act.weekUsers.has(s.id)).map((s) => ({ s, last: act.lastSeen.get(s.id) })).sort((a, b) => (a.last ?? 0) - (b.last ?? 0)), [list, act]);
+  const inactive = useMemo(() => list.filter((s) => !act.weekUsers.has(s.id)).map((s) => ({ s, last: act.lastSeen[s.id] })).sort((a, b) => (a.last ? Date.parse(a.last) : 0) - (b.last ? Date.parse(b.last) : 0)), [list, act]);
   const rank = board.data ? (board.data.mode === 'team' && board.data.teams.length ? board.data.teams : board.data.students).slice().filter((r) => r.points > 0).sort((a, b) => b.points - a.points).slice(0, 5) : [];
   const rankMax = Math.max(1, ...rank.map((r) => r.points));
   const examList = (exams.data ?? []).slice().sort((a, b) => b.openAt.localeCompare(a.openAt)).slice(0, 4);
@@ -249,29 +240,40 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
   };
 
   if (students.isLoading) return <Loading />;
+  if (students.isError && !students.data) return <ErrorNote error={students.error} onRetry={() => void students.refetch()} />;
+
+  // Phần nào không tải được thì nói rõ là chưa tải được — không hiện số 0 như thể lớp chưa học, chưa nộp bài.
+  const broken = [activity, hm, assignments, subs, attendance, board, garden, exams].filter((q) => q.isError && !q.data);
+  const wait = (q: { data?: unknown; isError: boolean }) => (q.data ? null : { value: q.isError ? '—' : '…', sub: q.isError ? 'Chưa tải được' : 'Đang tải' });
 
   return (
     <>
+      {broken.length ? (
+        <div className="tc-alert tc-alert--error" role="alert" data-testid="board-broken">
+          <span>Chưa tải được một phần số liệu của lớp. Các ô ghi “Chưa tải được” không có nghĩa là bằng 0.</span>
+          <Btn size="sm" onClick={() => broken.forEach((q) => void q.refetch())}>Thử lại</Btn>
+        </div>
+      ) : null}
       {/* ---------- chỉ số chính ---------- */}
       <section className="db-tiles" aria-label={`Chỉ số chính lớp ${cls.name}`}>
         <Tile color={C.sky} icon="team" label="Sĩ số" value={n} sub={cls.teams.length ? `${cls.teams.length} tổ` : 'Chưa chia tổ'} to={`/lop?c=${cls.id}`} />
-        <Tile color={C.teal} icon="clock" label="Học trong 7 ngày" value={<>{act.weekUsers.size}<em>/{n}</em></>} sub={n ? `${n - act.weekUsers.size} em chưa học` : 'Chưa có học sinh'} tone={n && act.weekUsers.size < n / 2 ? 'warn' : undefined} />
-        <Tile color={C.green} icon="check" label="Trả lời đúng" value={pctText(act.weekAcc)} sub={`${act.weekAnswers} câu trong 7 ngày`} />
-        <Tile color={C.amber} icon="eye" label="Bài chờ duyệt" value={subStat.review} sub={subStat.review ? 'Bấm để chấm' : 'Không còn bài chờ'} to="/cham-bai" tone={subStat.review ? 'warn' : undefined} />
-        <Tile color={C.violet} icon="passport" label="Chuyên cần" value={pctText(att.rate)} sub={att.today ? `Hôm nay vắng ${att.today.c['vang-co-phep'] + att.today.c['vang-khong-phep']} em` : 'Hôm nay chưa điểm danh'} to="/diem-danh" />
+        <Tile color={C.teal} icon="clock" label="Học trong 7 ngày" value={<>{act.weekUsers.size}<em>/{n}</em></>} sub={n ? `${n - act.weekUsers.size} em chưa học` : 'Chưa có học sinh'} tone={activity.data && n && act.weekUsers.size < n / 2 ? 'warn' : undefined} {...wait(activity)} />
+        <Tile color={C.green} icon="check" label="Trả lời đúng" value={pctText(act.weekAcc)} sub={`${act.weekAnswers} câu trong 7 ngày`} {...wait(activity)} />
+        <Tile color={C.amber} icon="eye" label="Bài chờ duyệt" value={subStat.review} sub={subStat.review ? 'Bấm để chấm' : 'Không còn bài chờ'} to="/cham-bai" tone={subStat.review ? 'warn' : undefined} {...wait(subs)} />
+        <Tile color={C.violet} icon="passport" label="Chuyên cần" value={pctText(att.rate)} sub={att.today ? `Hôm nay vắng ${att.today.c['vang-co-phep'] + att.today.c['vang-khong-phep']} em` : 'Hôm nay chưa điểm danh'} to="/diem-danh" {...wait(attendance)} />
         <Tile color={C.orange} icon="star" label="Sao cả lớp tuần này" value={garden.data?.classStars ?? '—'} sub={garden.data ? `Mục tiêu ${garden.data.goal.targetStars} sao` : undefined} to="/vuon-lop" />
       </section>
 
       <div className="db-grid">
         {/* ---------- hoạt động ---------- */}
         <Card wide title="Hoạt động học tập 14 ngày" sub="Số câu trả lời mỗi ngày của học sinh trong lớp. Rê chuột vào cột để xem chi tiết.">
-          {events.isLoading ? <Loading /> : <ActivityChart days={act.days} />}
+          <Part q={activity}><ActivityChart days={act.days} /></Part>
           {act.offline ? <p className="tc-muted tc-small">Trong 7 ngày có {act.offline} hoạt động làm khi mất mạng, đã đồng bộ sau.</p> : null}
         </Card>
 
         {/* ---------- thành thạo ---------- */}
         <Card title="Mức thành thạo kiến thức" sub={`Toán lớp ${cls.grade} — mỗi ô là một em × một kĩ năng`} link={{ to: `/lop/${cls.id}/ban-do-kien-thuc`, label: 'Bản đồ kiến thức' }}>
-          {hm.isLoading ? <Loading /> : !mastery.has ? <p className="tc-muted">Chưa có dữ liệu. Khi học sinh làm bài, biểu đồ sẽ hiện mức thành thạo từng kĩ năng.</p> : (
+          {!hm.data ? <Part q={hm} /> : !mastery.has ? <p className="tc-muted">Chưa có dữ liệu. Khi học sinh làm bài, biểu đồ sẽ hiện mức thành thạo từng kĩ năng.</p> : (
             <>
               <LevelBar counts={mastery.total} label="Phân bố mức thành thạo cả lớp" />
               <Legend items={LEVELS.map((l) => ({ cls: `db-lv db-lv--${LV_CLASS[l]}`, label: `${MASTERY_LEVEL_LABEL[l]} ${mastery.total[l]}` }))} />
@@ -294,7 +296,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
         {/* ---------- cần chú ý ---------- */}
         <Card title="Học sinh cần chú ý" sub="Em có nhiều kĩ năng cần ôn và em chưa học trong 7 ngày">
           <h3 className="db-h3 db-h3--first">Nhiều lỗ hổng kiến thức</h3>
-          {!mastery.gaps.length ? <p className="tc-muted tc-small">Chưa em nào có lỗ hổng.</p> : (
+          {!hm.data ? <Part q={hm} /> : !mastery.gaps.length ? <p className="tc-muted tc-small">Chưa em nào có lỗ hổng.</p> : (
             <ul className="tc-attn">
               {mastery.gaps.map(({ s, n: g, names }) => (
                 <li key={s.id}>
@@ -307,11 +309,11 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
               ))}
             </ul>
           )}
-          <h3 className="db-h3">Chưa học trong 7 ngày ({inactive.length})</h3>
-          {!n ? <p className="tc-muted tc-small">Lớp chưa có học sinh.</p> : !inactive.length ? <p className="tc-muted tc-small">Cả lớp đều đã học tuần này.</p> : (
+          <h3 className="db-h3">Chưa học trong 7 ngày{activity.data ? ` (${inactive.length})` : ''}</h3>
+          {!activity.data ? <Part q={activity} /> : !n ? <p className="tc-muted tc-small">Lớp chưa có học sinh.</p> : !inactive.length ? <p className="tc-muted tc-small">Cả lớp đều đã học tuần này.</p> : (
             <div className="tc-chips">
               {inactive.slice(0, 12).map(({ s, last }) => (
-                <Link key={s.id} to={`/hoc-sinh/${s.id}`} className="tc-chip tc-chip--student" title={last ? `Học lần cuối ${relTime(new Date(last).toISOString())}` : 'Chưa học lần nào'}>
+                <Link key={s.id} to={`/hoc-sinh/${s.id}`} className="tc-chip tc-chip--student" title={last ? `Học lần cuối ${relTime(last)}` : 'Chưa học lần nào'}>
                   <Avatar mascot={s.avatarMascot} color={s.avatarColor} size={18} />{s.name}
                 </Link>
               ))}
@@ -322,7 +324,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
 
         {/* ---------- giao bài ---------- */}
         <Card title="Bài đã giao" sub="Số em hoàn thành trên số em được giao" link={{ to: '/giao-bai', label: 'Giao bài' }}>
-          {assignments.isLoading ? <Loading /> : !asg.length ? <p className="tc-muted">Chưa giao bài nào cho lớp này.</p> : (
+          {!assignments.data || !activity.data ? <Part q={assignments.data ? activity : assignments} /> : !asg.length ? <p className="tc-muted">Chưa giao bài nào cho lớp này.</p> : (
             <div className="db-hbars">
               {asg.map(({ a, total, done, late }) => (
                 <HBar key={a.id} max={total} value={done} cls={done >= total && total ? 'db-bar--ok' : late ? 'db-bar--warn' : undefined}
@@ -334,8 +336,8 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
         </Card>
 
         {/* ---------- chấm bài ---------- */}
-        <Card title="Bài viết & chấm bài" sub={`${subStat.total} bài nộp của lớp`} link={{ to: '/cham-bai', label: 'Chấm bài' }}>
-          {subs.isLoading ? <Loading /> : !subStat.total ? <p className="tc-muted">Chưa có bài nộp. Giao bài viết ở mục Bài viết để học sinh chụp ảnh hoặc gõ bài làm.</p> : (
+        <Card title="Bài viết & chấm bài" sub={subs.data ? `${subStat.total} bài nộp của lớp` : undefined} link={{ to: '/cham-bai', label: 'Chấm bài' }}>
+          {!subs.data ? <Part q={subs} /> : !subStat.total ? <p className="tc-muted">Chưa có bài nộp. Giao bài viết ở mục Bài viết để học sinh chụp ảnh hoặc gõ bài làm.</p> : (
             <div className="db-hbars db-hbars--compact">
               {subStat.by.filter((b) => b.n || b.key !== 'error').map((b) => <HBar key={b.key} label={b.label} value={b.n} max={subStat.max} cls={b.cls} to={b.key === 'review' && b.n ? '/cham-bai' : undefined} />)}
             </div>
@@ -344,7 +346,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
 
         {/* ---------- chuyên cần ---------- */}
         <Card title="Chuyên cần" sub="10 buổi điểm danh gần nhất" link={{ to: '/diem-danh', label: 'Điểm danh' }}>
-          {attendance.isLoading ? <Loading /> : !att.rows.length ? <p className="tc-muted">Chưa điểm danh buổi nào trong 30 ngày qua.</p> : (
+          {!attendance.data ? <Part q={attendance} /> : !att.rows.length ? <p className="tc-muted">Chưa điểm danh buổi nào trong 30 ngày qua.</p> : (
             <>
               <div className="db-att" role="img" aria-label={`Tỉ lệ có mặt: ${att.rows.map((r) => `${r.date.slice(8)}/${r.date.slice(5, 7)} ${pctText(r.rate)}`).join(', ')}`}>
                 {att.rows.map((r) => {
@@ -369,7 +371,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
 
         {/* ---------- thi đua ---------- */}
         <Card title="Thi đua tuần này" sub={board.data?.mode === 'team' && board.data.teams.length ? 'Điểm theo tổ' : 'Năm em dẫn đầu'} link={{ to: '/thi-dua', label: 'Thi đua' }}>
-          {board.isLoading ? <Loading /> : !rank.length ? <p className="tc-muted">Tuần này chưa ghi điểm thi đua.</p> : (
+          {!board.data ? <Part q={board} /> : !rank.length ? <p className="tc-muted">Tuần này chưa ghi điểm thi đua.</p> : (
             <div className="db-hbars db-hbars--compact">
               {rank.map((r, i) => <HBar key={r.id} label={<><span className="db-rank">{i + 1}</span>{r.name}</>} value={Math.max(0, r.points)} max={rankMax} right={`${r.points} điểm`} />)}
             </div>
@@ -378,7 +380,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
 
         {/* ---------- vườn lớp ---------- */}
         <Card title="Vườn lớp" sub="Sao cả lớp góp trong tuần để trồng cây" link={{ to: '/vuon-lop', label: 'Vườn lớp & huy hiệu' }}>
-          {garden.isLoading ? <Loading /> : !garden.data ? <p className="tc-muted">Chưa có dữ liệu vườn lớp.</p> : (
+          {!garden.data ? <Part q={garden} /> : (
             <div className="db-garden">
               <Ring value={garden.data.progress} label={`Vườn lớp đạt ${Math.round(garden.data.progress * 100)}% mục tiêu tuần`} center={<><strong>{Math.round(garden.data.progress * 100)}%</strong><small>mục tiêu</small></>} />
               <div>
@@ -392,7 +394,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
 
         {/* ---------- kiểm tra ---------- */}
         <Card title="Đề kiểm tra" link={{ to: '/de-kiem-tra', label: 'Đề kiểm tra' }}>
-          {exams.isLoading ? <Loading /> : !examList.length ? <p className="tc-muted">Chưa có đề kiểm tra cho lớp này.</p> : (
+          {!exams.data ? <Part q={exams} /> : !examList.length ? <p className="tc-muted">Chưa có đề kiểm tra cho lớp này.</p> : (
             <ul className="db-exams">
               {examList.map((e) => {
                 const st = examState(e);
@@ -452,10 +454,13 @@ function TodayPanel() {
             </Link>
           ))}
         </div>
+      ) : w.failed ? (
+        <ErrorNote error="Chưa tải được việc hôm nay." onRetry={w.retry} />
       ) : !w.loading ? (
         <p className="db-today__clear"><Icon name="check" size={18} /> Hôm nay chưa có việc gấp. Thầy/cô có thể soạn bài mới hoặc mở lớp trực tiếp.</p>
       ) : null}
-      {open.length && done.length ? (
+      {open.length && w.failed ? <ErrorNote error="Chưa đếm được hết việc hôm nay, có thể còn việc khác." onRetry={w.retry} /> : null}
+      {open.length && done.length && !w.failed ? (
         <p className="db-today__done"><Icon name="check" size={14} /> Đã ổn: {done.map((x) => x.doneLabel).join(' · ')}</p>
       ) : null}
     </section>

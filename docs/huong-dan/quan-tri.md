@@ -168,6 +168,7 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Người mới đăng kí báo "Đang chờ quản trị duyệt" | Đúng như thiết kế: vào **Duyệt tài khoản** |
 | Trang đăng kí / duyệt / sao lưu báo cần SQL 39 | Chạy `supabase/migrations/20261222000001_v2_duyet_tai_khoan.sql` trong SQL Editor |
 | Ứng dụng của tôi (app giáo viên) báo cần SQL 40 | Triển khai lại hàm `lti`, rồi chạy `supabase/migrations/20261222000002_v2_ung_dung_rieng.sql` (`docs/UNG_DUNG_RIENG.md`) |
+| Trang Tổng quan của GV tải chậm khi trường học nhiều | Chạy SQL 41: `supabase/migrations/20261223000001_v2_tong_quan_nhanh.sql` (`docs/TOC_DO.md`) |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |

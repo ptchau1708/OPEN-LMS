@@ -1,5 +1,5 @@
 import type { AnyResponse, Grade, Item, ItemType, ScoreResult } from './items';
-import type { ContentPackage, Course, Lesson, LessonProgress } from './lessons';
+import type { ContentPackage, Course, Lesson, LessonInfo, LessonProgress } from './lessons';
 import type { LiveChannel, LiveRole, LiveSessionInfo } from './live';
 import type { MascotId } from './mascots';
 import type { SubjectId } from './subjects';
@@ -7,7 +7,7 @@ import type { ClassHeatmap, GapGroup, RemediationAnswer, RemediationOutcome, Rem
 import type { ParentSummary, StudentProfile } from './profile';
 import type { GradeReview, Rubric, RubricFilter, StudentWorkEntry, SubmissionDetail, SubmissionFilter, SubmitWorkInput, WorkTask, WorkTaskFilter } from './assess';
 import type { AttendanceRecord, Behavior, BehaviorLog, ClassLeaderboard, RecordBehaviorInput, Tt27Evaluation, Tt27Suggestion, Tt27TermId } from './engagement';
-import type { Assignment, ClassInfo, LearningEvent, Passport, Profile, RewardEntry, StudentSettings, Task, Wallet } from './users';
+import type { Assignment, ClassActivity, ClassInfo, LearningEvent, Passport, Profile, RewardEntry, StudentSettings, Task, TodayCounts, Wallet } from './users';
 
 export interface LessonFilter {
   subject?: SubjectId;
@@ -84,6 +84,17 @@ export interface CompleteLessonOptions {
  * - SupabaseDataSource: schema v2 trên Supabase (gói Free dùng được).
  * App lấy instance qua getDataSource() trong @openedu/data và dùng các hook React Query ở đó.
  */
+export interface EventFilter {
+  userId?: string;
+  userIds?: string[];
+  lessonId?: string;
+  assignmentIds?: string[];
+  verb?: LearningEvent['verb'];
+  /** Từ thời điểm này trở đi (ISO). */
+  since?: string;
+  limit?: number;
+}
+
 export interface DataSource {
   readonly mode: 'demo' | 'supabase';
 
@@ -120,7 +131,8 @@ export interface DataSource {
   listStudents(classId: string): Promise<Profile[]>;
 
   /* ---- nội dung ---- */
-  listLessons(filter?: LessonFilter): Promise<Lesson[]>;
+  /** Danh sách bài, không kèm nội dung slide — bài đầy đủ lấy bằng getLesson. */
+  listLessons(filter?: LessonFilter): Promise<LessonInfo[]>;
   getLesson(id: string): Promise<Lesson | null>;
   saveLesson(lesson: Lesson): Promise<Lesson>;
   deleteLesson(id: string): Promise<void>;
@@ -160,7 +172,12 @@ export interface DataSource {
   getHint(input: HintInput): Promise<HintResult>;
   /** Hoàn thành bài giảng: thưởng một lần mỗi bài (Supabase: RPC complete_lesson). */
   completeLesson(userId: string, lessonId: string, opts?: CompleteLessonOptions): Promise<AwardResult & { starsAwarded: number; pending?: boolean }>;
-  listEvents(filter: { userId?: string; lessonId?: string; assignmentIds?: string[]; limit?: number }): Promise<LearningEvent[]>;
+  /** Luôn lọc theo HS, bài học hoặc bài giao: đọc nhật ký cả trường rất chậm (quyền được kiểm tra trên từng dòng). */
+  listEvents(filter: EventFilter): Promise<LearningEvent[]>;
+  /** Hoạt động của lớp trong 14 ngày, đếm sẵn. */
+  getClassActivity(classId: string): Promise<ClassActivity>;
+  /** Số đếm "Việc hôm nay" của nhiều lớp trong một lần gọi. Không có / trả null → app tự đếm từng lớp. day: YYYY-MM-DD. */
+  getTodayCounts?(classIds: string[], day: string): Promise<TodayCounts[] | null>;
   /**
    * HS mở bài từ một lần giao: lượt mới (tiến độ cũ có trước ngày mở của lần giao) → làm lại từ đầu; quá hạn mà lần
    * giao khóa bài → lỗi. docs/BAO_CAO_BAI_GIAO.md

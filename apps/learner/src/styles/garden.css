@@ -43,5 +43,6 @@
 .ln-seeds__btn .k-icon { margin-left: auto; }
 .ln-seeds__list { display: flex; flex-wrap: wrap; margin: 8px -4px 0; padding: 0; list-style: none; }
 .ln-seeds__list li { margin: 4px; padding: 4px 10px; border-radius: 999px; background: var(--k-bg); font-size: 13px; font-weight: 700; }
+.ln-garden__more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding: 6px 12px; border: 2px dashed var(--k-line); border-radius: 16px; background: transparent; color: var(--k-info); font: inherit; font-weight: 800; cursor: pointer; }
 .ln-me__garden { margin-top: 18px; }
 .ln-me__garden-sub { margin: -4px 0 12px; }

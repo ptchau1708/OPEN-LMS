@@ -3,6 +3,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readEnv } from '../env';
+import { withFunctionRegion } from '../functionRegion';
 import { makeSessionFetch } from '../signedOut';
 
 /**
@@ -23,7 +24,7 @@ export function getSupabaseClient(url = readEnv('VITE_SUPABASE_URL'), anonKey = 
         db: { schema: 'v2' },
         auth: { persistSession: true, autoRefreshToken: true },
         // Edge Function trả 401 → hỏi lại máy chủ phiên còn sống không (phiên bị thu hồi thì tự về màn đăng nhập).
-        global: { fetch: makeSessionFetch(() => globalThis.fetch, () => (clientPromise ?? Promise.reject(new Error('no client'))).then((sb) => sb.auth.getUser())) },
+        global: { fetch: makeSessionFetch(() => (input, init) => globalThis.fetch(withFunctionRegion(input, readEnv('VITE_FUNCTION_REGION')), init), () => (clientPromise ?? Promise.reject(new Error('no client'))).then((sb) => sb.auth.getUser())) },
       }) as V2Client,
     );
     clientPromise.catch(() => {

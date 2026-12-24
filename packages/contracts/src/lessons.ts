@@ -76,6 +76,22 @@ export interface Lesson {
   updatedAt: string;
 }
 
+/** Slide trong danh sách bài: chỉ đủ để đếm trang, đếm câu và biết bài dùng câu hỏi nào. */
+export interface LessonInfoSlide {
+  id: string;
+  layout: SlideLayout;
+  itemId?: string;
+  video?: { questions?: Pick<VideoQuestion, 'itemId'>[] };
+}
+
+/**
+ * Bài giảng trong danh sách (listLessons): KHÔNG có nội dung slide. Lesson dùng được ở chỗ cần LessonInfo, ngược lại thì
+ * không — muốn mở, sửa, nhân bản hay lưu phải getLesson(id) để lấy bài đầy đủ.
+ */
+export interface LessonInfo extends Omit<Lesson, 'slides'> {
+  slides: LessonInfoSlide[];
+}
+
 export type PackageKind = 'h5p' | 'scorm12' | 'scorm2004' | 'html';
 
 export interface ContentPackage {

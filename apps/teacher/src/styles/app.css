@@ -998,9 +998,23 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-res-mode select { max-width: 320px; }
 .tc-res-mode__sub { margin: 4px 0 6px; }
 
+/* Nhóm nút / ô lọc gấp sau nút "Lọc", "Thêm" trên điện thoại (FoldBtn); màn hình rộng hiện thẳng. */
+.tc-fold { display: contents; }
+.tc-fold__btn { display: none; }
+@media (max-width: 760px) {
+  .tc-btn.tc-fold__btn { display: inline-flex; order: 4; max-width: 100%; }
+  .tc-filters .tc-fold__btn { order: 0; }
+  .tc-fold__btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc-fold__btn.is-open { background: var(--p-accent-soft); border-color: var(--p-accent); }
+  .tc-fold:not(.is-open), .tc-foldcard:not(.is-open) { display: none; }
+  .tc-fold.is-open { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; order: 5; flex: 1 0 100%; }
+}
+.tc-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+
 /* Màn cảm ứng: nút cao ít nhất 40px cho dễ chạm. */
 @media (max-width: 760px), (pointer: coarse) {
   .tc-btn, .tc-btn--sm, .tc-seg button, .tc-input, .tc-input--sm, .tc-chip--btn, .tc-linkbtn { min-height: 40px; }
   .tc-btn--icon, .tc-btn--icon.tc-btn--sm { min-width: 40px; }
+  .tc-qbrow__pick, .tc-qbbar input[type="checkbox"] { width: 24px; height: 24px; }
   .tc-nav__link, .tc-side .tc-nav__section.tc-nav__toggle { min-height: 44px; }
 }

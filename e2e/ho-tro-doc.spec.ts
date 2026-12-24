@@ -160,6 +160,7 @@ test.describe('Hỗ trợ đọc — học sinh', () => {
     await fakeVoice(page);
     await learnerLogin(page, 'Minh Khang');
     await spaGo(page, '/toi');
+    await page.getByTestId('me-more-settings').click();
     await page.getByRole('switch', { name: /Hỗ trợ nghe bài đọc/ }).click();
     await expect(page.getByRole('switch', { name: /Hỗ trợ nghe bài đọc/ })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('switch', { name: /Bài đọc dễ đọc/ }).click();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SUBJECTS, isPeriodicAt, subjectsForGrade, TT27_COMPETENCY_LABEL, TT27_LEVEL_LABEL, TT27_QUALITY_LABEL, TT27_RATING_LABEL, TT27_TERM_LABEL, schoolYearOf, type Grade, type Profile, type SubjectId, type Tt27Competency, type Tt27Evaluation, type Tt27Level, type Tt27Quality, type Tt27Rating, type Tt27SubjectResult, type Tt27TermId } from '@openedu/contracts';
 import { bankable, useAddToBank, useCommentBankList, usePref, useSaveTt27, useSuggestTt27, useTt27, type BankAdd } from '@openedu/data';
-import { Avatar, Btn, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { Avatar, Btn, Dialog, DraftNote, Empty, ErrorNote, Field, FoldBtn, Loading, PageHead, Seg } from '../../components/common';
 import { ClassPicker, useClassPick, useRoster } from '../../lib/assess';
 import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 import { cx } from '../../lib/format';
@@ -105,6 +105,8 @@ export default function Tt27({ user }: { user: Profile }) {
   const chosen = colPref.value?.subjects?.filter((x) => allSubjects.includes(x));
   const subjects = chosen?.length ? allSubjects.filter((x) => chosen.includes(x)) : defaultCols(grade);
   const [colsOpen, setColsOpen] = useState(false);
+  /** Điện thoại: nút ít dùng nằm sau nút "Thêm". */
+  const [actsOpen, setActsOpen] = useState(false);
   const [bankOpen, setBankOpen] = useState(false);
   const bankQ = useCommentBankList();
   const addBank = useAddToBank();
@@ -253,11 +255,14 @@ export default function Tt27({ user }: { user: Profile }) {
         <span className="tc-chip">{stats.none} chưa có</span>
         {busy ? <span className="tc-small tc-muted" role="status">{busy}</span> : msg ? <span className="tc-small tc-ok" role="status">{msg}</span> : null}
         <span className="tc-ebar__spacer" />
+        <FoldBtn open={actsOpen} onToggle={() => setActsOpen((o) => !o)} testId="tt27-acts">Thêm</FoldBtn>
+        <div className={cx('tc-fold', actsOpen && 'is-open')}>
         <Btn icon="settings" onClick={() => setColsOpen(true)} title="Chọn môn hiện trên bảng" data-testid="tt27-cols">Môn hiển thị ({subjects.length}/{allSubjects.length})</Btn>
         <Btn icon="book" onClick={() => setBankOpen(true)} data-testid="tt27-bank">Ngân hàng nhận xét{bankQ.data?.items.length ? ` (${bankQ.data.items.length})` : ''}</Btn>
         <Btn icon="team" disabled={!roster.length} onClick={() => setPicked(new Set(roster.map((x) => x.id)))} title="Chọn cả lớp để nhập mức / nhận xét một lần (bỏ tích những em khác biệt)" data-testid="tt27-bulk-open">Nhập chung cho nhiều em</Btn>
         <Btn icon="hint" disabled={!!busy || !roster.length} onClick={() => { const open = roster.filter((s) => drafts[s.id]?.status !== 'final').map((s) => s.id); void suggestFor(open.length ? open : roster.map((s) => s.id)); }}>Gợi ý từ dữ liệu</Btn>
         <Btn icon="eye" onClick={() => setPrint(true)}>Xem bản in</Btn>
+        </div>
         <Btn disabled={!!busy || !dirty.size} onClick={() => void saveAll()}>Lưu nháp{dirty.size ? ` (${dirty.size})` : ''}</Btn>
         <Btn kind="primary" icon="check" disabled={!!busy} onClick={() => void saveAll('final')}>Chốt chính thức</Btn>
       </div>

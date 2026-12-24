@@ -1,5 +1,6 @@
 /** Phòng thảo luận — Supabase (SQL 15: 20261124000001_v2_discussions.sql). */
 import { getSupabaseClient, type V2Client } from '../supabase/client';
+import { readRows } from '../supabase/pages';
 import { compressWorkImage } from '../workImage';
 import { cleanQuickReplies, discussionProblem } from './rules';
 import type {
@@ -109,10 +110,11 @@ export class SupabaseDiscussSource implements DiscussSource {
     const out: Record<string, DiscussionStats> = {};
     if (!ds.length) return out;
     for (const d of ds) out[d.id] = { total: 0, pending: 0, reports: 0, lastAt: null };
-    const { data, error } = await sb.from('discussion_posts').select('id,discussion_id,status,created_at').in('discussion_id', ds.map((d) => d.id)).neq('status', 'removed').limit(5000);
+    const q = sb.from('discussion_posts').select('id,discussion_id,status,created_at').in('discussion_id', ds.map((d) => d.id)).neq('status', 'removed').order('id');
+    const { data, error } = await readRows(5000, (a, b) => q.range(a, b));
     if (error) fail(error, 'Chưa tải được thống kê.');
     const byPost = new Map<string, string>();
-    for (const r of (data ?? []) as Row[]) {
+    for (const r of data) {
       const s = out[String(r.discussion_id)];
       if (!s) continue;
       byPost.set(String(r.id), String(r.discussion_id));
@@ -130,11 +132,11 @@ export class SupabaseDiscussSource implements DiscussSource {
   async listPosts(discussionId: string): Promise<DiscussionPost[]> {
     const sb = await this.clientP;
     const me = await this.me();
-    const { data, error } = await sb.from('discussion_posts')
+    const q = sb.from('discussion_posts')
       .select(`${POST_COLS},author:profiles!discussion_posts_author_id_fkey(name,avatar_mascot,avatar_color,role)`)
-      .eq('discussion_id', discussionId).order('created_at').limit(2000);
+      .eq('discussion_id', discussionId).order('created_at').order('id');
+    const { data: rows, error } = await readRows(2000, (a, b) => q.range(a, b));
     if (error) fail(error, 'Chưa tải được bài thảo luận.');
-    const rows = (data ?? []) as Row[];
     const ids = rows.map((r) => String(r.id));
     const reactions = new Map<string, Row[]>();
     const reports = new Map<string, number>();

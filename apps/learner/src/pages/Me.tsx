@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { StudentSettings } from '@openedu/contracts';
 import { useClass, usePassport, useShop, useSignOut, useStudentWork, useSubmissions, useUpdateSettings, useWallet } from '@openedu/data';
@@ -25,6 +25,9 @@ const TOGGLES: { key: keyof StudentSettings; label: string; desc: string; icon: 
   { key: 'simpleText', label: 'Đọc bản dễ trước', desc: 'Bài đọc có bản dễ (câu ngắn, từ quen) thì mở bản dễ trước', icon: 'book' },
 ];
 
+/** Ba cài đặt hay dùng hiện sẵn; còn lại sau nút "Thêm … cài đặt". */
+const MAIN_TOGGLES = 3;
+
 export default function Me() {
   const me = useMe();
   const nav = useNavigate();
@@ -36,6 +39,8 @@ export default function Me() {
   const out = useSignOut();
   const toast = useUi((s) => s.toast);
   const s = resolveSettings(me);
+  const [allSettings, setAllSettings] = useState(false);
+  const hiddenOn = TOGGLES.slice(MAIN_TOGGLES).filter((t) => s[t.key]).length;
   const works = useStudentWork(me.id);
   const pendingWork = (useSubmissions({ studentId: me.id }).data ?? []).filter((x, i, a) => workState(x) === 'waiting' && a.findIndex((y) => y.taskId === x.taskId) === i).length;
   const xp = wallet?.xp ?? 0;
@@ -73,6 +78,22 @@ export default function Me() {
         </div>
       </section>
 
+      <section className="ln-settings">
+        <h2 className="ln-h2">Cài đặt của em</h2>
+        <div className="ln-toggle-list k-card">
+          {TOGGLES.slice(0, allSettings ? TOGGLES.length : MAIN_TOGGLES).map((t) => (
+            <button key={t.key} type="button" role="switch" aria-checked={!!s[t.key]} className={`ln-toggle${s[t.key] ? ' is-on' : ''}`} onClick={() => flip(t.key)} disabled={update.isPending}>
+              <span className="ln-toggle__icon"><Icon name={t.icon} size={26} /></span>
+              <span className="ln-toggle__text"><strong>{t.label}</strong><span>{t.desc}</span></span>
+              <span className="ln-switch" aria-hidden="true"><i /></span>
+            </button>
+          ))}
+          <button type="button" className="ln-settings__more" aria-expanded={allSettings} onClick={() => { sfx.tap(); setAllSettings((v) => !v); }} data-testid="me-more-settings">
+            {allSettings ? 'Thu gọn' : `Thêm ${TOGGLES.length - MAIN_TOGGLES} cài đặt${hiddenOn ? ` (${hiddenOn} đang bật)` : ''}`} <Icon name="next" size={20} />
+          </button>
+        </div>
+      </section>
+
       <section className="ln-me__garden" aria-labelledby="ln-garden-h">
         <h2 id="ln-garden-h" className="ln-h2">Kỹ năng của em</h2>
         <p className="k-muted ln-me__garden-sub">Mỗi kỹ năng là một cái cây. Em học đều, cây sẽ nở hoa!</p>
@@ -90,19 +111,6 @@ export default function Me() {
         {works.isPending ? <div className="ln-skeleton-list"><i /></div>
           : (works.data ?? []).length === 0 && !pendingWork ? <p className="k-muted">Khi thầy/cô nhận xét bài viết của em, bài sẽ được cất vào đây.</p>
           : <WorkGallery entries={works.data ?? []} pending={pendingWork} onOpen={(id) => { sfx.tap(); nav(workPath(id)); }} />}
-      </section>
-
-      <section className="ln-settings">
-        <h2 className="ln-h2">Cài đặt của em</h2>
-        <div className="ln-toggle-list k-card">
-          {TOGGLES.map((t) => (
-            <button key={t.key} type="button" role="switch" aria-checked={!!s[t.key]} className={`ln-toggle${s[t.key] ? ' is-on' : ''}`} onClick={() => flip(t.key)} disabled={update.isPending}>
-              <span className="ln-toggle__icon"><Icon name={t.icon} size={26} /></span>
-              <span className="ln-toggle__text"><strong>{t.label}</strong><span>{t.desc}</span></span>
-              <span className="ln-switch" aria-hidden="true"><i /></span>
-            </button>
-          ))}
-        </div>
       </section>
 
       <div className="ln-me__actions">

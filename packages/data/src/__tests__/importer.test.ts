@@ -17,7 +17,7 @@ describe('importSampleContent', () => {
     const r2 = await importSampleContent(ds, admin.id);
     expect(r2.items).toBe(r1.items);
     expect((await ds.listItems({})).length).toBe(before);
-    const lessons = await ds.listLessons({});
+    const lessons = (await Promise.all((await ds.listLessons({})).map((l) => ds.getLesson(l.id)))).filter((l) => l !== null);
     expect(lessons.every((l) => l.slides.every((s) => !s.packageId))).toBe(true);
     const tagged = (await ds.listItems({ subject: 'toan', grade: 4 })).filter((i) => i.skills?.length);
     expect(tagged.length).toBeGreaterThan(20);

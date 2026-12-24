@@ -113,6 +113,7 @@ Bài đã xuất bản có nút **Classroom** để đăng lên Google Classroom
 
 ## 5. Ngân hàng câu hỏi
 Câu hỏi dùng chung cho bài giảng, gói câu hỏi, đề kiểm tra, đố vui, đấu trường. Lọc theo môn, lớp, dạng, mạch kiến thức.
+Danh sách hiện 40 câu đầu, bấm **Xem thêm** để hiện tiếp. Trên điện thoại, ô lọc nằm sau nút **Lọc**, các nút ít dùng nằm sau nút **Thêm**.
 
 ![Ngân hàng câu hỏi](img/gv-19-ngan-hang.png)
 

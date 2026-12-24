@@ -218,6 +218,38 @@ describe('OfflineAwareDataSource', () => {
     expect((await s.demo.getWallet(s.user.id)).stars).toBe(after);
   });
 
+  it('hoàn thành bài chờ các câu đang chấm; mạng treo thì không chờ mãi', async () => {
+    const calls: string[] = [];
+    let release = () => {};
+    const inner = {
+      mode: 'supabase',
+      submitAnswer: async () => { await new Promise<void>((r) => { release = r; }); calls.push('chấm xong'); return { result: { graded: true, correct: true, score: 1 }, starsAwarded: 1 }; },
+      completeLesson: async () => { calls.push('hoàn thành'); return { wallet: {}, newlyUnlocked: [], starsAwarded: 1 }; },
+    } as unknown as DemoDataSource;
+    const { ds } = createOfflineAware(inner, { store: new MemoryOfflineStore(), isOnline: () => true, answerWaitMs: 60 });
+    const item = { id: 'i1', type: 'MCQ' } as unknown as Item;
+    const ask = (lessonId: string) => ds.submitAnswer({ userId: 'u1', item, response: { choice: 'a' } as AnyResponse, context: { lessonId, slideId: 's1' }, attempt: 1 });
+    const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const a = ask('L1');
+    await tick(5);
+    const c = ds.completeLesson('u1', 'L1');
+    await tick(10);
+    expect(calls).toEqual([]);
+    // Bài khác không phải chờ câu của bài này.
+    await ds.completeLesson('u1', 'L2');
+    expect(calls).toEqual(['hoàn thành']);
+    release();
+    await Promise.all([a, c]);
+    expect(calls).toEqual(['hoàn thành', 'chấm xong', 'hoàn thành']);
+    // Câu trả lời treo: hết thời gian chờ vẫn ghi nhận hoàn thành.
+    const b = ask('L3');
+    await tick(5);
+    await ds.completeLesson('u1', 'L3');
+    expect(calls.length).toBe(4);
+    release();
+    await b;
+  });
+
   it('ghi khi hàng đợi còn việc → xếp hàng sau (không vượt lên)', async () => {
     const s = await setup();
     s.setUp(false);

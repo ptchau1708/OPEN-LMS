@@ -141,6 +141,28 @@ export interface Passport {
 
 export type LearningVerb = 'started' | 'viewed' | 'answered' | 'completed' | 'joined' | 'awarded';
 
+/** Hoạt động học của một lớp, đã đếm sẵn (trang Tổng quan). Supabase: RPC class_activity (SQL 41). */
+export interface ClassActivity {
+  /** Cũ → mới, ngày cuối là hôm nay. date: YYYY-MM-DD. */
+  days: { date: string; correct: number; wrong: number; other: number; users: number }[];
+  /** 7 ngày gần nhất, tính cả hôm nay. */
+  week: { userIds: string[]; correct: number; wrong: number; offline: number };
+  /** Mã HS → lần học gần nhất (ISO). Không có khóa = chưa học lần nào. */
+  lastSeen: Record<string, string>;
+  /** Mã bài giao → các em đã xong (5 bài giao gần nhất). */
+  doneBy: Record<string, string[]>;
+}
+
+/** Số đếm "Việc hôm nay" của một lớp. Supabase: RPC today_work (SQL 41). */
+export interface TodayCounts {
+  classId: string;
+  review: number;
+  parentUnread: number;
+  parentQueue: number;
+  attendanceDone: boolean;
+  dueSoon: number;
+}
+
 export interface LearningEvent {
   id: string;
   userId: string;

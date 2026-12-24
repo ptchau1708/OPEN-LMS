@@ -107,6 +107,8 @@ export const qk = {
   todayTasks: (userId?: string) => ['todayTasks', userId] as const,
   progress: (userId?: string, lessonId?: string) => ['progress', userId, lessonId] as const,
   events: (f: { userId?: string; lessonId?: string; limit?: number }) => ['events', f] as const,
+  classActivity: (classId?: string) => ['events', 'class', classId] as const,
+  todayCounts: (classIds: string[], day: string) => ['todayCounts', day, classIds] as const,
   wallet: (userId?: string) => ['wallet', userId] as const,
   rewards: (userId?: string, limit?: number) => ['rewards', userId, limit ?? null] as const,
   passport: (userId?: string) => ['passport', userId] as const,
@@ -263,6 +265,19 @@ export function useSaveLesson() {
       qc.setQueryData(qk.lesson(l.id), l);
       void qc.invalidateQueries({ queryKey: ['lessons'] });
       void qc.invalidateQueries({ queryKey: ['todayTasks'] });
+    },
+  });
+}
+
+/** Nhân bản bài giảng: tải bài đầy đủ (danh sách không có nội dung slide) → đổi thành bản của mình → lưu. */
+export function useCopyLesson(toCopy: (l: Lesson) => Lesson) {
+  const ds = useDataSource();
+  const save = useSaveLesson();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const full = await ds.getLesson(id);
+      if (!full) throw new Error('Không tìm thấy bài giảng này.');
+      return save.mutateAsync(toCopy(full));
     },
   });
 }
@@ -449,6 +464,38 @@ export function useRecordEvent() {
 export function useEvents(filter: { userId?: string; lessonId?: string; limit?: number }) {
   const ds = useDataSource();
   return useQuery({ queryKey: qk.events(filter), queryFn: () => ds.listEvents(filter) });
+}
+
+/** Hoạt động 14 ngày của lớp, đã đếm sẵn (Tổng quan). */
+export function useClassActivity(classId?: string) {
+  const ds = useDataSource();
+  return useQuery({ queryKey: qk.classActivity(classId), queryFn: () => ds.getClassActivity(classId as string), enabled: !!classId });
+}
+
+/** Dữ liệu đổi thì số đếm "Việc hôm nay" cũng đổi theo. */
+const TODAY_SOURCES = ['submissions', 'attendance', 'assignments', 'parenthub'];
+
+/** Số đếm "Việc hôm nay" của nhiều lớp trong một lần gọi; data = null khi nguồn không đếm sẵn (demo, chưa chạy SQL 41). */
+export function useTodayCounts(classIds: string[], day: string) {
+  const ds = useDataSource();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: qk.todayCounts(classIds, day),
+    queryFn: async () => (ds.getTodayCounts ? ds.getTodayCounts(classIds, day) : null),
+    enabled: classIds.length > 0,
+    refetchInterval: (x) => (x.state.data ? 60_000 : false),
+  });
+  const on = !!q.data;
+  useEffect(() => {
+    if (!on) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = qc.getQueryCache().subscribe((ev) => {
+      if (ev.type !== 'updated' || ev.action.type !== 'invalidate' || !TODAY_SOURCES.includes(String(ev.query.queryKey[0])) || timer) return;
+      timer = setTimeout(() => { timer = undefined; void qc.invalidateQueries({ queryKey: ['todayCounts'] }); }, 1000);
+    });
+    return () => { off(); if (timer) clearTimeout(timer); };
+  }, [on, qc]);
+  return q;
 }
 
 function invalidateLearner(qc: ReturnType<typeof useQueryClient>, userId: string, lessonId?: string) {

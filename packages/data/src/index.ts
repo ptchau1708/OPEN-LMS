@@ -20,6 +20,8 @@ export { compressWorkImage, imageUrlToDataUrl, WORK_IMAGE_MAX_SIDE } from './wor
 export { demoAiEnabled } from './demo/demoAi';
 export { homeSuggestions } from './suggestions';
 export { mergeProgress } from './progress';
+export { classActivity, ACTIVITY_DAYS } from './classActivity';
+export { toLessonInfo } from './lessonInfo';
 export { getOfflineController, setOfflineController, onOfflineControllerChange, type OfflineController } from './offline/registry';
 export type { SyncReport, DownloadEntry, AnyOutboxOp } from './offline/types';
 // Dùng trong mã tải lười (trang Tải về, nút Tải về) — tree-shaking giữ chúng ngoài gói tải đầu.

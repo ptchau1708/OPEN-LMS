@@ -3,7 +3,7 @@
  * Nguồn: learning_events 'answered' (máy chủ chấm) có assignment_id = lần giao. Mỗi câu lấy kết quả LẦN CUỐI
  * (điểm bài) và LẦN ĐẦU (đúng ngay lần đầu). "Xong" = đã trả lời đủ mọi câu của bài; "muộn" = xong sau hạn nộp.
  */
-import type { Assignment, LearningEvent, Lesson, Profile } from '@openedu/contracts';
+import type { Assignment, LearningEvent, LessonInfo, Profile } from '@openedu/contracts';
 
 /* ------------------------------ đợt báo cáo ------------------------------ */
 export type ReportPeriod = 'ngay' | 'tuan' | 'thang' | 'hoc-ki';
@@ -87,7 +87,7 @@ export interface AssignmentReport {
 }
 
 /** Câu của bài theo thứ tự trang (bài giảng); không có bài thì theo các câu HS đã trả lời. */
-export function orderedItemIds(lesson: Lesson | null | undefined, events: LearningEvent[]): string[] {
+export function orderedItemIds(lesson: Pick<LessonInfo, 'slides'> | null | undefined, events: LearningEvent[]): string[] {
   const ids: string[] = [];
   const seen = new Set<string>();
   const add = (id?: string) => { if (id && !seen.has(id)) { seen.add(id); ids.push(id); } };
@@ -100,7 +100,7 @@ const scoreOf = (e: LearningEvent) => (typeof e.result?.score === 'number' ? Mat
 
 export function buildAssignmentReport(input: {
   assignment: Assignment;
-  lesson?: Lesson | null;
+  lesson?: Pick<LessonInfo, 'slides'> | null;
   /** HS của lớp (lọc theo assignment.studentIds nếu có). */
   students: Pick<Profile, 'id' | 'name'>[];
   events: LearningEvent[];

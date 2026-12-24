@@ -84,17 +84,14 @@ export default function LessonPage() {
   if (itemsQ.isError) return <ErrorState message="Chưa tải được câu hỏi của bài." onRetry={() => void itemsQ.refetch()} />;
 
   const onAnswer = (e: AnswerEvent) => {
-    submit.mutate(
+    // mutateAsync: em làm nhanh thì nhiều câu gửi chồng nhau — callback của mutate() chỉ chạy cho câu cuối.
+    void submit.mutateAsync(
       { userId: me.id, item: e.item, response: e.response, context: { lessonId: lesson.id, slideId: e.slide.id, source: 'lesson', ...(assignmentId ? { assignmentId } : {}) }, attempt: e.attempts },
-      {
-        onSuccess: (r) => {
-          if (r.starsAwarded > 0) toast(`+${r.starsAwarded} sao đã vào túi của em!`, 'star', 2200);
-          else if (r.pending && online) toast('Mạng chập chờn — mình đã lưu câu trả lời, sẽ chấm sau nhé.', 'ok');
-          if (r.award?.newlyUnlocked.length) queueUnlocks(r.award.newlyUnlocked);
-        },
-        onError: () => toast('Chưa lưu được câu trả lời. Em kiểm tra mạng nhé!', 'try'),
-      },
-    );
+    ).then((r) => {
+      if (r.starsAwarded > 0) toast(`+${r.starsAwarded} sao đã vào túi của em!`, 'star', 2200);
+      else if (r.pending && online) toast('Mạng chập chờn — mình đã lưu câu trả lời, sẽ chấm sau nhé.', 'ok');
+      if (r.award?.newlyUnlocked.length) queueUnlocks(r.award.newlyUnlocked);
+    }, () => toast('Chưa lưu được câu trả lời. Em kiểm tra mạng nhé!', 'try'));
   };
 
   const onComplete = (summary: Done['summary']) => {

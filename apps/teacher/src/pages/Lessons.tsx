@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { SUBJECTS, uid, type Grade, type Lesson, type Profile, type SubjectId, fitSubjectToGrade, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
 import { Mascot } from '@openedu/ui';
-import { useLessons, useSaveLesson } from '@openedu/data';
+import { useCopyLesson, useLessons, useSaveLesson } from '@openedu/data';
 import { Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { relTime } from '../lib/format';
 import { ShareClassroomButton } from './bridge/ShareClassroom';
@@ -53,7 +53,7 @@ export function Lessons({ user }: { user: Profile }) {
   const [search, setSearch] = useState('');
   const [mine, setMine] = useState(user.role !== 'admin');
   const [creating, setCreating] = useState(false);
-  const copy = useSaveLesson();
+  const copy = useCopyLesson((l) => copyLesson(l, user));
   const nav = useNavigate();
   useEffect(() => { if (params.get('tao')) { setCreating(true); setParams({}, { replace: true }); } }, [params, setParams]);
   const q = useLessons({ ...(subject ? { subject } : {}), ...(grade ? { grade } : {}), ...(status ? { status } : {}), ...(search.trim() ? { search: search.trim() } : {}), ...(mine ? { ownerId: user.id } : {}) });
@@ -94,7 +94,7 @@ export function Lessons({ user }: { user: Profile }) {
                 </span>
               </Link>
               {l.status === 'published' ? <span className="br-cardwrap__share"><ShareClassroomButton kind="lesson" id={l.id} title={l.title} compact /></span> : null}
-              <Btn size="sm" kind="ghost" icon="plus" className="br-cardwrap__copy" title="Nhân bản thành bài của tôi để sửa" aria-label={`Nhân bản ${l.title}`} disabled={copy.isPending} onClick={() => copy.mutate(copyLesson(l, user), { onSuccess: (n) => nav(`/bai-giang/${n.id}`) })} data-testid="lesson-copy">Nhân bản</Btn>
+              <Btn size="sm" kind="ghost" icon="plus" className="br-cardwrap__copy" title="Nhân bản thành bài của tôi để sửa" aria-label={`Nhân bản ${l.title}`} disabled={copy.isPending} onClick={() => copy.mutate(l.id, { onSuccess: (n) => nav(`/bai-giang/${n.id}`) })} data-testid="lesson-copy">Nhân bản</Btn>
               </div>
             );
           })}

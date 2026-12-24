@@ -142,6 +142,9 @@ body { background: var(--k-bg); }
 .ln-sky__badge .ln-streak { box-shadow: 0 3px 0 rgba(21, 41, 74, 0.14); }
 .ln-sky__mascot { position: absolute; left: calc(21.67% - 56px); top: calc(83.8% - 69px); }
 .ln-sky__mascot .k-mascot { display: block; transform: scaleX(-1); }
+/* Màn hình ngang: khung trời thấp hơn (150/360, bỏ 60 đơn vị phía trên — KiteSky.tsx). */
+.ln-sky.is-wide .ln-sky__stage { padding-bottom: 41.67%; }
+.ln-sky.is-wide .ln-sky__mascot { top: calc(77.3% - 69px); }
 .ln-sky__say { position: relative; display: flex; align-items: center; min-height: 58px; padding: 10px 10px 10px 16px; background: var(--k-card); font-weight: 700; line-height: 1.35; }
 .ln-sky__say .ln-bubble-line { flex: 1; min-width: 0; }
 .ln-sky__say .ln-bubble-speak { flex: none; margin-left: 8px; }
@@ -295,6 +298,10 @@ body { background: var(--k-bg); }
 .ln-switch i { position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: var(--k-card); box-shadow: 0 2px 0 var(--k-press); transition: transform 200ms var(--k-ease); }
 .ln-toggle.is-on .ln-switch { background: var(--k-ok); }
 .ln-toggle.is-on .ln-switch i { transform: translateX(28px); }
+.ln-settings__more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-top: 2px solid var(--k-bg); background: transparent; color: var(--k-info); font: inherit; font-weight: 800; cursor: pointer; }
+.ln-settings__more .k-icon { margin-left: 6px; }
+.ln-settings__more[aria-expanded="true"] .k-icon { transform: rotate(-90deg); }
+.ln-settings__more[aria-expanded="false"] .k-icon { transform: rotate(90deg); }
 .ln-me__actions { margin-top: 22px; }
 .ln-me__actions > * + * { margin-top: 12px; }
 

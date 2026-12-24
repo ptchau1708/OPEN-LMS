@@ -28,9 +28,13 @@ import {
   type Grade,
   type Item,
   type ItemFilter,
+  type ClassActivity,
+  type EventFilter,
   type LearningEvent,
+  type TodayCounts,
   type Lesson,
   type LessonFilter,
+  type LessonInfo,
   type LessonProgress,
   type LiveChannel,
   type LiveRole,
@@ -88,6 +92,8 @@ import {
   toTt27Row,
   toWorkTaskRow,
 } from './assessMapping';
+import { ACTIVITY_DAYS, classActivity } from '../classActivity';
+import { readRows } from './pages';
 import { mergeProgress } from '../progress';
 import { readEnv } from '../env';
 import { dayKey } from '../rewards';
@@ -103,6 +109,7 @@ import {
   fromEvent,
   fromItem,
   fromLesson,
+  fromLessonInfo,
   fromLiveInfo,
   fromPackage,
   fromPassport,
@@ -136,7 +143,8 @@ interface Extras {
 }
 
 const CLASS_SELECT = '*, class_members(user_id, role, team_id), class_teams(id, name, color)';
-const LESSON_SELECT = '*, lesson_slides(id, position, layout, data)';
+/** Danh sách bài: từ slide chỉ lấy mã câu hỏi, không tải chữ, ảnh, câu hỏi nhúng. */
+const LESSON_INFO_SELECT = '*, lesson_slides(id, position, layout, itemId:data->>itemId, questions:data->video->questions)';
 
 interface PgError {
   message: string;
@@ -146,6 +154,9 @@ interface PgError {
 function arr(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
 }
+
+/** Hàm RPC chưa có trên CSDL (chưa chạy tệp SQL tương ứng). */
+const isMissingFunction = (e: PgError) => e.code === 'PGRST202' || e.code === '42883';
 
 function fail(e: PgError | Error | null | undefined, vi: string): never {
   const detail = e && 'message' in e ? e.message : '';
@@ -176,6 +187,8 @@ export class SupabaseDataSource implements DataSource {
   readonly mode = 'supabase' as const;
   private clientP: Promise<V2Client>;
   private recordEventUnavailable = false;
+  /** CSDL chưa có class_activity / today_work (SQL 41) → không hỏi lại tới lần mở app sau. */
+  private noSql41 = false;
 
   constructor(client?: V2Client | Promise<V2Client>) {
     this.clientP = client ? Promise.resolve(client) : getSupabaseClient();
@@ -381,16 +394,16 @@ export class SupabaseDataSource implements DataSource {
   }
 
   /* ================= nội dung ================= */
-  async listLessons(filter: LessonFilter = {}): Promise<Lesson[]> {
+  async listLessons(filter: LessonFilter = {}): Promise<LessonInfo[]> {
     const sb = await this.db();
-    let q = sb.from('lessons').select(LESSON_SELECT).order('updated_at', { ascending: false });
+    let q = sb.from('lessons').select(LESSON_INFO_SELECT).order('updated_at', { ascending: false });
     if (filter.subject) q = q.eq('subject', filter.subject);
     if (filter.grade) q = q.eq('grade', filter.grade);
     if (filter.ownerId) q = q.eq('owner_id', filter.ownerId);
     if (filter.status) q = q.eq('status', filter.status);
     const { data, error } = await q;
     if (error) fail(error, 'Không tải được danh sách bài giảng');
-    let list = ((data ?? []) as Row[]).map(fromLesson);
+    let list = ((data ?? []) as unknown as Row[]).map(fromLessonInfo);
     if (filter.search) {
       const n = foldVietnamese(filter.search);
       list = list.filter((l) => foldVietnamese(`${l.title} ${l.description ?? ''}`).includes(n));
@@ -421,13 +434,13 @@ export class SupabaseDataSource implements DataSource {
   async listItems(filter: ItemFilter = {}): Promise<Item[]> {
     const sb = await this.db();
     // Bảng items không chứa đáp án; GV cần key thì mở từng item (getItem → get_items).
-    let q = sb.from('items').select('*, item_skills(skill_code, position)').order('updated_at', { ascending: false }).limit(500);
+    let q = sb.from('items').select('*, item_skills(skill_code, position)').order('updated_at', { ascending: false }).order('id');
     if (filter.subject) q = q.eq('subject', filter.subject);
     if (filter.grade) q = q.eq('grade', filter.grade);
     if (filter.type) q = q.eq('type', filter.type);
-    const { data, error } = await q;
+    const { data, error } = await readRows(3000, (a, b) => q.range(a, b));
     if (error) fail(error, 'Không tải được ngân hàng câu hỏi');
-    let list = ((data ?? []) as Row[]).map(fromItem);
+    let list = data.map(fromItem);
     if (filter.search) {
       const n = foldVietnamese(filter.search);
       list = list.filter((it) => foldVietnamese(`${it.prompt.text} ${it.skill ?? ''} ${(it.tags ?? []).join(' ')}`).includes(n));
@@ -650,8 +663,22 @@ export class SupabaseDataSource implements DataSource {
     return data ? fromProgress(data as Row) : null;
   }
 
+  /** Lần lưu tiến độ đang chạy của từng bài: lưu nối đuôi nhau để lần lưu cũ về sau không ghi đè lần mới (kéo lùi trang đang học). */
+  private readonly progressQueue = new Map<string, Promise<void>>();
+
   async saveProgress(p: LessonProgress): Promise<void> {
-    // Đọc–ghép–ghi để không mất câu trả lời (complete_lesson tính sao từ answers). Không nguyên tử — chấp nhận ở mức một HS một máy.
+    const key = `${p.userId}|${p.lessonId}`;
+    const run = (this.progressQueue.get(key) ?? Promise.resolve()).catch(() => undefined).then(() => this.writeProgress(p));
+    this.progressQueue.set(key, run);
+    try {
+      await run;
+    } finally {
+      if (this.progressQueue.get(key) === run) this.progressQueue.delete(key);
+    }
+  }
+
+  /** Trang đang học + các trang đã xong. Cột answers / sao / hoàn thành do máy chủ ghi (trigger lesson_progress_protect bỏ qua giá trị gửi từ máy). */
+  private async writeProgress(p: LessonProgress): Promise<void> {
     const prev = await this.getProgress(p.userId, p.lessonId);
     const merged = mergeProgress(prev ?? undefined, p, new Date().toISOString());
     const sb = await this.db();
@@ -668,26 +695,48 @@ export class SupabaseDataSource implements DataSource {
     if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message))) this.recordEventUnavailable = true;
   }
 
-  async listEvents(filter: { userId?: string; lessonId?: string; assignmentIds?: string[]; limit?: number }): Promise<LearningEvent[]> {
+  async getClassActivity(classId: string): Promise<ClassActivity> {
     const sb = await this.db();
-    let q = sb.from('learning_events').select('*').order('at', { ascending: false }).limit(filter.limit ?? 100);
+    if (!this.noSql41) {
+      const { data, error } = await sb.rpc('class_activity', { p_class: classId });
+      if (!error) return data as ClassActivity;
+      if (!isMissingFunction(error)) fail(error, 'Không tải được hoạt động của lớp');
+      this.noSql41 = true;
+    }
+    // CSDL chưa chạy SQL 41: đọc nhật ký của riêng các em trong lớp rồi đếm trên máy.
+    const [students, assignments] = await Promise.all([this.listStudents(classId), this.listAssignments({ classId })]);
+    const userIds = students.map((s) => s.id);
+    if (!userIds.length) return classActivity({ events: [], studentIds: [], assignments });
+    const [recent, finished] = await Promise.all([
+      this.listEvents({ userIds, since: new Date(Date.now() - ACTIVITY_DAYS * 86_400_000).toISOString(), limit: 5000 }),
+      this.listEvents({ userIds, verb: 'completed', limit: 1000 }),
+    ]);
+    const seen = new Set(recent.map((e) => e.id));
+    return classActivity({ events: [...recent, ...finished.filter((e) => !seen.has(e.id))], studentIds: userIds, assignments });
+  }
+
+  async getTodayCounts(classIds: string[], day: string): Promise<TodayCounts[] | null> {
+    if (this.noSql41) return null;
+    const sb = await this.db();
+    const { data, error } = await sb.rpc('today_work', { p_classes: classIds, p_day: day });
+    if (!error) return (data ?? []) as TodayCounts[];
+    if (!isMissingFunction(error)) fail(error, 'Không tải được việc hôm nay');
+    this.noSql41 = true;
+    return null;
+  }
+
+  async listEvents(filter: EventFilter): Promise<LearningEvent[]> {
+    const sb = await this.db();
+    let q = sb.from('learning_events').select('*').order('at', { ascending: false }).order('id', { ascending: false });
     if (filter.userId) q = q.eq('user_id', filter.userId);
     if (filter.lessonId) q = q.eq('lesson_id', filter.lessonId);
     if (filter.assignmentIds) q = q.in('assignment_id', filter.assignmentIds.length ? filter.assignmentIds : ['-']);
-    // Báo cáo bài giao cần nhiều dòng: Supabase trả tối đa 1000 dòng mỗi lần → đọc theo trang.
-    if ((filter.limit ?? 100) > 1000) {
-      const out: Row[] = [];
-      for (let from = 0; from < (filter.limit as number); from += 1000) {
-        const { data: page, error: pe } = await q.range(from, Math.min(from + 999, (filter.limit as number) - 1));
-        if (pe) fail(pe, 'Không tải được nhật ký học tập');
-        out.push(...((page ?? []) as Row[]));
-        if (!page || page.length < 1000) break;
-      }
-      return out.map(fromEvent);
-    }
-    const { data, error } = await q;
+    if (filter.userIds) q = q.in('user_id', filter.userIds.length ? filter.userIds : ['00000000-0000-0000-0000-000000000000']);
+    if (filter.verb) q = q.eq('verb', filter.verb);
+    if (filter.since) q = q.gte('at', filter.since);
+    const { data, error } = await readRows(filter.limit ?? 100, (a, b) => q.range(a, b));
     if (error) fail(error, 'Không tải được nhật ký học tập');
-    return ((data ?? []) as Row[]).map(fromEvent);
+    return data.map(fromEvent);
   }
 
   async startAssignment(assignmentId: string): Promise<void> {
@@ -723,19 +772,7 @@ export class SupabaseDataSource implements DataSource {
     const walletRow = pick<Row>(r, 'wallet');
     const award: AwardResult | undefined = walletRow ? { wallet: fromWallet(walletRow, userId), newlyUnlocked: pick<MascotId[]>(r, 'newlyUnlocked') ?? [] } : undefined;
 
-    if (context.lessonId && context.slideId) {
-      // Lưu kết quả vào lesson_progress.answers — complete_lesson tính sao thưởng từ đây.
-      const answer = { correct: graded ? result.correct : true, score: graded ? result.score : 1 };
-      await this.saveProgress({
-        userId,
-        lessonId: context.lessonId,
-        slideIndex: (await this.getProgress(userId, context.lessonId))?.slideIndex ?? 0,
-        completedSlides: [],
-        answers: { [context.slideId]: answer },
-        starsEarned: 0,
-        updatedAt: new Date().toISOString(),
-      }).catch(() => undefined);
-    }
+    // Kết quả từng câu đã được record_grade ghi vào lesson_progress.answers ngay trong hàm grade → máy HS không ghi lại nữa.
     return { result, starsAwarded, ...(award ? { award } : {}) };
   }
 
@@ -826,10 +863,11 @@ export class SupabaseDataSource implements DataSource {
     const uniq = [...new Set(codes)].filter(Boolean);
     if (!uniq.length) return [];
     const sb = await this.db();
-    const { data, error } = await sb.from('item_skills').select('skill_code, position, items(id, type, difficulty, grade, subject)').in('skill_code', uniq).limit(2000);
+    const q = sb.from('item_skills').select('skill_code, position, items(id, type, difficulty, grade, subject)').in('skill_code', uniq).order('item_id').order('skill_code');
+    const { data, error } = await readRows(5000, (a, b) => q.range(a, b));
     if (error) fail(error, 'Không tải được câu hỏi ôn tập');
     const by = new Map<string, ItemLike & { _s: { c: string; p: number }[] }>();
-    for (const r of (data ?? []) as Row[]) {
+    for (const r of data) {
       const it = (Array.isArray(r.items) ? r.items[0] : r.items) as Row | undefined;
       if (!it) continue;
       const id = String(it.id);
@@ -1276,25 +1314,14 @@ export class SupabaseDataSource implements DataSource {
 
   async listBehaviorLogs(filter: { classId?: string; studentId?: string; from?: string; to?: string; limit?: number }): Promise<BehaviorLog[]> {
     const sb = await this.db();
-    let q = sb.from('behavior_logs').select('*').order('at', { ascending: false }).limit(filter.limit ?? 500);
+    let q = sb.from('behavior_logs').select('*').order('at', { ascending: false }).order('id', { ascending: false });
     if (filter.classId) q = q.eq('class_id', filter.classId);
     if (filter.studentId) q = q.eq('student_id', filter.studentId);
     if (filter.from) q = q.gte('at', filter.from);
     if (filter.to) q = q.lte('at', filter.to);
-    // Tháng / học kì có thể quá 1000 dòng (Supabase trả tối đa 1000 dòng mỗi lần) → đọc theo trang.
-    if ((filter.limit ?? 500) > 1000) {
-      const out: Row[] = [];
-      for (let from = 0; from < (filter.limit as number); from += 1000) {
-        const { data: page, error: pe } = await q.range(from, Math.min(from + 999, (filter.limit as number) - 1));
-        if (pe) fail(pe, 'Không tải được nhật kí thi đua');
-        out.push(...((page ?? []) as Row[]));
-        if (!page || page.length < 1000) break;
-      }
-      return out.map(fromBehaviorLog);
-    }
-    const { data, error } = await q;
+    const { data, error } = await readRows(filter.limit ?? 500, (a, b) => q.range(a, b));
     if (error) fail(error, 'Không tải được nhật kí thi đua');
-    return ((data ?? []) as Row[]).map(fromBehaviorLog);
+    return data.map(fromBehaviorLog);
   }
 
   async recordBehavior(input: RecordBehaviorInput): Promise<BehaviorLog[]> {
@@ -1321,12 +1348,12 @@ export class SupabaseDataSource implements DataSource {
 
   async listAttendance(classId: string, range: { from?: string; to?: string } = {}): Promise<AttendanceRecord[]> {
     const sb = await this.db();
-    let q = sb.from('attendance').select('class_id, date, student_id, status').eq('class_id', classId).order('date', { ascending: false }).limit(5000);
+    let q = sb.from('attendance').select('class_id, date, student_id, status').eq('class_id', classId).order('date', { ascending: false }).order('student_id');
     if (range.from) q = q.gte('date', range.from.slice(0, 10));
     if (range.to) q = q.lte('date', range.to.slice(0, 10));
-    const { data, error } = await q;
+    const { data, error } = await readRows(20_000, (a, b) => q.range(a, b));
     if (error) fail(error, 'Không tải được điểm danh');
-    return groupAttendance((data ?? []) as Row[]);
+    return groupAttendance(data);
   }
 
   async saveAttendance(r: AttendanceRecord): Promise<AttendanceRecord> {

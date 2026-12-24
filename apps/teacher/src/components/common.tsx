@@ -156,6 +156,14 @@ export function DraftNote({ onDrop, children }: { onDrop: () => void; children: 
   );
 }
 
+/**
+ * Điện thoại: một nhóm nút / ô lọc nằm sau nút này; màn hình rộng: nút ẩn, cả nhóm hiện thẳng như thường.
+ * Nhóm đi kèm: <div className={cx('tc-fold', open && 'is-open')}> (thẻ riêng thì dùng 'tc-foldcard').
+ */
+export function FoldBtn({ open, onToggle, icon, children, testId }: { open: boolean; onToggle: () => void; icon?: IconName; children: ReactNode; testId?: string }) {
+  return <Btn icon={icon} className={cx('tc-fold__btn', open && 'is-open')} aria-expanded={open} onClick={onToggle} data-testid={testId}>{children}</Btn>;
+}
+
 export function PageHead({ title, sub, actions, icon, color }: { title: string; sub?: ReactNode; actions?: ReactNode; icon?: IconName; color?: string }) {
   // Ô biểu tượng màu ở đầu trang: lấy theo mục thanh bên của trang đang xem (lib/nav.ts).
   const item = navFor(useLocation().pathname);

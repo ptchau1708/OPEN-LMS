@@ -29,6 +29,8 @@ export interface OfflineAwareOptions {
   rand?: () => number;
   /** Đọc mạng quá lâu mà đã có bản lưu → dùng bản lưu (ms). */
   readTimeoutMs?: number;
+  /** Hoàn thành bài chờ các câu đang chấm tối đa bao lâu (ms). */
+  answerWaitMs?: number;
   /** Chấm tại máy (chỉ khi item có key — demo/GV). Mặc định nạp động activity-engine. */
   score?: (item: Item, r: AnyResponse) => ScoreResult | Promise<ScoreResult>;
   /** Nén ảnh bài làm trước khi cất (mặc định compressWorkImage). */
@@ -152,6 +154,27 @@ export function createOfflineAware(inner: DataSource, o: OfflineAwareOptions): O
     } catch {
       return { graded: false, correct: false, score: 0 };
     }
+  }
+
+  /** Câu trả lời đang gửi đi của từng bài — completeLesson chờ chúng xong vì máy chủ đếm sao thưởng theo các câu ĐÃ chấm. */
+  const answering = new Map<string, Set<Promise<unknown>>>();
+  const lessonKey = (userId: string, lessonId: string) => `${userId}|${lessonId}`;
+  function trackAnswer<T>(key: string, p: Promise<T>): Promise<T> {
+    const set = answering.get(key) ?? new Set<Promise<unknown>>();
+    answering.set(key, set);
+    set.add(p);
+    const done = () => { set.delete(p); if (!set.size && answering.get(key) === set) answering.delete(key); };
+    p.then(done, done);
+    return p;
+  }
+  async function answersSettled(key: string): Promise<void> {
+    const set = answering.get(key);
+    if (!set?.size) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Mạng treo thì không giữ em mãi ở màn hình hoàn thành.
+    const giveUp = new Promise<void>((res) => { timer = setTimeout(res, o.answerWaitMs ?? 15_000); });
+    await Promise.race([Promise.all([...set].map((x) => x.catch(() => undefined))), giveUp]);
+    if (timer) clearTimeout(timer);
   }
 
   const ANS_KEY = (userId: string, itemId: string) => `anssync:${userId}:${itemId}`;
@@ -337,13 +360,14 @@ export function createOfflineAware(inner: DataSource, o: OfflineAwareOptions): O
   wrapped.submitAnswer = (async (input: SubmitAnswerInput): Promise<SubmitAnswerResult> => {
     const id = input.clientEventId ?? newClientId();
     const answeredAt = input.answeredAt ?? new Date(now()).toISOString();
-    return writeOrQueue(
+    const sent = writeOrQueue<SubmitAnswerResult>(
       () => inner.submitAnswer({ ...input, clientEventId: id, answeredAt }),
       async () => {
         await outbox.enqueue('answer', input.userId, { item: stripKey(input.item), response: input.response, context: input.context, attempt: input.attempt, answeredAt }, id);
         return { result: await offlineScore(input.item, input.response), starsAwarded: 0, pending: true };
       },
     );
+    return input.context.lessonId ? trackAnswer(lessonKey(input.userId, input.context.lessonId), sent) : sent;
   }) as AnyFn;
 
   // Gợi ý khi làm sai: mất mạng → gợi ý chung tại máy (item lưu offline không có đáp án).
@@ -357,6 +381,7 @@ export function createOfflineAware(inner: DataSource, o: OfflineAwareOptions): O
     const completedAt = opts?.completedAt ?? new Date(now()).toISOString();
     const prev = await localProgress(userId, lessonId);
     if (prev) await put(ck.progress(userId, lessonId), { ...prev, completedAt: prev.completedAt ?? completedAt });
+    await answersSettled(lessonKey(userId, lessonId));
     return writeOrQueue<AwardResult & { starsAwarded: number; pending?: boolean }>(
       () => inner.completeLesson(userId, lessonId, { clientEventId: id, completedAt }),
       async () => {

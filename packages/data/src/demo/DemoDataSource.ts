@@ -29,9 +29,12 @@ import {
   type Item,
   type ItemFilter,
   type ItemType,
+  type ClassActivity,
+  type EventFilter,
   type LearningEvent,
   type Lesson,
   type LessonFilter,
+  type LessonInfo,
   type LessonProgress,
   type LiveChannel,
   type LiveParticipant,
@@ -96,6 +99,8 @@ import {
 } from '../mastery';
 import { buildParentSummary, buildStudentProfile } from '../profile';
 import { matchesSearch } from '../text';
+import { classActivity } from '../classActivity';
+import { toLessonInfo } from '../lessonInfo';
 import { mergeProgress } from '../progress';
 
 export { mergeProgress };
@@ -423,7 +428,7 @@ export class DemoDataSource implements DataSource {
   }
 
   /* ================= nội dung ================= */
-  async listLessons(filter: LessonFilter = {}): Promise<Lesson[]> {
+  async listLessons(filter: LessonFilter = {}): Promise<LessonInfo[]> {
     await this.ready();
     const list = Object.values(this.lessonsMap()).filter(
       (l) =>
@@ -434,7 +439,8 @@ export class DemoDataSource implements DataSource {
         (!filter.search || matchesSearch(`${l.title} ${l.description ?? ''}`, filter.search)),
     );
     list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title, 'vi'));
-    return clone(list);
+    // Như bản Supabase: danh sách không kèm nội dung slide.
+    return list.map(toLessonInfo);
   }
 
   async getLesson(id: string): Promise<Lesson | null> {
@@ -662,10 +668,16 @@ export class DemoDataSource implements DataSource {
     this.masteryCache.delete(e.userId);
   }
 
-  async listEvents(filter: { userId?: string; lessonId?: string; assignmentIds?: string[]; limit?: number }): Promise<LearningEvent[]> {
+  async getClassActivity(classId: string): Promise<ClassActivity> {
+    const [students, assignments] = await Promise.all([this.listStudents(classId), this.listAssignments({ classId })]);
+    return classActivity({ events: this.events(), studentIds: students.map((s) => s.id), assignments });
+  }
+
+  async listEvents(filter: EventFilter): Promise<LearningEvent[]> {
     await this.ready();
     const list = this.events()
-      .filter((e) => (!filter.userId || e.userId === filter.userId) && (!filter.lessonId || e.lessonId === filter.lessonId) && (!filter.assignmentIds || (!!e.assignmentId && filter.assignmentIds.includes(e.assignmentId))))
+      .filter((e) => (!filter.userId || e.userId === filter.userId) && (!filter.userIds || filter.userIds.includes(e.userId)) && (!filter.lessonId || e.lessonId === filter.lessonId)
+        && (!filter.assignmentIds || (!!e.assignmentId && filter.assignmentIds.includes(e.assignmentId))) && (!filter.verb || e.verb === filter.verb) && (!filter.since || e.at >= filter.since))
       .sort((a, b) => b.at.localeCompare(a.at));
     return clone(list.slice(0, filter.limit ?? 100));
   }

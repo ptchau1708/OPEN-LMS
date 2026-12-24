@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import type { MascotId, MascotMood } from '@openedu/contracts';
-import { Mascot } from '@openedu/ui';
+import { Mascot, useMediaQuery } from '@openedu/ui';
 
 export type SkyPeriod = 'sang' | 'trua' | 'chieu' | 'toi';
 
@@ -16,10 +16,15 @@ export function skyPeriod(h = new Date().getHours()): SkyPeriod {
   return 'toi';
 }
 
+/** Màn hình ngang (máy tính, máy tính bảng nằm ngang): bỏ bớt phần trời phía trên để thấy ngay nhiệm vụ bên dưới. */
+const WIDE = '(min-width: 700px) and (max-height: 1000px)';
+/** Phần trời bỏ đi trong khung 360×210 (khớp .ln-sky.is-wide trong app.css). */
+const CUT = 60;
+
 /** Vị trí diều (khung 360×210): đáy khi chưa làm gì, đỉnh khi xong hết. */
-export function kitePos(p: number): { x: number; y: number } {
+export function kitePos(p: number, cut = 0): { x: number; y: number } {
   const t = Math.max(0, Math.min(1, p));
-  return { x: 214 + 10 * t, y: 132 - 96 * t };
+  return { x: 214 + 10 * t, y: 132 - (96 - cut * 0.8) * t };
 }
 
 const SKY: Record<SkyPeriod, { top: string; bottom: string; hill1: string; hill2: string; night?: boolean }> = {
@@ -54,9 +59,12 @@ export interface KiteSkyProps {
 }
 
 export function KiteSky({ done, total, mascot, mood, period = skyPeriod(), headline, caption, badge, children }: KiteSkyProps) {
+  const cut = useMediaQuery(WIDE) ? CUT : 0;
   const c = SKY[period];
+  // Trưa: mặt trời ở trên cao nên hạ xuống trong khung thấp, lệch phải để không che con diều.
+  const sun = cut && period === 'trua' ? { ...SUN.trua, x: 282, y: 96 } : SUN[period];
   const p = total > 0 ? done / total : 0.45;
-  const k = kitePos(p);
+  const k = kitePos(p, cut);
   // Tay cầm dây của linh vật (linh vật được lật ngang để tay thả xuôi nằm bên phải, phía con diều).
   const hand = mood === 'cheer' ? { x: 86, y: 156 } : { x: 78, y: 176 };
   // Dây diều võng xuống tự nhiên: điểm điều khiển lệch xuống dưới đường thẳng.
@@ -64,9 +72,9 @@ export function KiteSky({ done, total, mascot, mood, period = skyPeriod(), headl
   const top = total > 0 && done >= total;
   const gid = `ln-sky-${period}`;
   return (
-    <section className={`ln-sky ln-sky--${period}${c.night ? ' is-night' : ''}${top ? ' is-top' : ''}`} aria-label="Bầu trời hôm nay">
+    <section className={`ln-sky ln-sky--${period}${c.night ? ' is-night' : ''}${top ? ' is-top' : ''}${cut ? ' is-wide' : ''}`} aria-label="Bầu trời hôm nay">
       <div className="ln-sky__stage">
-      <svg className="ln-sky__art" viewBox="0 0 360 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <svg className="ln-sky__art" viewBox={`0 ${cut} 360 ${210 - cut}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={c.top} />
@@ -83,10 +91,10 @@ export function KiteSky({ done, total, mascot, mood, period = skyPeriod(), headl
           </g>
         ) : (
           <g>
-            <circle cx={SUN[period].x} cy={SUN[period].y} r="30" fill={SUN[period].glow} opacity="0.4" />
-            <circle cx={SUN[period].x} cy={SUN[period].y} r="19" fill={SUN[period].fill} />
+            <circle cx={sun.x} cy={sun.y} r="30" fill={sun.glow} opacity="0.4" />
+            <circle cx={sun.x} cy={sun.y} r="19" fill={sun.fill} />
             <g className="ln-sky__cloud" fill="#ffffff" opacity="0.92">
-              <path d="M120 58 q4 -14 18 -11 q8 -12 22 -4 q16 -2 15 13 q8 4 2 10 h-56 q-8 -4 -1 -8 z" />
+              <path d={`M120 ${cut ? 90 : 58} q4 -14 18 -11 q8 -12 22 -4 q16 -2 15 13 q8 4 2 10 h-56 q-8 -4 -1 -8 z`} />
             </g>
             <g className="ln-sky__cloud ln-sky__cloud--2" fill="#ffffff" opacity="0.8">
               <path d="M226 96 q3 -10 13 -8 q6 -9 16 -3 q11 -1 11 9 q6 3 1 7 h-40 q-6 -3 -1 -5 z" />
