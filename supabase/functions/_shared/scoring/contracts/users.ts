@@ -32,9 +32,10 @@ export interface Profile {
 export type SignupRole = 'student' | 'teacher' | 'parent';
 
 export interface AccountApproval {
-  status: 'pending' | 'rejected';
+  /** 'locked': tài khoản đã có hồ sơ nhưng quản trị khoá (SQL 42, docs/QUAN_LI_TAI_KHOAN.md). */
+  status: 'pending' | 'rejected' | 'locked';
   wantRole: SignupRole;
-  /** Lí do từ chối (nếu quản trị có ghi). */
+  /** Lí do từ chối / khoá (nếu quản trị có ghi). */
   reason?: string;
   requestedAt: string;
 }
@@ -60,10 +61,18 @@ export interface ClassInfo {
   id: string;
   name: string;
   grade: Grade;
+  /** Giáo viên chủ nhiệm. */
   teacherId: string;
+  /** Giáo viên cùng dạy (không gồm chủ nhiệm) — thấy và làm việc với lớp như chủ nhiệm, trừ việc cấp tài khoản. */
+  coTeacherIds?: string[];
   studentIds: string[];
   /** Tổ/nhóm để thi đua. */
   teams: { id: string; name: string; color: string; studentIds: string[] }[];
+}
+
+/** Thầy/cô có dạy lớp này không (chủ nhiệm hoặc cùng dạy). */
+export function teachesClass(c: Pick<ClassInfo, 'teacherId' | 'coTeacherIds'>, userId: string): boolean {
+  return !!userId && (c.teacherId === userId || !!c.coTeacherIds?.includes(userId));
 }
 
 /** Nhiệm vụ trên trang "Hôm nay". */
@@ -141,6 +150,28 @@ export interface Passport {
 }
 
 export type LearningVerb = 'started' | 'viewed' | 'answered' | 'completed' | 'joined' | 'awarded';
+
+/** Hoạt động học của một lớp, đã đếm sẵn (trang Tổng quan). Supabase: RPC class_activity (SQL 41). */
+export interface ClassActivity {
+  /** Cũ → mới, ngày cuối là hôm nay. date: YYYY-MM-DD. */
+  days: { date: string; correct: number; wrong: number; other: number; users: number }[];
+  /** 7 ngày gần nhất, tính cả hôm nay. */
+  week: { userIds: string[]; correct: number; wrong: number; offline: number };
+  /** Mã HS → lần học gần nhất (ISO). Không có khóa = chưa học lần nào. */
+  lastSeen: Record<string, string>;
+  /** Mã bài giao → các em đã xong (5 bài giao gần nhất). */
+  doneBy: Record<string, string[]>;
+}
+
+/** Số đếm "Việc hôm nay" của một lớp. Supabase: RPC today_work (SQL 41). */
+export interface TodayCounts {
+  classId: string;
+  review: number;
+  parentUnread: number;
+  parentQueue: number;
+  attendanceDone: boolean;
+  dueSoon: number;
+}
 
 export interface LearningEvent {
   id: string;
