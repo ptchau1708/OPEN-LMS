@@ -205,6 +205,7 @@ Trên trang `/lti/auth`:
 - Em chưa đăng nhập OPEN-EDU trên trình duyệt đó: trang hỏi đăng nhập, xong thì đi tiếp.
 - Em đăng nhập bằng tài khoản khác với `login_hint`: trang báo *Tài khoản khác* và không kí.
 - Yêu cầu chọn bài (`dl:`): trang tự chuyển sang `/lti/auth` của **app giáo viên** để dùng phiên giáo viên. Bạn không cần làm gì.
+  Đăng nhập khác tài khoản đã bấm mở: trang báo *Đang đăng nhập tài khoản khác* và có nút **Đổi tài khoản**.
 
 ### Bước 3 — OPEN-EDU gửi id_token về app
 
@@ -667,7 +668,7 @@ Máy chủ OPEN-EDU trả lỗi dạng JSON `{"error":"<mã>","error_description
 | `response_type phải là id_token.` / `response_mode phải là form_post.` | bước 2 | Sửa tham số |
 | `Thiếu nonce.` | bước 2 | Thêm `nonce` |
 | `Ứng dụng này chưa được nhà trường đăng kí hoặc đã tắt.` | bước 2 | `client_id` sai, hoặc quản trị đã tắt app |
-| `Phiên đăng nhập không khớp. Em mở lại ứng dụng từ OPEN-EDU nhé.` | bước 2 | `login_hint` không phải giá trị nhận ở bước 1 |
+| `Phiên đăng nhập không khớp. Em mở lại ứng dụng từ OPEN-EDU nhé.` (trên trang hiện *Tài khoản khác* / *Đang đăng nhập tài khoản khác*) | bước 2 | `login_hint` không phải giá trị nhận ở bước 1, hoặc trình duyệt đang đăng nhập tài khoản khác |
 | `Địa chỉ trả về (redirect_uri) không khớp địa chỉ đã đăng kí của ứng dụng.` | bước 2 | `redirect_uri` phải trùng **từng kí tự** với Launch URL / Deep link URL / `url` của bài (cả dấu `/` cuối, `http`/`https`, cổng) |
 | `Em không thuộc lớp này.` / `Em chưa có lớp nên chưa mở được ứng dụng.` | bước 2 | Mất `lti_message_hint`, hoặc em chưa được xếp lớp |
 | `Không thấy bài này.` / `Em không thuộc lớp của bài này.` | bước 2 | Bài đã bị ẩn / xoá, hoặc mở bằng tài khoản khác lớp |

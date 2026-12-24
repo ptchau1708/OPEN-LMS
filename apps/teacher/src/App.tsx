@@ -84,7 +84,7 @@ export function App() {
     <CatalogGate>
     <FocusGradeProvider userId={user.id}>
     <Routes>
-      <Route path="lti/auth" element={<Suspense fallback={<Loading />}><TeacherLtiAuth /></Suspense>} />
+      <Route path="lti/auth" element={<Suspense fallback={<Loading />}><TeacherLtiAuth user={user} /></Suspense>} />
       <Route path="thao-luan/:id/tv" element={<Suspense fallback={<Loading />}><DiscussTv /></Suspense>} />
       <Route path="dau-truong/giai/:id/tv" element={<Suspense fallback={<Loading />}><CupTv /></Suspense>} />
       <Route element={<Layout user={user} />}>

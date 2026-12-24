@@ -229,6 +229,7 @@ Trang của lớp như một trang web nhỏ (giống Google Sites). HS mở ở
   danh sách **Trang được phép nhúng** thì bấm *Cho phép nhúng trang này*. Trang nào chặn hiện trong khung thì HS bấm
   *Mở thẻ mới ↗*.
 - **Bài trong ứng dụng học tập (LTI)**: chọn bài trong app ngoài mà quản trị đã kết nối hoặc thầy/cô tự thêm; mỗi bài có cột điểm riêng.
+  Hiện *Đang đăng nhập tài khoản khác*: bấm **Đổi tài khoản** rồi đăng nhập đúng tài khoản đã bấm mở, ứng dụng mở tiếp.
 - **Ứng dụng của tôi** (nhóm *Dạy học*): thầy/cô tự thêm app theo chuẩn LTI 1.3. Chỉ thầy/cô và học sinh các lớp thầy/cô dạy
   thấy; giáo viên khác không thấy. Sửa, tắt, xoá bất cứ lúc nào. Nhập các địa chỉ người làm app đưa, bấm **Lưu**, rồi bấm
   **Cấu hình LTI** và gửi phần đó cho người làm app. Chi tiết: `docs/UNG_DUNG_RIENG.md`.

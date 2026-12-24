@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { patchXls, readXls } from '../packages/data/src/export/xls';
-import { LEARNER, learnerLogin, spaGo, teacherLogin, watchErrors } from './helpers';
+import { LEARNER, learnerLogin, spaGo, TEACHER, teacherLogin, watchErrors } from './helpers';
 
 const FIX = fileURLToPath(new URL('../packages/data/src/export/__fixtures__/vnedu-so-diem-mau.xls', import.meta.url));
 
@@ -89,6 +89,31 @@ test('học sinh: trang /lti/auth thiếu tham số → hướng dẫn mở lạ
   await expect(page.getByTestId('lti-auth-error')).toContainText('máy chủ');
   await spaGo(page, '/ung-dung');
   await expect(page.getByText('Ứng dụng học')).toBeVisible();
+  w.expectClean();
+});
+
+test('giáo viên: trang /lti/auth khác tài khoản → nói rõ, Đổi tài khoản xong thì mở tiếp', async ({ page }) => {
+  const w = watchErrors(page);
+  await teacherLogin(page, 'cothu');
+  const url = (hint: string) => `${TEACHER}/lti/auth?scope=openid&response_type=id_token&response_mode=form_post&client_id=cid-12345678&redirect_uri=https%3A%2F%2Fdoc.vn%2Flti%2Flaunch&login_hint=${hint}&lti_message_hint=dl%3Ac-1&nonce=n1&state=s1`;
+  await page.goto(url('u-colan'));
+  const box = page.getByTestId('lti-auth-wrong-user');
+  await expect(box).toContainText('Đang đăng nhập tài khoản khác');
+  await expect(box).toContainText('cothu');
+  await expect(page.getByTestId('lti-auth-error')).toHaveCount(0);
+  // Đổi tài khoản → đăng nhập ngay tại địa chỉ này → ứng dụng mở tiếp (bản demo không có máy chủ kí nên báo cần máy chủ).
+  await page.getByTestId('lti-auth-switch').click();
+  await page.locator('input.tc-input').first().fill('colan');
+  await page.locator('input[type=password]').fill('123456');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page.getByTestId('lti-auth-error')).toContainText('máy chủ');
+  await expect(page).toHaveURL(/lti\/auth\?.*login_hint=u-colan/);
+  await page.getByTestId('lti-auth-back').click();
+  await expect(page.getByRole('heading', { name: 'Trang học', level: 1 })).toBeVisible();
+  // Thiếu thông tin → chỉ đường quay lại.
+  await spaGo(page, '/lti/auth');
+  await expect(page.getByText('Thiếu thông tin mở ứng dụng.')).toBeVisible();
+  await expect(page.getByTestId('lti-auth-back')).toBeVisible();
   w.expectClean();
 });
 
