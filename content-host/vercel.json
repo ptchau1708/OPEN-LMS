@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "installCommand": null,
+  "outputDirectory": ".",
+  "rewrites": [{ "source": "/goi/:path*", "destination": "/api/goi?p=:path*" }],
+  "headers": [
+    { "source": "/(launcher.html|launcher.js|openedu-bridge.js)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }, { "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "X-Robots-Tag", "value": "noindex" }] }
+  ]
+}

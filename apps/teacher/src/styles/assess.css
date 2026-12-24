@@ -370,3 +370,19 @@
   .tc-subs__table th:nth-child(5), .tc-subs__table td:nth-child(5), .tc-subs__table th:nth-child(7), .tc-subs__table td:nth-child(7) { display: none; }
 }
 .tc-bthumb__from { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Điểm danh trên điện thoại: mỗi em một dòng, cả lớp 40 em trong vài lần cuộn. */
+.tc-att__code, .tc-att__legend, .tc-att__save { display: none; }
+@media (max-width: 640px) {
+  .tc-att__legend { display: block; margin: 0 0 6px; }
+  .tc-attgrid { display: block; border: 1px solid var(--p-line); border-radius: 12px; overflow: hidden; }
+  .tc-att { flex-direction: row; align-items: center; gap: 8px; padding: 2px 6px 2px 10px; border: 0; border-radius: 0; }
+  .tc-att + .tc-att { border-top: 1px solid var(--p-line); }
+  .tc-att .tc-avatar { display: none; }
+  .tc-att__who { flex: 1 1 auto; min-width: 0; min-height: 44px; line-height: 1.25; }
+  .tc-att__opts { flex: none; grid-template-columns: repeat(4, 40px); gap: 3px; }
+  .tc-att__save { display: block; position: sticky; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 5; margin: 8px 0; }
+  .tc-att__save .tc-btn { width: 100%; justify-content: center; box-shadow: 0 6px 18px rgb(16 24 40 / 0.25); }
+  .tc-att__full { display: none; }
+  .tc-att__code { display: inline; }
+}

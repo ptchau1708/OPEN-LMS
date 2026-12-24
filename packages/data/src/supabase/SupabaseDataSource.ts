@@ -6,6 +6,7 @@
  */
 import { packSession, unpackSession } from '../sessionPack';
 import { normalizeParentLogin } from '../school/login';
+import { lockedState } from '../school/lock';
 import { NO_REAL_EMAIL_TEXT, isSystemEmail, newPasswordProblem } from '../password';
 import {
   SKILL_BY_CODE,
@@ -142,6 +143,7 @@ interface Extras {
   tt27: Tt27Evaluation | null;
 }
 
+/** Kèm thành viên (học sinh + giáo viên) và tổ của lớp. */
 const CLASS_SELECT = '*, class_members(user_id, role, team_id), class_teams(id, name, color)';
 /** Danh sách bài: từ slide chỉ lấy mã câu hỏi, không tải chữ, ảnh, câu hỏi nhúng. */
 const LESSON_INFO_SELECT = '*, lesson_slides(id, position, layout, itemId:data->>itemId, questions:data->video->questions)';
@@ -213,6 +215,12 @@ export class SupabaseDataSource implements DataSource {
     if (error) fail(error, 'Không tải được hồ sơ người dùng');
     if (!data) return this.waitingProfile(sb, id);
     const p = fromProfile(data as Row);
+    // Quản trị khoá tài khoản (SQL 42): app chỉ hiện màn “đã khoá” kèm lí do.
+    if ((data as Row).locked === true) {
+      const { data: l } = await sb.from('account_locks').select('reason, locked_at').eq('user_id', id).maybeSingle();
+      p.approval = lockedState(p.role, (l as Row | null)?.reason, (l as Row | null)?.locked_at);
+      return p;
+    }
     // Cờ “mật khẩu tạm” nằm trong app_metadata (chỉ máy chủ ghi được) — docs/MAT_KHAU.md.
     const { data: s } = await sb.auth.getSession();
     if (s.session?.user.app_metadata?.must_change_password === true) p.mustChangePassword = true;
@@ -368,11 +376,17 @@ export class SupabaseDataSource implements DataSource {
   /* ================= lớp ================= */
   async listClasses(teacherId?: string): Promise<ClassInfo[]> {
     const sb = await this.db();
-    let q = sb.from('classes').select(CLASS_SELECT).order('name');
-    if (teacherId) q = q.eq('teacher_id', teacherId);
-    const { data, error } = await q;
-    if (error) fail(error, 'Không tải được danh sách lớp');
-    return ((data ?? []) as Row[]).map(fromClass);
+    const all = () => sb.from('classes').select(CLASS_SELECT).order('name');
+    // Lớp chủ nhiệm + lớp cùng dạy (class_members, vai trò teacher).
+    const parts = teacherId
+      ? [all().eq('teacher_id', teacherId), sb.from('classes').select(`${CLASS_SELECT}, co:class_members!inner(user_id)`).eq('co.user_id', teacherId).eq('co.role', 'teacher').order('name')]
+      : [all()];
+    const out = new Map<string, ClassInfo>();
+    for (const { data, error } of await Promise.all(parts)) {
+      if (error) fail(error, 'Không tải được danh sách lớp');
+      for (const r of (data ?? []) as Row[]) out.set(String(r.id), fromClass(r));
+    }
+    return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
   }
 
   async getClass(classId: string): Promise<ClassInfo | null> {

@@ -19,6 +19,7 @@ import {
   type SubjectId,
   type UserBadge,
 } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { vnWeekStart } from '../engagement';
 import { readJson, writeJson, type KVStorage } from '../storage';
@@ -132,7 +133,7 @@ export class DemoRewardsSource implements RewardsSource {
     const me = await this.viewer();
     if (!me || (me.role !== 'teacher' && me.role !== 'admin')) throw fail('Chỉ thầy/cô mới tặng huy hiệu được.');
     const cls = await this.ds.getClass(input.classId);
-    if (!cls || (me.role !== 'admin' && cls.teacherId !== me.id)) throw fail('Thầy/cô chỉ tặng huy hiệu cho học sinh lớp mình.');
+    if (!cls || (me.role !== 'admin' && !teachesClass(cls, me.id))) throw fail('Thầy/cô chỉ tặng huy hiệu cho học sinh lớp mình.');
     const title = input.title.trim().slice(0, 40);
     if (!title) throw fail('Thầy/cô đặt tên cho huy hiệu nhé.');
     if (!TEACHER_BADGE_GLYPHS.includes(input.glyph)) throw fail('Biểu tượng này chưa có trong bộ huy hiệu.');
@@ -247,7 +248,7 @@ export class DemoRewardsSource implements RewardsSource {
   async setGardenGoal(input: SetGardenGoalInput): Promise<ClassGarden> {
     const me = await this.viewer();
     const cls = await this.ds.getClass(input.classId);
-    if (!me || !cls || (me.role !== 'admin' && !(me.role === 'teacher' && cls.teacherId === me.id))) throw fail('Chỉ thầy/cô của lớp mới đặt mục tiêu được.');
+    if (!me || !cls || (me.role !== 'admin' && !(me.role === 'teacher' && teachesClass(cls, me.id)))) throw fail('Chỉ thầy/cô của lớp mới đặt mục tiêu được.');
     const target = Math.round(input.targetStars);
     if (!(target >= 10 && target <= 5000)) throw fail('Mục tiêu nên từ 10 đến 5000 sao.');
     const { store, now, save } = await this.kv();

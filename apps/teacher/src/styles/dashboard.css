@@ -124,7 +124,8 @@ a.db-tile:hover { background: var(--tc-hover); }
 .st-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'av main tag' 'bar bar bar' 'nums nums nums'; align-items: center; gap: 8px 10px; padding: 12px 14px; border: 1px solid var(--p-line); border-radius: var(--tc-radius); background: var(--p-surface); box-shadow: var(--tc-shadow); color: var(--p-ink) !important; }
 .st-card:hover { background: var(--tc-hover); }
 .st-card__main { grid-area: main; display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
-.st-card__main strong, .st-card__main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-card__main strong { overflow-wrap: anywhere; }
+.st-card__main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-card__bar { grid-area: bar; display: flex; }
 .st-card__bar .db-stack { height: 10px; }
 .st-card__nums { grid-area: nums; font-size: 13px; }

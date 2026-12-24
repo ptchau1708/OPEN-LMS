@@ -20,6 +20,17 @@ import './exam.css';
 
 type Phase = 'loading' | 'intro' | 'taking' | 'done' | 'error';
 
+/** Phiên làm bài của tab này: tải lại trang vẫn giữ nguyên, nên không bị coi là mở ở máy khác. */
+function examSessionId(examId: string, userId: string): string {
+  const k = `oe.thi.phien.${userId}.${examId}`;
+  try {
+    const old = window.sessionStorage.getItem(k);
+    if (old) return old;
+    const id = newSessionId();
+    window.sessionStorage.setItem(k, id);
+    return id;
+  } catch { return newSessionId(); }
+}
 function newSessionId(): string {
   const a = new Uint32Array(3);
   (window.crypto ?? { getRandomValues: (x: Uint32Array) => x.map(() => Math.floor(Math.random() * 2 ** 32)) }).getRandomValues(a);
@@ -44,7 +55,7 @@ export default function ExamPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useExamService();
-  const sessionId = useMemo(newSessionId, []);
+  const sessionId = useMemo(() => examSessionId(examId, me.id), [examId, me.id]);
   const [phase, setPhase] = useState<Phase>('loading');
   const [err, setErr] = useState('');
   const [s, setS] = useState<ExamSession | null>(null);

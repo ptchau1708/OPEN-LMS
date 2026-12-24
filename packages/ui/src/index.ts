@@ -2,8 +2,8 @@
  * @openedu/ui — bộ giao diện dùng chung. API công khai dưới đây là hợp đồng: giữ nguyên tên và props.
  * Nhập CSS một lần ở gốc app: import '@openedu/ui/tokens.css'; import '@openedu/ui/kid.css';
  */
-export { speak, stopSpeaking, hasVoice, voicesReady, findVoice } from './speech';
-export type { SpeakLang, SpeakOptions } from './speech';
+export { speak, stopSpeaking, hasVoice, voicesReady, findVoice, setCloudSpeaker, onVoiceChange, preloadSpeech, speechSlack, speechParts } from './speech';
+export type { SpeakLang, SpeakOptions, CloudSpeaker } from './speech';
 export { sfx, haptic, unlockAudio, setSoundEnabled, isSoundEnabled } from './sfx';
 
 export { Button } from './components/Button';

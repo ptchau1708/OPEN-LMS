@@ -31,9 +31,10 @@ export interface Profile {
 export type SignupRole = 'student' | 'teacher' | 'parent';
 
 export interface AccountApproval {
-  status: 'pending' | 'rejected';
+  /** 'locked': tài khoản đã có hồ sơ nhưng quản trị khoá (SQL 42, docs/QUAN_LI_TAI_KHOAN.md). */
+  status: 'pending' | 'rejected' | 'locked';
   wantRole: SignupRole;
-  /** Lí do từ chối (nếu quản trị có ghi). */
+  /** Lí do từ chối / khoá (nếu quản trị có ghi). */
   reason?: string;
   requestedAt: string;
 }
@@ -59,10 +60,18 @@ export interface ClassInfo {
   id: string;
   name: string;
   grade: Grade;
+  /** Giáo viên chủ nhiệm. */
   teacherId: string;
+  /** Giáo viên cùng dạy (không gồm chủ nhiệm) — thấy và làm việc với lớp như chủ nhiệm, trừ việc cấp tài khoản. */
+  coTeacherIds?: string[];
   studentIds: string[];
   /** Tổ/nhóm để thi đua. */
   teams: { id: string; name: string; color: string; studentIds: string[] }[];
+}
+
+/** Thầy/cô có dạy lớp này không (chủ nhiệm hoặc cùng dạy). */
+export function teachesClass(c: Pick<ClassInfo, 'teacherId' | 'coTeacherIds'>, userId: string): boolean {
+  return !!userId && (c.teacherId === userId || !!c.coTeacherIds?.includes(userId));
 }
 
 /** Nhiệm vụ trên trang "Hôm nay". */

@@ -3,6 +3,7 @@
  * gradeReviews, workTasks, classes, users, discuss). Dung lượng ảnh: dataURL tính đúng, ảnh mẫu (URL) ước tính.
  */
 import type { ClassInfo, DataSource, FileUsage, OrphanFile, Profile, StorageUsageReport, Submission, SubmissionStoreService, TeacherStorageRow, WorkTask } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 
@@ -40,7 +41,7 @@ export class DemoSubmissionStore implements SubmissionStoreService {
   private teachesClass(s: KVStorage, u: Profile, classId?: string): boolean {
     if (u.role === 'admin') return true;
     const c = readJson<ClassInfo[]>(s, 'classes', []).find((x) => x.id === classId);
-    return !!c && c.teacherId === u.id;
+    return !!c && teachesClass(c, u.id);
   }
 
   async fileInfo(ids: string[]): Promise<Record<string, FileUsage>> {
@@ -101,9 +102,9 @@ export class DemoSubmissionStore implements SubmissionStoreService {
     const taskClass = new Map(tasks.map((t) => [t.id, t.classId]));
     const discClass = new Map((disc?.discussions ?? []).map((d) => [d.id, d.classId]));
     const rows: TeacherStorageRow[] = users
-      .filter((p) => p.role === 'teacher' || (p.role === 'admin' && classes.some((c) => c.teacherId === p.id)))
+      .filter((p) => p.role === 'teacher' || (p.role === 'admin' && classes.some((c) => teachesClass(c, p.id))))
       .map((p) => {
-        const mine = new Set(classes.filter((c) => c.teacherId === p.id).map((c) => c.id));
+        const mine = new Set(classes.filter((c) => teachesClass(c, p.id)).map((c) => c.id));
         const students = new Set(classes.filter((c) => mine.has(c.id)).flatMap((c) => c.studentIds));
         const subsMine = subs.filter((x) => mine.has(x.classId ?? taskClass.get(x.taskId) ?? ''));
         const su = usageOf(subsMine.flatMap((x) => x.images));

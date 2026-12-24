@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { EXAM_LEVELS, SUBJECTS, fitSubjectToGrade, subjectsForGrade, TT27_TERM_LABEL, cellKey, skillsFor, type ExamLevel, type ExamMatrix, type Grade, type MatrixCell, type SubjectId, type Tt27TermId } from '@openedu/contracts';
 import { defaultRows, itemLevel, itemQType, matrixTotals, skillLabel, useDeleteMatrix, useExamMatrices, useItems, useSaveMatrix, validateMatrix } from '@openedu/data';
-import { Btn, ConfirmBar, Dialog, ErrorNote, Field, Loading, PageHead } from '../../components/common';
+import { Btn, ConfirmBar, Dialog, DraftNote, ErrorNote, Field, Loading, PageHead } from '../../components/common';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
 import { useFocusGrade } from '../../lib/focusGrade';
+import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 
 const GRADES: Grade[] = [1, 2, 3, 4, 5];
 const TERMS: Tt27TermId[] = ['GK1', 'CK1', 'GK2', 'CN'];
@@ -25,11 +26,24 @@ export default function MatrixEditor() {
   const [skillRow, setSkillRow] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+  const base = useRef<ExamMatrix | null>(null);
+  const draftKey = `ma-tran:${id}`;
   useEffect(() => {
-    if (m) return;
-    if (id === 'moi') setM(blank('toan', focus));
-    else if (mq.data) setM(mq.data.find((x) => x.id === id) ?? blank('toan', focus));
-  }, [id, mq.data, m, focus]);
+    if (m || (id !== 'moi' && !mq.data)) return;
+    const first = (id === 'moi' ? undefined : mq.data?.find((x) => x.id === id)) ?? blank('toan', focus);
+    base.current = first;
+    // Phần đang soạn dở trên máy này (ma trận đã lưu: chỉ khi bản lưu vẫn như lúc đó).
+    const d = readDraft<{ b: string; v: ExamMatrix }>(draftKey);
+    const ok = !!d?.v && (id === 'moi' || d.b === JSON.stringify(first));
+    setM(ok ? d.v : first);
+    setRestored(ok);
+  }, [id, mq.data, m, focus, draftKey]);
+  useEffect(() => {
+    if (!m || !base.current) return;
+    const b = JSON.stringify(base.current);
+    if (JSON.stringify(m) === b) dropDraft(draftKey); else writeDraft(draftKey, { b, v: m });
+  }, [m, draftKey]);
   const bank = useItems(m ? { subject: m.subject, grade: m.grade } : undefined);
   /** Số câu có trong ngân hàng cho từng ô (TN/TL). */
   const avail = useMemo(() => {
@@ -67,7 +81,7 @@ export default function MatrixEditor() {
   const onSave = (then?: 'ra-de') => {
     if (problems.length) { setMsg(problems[0]); return; }
     save.mutate(m, {
-      onSuccess: (saved) => { setM(saved); setMsg('Đã lưu ma trận.'); if (then) nav(`/de-kiem-tra/ra-de?maTran=${encodeURIComponent(saved.id)}`); else if (id === 'moi') nav(`/de-kiem-tra/ma-tran/${saved.id}`, { replace: true }); },
+      onSuccess: (saved) => { base.current = saved; dropDraft(draftKey); setRestored(false); setM(saved); setMsg('Đã lưu ma trận.'); if (then) nav(`/de-kiem-tra/ra-de?maTran=${encodeURIComponent(saved.id)}`); else if (id === 'moi') nav(`/de-kiem-tra/ma-tran/${saved.id}`, { replace: true }); },
       onError: (e) => setMsg((e as Error).message),
     });
   };
@@ -78,6 +92,7 @@ export default function MatrixEditor() {
         actions={<><Btn onClick={() => onSave()} disabled={save.isPending}>Lưu</Btn><Btn kind="primary" icon="play" onClick={() => onSave('ra-de')} disabled={save.isPending}>Lưu và ra đề</Btn></>} />
       <ExamTabs />
       {msg ? <div className={`tc-alert ${msg.startsWith('Đã') ? 'tc-alert--ok' : 'tc-alert--warn'}`} role="status">{msg}</div> : null}
+      {restored ? <DraftNote onDrop={() => { setM(base.current); setRestored(false); }}>Đang mở lại ma trận soạn dở lần trước, chưa lưu.</DraftNote> : null}
       <section className="tc-card ex-form">
         <Field label="Tên ma trận"><input className="tc-input" value={m.title} placeholder="Toán 4 – Cuối học kì I" onChange={(e) => set({ title: e.target.value })} /></Field>
         <Field label="Môn"><select className="tc-input" value={m.subject} onChange={(e) => changeScope(e.target.value as SubjectId, m.grade)}>{[...new Set([...subjectsForGrade(m.grade, { periodic: true }), m.subject])].map((s) => <option key={s} value={s}>{SUBJECTS[s]?.name ?? s}</option>)}</select></Field>

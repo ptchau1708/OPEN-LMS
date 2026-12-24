@@ -175,4 +175,13 @@ describe('Mẫu Word gói câu hỏi + dòng Tên gói / Mạch kiến thức', 
     expect(res.drafts).toHaveLength(1);
     expect(res.drafts[0].pack).toEqual({ title: '', topics: ['Phân số'] });
   });
+
+  it('"Giọng: Tiếng Anh" → máy đọc đề bằng giọng Anh ở mọi dạng câu', () => {
+    const one = (lines: string[]) => parseQuestionText(['Câu 1: What is 2.4 × 3?', ...lines].join('\n'), D).drafts[0];
+    const mcq = ['Dạng: Chọn 1 đáp án', 'A. 7.2', 'B. 72', 'Đáp án: A'];
+    expect(one([...mcq, 'Giọng: Tiếng Anh']).item.prompt.lang).toBe('en-US');
+    expect(one(['Dạng: Điền ngắn', 'Đáp án: 7.2', 'Giọng: Tiếng Anh']).item.prompt.lang).toBe('en-US');
+    expect(one(mcq).item.prompt.lang).toBeUndefined();
+    expect(one([...mcq, 'Giọng: Tiếng Việt']).item.prompt.lang).toBeUndefined();
+  });
 });

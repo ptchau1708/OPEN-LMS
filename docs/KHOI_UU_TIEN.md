@@ -1,6 +1,6 @@
-# Khối ưu tiên (mặc định lớp 5)
+# Khối ưu tiên (mặc định theo lớp đang dạy)
 
-Mỗi giáo viên có một **khối ưu tiên**, mặc định là **lớp 5**. Đổi ở menu tài khoản → **Cài đặt cá nhân** (trang `/cai-dat`). Cài đặt lưu theo tài khoản nên dùng được trên mọi máy (bảng `v2.user_prefs`, khoá `khoi.uu-tien`; chưa chạy SQL 18 thì lưu trên trình duyệt).
+Mỗi giáo viên có một **khối ưu tiên**, mặc định là khối của lớp mình chủ nhiệm (không có thì lớp cùng dạy; chưa dạy lớp nào thì lớp 5). Đổi ở menu tài khoản → **Cài đặt cá nhân** (trang `/cai-dat`). Cài đặt lưu theo tài khoản nên dùng được trên mọi máy (bảng `v2.user_prefs`, khoá `khoi.uu-tien`; chưa chạy SQL 18 thì lưu trên trình duyệt).
 
 | Nơi | Ảnh hưởng |
 |---|---|
@@ -10,6 +10,6 @@ Mỗi giáo viên có một **khối ưu tiên**, mặc định là **lớp 5**.
 | Giao bài, Trực tiếp, danh sách tiêu chí và ma trận đề | Bài / mục của khối ưu tiên (hoặc khối của lớp đang chọn) đứng đầu |
 | Trang đã chọn một lớp | Dùng khối của lớp đó |
 
-Mặc định khi nhập câu hỏi (dán văn bản, Word, Excel, AI) cũng là lớp 5 nếu đề không ghi lớp.
+Mặc định khi nhập câu hỏi (dán văn bản, Word, Excel, AI) cũng là khối ưu tiên nếu đề không ghi lớp.
 
 Mã: `apps/teacher/src/lib/focusGrade.tsx` (`FocusGradeProvider`, `useFocusGrade`, `useDefaultGrade`, `byFocus`, `useClasses` đã sắp theo khối ưu tiên).

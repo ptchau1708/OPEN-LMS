@@ -38,6 +38,7 @@ Biến môi trường (Settings → Environment Variables):
 | `VITE_STUDENT_EMAIL_DOMAIN` | `openlms.edu` | cả 3 |
 | `VITE_LEARNER_URL` | địa chỉ dự án học sinh | giáo viên, TV |
 | `VITE_PRESENT_URL` | địa chỉ dự án TV | giáo viên |
+| `VITE_CONTENT_ORIGIN` | (tùy chọn) địa chỉ dự án thứ tư `content-host` để thầy/cô tải gói HTML5 lên (`docs/KHO_ANH_AM_THANH.md`) | học sinh, giáo viên |
 | `VITE_LEGACY_URL` | (tùy chọn) địa chỉ app cũ — hiện nút "Mở app cũ" trong thời gian chuyển đổi (`docs/CUTOVER.md` mục 8) | học sinh, giáo viên |
 | `VITE_FUNCTION_REGION` | (tùy chọn) vùng chạy Edge Function, mặc định `ap-south-1` = vùng của cơ sở dữ liệu (`docs/TOC_DO.md`) | cả 3 |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | cả 3 (dùng đúng pnpm 10 ghi trong package.json) |

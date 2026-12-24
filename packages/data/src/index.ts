@@ -1,6 +1,6 @@
 // @openedu/data — DataSource (demo + Supabase), hook React Query, kênh lớp học trực tiếp, nội dung mẫu.
 export { getDataSource, initDataSource, setDataSource, resetDemo, listChildren } from './getDataSource';
-export { isDemoMode, readEnv, setEnvOverrides, contentOrigin, legacyAppUrl, relayWsUrl, relayHttpUrl } from './env';
+export { isDemoMode, readEnv, setEnvOverrides, contentOrigin, hasContentOrigin, legacyAppUrl, relayWsUrl, relayHttpUrl } from './env';
 export { DemoDataSource, UNGRADED_TYPES, type DemoOptions } from './demo/DemoDataSource';
 export { SupabaseDataSource, usernameToEmail } from './supabase/SupabaseDataSource';
 export { SupabaseLiveChannel } from './supabase/SupabaseLiveChannel';
@@ -38,6 +38,7 @@ export * from './results';
 export * from './dochieu';
 export * from './reading';
 export * from './luutru';
+export * from './media';
 export * from './badges';
 export { reportClientError, installClientErrorHandlers, readClientErrors, isChunkLoadError, reloadForNewVersion, toClientError, type ClientApp, type ClientErrorEntry } from './clientErrors';
 export { importSampleContent, type ImportProgress, type ImportReport } from './seed/importer';

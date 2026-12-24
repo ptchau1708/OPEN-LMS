@@ -44,7 +44,7 @@ export function Tt27BankDialog({ userId, subjects, initialScope, onClose }: { us
       <div className="tc-stack">
         <p className="tc-small tc-muted">
           Câu trong ngân hàng hiện ra khi thầy/cô bấm vào ô nhận xét — chọn để điền nhanh. Câu mới tự được lưu khi lưu bảng
-          (bỏ qua câu có tên riêng của học sinh).{list.data && !list.data.synced ? ' Đang lưu trên trình duyệt này — chạy SQL 20 để dùng trên mọi máy.' : ''}
+          (bỏ qua câu có tên riêng của học sinh).{list.data && !list.data.synced ? ' Đang lưu trên trình duyệt này; nhờ quản trị cập nhật cơ sở dữ liệu để dùng trên mọi máy.' : ''}
         </p>
         <div className="tc-row tc-wrap">
           <select className="tc-input" aria-label="Phạm vi ngân hàng" value={scope} onChange={(e) => { setScope(e.target.value); setEditing(null); }} data-testid="bank-scope">

@@ -18,8 +18,9 @@ nên khôi phục chủ yếu nhờ người khác cấp lại.
   Phải nhập đúng mật khẩu đang dùng. Học sinh không có nút này (tránh các em tự đổi rồi quên); địa chỉ `/doi-mat-khau` vẫn dùng được nếu cần.
 - **Quên mật khẩu** (`/quen-mat-khau`, link ở trang đăng nhập chung và app giáo viên): chỉ nhận **email thật**. Nhập tên
   đăng nhập / số điện thoại / địa chỉ hệ thống tự ghép → trang hướng dẫn nhờ thầy/cô, **không gửi thư**.
-- GVCN chỉ cấp lại được cho học sinh lớp mình chủ nhiệm và phụ huynh của các em; quản trị cấp cho mọi người. Không tự
+- GVCN chỉ cấp lại được cho học sinh lớp mình chủ nhiệm và phụ huynh của các em (giáo viên cùng dạy thì không); quản trị cấp cho mọi người. Không tự
   cấp cho chính mình.
+- Học sinh lớp 1, lớp 2 có thể vào bằng **thẻ QR** thay cho mật khẩu: `docs/QUAN_LI_TAI_KHOAN.md`.
 
 ## Cài trên Supabase (bắt buộc để gửi thư được)
 1. Triển khai lại hàm: `npx supabase@latest functions deploy school-admin --project-ref <ref> --no-verify-jwt --use-api`

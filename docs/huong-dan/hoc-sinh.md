@@ -16,6 +16,8 @@
 2. Gõ **tên đăng nhập** của em (ví dụ `an2a1`) và **mật khẩu** in trên phiếu thầy/cô phát.
 3. Bấm **Vào học**.
 
+- Em có **thẻ QR**? Mở máy ảnh, quét mã trên thẻ rồi chạm vào địa chỉ hiện ra. Hoặc bấm **Em có thẻ QR** ở trang đăng nhập.
+  Không cho bạn khác mượn thẻ. Mất thẻ thì báo thầy/cô ngay.
 - Quên mật khẩu? **Nhờ thầy/cô** in lại phiếu. Em không cần tự đổi mật khẩu.
 - Màn hình ghi *Đang chờ quản trị duyệt*? Tài khoản em mới đăng kí, nhà trường chưa duyệt. Em báo thầy/cô nhé.
 - Thầy/cô gửi link bài qua Zalo: em bấm vào link, đăng nhập là vào **thẳng bài** đó.

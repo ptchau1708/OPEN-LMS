@@ -25,7 +25,7 @@ Bảng xếp hạng: lần làm tốt nhất của mỗi em, xếp theo **điể
 
 1. **Tải tệp Word mẫu** (theo kiểu đang chọn): `mau-on-thi-trang-nguyen.docx` hoặc `mau-on-thi-vioedu.docx`. Mỗi tệp là **một bài luyện**.
 2. Soạn câu theo đúng cách viết trong mẫu (mỗi câu "Câu N:" + "Dạng: …"), ghi "Môn:", "Lớp:" một lần ở đầu tệp.
-3. **Tạo bài từ tệp Word** → chọn tệp → soát từng câu (Sẵn sàng / Thiếu đáp án / Cần sửa) → đặt tên, thời gian, điểm mỗi câu, mức đạt, khóa thứ tự, bảng xếp hạng, cho xem đáp án → *Tạo bài luyện*. Câu được lưu vào Ngân hàng câu hỏi (nhãn `onthi:tn` / `onthi:vio`) theo đúng thứ tự trong tệp.
+3. **Tạo bài từ tệp Word** → chọn tệp (một, nhiều tệp, hoặc cả thư mục trên máy tính; mỗi tệp một bài) → soát từng câu (Sẵn sàng / Thiếu đáp án / Cần sửa) → đặt tên, thời gian, điểm mỗi câu, mức đạt, khóa thứ tự, bảng xếp hạng, cho xem đáp án → *Tạo bài luyện*. Câu được lưu vào Ngân hàng câu hỏi (nhãn `onthi:tn` / `onthi:vio`) theo đúng thứ tự trong tệp.
 4. **Kết quả**: học sinh cả khối (người tạo bài / quản trị) hoặc lớp mình dạy; tỉ lệ đúng theo câu (tô cam 3 câu nhiều em sai nhất). *Sửa bài luyện*: đổi cài đặt, sắp xếp / bỏ câu, thêm câu từ ngân hàng, lưu nháp.
 
 ### Cách viết các dạng mới trong tệp Word

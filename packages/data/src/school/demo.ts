@@ -5,6 +5,7 @@
 import {
   MAX_CODE_ATTEMPTS_PER_DAY,
   schoolYearOf,
+  teachesClass,
   uid,
   type AccountSlip,
   type AiGrade,
@@ -17,6 +18,9 @@ import {
   type GuardianCode,
   type GuardianLinkInfo,
   type LearningEvent,
+  type LockInput,
+  type LoginCard,
+  type LoginCardInfo,
   type ParentDigest,
   type ParentRegisterInput,
   type Profile,
@@ -24,6 +28,7 @@ import {
   type ReportRange,
   type Role,
   type SaveClassInput,
+  type SaveUserInput,
   type SchoolOverview,
   type SchoolSettings,
   type SchoolSource,
@@ -138,7 +143,7 @@ export class DemoSchoolSource implements SchoolSource {
     const v = this.viewer(s);
     const all = this.classes(s);
     if (!v || v.role === 'admin') return all;
-    if (v.role === 'teacher') return all.filter((c) => c.teacherId === v.id);
+    if (v.role === 'teacher') return all.filter((c) => teachesClass(c, v.id));
     throw err('Chỉ thầy/cô và quản trị xem được báo cáo.');
   }
   private studentName(s: KVStorage, id: string): string {
@@ -372,20 +377,29 @@ export class DemoSchoolSource implements SchoolSource {
     const { s } = await this.kv();
     const v = this.viewer(s);
     if (v && v.role !== 'admin' && v.role !== 'teacher') throw err('Chỉ thầy/cô và quản trị xem được danh sách này.');
-    const classes = this.classes(s);
-    const name = new Map(classes.map((c) => [c.id, c.name]));
     return this.users(s)
+      .filter((u) => !v || v.role === 'admin' || (u.role === 'student' && this.classes(s).some((c) => c.id === u.classId && teachesClass(c, v.id))))
       .filter((u) => (!filter.role || u.role === filter.role) && (!filter.classId || u.classId === filter.classId))
-      .map((u) => ({
-        id: u.id,
-        role: u.role,
-        name: u.name,
-        ...(u.username ? { username: u.username } : {}),
-        ...(u.grade ? { grade: u.grade } : {}),
-        ...(u.role === 'student' && u.classId ? { classId: u.classId, className: name.get(u.classId) } : {}),
-        ...(u.role === 'teacher' ? { classIds: classes.filter((c) => c.teacherId === u.id).map((c) => c.id) } : {}),
-      }))
+      .map((u) => this.userRow(s, u))
       .sort((a, b) => a.role.localeCompare(b.role) || (a.className ?? '').localeCompare(b.className ?? '') || a.name.localeCompare(b.name, 'vi'));
+  }
+
+  private locks(s: KVStorage): Record<string, { reason: string; at: string }> {
+    return this.g(s, 'locks', {});
+  }
+  private userRow(s: KVStorage, u: Profile): SchoolUser {
+    const classes = this.classes(s);
+    const lock = this.locks(s)[u.id];
+    return {
+      id: u.id,
+      role: u.role,
+      name: u.name,
+      ...(u.username ? { username: u.username } : {}),
+      ...(u.grade ? { grade: u.grade } : {}),
+      ...(u.role === 'student' && u.classId ? { classId: u.classId, className: classes.find((c) => c.id === u.classId)?.name } : {}),
+      ...(u.role === 'teacher' ? { classIds: classes.filter((c) => c.teacherId === u.id).map((c) => c.id), coClassIds: classes.filter((c) => c.coTeacherIds?.includes(u.id)).map((c) => c.id) } : {}),
+      ...(lock ? { locked: true, lockReason: lock.reason, lockedAt: lock.at } : {}),
+    };
   }
 
   async saveClass(input: SaveClassInput): Promise<{ id: string; name: string; grade: Grade; teacherId?: string }> {
@@ -398,6 +412,7 @@ export class DemoSchoolSource implements SchoolSource {
     const teacherId = input.teacherId || '';
     let cls = input.id ? classes.find((c) => c.id === input.id) : undefined;
     if (input.id && !cls) throw err('Không tìm thấy lớp này.');
+    const co = input.coTeacherIds ? [...new Set(input.coTeacherIds)].filter((id) => id !== teacherId) : (cls?.coTeacherIds ?? []).filter((id) => id !== teacherId);
     if (cls) Object.assign(cls, { name, grade: input.grade, teacherId });
     else {
       let id = `c-${slugAscii(name) || uid()}`;
@@ -405,11 +420,13 @@ export class DemoSchoolSource implements SchoolSource {
       cls = { id, name, grade: input.grade, teacherId, studentIds: [], teams: [] };
       classes.push(cls);
     }
+    if (co.length) cls.coTeacherIds = co; else delete cls.coTeacherIds;
     this.p(s, 'classes', classes);
     // Đổi khối lớp → khối của HS trong lớp; GV chưa có lớp chính → lớp này.
     const users = this.users(s);
     for (const u of users) {
       if (u.role === 'student' && u.classId === cls.id) u.grade = input.grade;
+      if (u.role === 'teacher' && u.classId === cls.id && !teachesClass(cls, u.id)) u.classId = classes.find((c) => teachesClass(c, u.id))?.id;
       if (u.role === 'teacher' && u.id === teacherId && !u.classId) u.classId = cls.id;
     }
     this.p(s, 'users', users);
@@ -496,6 +513,121 @@ export class DemoSchoolSource implements SchoolSource {
     return { userId: u.id, role: u.role, name: u.name, username: u.username ?? '', password, temporary, ...(u.role === 'student' && cls ? { classId: cls.id, className: cls.name } : {}) };
   }
 
+  /* ================= sửa, chuyển lớp, khoá ================= */
+  async saveUser(input: SaveUserInput): Promise<SchoolUser> {
+    const { s } = await this.kv();
+    this.requireAdmin(s);
+    const users = this.users(s);
+    const u = users.find((x) => x.id === input.id);
+    if (!u) throw err('Không tìm thấy tài khoản này.');
+    if (input.name !== undefined) {
+      const name = input.name.trim().replace(/\s+/g, ' ');
+      if (!name) throw err('Nhập họ và tên.');
+      if (name.length > 80) throw err('Họ tên dài tối đa 80 kí tự.');
+      u.name = name;
+      this.p(s, 'users', users);
+    }
+    if (input.classId !== undefined && u.role === 'student' && (input.classId || undefined) !== u.classId) await this.moveStudents([u.id], input.classId);
+    return this.userRow(s, this.users(s).find((x) => x.id === input.id)!);
+  }
+
+  async moveStudents(studentIds: string[], classId: string | null): Promise<number> {
+    const { s, changed } = await this.kv();
+    this.requireAdmin(s);
+    const ids = new Set(studentIds);
+    if (!ids.size) throw err('Chọn ít nhất một học sinh.');
+    const classes = this.classes(s);
+    const to = classId ? classes.find((c) => c.id === classId) : undefined;
+    if (classId && !to) throw err('Không tìm thấy lớp này.');
+    const users = this.users(s);
+    const picked = users.filter((u) => ids.has(u.id));
+    if (picked.length !== ids.size || picked.some((u) => u.role !== 'student')) throw err('Chỉ chuyển lớp được cho học sinh.');
+    for (const c of classes) {
+      if (c.id === to?.id) { for (const u of picked) if (!c.studentIds.includes(u.id)) c.studentIds.push(u.id); continue; }
+      c.studentIds = c.studentIds.filter((x) => !ids.has(x));
+      for (const t of c.teams) t.studentIds = t.studentIds.filter((x) => !ids.has(x));
+    }
+    for (const u of picked) {
+      if (to) { u.classId = to.id; u.grade = to.grade; } else delete u.classId;
+    }
+    this.p(s, 'classes', classes);
+    this.p(s, 'users', users);
+    changed();
+    return picked.length;
+  }
+
+  async setLock(i: LockInput): Promise<SchoolUser> {
+    const { s, now, changed } = await this.kv();
+    this.requireAdmin(s);
+    if (this.viewer(s)?.id === i.userId) throw err('Thầy/cô không khoá được tài khoản của chính mình.');
+    const u = this.users(s).find((x) => x.id === i.userId);
+    if (!u) throw err('Không tìm thấy tài khoản này.');
+    const locks = this.locks(s);
+    if (i.locked) {
+      locks[u.id] = { reason: (i.reason ?? '').trim().slice(0, 300), at: now.toISOString() };
+      this.dropCards(s, [u.id]);
+      if (i.leave && u.role === 'student') await this.moveStudents([u.id], null);
+      if (i.leave && u.role === 'teacher') {
+        const classes = this.classes(s);
+        for (const c of classes) {
+          if (c.teacherId === u.id) c.teacherId = '';
+          if (c.coTeacherIds) c.coTeacherIds = c.coTeacherIds.filter((x) => x !== u.id);
+        }
+        this.p(s, 'classes', classes);
+      }
+    } else delete locks[u.id];
+    this.p(s, 'locks', locks);
+    changed();
+    return this.userRow(s, this.users(s).find((x) => x.id === i.userId)!);
+  }
+
+  /* ================= thẻ QR đăng nhập (bản demo: mã giữ trong máy) ================= */
+  private cards(s: KVStorage): Record<string, LoginCardInfo & { token: string }> {
+    return this.g(s, 'loginCards', {});
+  }
+  private dropCards(s: KVStorage, ids: string[]): void {
+    const all = this.cards(s);
+    for (const id of ids) delete all[id];
+    this.p(s, 'loginCards', all);
+  }
+  async issueLoginCards(studentIds: string[]): Promise<LoginCard[]> {
+    const { s, now } = await this.kv();
+    if (!studentIds.length) throw err('Chọn ít nhất một học sinh.');
+    const all = this.cards(s);
+    const out = studentIds.map((id): LoginCard => {
+      const u = this.users(s).find((x) => x.id === id);
+      if (!u || u.role !== 'student') throw err('Thẻ QR chỉ dành cho học sinh.');
+      if (this.locks(s)[id]) throw err(`Tài khoản ${u.name} đang bị khoá.`);
+      const cls = this.requireClassStaff(s, u.classId ?? '');
+      const token = Array.from({ length: 64 }, () => Math.floor(this.rand() * 16).toString(16)).join('');
+      all[id] = { userId: id, issuedAt: now.toISOString(), token };
+      return { userId: id, name: u.name, token, className: cls.name, ...(u.username ? { username: u.username } : {}) };
+    });
+    this.p(s, 'loginCards', all);
+    return out.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  }
+  async revokeLoginCards(studentIds: string[]): Promise<void> {
+    const { s } = await this.kv();
+    for (const id of studentIds) this.requireClassStaff(s, this.users(s).find((x) => x.id === id)?.classId ?? '');
+    this.dropCards(s, studentIds);
+  }
+  async listLoginCards(classId: string): Promise<LoginCardInfo[]> {
+    const { s } = await this.kv();
+    const inClass = new Set(this.users(s).filter((u) => u.classId === classId).map((u) => u.id));
+    return Object.values(this.cards(s)).filter((c) => inClass.has(c.userId)).map(({ token: _t, ...c }) => { void _t; return c; });
+  }
+  async signInWithCard(token: string): Promise<Profile> {
+    const { s, now, changed } = await this.kv();
+    const all = this.cards(s);
+    const hit = Object.values(all).find((c) => c.token === token);
+    if (!hit) throw err('Thẻ này không còn dùng được. Em nhờ thầy/cô làm thẻ mới nhé.');
+    hit.lastUsedAt = now.toISOString();
+    this.p(s, 'loginCards', all);
+    this.p(s, 'session', { userId: hit.userId });
+    changed();
+    return (await this.ds.getCurrentUser()) as Profile;
+  }
+
   /* ================= tự đăng kí, chờ duyệt ================= */
   /** Chặt hơn requireAdmin: chưa có hồ sơ (đang chờ duyệt) hay chưa đăng nhập cũng không được. */
   private onlyAdmin(s: KVStorage): void {
@@ -574,7 +706,7 @@ export class DemoSchoolSource implements SchoolSource {
   }
 
   /* ================= sao lưu ================= */
-  private static readonly BACKUP_SKIP = new Set(['session', 'passwords', 'mustChange', 'guardianCodes', 'codeAttempts']);
+  private static readonly BACKUP_SKIP = new Set(['session', 'passwords', 'mustChange', 'guardianCodes', 'codeAttempts', 'loginCards']);
   async backupTables(): Promise<BackupTable[]> {
     const { s } = await this.kv();
     this.onlyAdmin(s);

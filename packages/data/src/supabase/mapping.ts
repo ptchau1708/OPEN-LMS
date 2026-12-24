@@ -83,11 +83,13 @@ export function fromClass(r: Row): ClassInfo {
   const members = arr<Row>(r, 'classMembers', 'class_members');
   const teams = arr<Row>(r, 'classTeams', 'class_teams');
   const students = members.filter((m) => (optStr(m, 'role') ?? 'student') === 'student');
+  const co = members.filter((m) => optStr(m, 'role') === 'teacher').map((m) => str(m, 'userId')).filter((id) => id !== str(r, 'teacherId'));
   return {
     id: str(r, 'id'),
     name: str(r, 'name'),
     grade: num(r, 'grade', undefined, 1) as Grade,
     teacherId: str(r, 'teacherId'),
+    ...(co.length ? { coTeacherIds: co } : {}),
     studentIds: students.map((m) => str(m, 'userId')),
     teams: teams.map((t) => ({
       id: str(t, 'id'),

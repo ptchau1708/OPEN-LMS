@@ -33,6 +33,7 @@ import {
   type ScoreResult,
   type StudentOnThiResult,
 } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignProgress, compareOnThi, buildCards, isTargeted, orderSets, rankRows, summarize, validateAssignment, validateSet, type RoundHistory } from './scoring';
@@ -238,7 +239,7 @@ export class DemoOnThiService implements OnThiService {
   /** Thầy/cô xem / sửa được bài giao: người giao, quản trị, hoặc dạy một lớp được giao. */
   private async canSee(me: Profile, asg: OnThiAssignment): Promise<boolean> {
     if (me.role === 'admin' || asg.createdBy === me.id) return true;
-    const mine = new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    const mine = new Set((await this.ds.listClasses()).filter((c) => teachesClass(c, me.id)).map((c) => c.id));
     return asg.targets.some((t) => mine.has(t.classId));
   }
   private async asgSummary(s: KVStorage, asg: OnThiAssignment, now: Date): Promise<OnThiAssignment> {
@@ -322,7 +323,7 @@ export class DemoOnThiService implements OnThiService {
     if (!set) throw friendly('Không tìm thấy bài luyện này.');
     const classes = (await this.ds.listClasses()).filter((c) => c.grade === set.grade);
     const full = me.role === 'admin' || set.createdBy === me.id;
-    const mine = full ? classes : classes.filter((c) => c.teacherId === me.id);
+    const mine = full ? classes : classes.filter((c) => teachesClass(c, me.id));
     const students = (await Promise.all(mine.map(async (c) => (await this.ds.listStudents(c.id)).map((p) => ({ p, c }))))).flat();
     const all = this.attempts(s).filter((a) => a.setId === setId);
     const items = await this.ds.getItems(set.itemIds);
@@ -370,7 +371,7 @@ export class DemoOnThiService implements OnThiService {
     for (const t of input.targets) {
       const c = classes.find((x) => x.id === t.classId);
       if (!c || c.grade !== input.grade) throw friendly(`Chỉ giao cho lớp ${input.grade}.`);
-      if (me.role !== 'admin' && c.teacherId !== me.id) throw friendly(`Thầy/cô chưa dạy lớp ${c.name}.`);
+      if (me.role !== 'admin' && !teachesClass(c, me.id)) throw friendly(`Thầy/cô chưa dạy lớp ${c.name}.`);
       if (t.studentIds.some((id) => !c.studentIds.includes(id))) throw friendly(`Có học sinh không thuộc lớp ${c.name}.`);
     }
     const list = this.asgs(s);
@@ -412,7 +413,7 @@ export class DemoOnThiService implements OnThiService {
     const asg = this.asgs(s).find((x) => x.id === id);
     if (!asg || !(await this.canSee(me, asg))) throw friendly('Không tìm thấy bài giao này.');
     const people = await this.targetStudents(asg);
-    const mine = me.role === 'admin' || asg.createdBy === me.id ? null : new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    const mine = me.role === 'admin' || asg.createdBy === me.id ? null : new Set((await this.ds.listClasses()).filter((c) => teachesClass(c, me.id)).map((c) => c.id));
     const log = readJson<Record<string, Record<string, string>>>(s, K.remind, {})[asg.id] ?? {};
     const rows = people.filter((x) => !mine || mine.has(x.classId)).map(({ p, classId, className }) => ({
       studentId: p.id, name: p.name, classId, className, extra: asg.extra?.[p.id] ?? 0, ...(log[p.id] ? { remindedAt: log[p.id] } : {}), ...this.progress(s, asg, p.id, now),
@@ -433,7 +434,7 @@ export class DemoOnThiService implements OnThiService {
   private async mayTouch(me: Profile, asg: OnThiAssignment): Promise<Map<string, { p: Profile; classId: string }>> {
     const people = await this.targetStudents(asg);
     const full = me.role === 'admin' || asg.createdBy === me.id;
-    const mine = full ? null : new Set((await this.ds.listClasses()).filter((c) => c.teacherId === me.id).map((c) => c.id));
+    const mine = full ? null : new Set((await this.ds.listClasses()).filter((c) => teachesClass(c, me.id)).map((c) => c.id));
     return new Map(people.filter((x) => !mine || mine.has(x.classId)).map((x) => [x.p.id, x]));
   }
   async extendDue(assignmentId: string, studentIds: string[], dueAt: string | null): Promise<number> {

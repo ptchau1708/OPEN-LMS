@@ -4,8 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import '@openedu/ui/tokens.css';
 import '@openedu/ui/kid.css';
 import './app.css';
-import { DataProvider, initDataSource, installClientErrorHandlers, isChunkLoadError, reportClientError } from '@openedu/data';
-import { KidShell, ErrorBoundary, ErrorScreen } from '@openedu/ui';
+import { DataProvider, getCloudSpeaker, initDataSource, installClientErrorHandlers, isChunkLoadError, reportClientError } from '@openedu/data';
+import { KidShell, ErrorBoundary, ErrorScreen, setCloudSpeaker } from '@openedu/ui';
 import { Start } from './Start';
 
 const GardenTv = lazy(() => import('./garden/GardenTv'));
@@ -20,7 +20,7 @@ function Guard({ children }: { children: ReactNode }) {
   return <ErrorBoundary tone="kid" resetKey={pathname} isStale={isChunkLoadError} onError={(e, stack) => reportClientError('present', e, stack)}>{children}</ErrorBoundary>;
 }
 
-void initDataSource().then(() => root.render(
+void initDataSource().then((ds) => { setCloudSpeaker(getCloudSpeaker(ds)); }).then(() => root.render(
   <StrictMode>
     <DataProvider>
       <BrowserRouter>

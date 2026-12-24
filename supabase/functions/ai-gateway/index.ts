@@ -13,7 +13,8 @@
  *        → { text }  một câu khích lệ ngắn. Không gửi tên/thông tin cá nhân của HS cho nhà cung cấp AI.
  *   task 'hint'            (mọi người) input { itemId, response, attempt: 1..3 }
  *        → { text, provider: 'ai' | 'fallback', level }  gợi ý từng bước khi HS làm sai, KHÔNG lộ đáp án (./hint.ts, docs/PHASE7_AI_HINT.md).
- * Ra luôn có `text` và `provider` ('openrouter' | 'gemini' | 'fallback'; riêng 'hint': 'ai' | 'fallback').
+ *   task 'speak'           (mọi người) input { text, lang } → { url, provider }  đọc thành tiếng cho máy không có giọng tiếng Việt (./speak.ts).
+ * Ra luôn có `text` và `provider` ('openrouter' | 'gemini' | 'fallback'; riêng 'hint': 'ai' | 'fallback'; 'speak' không có `text`).
  *
  * Thứ tự gọi: OpenRouter (OPENROUTER_API_KEY, OPENROUTER_MODEL mặc định google/gemini-2.5-flash)
  *             → Gemini REST (GEMINI_API_KEY, GEMINI_MODEL mặc định gemini-2.5-flash).
@@ -25,8 +26,9 @@ import { HttpError, isObject, type JsonObject, readJsonObject, serveJson } from 
 import { adminClient, fromPgError, isStaff, requireCaller } from '../_shared/supabase.ts';
 import { handleHint } from './hint.ts';
 import { EXTRACT_BODY_MAX_BYTES, handleExtract, type LlmFile } from './extract.ts';
+import { handleSpeak } from './speak.ts';
 
-type Task = 'generate_items' | 'lesson_outline' | 'encourage' | 'hint' | 'extract_items';
+type Task = 'generate_items' | 'lesson_outline' | 'encourage' | 'hint' | 'extract_items' | 'speak';
 type Provider = 'openrouter' | 'gemini' | 'fallback';
 
 const SUBJECT_IDS: readonly SubjectId[] = [
@@ -404,15 +406,16 @@ function fallbackEncourage(mood: string): string {
 /* ------------------------------------------------------------------ */
 /* Hạn mức                                                             */
 /* ------------------------------------------------------------------ */
-function limitFor(bucket: 'generate' | 'encourage' | 'hint'): number {
-  const name = bucket === 'generate' ? 'AI_DAILY_LIMIT_GENERATE' : bucket === 'hint' ? 'AI_DAILY_LIMIT_HINT' : 'AI_DAILY_LIMIT_ENCOURAGE';
-  const fallback = bucket === 'generate' ? 60 : bucket === 'hint' ? 40 : 30;
+type Bucket = 'generate' | 'encourage' | 'hint' | 'speak';
+function limitFor(bucket: Bucket): number {
+  const name = bucket === 'speak' ? 'AI_DAILY_LIMIT_SPEAK' : bucket === 'generate' ? 'AI_DAILY_LIMIT_GENERATE' : bucket === 'hint' ? 'AI_DAILY_LIMIT_HINT' : 'AI_DAILY_LIMIT_ENCOURAGE';
+  const fallback = bucket === 'speak' ? 80 : bucket === 'generate' ? 60 : bucket === 'hint' ? 40 : 30;
   const n = Number(Deno.env.get(name));
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
 /** true nếu lấy được 1 lượt. */
-async function takeQuota(userId: string, bucket: 'generate' | 'encourage' | 'hint'): Promise<boolean> {
+async function takeQuota(userId: string, bucket: Bucket): Promise<boolean> {
   const { data, error } = await adminClient().rpc('ai_quota_take', { p_user: userId, p_bucket: bucket, p_limit: limitFor(bucket) });
   if (error) throw fromPgError(error);
   return typeof data === 'number';
@@ -455,6 +458,28 @@ serveJson(async (req) => {
     return handleHint(req, caller, input, { complete, takeQuota: () => takeQuota(caller.id, 'hint') });
   }
 
+  if (task === 'speak') {
+    const db = adminClient();
+    const store = db.storage.from('noi-dung');
+    const publicUrl = (p: string) => store.getPublicUrl(p).data.publicUrl;
+    return handleSpeak(input, {
+      env: (n) => Deno.env.get(n),
+      // CSDL chưa chạy SQL 42 thì chưa đếm lượt được: coi như chưa mở.
+      takeQuota: () => takeQuota(caller.id, 'speak').catch((e) => { console.error('speak quota', String(e?.message ?? e).slice(0, 200)); return false; }),
+      schoolUsed: async () => {
+        const { data } = await db.from('ai_usage').select('count').eq('bucket', 'speak').eq('day', new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10));
+        return (data ?? []).reduce((a: number, r: { count: number }) => a + Number(r.count ?? 0), 0);
+      },
+      publicUrl,
+      exists: async (p) => (await fetch(publicUrl(p), { method: 'HEAD' }).catch(() => null))?.ok === true,
+      save: async (p, body) => {
+        const { error } = await store.upload(p, body, { contentType: 'audio/wav', upsert: true, cacheControl: '31536000' });
+        if (error) console.error('speak save', error.message);
+        return !error;
+      },
+    });
+  }
+
   if (task === 'extract_items') {
     if (!isStaff(caller)) throw new HttpError(403, 'Chỉ thầy/cô mới dùng được trợ lý soạn bài.', 'forbidden');
     const g = intIn(input.grade, 1, 5, 0);
@@ -470,7 +495,7 @@ serveJson(async (req) => {
   }
 
   if (task !== 'generate_items' && task !== 'lesson_outline') {
-    throw new HttpError(400, 'Tác vụ AI không hợp lệ (generate_items, lesson_outline, encourage, hint, extract_items).', 'bad_task');
+    throw new HttpError(400, 'Tác vụ AI không hợp lệ (generate_items, lesson_outline, encourage, hint, extract_items, speak).', 'bad_task');
   }
   if (!isStaff(caller)) throw new HttpError(403, 'Chỉ thầy/cô mới dùng được trợ lý soạn bài.', 'forbidden');
   const grade = gradeOf(input.grade);

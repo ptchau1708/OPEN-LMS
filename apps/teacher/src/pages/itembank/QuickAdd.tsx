@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { fitSubjectToGrade, skillShort, SUBJECTS, type Grade, type ItemBase, type ItemType, type QPack, type SubjectId } from '@openedu/contracts';
-import { useDataSource, useItems } from '@openedu/data';
+import { useCurrentUser, useDataSource, useItems } from '@openedu/data';
 import type { DraftItem } from '@openedu/data/import';
-import { Btn, Dialog, ErrorNote, Field, Loading, Seg } from '../../components/common';
+import { Btn, Dialog, DraftNote, ErrorNote, Field, Loading, Seg } from '../../components/common';
+import { dropDraft } from '../../lib/draft';
+import { useDraftState } from '../../lib/useDraftState';
 import { cx, typeLabel } from '../../lib/format';
 import { downloadBytes, loadImportLib, readFileBytes, type ImportLib } from './lib';
 import { ReviewScreen } from './Review';
@@ -22,6 +24,11 @@ const TABS: { id: Tab; label: string; hint: string }[] = [
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 interface Defaults { subject: SubjectId; grade: Grade }
+
+/** Chữ đang dán / đang gõ được giữ trên máy tới khi lưu câu hỏi. */
+const useMyId = () => useCurrentUser().data?.id ?? '';
+const pasteKey = (uid: string, mode?: string) => `dan-cau-hoi:${uid}:${mode ?? 'bank'}`;
+const gridKey = (uid: string) => `go-nhanh:${uid}`;
 
 /** "Thêm câu hỏi nhanh": 5 cách nhập, cùng đổ về một màn hình soát. */
 export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack, mode = 'bank' }: {
@@ -44,6 +51,8 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack, 
   const [def, setDef] = useState<Defaults>({ subject: subj0, grade: initial?.grade ?? focus });
   const [review, setReview] = useState<DraftItem[] | null>(null);
   const [notice, setNotice] = useState<string[]>([]);
+  const myId = useMyId();
+  const from = useRef<Tab>('paste');
 
   useEffect(() => {
     if (!open || lib) return;
@@ -61,10 +70,12 @@ export function QuickAddDialog({ open, onClose, initial, onSaved, onAssignPack, 
     const loose = mode === 'dochieu' ? drafts.filter((d) => !d.passage).length : 0;
     const np = new Set(drafts.map((d) => d.passage?.key).filter(Boolean)).size;
     setNotice([...notes, ...(np ? [`Có ${np} bài đọc — học sinh phải đọc hết bài rồi mới làm câu hỏi.`] : []), ...(loose ? [`${loose} câu không thuộc bài đọc nào — sẽ lưu vào Ngân hàng câu hỏi chung.`] : [])]);
+    from.current = tab;
     setReview(drafts);
   };
 
-  if (review && lib) return <ReviewScreen lib={lib} drafts={review} notes={notice} onBack={() => setReview(null)} onClose={close} onSaved={onSaved} onAssignPack={onAssignPack} />;
+  if (review && lib) return <ReviewScreen lib={lib} drafts={review} notes={notice} onBack={() => setReview(null)} onClose={close} onAssignPack={onAssignPack}
+    onSaved={(n, packs) => { if (from.current === 'paste') dropDraft(pasteKey(myId, mode)); if (from.current === 'grid') dropDraft(gridKey(myId)); onSaved?.(n, packs); }} />;
 
   return (
     <Dialog open onClose={close} title={mode === 'dochieu' ? 'Tải bài đọc và câu hỏi đọc hiểu' : 'Thêm câu hỏi nhanh'} full>
@@ -245,7 +256,7 @@ Lời giải: 6 × 4 = 24 (cm).
 Đáp án: 1.B 2.A`;
 
 function PastePane({ lib, def, onDrafts, mode }: PaneProps) {
-  const [text, setText] = useState('');
+  const [text, setText, draft] = useDraftState(pasteKey(useMyId(), mode), () => '');
   const [withPassage, setWithPassage] = useState(true);
   const sample = mode === 'dochieu' ? lib.DOCHIEU_TEMPLATE_LINES.join('\n') : SAMPLE;
   const res = text.trim() ? lib.parseQuestionText(text, def) : null;
@@ -261,6 +272,7 @@ function PastePane({ lib, def, onDrafts, mode }: PaneProps) {
   return (
     <div className="tc-qb-cols">
       <div className="tc-stack">
+        {draft.restored ? <DraftNote onDrop={draft.reset}>Đề dán lần trước vẫn còn, chưa lưu.</DraftNote> : null}
         <Field label="Dán đề vào đây" help="Chép từ Word, PDF (loại chọn được chữ), Zalo, trang web… Không cần sửa trước.">
           <textarea className="tc-input tc-qb-paste" rows={16} value={text} placeholder={sample} onChange={(e) => setText(e.target.value)} data-testid="qb-paste" />
         </Field>
@@ -300,7 +312,7 @@ function NeedsKey({ goTab }: { goTab: (t: Tab) => void }) {
   return (
     <div className="tc-alert tc-alert--info tc-qb-needkey" role="alert">
       <span>
-        <strong>Cách này cần khóa AI.</strong> Máy chủ của trường chưa được cài khóa AI (quản trị viên đặt <code>OPENROUTER_API_KEY</code> hoặc <code>GEMINI_API_KEY</code> cho Edge Function <code>ai-gateway</code>).
+        <strong>Cách này cần khóa AI.</strong> Máy chủ của trường chưa được cài khóa AI, thầy/cô nhờ quản trị trường cài giúp.
         Trong lúc chờ, thầy/cô dùng cách không cần AI:
       </span>
       <span className="tc-row tc-wrap">
@@ -472,8 +484,8 @@ interface GridRow { key: number; q: string; o: string[]; c: number }
 const blankRow = (key: number): GridRow => ({ key, q: '', o: ['', '', '', ''], c: -1 });
 
 function GridPane({ lib, def, onDrafts }: PaneProps) {
-  const [rows, setRows] = useState<GridRow[]>(() => [blankRow(1), blankRow(2), blankRow(3)]);
-  const seq = useRef(4);
+  const [rows, setRows, draft] = useDraftState<GridRow[]>(gridKey(useMyId()), () => [blankRow(1), blankRow(2), blankRow(3)]);
+  const seq = useRef(Math.max(3, ...rows.map((r) => r.key)) + 1);
   const table = useRef<HTMLTableElement>(null);
   const filled = rows.filter((r) => r.q.trim() || r.o.some((x) => x.trim()));
   const set = (key: number, p: Partial<GridRow>): void => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
@@ -496,6 +508,7 @@ function GridPane({ lib, def, onDrafts }: PaneProps) {
   };
   return (
     <div className="tc-stack">
+      {draft.restored ? <DraftNote onDrop={draft.reset}>Các câu gõ lần trước vẫn còn, chưa lưu.</DraftNote> : null}
       <p className="tc-small tc-muted">Mỗi dòng một câu trắc nghiệm: gõ câu hỏi, 4 lựa chọn, bấm chọn đáp án đúng. Nhấn <kbd>Enter</kbd> để sang dòng mới. Bỏ trống C, D nếu chỉ có 2 lựa chọn.</p>
       <div className="tc-tablewrap">
         <table className="tc-table tc-qb-grid" ref={table}>

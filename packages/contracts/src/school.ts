@@ -196,6 +196,42 @@ export interface SchoolUser {
   grade?: Grade;
   /** GV: các lớp chủ nhiệm. */
   classIds?: string[];
+  /** GV: các lớp cùng dạy (không chủ nhiệm). */
+  coClassIds?: string[];
+  /** Đang bị khoá (SQL 42). */
+  locked?: boolean;
+  lockReason?: string;
+  lockedAt?: string;
+}
+
+export interface SaveUserInput {
+  id: string;
+  name?: string;
+  /** Học sinh: lớp mới; null = đưa ra khỏi lớp; không gửi = giữ nguyên. */
+  classId?: string | null;
+}
+
+export interface LockInput {
+  userId: string;
+  locked: boolean;
+  /** Người bị khoá đọc được lí do này. */
+  reason?: string;
+  /** Đưa khỏi các lớp (học sinh chuyển trường, giáo viên nghỉ dạy). */
+  leave?: boolean;
+}
+
+/** Thẻ QR đăng nhập vừa làm (mã chỉ có ở lần này; làm lại thì thẻ cũ hết dùng). */
+export interface LoginCard {
+  userId: string;
+  name: string;
+  username?: string;
+  className?: string;
+  token: string;
+}
+export interface LoginCardInfo {
+  userId: string;
+  issuedAt: string;
+  lastUsedAt?: string;
 }
 
 export interface SaveClassInput {
@@ -204,6 +240,8 @@ export interface SaveClassInput {
   name: string;
   grade: Grade;
   teacherId?: string | null;
+  /** Danh sách đầy đủ giáo viên cùng dạy; không gửi = giữ nguyên (chỉ bỏ chủ nhiệm cũ). */
+  coTeacherIds?: string[];
 }
 
 /** Phiếu tài khoản để in (mật khẩu chỉ hiện một lần). */
@@ -300,6 +338,18 @@ export interface SchoolSource {
   /** Danh sách "Họ tên" → tài khoản HS (tên đăng nhập kiểu an4a1 + mật khẩu). */
   bulkCreateStudents(classId: string, names: string[]): Promise<AccountSlip[]>;
   resetPassword(userId: string): Promise<AccountSlip>;
+  /** Sửa họ tên, chuyển lớp (SQL 42). */
+  saveUser(input: SaveUserInput): Promise<SchoolUser>;
+  /** Chuyển nhiều em sang lớp khác (null = ra khỏi lớp). Trả về số em. */
+  moveStudents(studentIds: string[], classId: string | null): Promise<number>;
+  setLock(input: LockInput): Promise<SchoolUser>;
+
+  /* ---- thẻ QR đăng nhập (SQL 42): GV chủ nhiệm, quản trị ---- */
+  issueLoginCards(studentIds: string[]): Promise<LoginCard[]>;
+  revokeLoginCards(studentIds: string[]): Promise<void>;
+  listLoginCards(classId: string): Promise<LoginCardInfo[]>;
+  /** Học sinh: đăng nhập bằng mã trên thẻ. */
+  signInWithCard(token: string): Promise<Profile>;
 
   /* ---- tự đăng kí, chờ duyệt ---- */
   /** Người mới tự đăng kí → đăng nhập luôn, nhưng chỉ thấy màn chờ (Profile.approval) tới khi quản trị duyệt. */

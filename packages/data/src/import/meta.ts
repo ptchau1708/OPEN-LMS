@@ -63,13 +63,21 @@ function codeHit(c: string): string | undefined {
 
 const normText = (s: string): string => fold(s).replace(/[.;,!?…"“”'‘’]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+/** Tên / nội dung kĩ năng đã chuẩn hoá: mỗi câu trong tệp đều so với cả danh mục, nên chỉ tính một lần. */
+const skillNames = new Map<string, string>();
+const normSkill = (s: string): string => {
+  let n = skillNames.get(s);
+  if (n === undefined) skillNames.set(s, n = normText(s));
+  return n;
+};
+
 function textHit(t: string, ctx?: { subject?: SubjectId; grade?: Grade }): string | undefined {
   const f = normText(t);
   if (f.length < 4) return undefined;
   const all = Object.values(SKILL_BY_CODE) as Skill[];
   const visible = new Set(SKILLS.map((s) => s.code));
   const near = (s: Skill): boolean => (!ctx?.subject || s.subject === ctx.subject) && (!ctx?.grade || s.grade === ctx.grade);
-  const eq = (s: Skill): boolean => normText(s.short) === f || normText(s.text) === f;
+  const eq = (s: Skill): boolean => normSkill(s.short) === f || normSkill(s.text) === f;
   for (const pool of [all.filter((s) => near(s) && visible.has(s.code)), all.filter(near), all.filter((s) => visible.has(s.code)), all]) {
     const hits = [...new Set(pool.filter(eq).map((s) => s.code))];
     if (hits.length === 1) return hits[0];

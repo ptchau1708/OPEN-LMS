@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Choice, Grade, Item, ItemBase } from '@openedu/contracts';
 import { hintLeak, subjectGroupsFor, subjectLabelFor } from '@openedu/contracts';
 import { Media } from '@openedu/ui';
+import { AudioField, ImagePickButton, isUploadedMedia, PickError, useImagePick } from './media';
 import { blankIds } from './text';
 import '../styles.css';
 
@@ -72,16 +73,21 @@ export function MediaInput({ value, onChange, placeholder = 'URL ảnh hoặc em
   onChange: (v: string | undefined) => void;
   placeholder?: string;
 }) {
+  const pick = useImagePick(onChange);
+  const mine = isUploadedMedia(value);
   return (
-    <span className="ae-ed-media">
+    <span className="ae-ed-media" onPaste={pick.onPaste}>
       <span className="ae-ed-media__preview" aria-hidden="true">{value ? <Media src={value} alt="" size={value.startsWith('emoji:') ? 22 : 36} fit="cover" /> : null}</span>
       <input
         className="ae-ed-input"
-        value={imageDisplay(value)}
-        placeholder={placeholder}
+        value={mine ? '' : imageDisplay(value)}
+        placeholder={mine ? 'Ảnh đã tải lên' : placeholder}
         onChange={(e) => onChange(toImageValue(e.target.value))}
         spellCheck={false}
       />
+      <ImagePickButton pick={pick} />
+      {mine ? <button type="button" className="ae-ed-btn ae-ed-pick" aria-label="Bỏ ảnh" onClick={() => onChange(undefined)}>✕</button> : null}
+      <PickError error={pick.error} />
     </span>
   );
 }
@@ -350,12 +356,13 @@ export function CommonFieldsEditor({ item, onChange }: { item: Item; onChange: (
             <option value="en-US">Tiếng Anh (en-US)</option>
           </select>
         </EdField>
-        <EdField label="Ảnh minh hoạ" help="Dán URL ảnh hoặc gõ một emoji.">
+        <EdField label="Ảnh minh hoạ" help="Tải ảnh từ máy, dán ảnh (Ctrl+V), dán địa chỉ ảnh hoặc gõ một emoji.">
           <MediaInput value={item.prompt.image} onChange={(v) => upPrompt({ image: v })} />
         </EdField>
-        <EdField label="Âm thanh đọc sẵn (URL, tuỳ chọn)">
-          <input className="ae-ed-input" value={item.prompt.audio ?? ''} placeholder="https://…/doc-de.mp3" spellCheck={false} onChange={(e) => upPrompt({ audio: e.target.value })} />
-        </EdField>
+        <div className="ae-ed-field">
+          <span className="ae-ed-label">Âm thanh đọc sẵn (tuỳ chọn)</span>
+          <AudioField value={item.prompt.audio ?? ''} onChange={(v) => upPrompt({ audio: v })} />
+        </div>
       </div>
 
       <div className="ae-ed-grid">

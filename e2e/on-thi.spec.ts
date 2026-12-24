@@ -214,6 +214,51 @@ test.describe('Ôn thi — giáo viên', () => {
     await expect(page.getByTestId('ot-sets').locator('tbody tr').nth(2)).toContainText('Bài luyện từ Word');
   });
 
+  test('chọn nhiều tệp Word một lần: tệp hỏng để lại, tệp tốt vẫn tạo; nhớ kiểu VIOEDU', async ({ page }) => {
+    const w = watchErrors(page);
+    await teacherLogin(page, 'thayquang');
+    await openAllNav(page);
+    await page.getByRole('link', { name: 'Ôn thi', exact: true }).click();
+    await page.getByRole('button', { name: 'Ôn thi Đấu trường VIOEDU' }).click();
+    const rows = page.getByTestId('ot-sets').locator('tbody tr');
+    await expect(rows).toHaveCount(2);
+    const dl = page.waitForEvent('download');
+    await page.getByTestId('ot-template').click();
+    const buffer = readFileSync((await (await dl).path())!);
+    const mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    await page.getByTestId('ot-import-open').click();
+    await expect(page.getByTestId('ot-style')).toHaveValue('vio');
+    await page.getByTestId('ot-file').setInputFiles([
+      { name: 'Vòng 10.docx', mimeType, buffer }, { name: 'Vòng 2.docx', mimeType, buffer }, { name: 'Hỏng.docx', mimeType, buffer: Buffer.from('không phải tệp Word') },
+    ]);
+    const files = page.getByTestId('ot-files').locator(':scope > li');
+    await expect(files).toHaveCount(3);
+    await expect(files.nth(0)).toContainText('Cần sửa');
+    await expect(files.nth(1).getByRole('textbox')).toHaveValue('Vòng 2'); // xếp theo tên, 2 trước 10
+    await files.nth(2).getByRole('textbox').fill('Vòng 10 – Toán');
+    await files.nth(1).getByRole('button', { name: 'Xem câu' }).click();
+    await expect(files.nth(1).getByTestId('ot-qlist')).toBeVisible();
+    await files.nth(1).getByRole('button', { name: 'Ẩn câu' }).click();
+    await shot(page, 'gv-on-thi-nhieu-tep');
+    await expect(page.getByTestId('ot-create')).toContainText('Tạo 2 bài luyện');
+    await page.getByTestId('ot-create').click();
+    await expect(files.filter({ hasText: 'Đã tạo' })).toHaveCount(2);
+    await expect(page.getByTestId('ot-create')).toBeDisabled();
+    await page.getByRole('button', { name: 'Xong' }).click();
+    await expect(page.getByText('Đã tạo 2 bài luyện Đấu trường VIOEDU.')).toBeVisible();
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(2)).toContainText('Vòng 2');
+    await expect(rows.nth(3)).toContainText('Vòng 10 – Toán');
+
+    // Mở một bài rồi quay lại, hoặc tải lại trang: vẫn ở kiểu VIOEDU.
+    await rows.nth(3).getByRole('button', { name: 'Kết quả' }).click();
+    await page.getByRole('button', { name: 'Danh sách' }).click();
+    await expect(rows).toHaveCount(4);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Ôn thi Đấu trường VIOEDU' })).toHaveAttribute('aria-pressed', 'true');
+    w.expectClean();
+  });
+
   test('kết quả cả khối, tỉ lệ đúng theo câu, sửa mức đạt', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');

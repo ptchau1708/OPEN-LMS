@@ -1,8 +1,8 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, useLocation } from 'react-router';
-import { ErrorBoundary, ErrorScreen } from '@openedu/ui';
-import { DataProvider, consumeHandoff, initDataSource, installClientErrorHandlers, isChunkLoadError, reportClientError } from '@openedu/data';
+import { ErrorBoundary, ErrorScreen, setCloudSpeaker } from '@openedu/ui';
+import { DataProvider, consumeHandoff, getCloudSpeaker, initDataSource, installClientErrorHandlers, isChunkLoadError, reportClientError } from '@openedu/data';
 import '@openedu/ui/tokens.css';
 import '@openedu/ui/kid.css';
 import './styles/app.css';
@@ -22,7 +22,7 @@ function Guard({ children }: { children: ReactNode }) {
 }
 
 // Đăng nhập chung: nhận phiên app học sinh chuyển sang (phần #oe_s=…) trước khi vẽ — docs/DANG_NHAP_CHUNG.md.
-void initDataSource().then((ds) => consumeHandoff(ds)).then(() => root.render(
+void initDataSource().then((ds) => { setCloudSpeaker(getCloudSpeaker(ds)); return consumeHandoff(ds); }).then(() => root.render(
   <StrictMode>
     <DataProvider>
       <BrowserRouter>

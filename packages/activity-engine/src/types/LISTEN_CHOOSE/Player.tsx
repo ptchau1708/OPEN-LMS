@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Icon, MascotBubble, speak, stopSpeaking, voicesReady } from '@openedu/ui';
+import { Icon, MascotBubble, speak, speechSlack, stopSpeaking, voicesReady } from '@openedu/ui';
 import type { TypePlayerProps } from '../../shared/typeApi';
 import { subjectColorVar } from '../../shared/PromptView';
 import { OptionGrid } from '../MCQ/OptionGrid';
@@ -16,7 +16,7 @@ function ListenButton({ text, lang, audio, autoPlay, accent }: { text: string; l
 
   const play = useCallback(() => {
     window.clearTimeout(endTimer.current);
-    const ok = speak(text, { lang, audioUrl: audio, onEnd: () => setPlaying(false) });
+    const ok = speak(text, { lang, audioUrl: audio, onEnd: () => setPlaying(false), onFail: () => { setPlaying(false); setNoVoice(true); } });
     if (!ok) {
       setNoVoice(true);
       setPlaying(false);
@@ -26,7 +26,7 @@ function ListenButton({ text, lang, audio, autoPlay, accent }: { text: string; l
     setPlaying(true);
     setPlayed(true);
     // phòng khi trình duyệt không báo onEnd
-    endTimer.current = window.setTimeout(() => setPlaying(false), Math.min(15000, 1800 + text.length * 160));
+    endTimer.current = window.setTimeout(() => setPlaying(false), Math.min(15000, 1800 + text.length * 160) + (audio ? 0 : speechSlack(lang)));
   }, [text, lang, audio]);
 
   useEffect(() => {

@@ -86,13 +86,16 @@ function Tt27Card({ t }: { t: ParentTt27 }) {
       </ul>
       {(t.qualities.length > 0 || t.competencies.length > 0) && (
         <div className="ln-pt__chips">
-          {t.qualities.map((x) => <span key={x.key} className="ln-pp-chip">{TT27_QUALITY_LABEL[x.key as Tt27Quality]}: {TT27_RATING_LABEL[x.rating]}</span>)}
-          {t.competencies.map((x) => <span key={x.key} className="ln-pp-chip">{TT27_COMPETENCY_LABEL[x.key as Tt27Competency]}: {TT27_RATING_LABEL[x.rating]}</span>)}
+          {t.qualities.map((x) => <span key={x.key} className={`ln-pp-chip ln-pp-chip--r${RATE[x.rating]}`}>{TT27_QUALITY_LABEL[x.key as Tt27Quality]}: {TT27_RATING_LABEL[x.rating]}</span>)}
+          {t.competencies.map((x) => <span key={x.key} className={`ln-pp-chip ln-pp-chip--r${RATE[x.rating]}`}>{TT27_COMPETENCY_LABEL[x.key as Tt27Competency]}: {TT27_RATING_LABEL[x.rating]}</span>)}
         </div>
       )}
     </section>
   );
 }
+
+/** Tốt / Đạt / Cần cố gắng → màu nhãn. */
+const RATE = { T: 'tot', Đ: 'dat', C: 'cang' } as const;
 
 /** Ghi chép thầy/cô cho phụ huynh xem (Thông tin bổ sung — chỉ những mục thầy/cô đánh dấu chia sẻ). */
 function TeacherNotes({ childId }: { childId: string }) {

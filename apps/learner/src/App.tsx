@@ -29,6 +29,7 @@ const ChangePassword = lazy(() => import('./pages/account/Password'));
 const ForgotPassword = lazy(() => import('./pages/account/Password').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPassword = lazy(() => import('./pages/account/Password').then((m) => ({ default: m.ResetPasswordPage })));
 const SignUp = lazy(() => import('./pages/account/SignUp'));
+const VaoThe = lazy(() => import('./pages/account/VaoThe'));
 const Waiting = lazy(() => import('./pages/account/Waiting'));
 const ForcedChange = lazy(() => import('./pages/account/Password').then((m) => ({ default: m.ForcedChange })));
 const Remediation = lazy(() => import('./pages/Remediation'));
@@ -63,7 +64,7 @@ export function App() {
   useEffect(() => { setSoundEnabled(s.sound); }, [s.sound]);
   // Cửa sổ /ket-noi (app ngoài mở): không hiện màn chúc mừng che mất màn xin phép.
   const path = useLocation().pathname;
-  const quiet = path === '/ket-noi' || path === '/lti/auth';
+  const quiet = path === '/ket-noi' || path === '/lti/auth' || path === '/vao-the';
   // Tự đăng kí, quản trị chưa duyệt → chỉ thấy màn chờ, ở mọi địa chỉ (docs/DUYET_TAI_KHOAN.md).
   if (me?.approval) {
     return (
@@ -79,6 +80,7 @@ export function App() {
         <CatalogGate enabled={!!me}>
         <Routes>
           <Route path="/dang-nhap" element={<Login />} />
+          <Route path="/vao-the" element={<VaoThe />} />
           <Route path="/dang-ky" element={<SignUp />} />
           <Route path="/phu-huynh/lien-ket" element={<ParentLink />} />
           <Route path="/quen-mat-khau" element={<ForgotPassword />} />

@@ -1,7 +1,7 @@
 /** Hook React Query cho Phase 5 (khóa bắt đầu bằng 'school'). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import type { CreateTeacherInput, Grade, ParentRegisterInput, ReportRange, Role, SaveClassInput, SchoolSettings, SchoolSource, SignupDecision, SignupInput, SignupStatus, SubjectId } from '@openedu/contracts';
+import type { CreateTeacherInput, Grade, LockInput, ParentRegisterInput, ReportRange, Role, SaveClassInput, SaveUserInput, SchoolSettings, SchoolSource, SignupDecision, SignupInput, SignupStatus, SubjectId } from '@openedu/contracts';
 import { qk, useCurrentUser, useDataSource } from '../react';
 import { getSchoolSource } from './source';
 
@@ -16,6 +16,8 @@ export const schoolKeys = {
   users: (f?: { role?: Role; classId?: string }) => ['school', 'users', f ?? {}] as const,
   signups: (status: SignupStatus) => ['school', 'signups', status] as const,
   signupCount: ['school', 'signups', 'count'] as const,
+  loginCardsAll: ['school', 'loginCards'] as const,
+  loginCards: (classId: string) => ['school', 'loginCards', classId] as const,
 };
 
 export function useSchoolSource(): SchoolSource {
@@ -115,6 +117,49 @@ export function useSaveClass() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: SaveClassInput) => s.saveClass(v), onSuccess: () => invalidateRoster(qc) });
 }
+/* ---- sửa, chuyển lớp, khoá tài khoản; thẻ QR (SQL 42) ---- */
+export function useSaveUser() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: SaveUserInput) => s.saveUser(v), onSuccess: () => invalidateRoster(qc) });
+}
+export function useMoveStudents() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { studentIds: string[]; classId: string | null }) => s.moveStudents(v.studentIds, v.classId), onSuccess: () => invalidateRoster(qc) });
+}
+export function useSetLock() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: LockInput) => s.setLock(v), onSuccess: () => invalidateRoster(qc) });
+}
+export function useLoginCards(classId: string | undefined, enabled = true) {
+  const s = useSchoolSource();
+  return useQuery({ queryKey: schoolKeys.loginCards(classId ?? ''), queryFn: () => s.listLoginCards(classId!), enabled: !!classId && enabled, retry: false });
+}
+export function useIssueLoginCards() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (ids: string[]) => s.issueLoginCards(ids), onSuccess: () => void qc.invalidateQueries({ queryKey: schoolKeys.loginCardsAll }) });
+}
+export function useRevokeLoginCards() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (ids: string[]) => s.revokeLoginCards(ids), onSuccess: () => void qc.invalidateQueries({ queryKey: schoolKeys.loginCardsAll }) });
+}
+/** Học sinh vào bằng thẻ QR. Xong thì bỏ mọi dữ liệu của người dùng máy trước đó. */
+export function useCardSignIn() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => s.signInWithCard(token),
+    onSuccess: (p) => {
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+      qc.setQueryData(qk.me, p);
+    },
+  });
+}
+
 export function useCreateTeacher() {
   const s = useSchoolSource();
   const qc = useQueryClient();

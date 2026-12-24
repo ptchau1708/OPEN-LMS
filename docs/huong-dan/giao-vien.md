@@ -51,7 +51,7 @@
 ![Tìm nhanh](img/gv-18-tim-nhanh.png)
 
 **Cài đặt cá nhân** (bấm tên mình → *Cài đặt cá nhân*):
-- **Khối ưu tiên** (mặc định lớp 5): khối thầy/cô dạy nhiều nhất. Ngân hàng câu hỏi, Bài giảng lọc sẵn khối này; tạo câu
+- **Khối ưu tiên** (tự lấy theo lớp thầy/cô dạy, đổi được): Ngân hàng câu hỏi, Bài giảng lọc sẵn khối này; tạo câu
   hỏi, bài giảng, tiêu chí, ma trận chọn sẵn khối này; lớp thuộc khối này đứng đầu danh sách.
 - **Thông báo trên điện thoại**: bật để nhận tin ngay cả khi không mở app (cần cài app lên màn hình chính).
 
@@ -102,7 +102,10 @@
    đọc thành tiếng, que tính…).
 3. Lấy câu có sẵn từ **Ngân hàng câu hỏi** (gồm câu đã chuyển từ app cũ) hoặc bấm **AI gợi ý** để AI soạn nháp —
    **luôn đọc lại và sửa** trước khi dùng.
-4. Có bài dạng tệp **H5P, SCORM hoặc HTML5** (.zip)? Bấm **Nhập gói HTML5…** để đưa vào, rồi giao như bài thường.
+   **Ảnh**: bấm **Tải ảnh** để lấy ảnh từ máy (tự thu nhỏ), hoặc dán bằng Ctrl+V. **Âm thanh** của câu hỏi: **Ghi âm giọng tôi** hoặc tải tệp.
+   Không dùng ảnh có mặt học sinh: ai có địa chỉ ảnh cũng xem được.
+4. Có bài dạng tệp **H5P, SCORM hoặc HTML5** (.zip)? Bấm **Nhập gói HTML5…** → chọn tệp → đợi tải xong, rồi giao như bài thường.
+   Nút báo chưa mở máy chủ? Nhờ quản trị cài theo `docs/KHO_ANH_AM_THANH.md`.
 5. Bấm **Xem thử** như học sinh, rồi **Lưu / Xuất bản**.
 
 ![Danh sách bài giảng](img/gv-02-bai-giang.png)
@@ -132,6 +135,8 @@ Máy tự nhận môn, lớp, kĩ năng; đề không ghi lớp thì dùng khố
 
 Mẹo viết đề Word: mỗi câu bắt đầu `Câu 1:`; lựa chọn `A.` `B.`…; dòng `Đáp án: B`; thêm `Hướng dẫn:` (gợi ý cách làm,
 **không ghi đáp án**) và `Lời giải:` (từng bước). Mẫu Word đủ các dạng có ở nút *Tải mẫu Word*.
+
+Đang dán hay gõ dở mà đóng hộp hoặc rời trang: mở lại vẫn còn. Bấm **Hủy** mới bỏ hẳn. Khi chấm bài, soạn ma trận đề, bài viết, thảo luận cũng vậy.
 
 **Dùng câu đã chọn** (tích ô đầu mỗi câu): **Tạo gói / giao cho học sinh** (mục [6](#6-gói-câu-hỏi)) ·
 **Chơi trực tiếp** (mục [12](#12-đố-vui-trực-tiếp)) · **Đưa vào Đấu trường** (mục [13](#13-đấu-trường)).
@@ -204,8 +209,9 @@ Chỉ mô phỏng dạng câu và cách chấm, không phải đề thi thật.
 
 1. Chọn kiểu (**Ôn thi Trạng Nguyên** / **Ôn thi Đấu trường VIOEDU**) và khối → **Tải tệp Word mẫu**.
 2. Soạn câu theo mẫu (mỗi câu `Câu N:` + `Dạng: …`; `Môn:`, `Lớp:` một lần ở đầu). Mỗi tệp là **một bài luyện**.
-3. **Tạo bài từ tệp Word** → soát câu → đặt tên, thời gian, điểm mỗi câu, mức đạt, khoá thứ tự, bảng xếp hạng, cho xem
-   đáp án; chọn *Cả khối tự luyện* hoặc *Chỉ dùng để giao*.
+3. **Tạo bài từ tệp Word** → chọn một tệp, nhiều tệp hoặc **Chọn cả thư mục** (trên máy tính) → soát câu → đặt tên, thời gian, điểm mỗi câu, mức đạt, khoá thứ tự, bảng xếp hạng, cho xem
+   đáp án; chọn *Cả khối tự luyện* hoặc *Chỉ dùng để giao*. Nhiều tệp thì mỗi tệp thành một bài, tạo trong một lần bấm;
+   thời gian và mức đạt đặt theo số câu, sửa được ở từng bài. App nhớ kiểu bài luyện thầy/cô xem lần trước.
 4. **Kết quả**: điểm từng em, tỉ lệ đúng theo câu (3 câu nhiều em sai nhất tô cam).
 
 **Giao bài ôn** (nhiều vòng): chọn chuỗi bài làm các vòng (1–20) → lớp / từng em → mở lúc, hạn nộp → số lần mỗi vòng →
@@ -409,6 +415,9 @@ Mở từ **Chấm bài → Bài nộp & lưu trữ** hoặc thanh bên.
 ## 21. Lớp học
 - Danh sách học sinh: tên, **tên đăng nhập**, bạn đồng hành, tổ. Nút **Hồ sơ**, **Cấp lại mật khẩu** (GVCN cấp
   cho HS lớp mình; app hỏi xác nhận rồi mới đổi → in phiếu).
+- **Thẻ QR** (lớp 1, lớp 2): chọn em → **Làm thẻ và in**. Em quét thẻ là vào học, không gõ mật khẩu. Giữ thẻ như phiếu mật khẩu;
+  mất thẻ thì làm thẻ mới hoặc **Thu hồi**.
+- Thầy/cô bộ môn được quản trị thêm vào lớp cũng thấy lớp ở đây và dạy bình thường. Thêm học sinh, cấp mật khẩu, thẻ QR là việc của GVCN.
 - **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
 - **Bản đồ kiến thức** của lớp: mục 22.
 
@@ -460,7 +469,7 @@ hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được tr�
 
 ## 26. Điểm danh
 **Điểm danh** → ngày hôm nay → mặc định *Có mặt*, bấm vào em để đổi: **Vắng có phép / Vắng không phép / Muộn** →
-**Lưu**. Phụ huynh thấy điểm danh của con (vắng học được báo ngay, nếu lớp bật).
+**Lưu**. Trên điện thoại mỗi em một dòng: **M** muộn, **P** vắng có phép, **K** vắng không phép. Phụ huynh thấy điểm danh của con (vắng học được báo ngay, nếu lớp bật).
 
 ![Điểm danh](img/gv-11-diem-danh.png)
 

@@ -64,7 +64,7 @@ export function SimpleField({ genre, body, value, onChange, mid, onMid }: {
     <Section title="Bài đọc nhiều mức — bản dễ, bản vừa" sub="Cùng nội dung, ba mức khó: bản dễ (câu ngắn, từ quen) · bản vừa · bản đầy đủ (bài gốc)." on={!!value.trim() || !!mid.trim()} testId="dh-d2-simple">
       <LevelText label="Bản dễ" hint="Viết lại bài bằng câu ngắn, từ quen." genre={genre} body={body} value={value} onChange={onChange} testId="simple" />
       <LevelText label="Bản vừa" hint="Không bắt buộc: giữ phần lớn câu của bài gốc, thay vài từ khó, tách câu dài." genre={genre} body={body} value={mid} onChange={onMid} testId="mid" />
-      <p className="tc-small tc-muted">Học sinh chọn bản để đọc (Bản dễ · Bản vừa · Bản đầy đủ). Cách đọc của bài giao (hoặc hồ sơ em) có thể mở sẵn <b>bản dễ</b> hoặc <b>bản vừa</b> trước; em vẫn chuyển sang bản khác được. Bản vừa cần chạy SQL 37.</p>
+      <p className="tc-small tc-muted">Học sinh chọn bản để đọc (Bản dễ · Bản vừa · Bản đầy đủ). Cách đọc của bài giao (hoặc hồ sơ em) có thể mở sẵn <b>bản dễ</b> hoặc <b>bản vừa</b> trước; em vẫn chuyển sang bản khác được.</p>
     </Section>
   );
 }
@@ -97,7 +97,7 @@ export function ImageField({ value, onChange }: { value: PassageImage; onChange:
           onBlur={() => { const t = link.trim(); if (t && !linkBad) onChange({ path: t, url: t }); }} aria-label="Link ảnh minh hoạ" data-testid="dh-image-url" />
       </div>
       {linkBad ? <p className="tc-small tc-warn">Link ảnh phải bắt đầu bằng https://</p> : null}
-      <p className="tc-small tc-muted">Ảnh được nén nhỏ (JPEG) trước khi lưu. Chọn ảnh tự chụp / tự vẽ hoặc ảnh được phép dùng. Ảnh tải lên cần chạy SQL 37.</p>
+      <p className="tc-small tc-muted">Ảnh được nén nhỏ (JPEG) trước khi lưu. Chọn ảnh tự chụp / tự vẽ hoặc ảnh được phép dùng.</p>
       <ErrorNote error={up.error} />
     </Section>
   );

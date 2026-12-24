@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Exam, ExamReportStudent } from '@openedu/contracts';
 import { cleanEssayPoints, useGradeEssays } from '@openedu/data';
-import { Avatar, Btn, Dialog } from '../../components/common';
+import { Avatar, Btn, Dialog, DraftNote } from '../../components/common';
+import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 import { fmtDateTime } from '../../lib/format';
 import { fmtPoints } from './shared';
 
@@ -39,8 +40,15 @@ export function EssayGrader({ exam, students, startId, onClose, onSaved }: { exa
   const [draft, setDraft] = useState<Draft>({});
   const [err, setErr] = useState<string | null>(null);
   const grade = useGradeEssays();
-  useEffect(() => { setDraft(draftOf(exam, s)); setErr(null); }, [exam, s?.student.id, a?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const draftKey = a ? `tu-luan:${exam.id}:${a.id}` : '';
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const mine = draftKey ? readDraft<Draft>(draftKey) : null;
+    setDraft(mine ?? draftOf(exam, s)); setRestored(!!mine); setErr(null);
+  }, [exam, s?.student.id, a?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Giữ phần đang chấm trên máy tới khi bấm Lưu. */
+  const put = (id: string, v: Draft[string]) => { const next = { ...draft, [id]: v }; setDraft(next); if (draftKey) writeDraft(draftKey, next); };
   const go = (d: number) => {
     const n = queue[idx + d];
     if (n) setCur(n.student.id);
@@ -65,6 +73,7 @@ export function EssayGrader({ exam, students, startId, onClose, onSaved }: { exa
     if (!Object.keys(grades).length) { setErr('Nhập điểm ít nhất một câu.'); return; }
     grade.mutate({ attemptId: a.id, grades }, {
       onSuccess: (res) => {
+        dropDraft(draftKey); setRestored(false);
         const name = s?.student.name ?? '';
         onSaved(res.essayPending ? `Đã lưu điểm tự luận của ${name} (còn câu chưa chấm).` : `Đã chấm xong ${name}: ${res.score10 ?? '–'} điểm.`);
         if (andNext) {
@@ -93,6 +102,7 @@ export function EssayGrader({ exam, students, startId, onClose, onSaved }: { exa
         <div className="ex-grade">
           <p className="tc-row tc-small tc-muted"><Avatar mascot={s.student.avatarMascot} color={s.student.avatarColor} size={28} /> Nộp {fmtDateTime(a.submittedAt ?? undefined)} · đề {a.variant}{a.essayPending ? <span className="tc-chip tc-chip--warn ex-ml">Chờ chấm tự luận</span> : <span className="tc-chip tc-chip--ok ex-ml">Đã chấm · {a.score10} điểm</span>}</p>
           {err ? <div className="tc-alert tc-alert--error" role="alert">{err}</div> : null}
+          {restored ? <DraftNote onDrop={() => { dropDraft(draftKey); setDraft(draftOf(exam, s)); setRestored(false); }}>Còn phần chấm dở của em này, chưa lưu.</DraftNote> : null}
           {essays.map((e, i) => {
             const ans = a.essayAnswers?.[e.id];
             const d = draft[e.id] ?? { points: '', comment: '' };
@@ -121,15 +131,15 @@ export function EssayGrader({ exam, students, startId, onClose, onSaved }: { exa
                   <label className="tc-field">
                     <span className="tc-field__label">Điểm (0 – {fmtPoints(e.points)}, bội 0,25)</span>
                     <input className="tc-input" inputMode="decimal" value={d.points} placeholder="Chưa chấm" data-testid="essay-points"
-                      onChange={(ev) => setDraft((x) => ({ ...x, [e.id]: { ...d, points: ev.target.value } }))} />
+                      onChange={(ev) => put(e.id, { ...d, points: ev.target.value })} />
                   </label>
                   <div className="ex-quick">
-                    {[0, e.points / 2, e.points].map((v) => <Btn key={v} size="sm" onClick={() => setDraft((x) => ({ ...x, [e.id]: { ...d, points: fmtPoints(v) } }))}>{fmtPoints(v)}</Btn>)}
+                    {[0, e.points / 2, e.points].map((v) => <Btn key={v} size="sm" onClick={() => put(e.id, { ...d, points: fmtPoints(v) })}>{fmtPoints(v)}</Btn>)}
                   </div>
                   <label className="tc-field">
                     <span className="tc-field__label">Nhận xét cho em (không bắt buộc)</span>
                     <textarea className="tc-input" rows={3} maxLength={2000} value={d.comment}
-                      onChange={(ev) => setDraft((x) => ({ ...x, [e.id]: { ...d, comment: ev.target.value } }))} />
+                      onChange={(ev) => put(e.id, { ...d, comment: ev.target.value })} />
                   </label>
                 </div>
               </section>

@@ -4,7 +4,8 @@ import {
   COMMON_ROOM, DEFAULT_QUICK_REPLIES, discussionProblem, DISCUSSION_MAX_ROOMS, DISCUSSION_MAX_TABS, roomsFromTeams, slugId, TAB_COLORS, useSaveDiscussion,
   type Discussion, type DiscussionInput,
 } from '@openedu/data';
-import { Btn, DateInput, Dialog, ErrorNote, Field, Seg } from '../../components/common';
+import { Btn, DateInput, Dialog, DraftNote, ErrorNote, Field, Seg } from '../../components/common';
+import { useDraftState } from '../../lib/useDraftState';
 import { teamsFor, useTeamsStore } from '../../lib/teams';
 import { cx } from '../../lib/format';
 
@@ -21,7 +22,8 @@ const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
 export function DiscussEditor({ value, cls, roster, onClose, onSaved }: {
   value: DiscussionInput | Discussion; cls: ClassInfo; roster: Profile[]; onClose: () => void; onSaved: (d: Discussion) => void;
 }) {
-  const [d, setD] = useState<DiscussionInput>(() => JSON.parse(JSON.stringify(value)) as DiscussionInput);
+  const id = 'id' in value && value.id ? value.id : '';
+  const [d, setD, draft] = useDraftState<DiscussionInput>(`thao-luan:${cls.id}:${id || `moi-${value.kind ?? 'bang'}`}`, () => JSON.parse(JSON.stringify(value)) as DiscussionInput, { strict: !!id });
   const [pickFor, setPickFor] = useState<string | null>(null);
   const save = useSaveDiscussion();
   const localTeams = useTeamsStore((s) => s.byClass);
@@ -49,10 +51,11 @@ export function DiscussEditor({ value, cls, roster, onClose, onSaved }: {
   return (
     <Dialog open wide title={`${'id' in d && d.id ? 'Sửa' : 'Tạo'} ${d.kind === 'chat' ? 'phòng trò chuyện nhóm' : 'bảng thảo luận'}`} onClose={onClose} footer={<>
       {problem ? <span className="tc-small tc-warn">{problem}</span> : null}
-      <Btn onClick={onClose}>Hủy</Btn>
-      <Btn kind="primary" icon="check" disabled={!!problem || save.isPending} onClick={() => save.mutate(d, { onSuccess: onSaved })} data-testid="dc-save">{save.isPending ? 'Đang lưu…' : 'Lưu'}</Btn>
+      <Btn onClick={() => { draft.clear(); onClose(); }}>Hủy</Btn>
+      <Btn kind="primary" icon="check" disabled={!!problem || save.isPending} onClick={() => save.mutate(d, { onSuccess: (x) => { draft.clear(); onSaved(x); } })} data-testid="dc-save">{save.isPending ? 'Đang lưu…' : 'Lưu'}</Btn>
     </>}>
       <div className="tc-stack tc-dceditor">
+        {draft.restored ? <DraftNote onDrop={draft.reset}>Đang mở lại phần soạn dở lần trước.</DraftNote> : null}
         <Field label="Tên phòng (chủ đề)"><input className="tc-input" value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder="Vd: Em làm gì để bảo vệ môi trường?" data-testid="dc-title" /></Field>
         {d.kind === 'chat' ? <p className="tc-alert tc-alert--info"><span>Mỗi nhóm (phòng nhỏ) nhắn tin với nhau, GV xem được mọi nhóm. Phòng mới tạo đang <b>khóa</b>: khi bắt đầu hoạt động nhóm, bấm <b>Mở 15 phút</b> trên trang phòng.</span></p> : null}
         <Field label="Lời dẫn / câu hỏi cho học sinh"><textarea className="tc-input" rows={3} value={d.prompt} onChange={(e) => set({ prompt: e.target.value })} placeholder="Các em kể một việc… Có thể chụp ảnh gửi kèm." /></Field>

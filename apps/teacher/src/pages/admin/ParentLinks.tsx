@@ -23,6 +23,8 @@ export default function ParentLinks({ user, embedded }: { user: Profile; embedde
   const [pwSlip, setPwSlip] = useState<AccountSlip | null>(null);
   const [confirm, setConfirm] = useState<{ parentId: string; studentId: string; text: string } | null>(null);
   const now = new Date();
+  /** Cấp lại mật khẩu: chỉ giáo viên chủ nhiệm và quản trị. */
+  const mine = user.role === 'admin' || cls?.teacherId === user.id;
 
   /** Mã còn hiệu lực mới nhất của từng HS. */
   const activeBy = useMemo(() => {
@@ -100,7 +102,7 @@ export default function ParentLinks({ user, embedded }: { user: Profile; embedde
                               <li key={l.parentId}>
                                 <span>{l.parentName}{l.relation ? ` (${l.relation})` : ''}</span>
                                 <span className="tc-muted">{l.parentLogin ?? ''} · từ {fmtDate(l.createdAt)}</span>
-                                <Btn size="sm" onClick={() => setResetFor({ id: l.parentId, name: l.parentName })} data-testid="parent-reset-pw">Cấp lại mật khẩu</Btn>
+                                {mine ? <Btn size="sm" onClick={() => setResetFor({ id: l.parentId, name: l.parentName })} data-testid="parent-reset-pw">Cấp lại mật khẩu</Btn> : null}
                                 <Btn size="sm" kind="ghost" icon="close" aria-label={`Gỡ liên kết ${l.parentName}`} title="Gỡ liên kết" onClick={() => setConfirm({ parentId: l.parentId, studentId: s.id, text: `Gỡ liên kết ${l.parentName} khỏi ${s.name}? Phụ huynh sẽ không xem được kết quả của con nữa.` })} />
                               </li>
                             ))}

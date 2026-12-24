@@ -41,15 +41,20 @@ Cài đặt và chi tiết: `docs/DUYET_TAI_KHOAN.md` (cần chạy **SQL 39**).
 ![Quản lí lớp](img/qt-01-quan-li-lop.png)
 
 **Thêm lớp** (tên lớp, khối, giáo viên chủ nhiệm) · **Sửa** để đổi tên, khối, GVCN. Sĩ số tự đếm.
+**Giáo viên cùng dạy** (GV bộ môn): mở **Sửa** → thêm tên. Họ thấy và dạy lớp như chủ nhiệm, trừ việc cấp tài khoản.
+Đổi chủ nhiệm: người cũ không vào được lớp nữa, trừ khi tích *Giữ làm giáo viên cùng dạy*. Chi tiết: `docs/QUAN_LI_TAI_KHOAN.md`.
 Đầu năm học: tạo lớp năm mới, chuyển HS lên lớp, gán GVCN. Thầy/cô xếp tổ, thêm HS ở mục *Lớp học* của mình.
 
 ### 2.2 Tài khoản
 ![Tài khoản](img/qt-02-tai-khoan.png)
 
-- Chọn **Loại tài khoản**: *Học sinh* / *Giáo viên*.
-- **Tạo học sinh từ danh sách**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
+- Chọn *Học sinh* / *Giáo viên* / *Phụ huynh*. Ô **Tìm** tìm trong toàn trường.
+- **Sửa**: sửa tên gõ sai, chuyển lớp, **Khoá tài khoản** (học sinh chuyển trường, giáo viên nghỉ dạy). Dữ liệu cũ vẫn còn, mở khoá được.
+- **Chuyển nhiều em**: tích các em → chọn lớp ở thanh hiện ra → **Chuyển**.
+- **Thẻ QR**: làm thẻ đăng nhập cho học sinh lớp 1, lớp 2 rồi in. Em quét thẻ là vào học.
+- **Thêm học sinh**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
   tiêu đề tự bỏ) → **Tạo tài khoản & in phiếu**. **Mật khẩu chỉ hiện một lần** — in hoặc tải về ngay.
-- **Thêm giáo viên**: họ tên, tên đăng nhập (tuỳ chọn), lớp chủ nhiệm → *Tạo & in phiếu*.
+- **Thêm giáo viên**: họ tên, tên đăng nhập (tuỳ chọn) → *Tạo & in phiếu*. Phân công lớp ở mục *Quản lí lớp*.
 - Giáo viên mới nhận **mật khẩu tạm**, lần đầu đăng nhập phải đặt mật khẩu mới.
 - **Cấp lại mật khẩu**: app hỏi xác nhận trước khi đổi. Học sinh nhận mật khẩu mới trên phiếu; giáo viên nhận **mật khẩu tạm** (phải đổi khi đăng nhập).
 - Cột **Email Google (Google Tasks)** ở bảng giáo viên: đăng kí email Google cho từng GV (mục [9](#9-google-tasks-classroom)).
@@ -68,8 +73,7 @@ Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu t
 
 - **Tên trường** (in trên phiếu, giấy khen), **Năm học**, **Kì đánh giá hiện tại** (GK1, CK1, GK2, Cuối năm — dùng cho báo
   cáo "TT27 đã chốt" và mặc định khi xuất TT27).
-- **Hạn mức AI chấm bài / giáo viên / ngày**: để hiển thị trên báo cáo; đặt **cùng giá trị** cho secret
-  `AI_DAILY_LIMIT_GRADE` của Edge Function `ai-grade`.
+- **Hạn mức AI chấm bài / giáo viên / ngày**: con số hiện trên báo cáo. Mức chặn thật đặt ở máy chủ, xem [Hạn mức AI](#hạn-mức-ai).
 - **Môn học của trường**: đổi tên hiển thị (vd "Khác" → "Giáo dục địa phương"), tên ngắn, hoặc **ẩn** môn trường không dạy —
   áp dụng cho mọi tài khoản. Câu hỏi, bài giảng cũ của môn bị ẩn vẫn dùng được.
 - **Kho nội dung mẫu**: nạp khoảng 120 câu hỏi mẫu, 6 bài giảng mẫu và tiêu chí chấm vào ngân hàng của trường (làm một lần
@@ -90,6 +94,18 @@ Chi tiết: `docs/UNG_DUNG_RIENG.md`.
 
 **Trang được phép nhúng** (trong *Trang học*): danh sách trang web được hiện trong bài giảng và Trang học (có sẵn YouTube,
 Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). GV và quản trị đều thêm / bớt được.
+
+### Hạn mức AI
+Mức chặn thật nằm ở **Supabase → Edge Functions → Secrets**. Không đặt thì dùng số mặc định; đổi xong có tác dụng ngay.
+
+| Secret | Mặc định | Tính cho |
+|---|---|---|
+| `AI_DAILY_LIMIT_GRADE` | 200 | lượt chấm bài, mỗi giáo viên mỗi ngày (đặt cùng số ở *Năm học & kì*) |
+| `AI_DAILY_LIMIT_GENERATE` | 60 | lượt soạn câu hỏi, đọc đề từ ảnh, mỗi giáo viên mỗi ngày |
+| `AI_DAILY_LIMIT_HINT` | 40 | lượt gợi ý, mỗi học sinh mỗi ngày |
+| `AI_DAILY_LIMIT_SPEAK` / `AI_DAILY_LIMIT_SPEAK_SCHOOL` | 80 / 600 | câu mới cần đọc thành tiếng, mỗi người / cả trường mỗi ngày |
+
+Tắt giọng đọc của máy chủ: đặt `AI_SPEAK` = `off`. Chi tiết: `docs/KHO_ANH_AM_THANH.md`.
 
 ## 3. Mật khẩu
 | Ai quên | Ai cấp lại | Ở đâu |
@@ -136,7 +152,8 @@ Báo cáo đối soát (`tools/migrate-v1/reports/reconcile-*.md`) so số lư�
   mỗi lần đổi migration: `tools/run-db-tests.sh` (CI chạy tự động).
 - AI không nhận tên HS. Khóa AI chỉ ở Supabase Secrets.
 - Khi tắt app cũ: xóa cột `public.parents.password`, gỡ `public` khỏi *Exposed schemas* (`docs/CUTOVER.md`).
-- Yêu cầu xóa dữ liệu của HS (chuyển trường, phụ huynh đề nghị): Dashboard → Authentication → xóa user → dữ liệu `v2` xóa theo.
+- HS chuyển trường, GV nghỉ dạy: **Tài khoản → Sửa → Khoá tài khoản** (giữ dữ liệu, mở lại được).
+- Phụ huynh yêu cầu xóa hẳn dữ liệu của HS: Dashboard → Authentication → xóa user → dữ liệu `v2` xóa theo.
 
 ## 8. App di động
 - App HS/phụ huynh và app GV đều **cài từ trình duyệt** (Thêm vào màn hình chính) và nhận thông báo đẩy.

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { MASCOT_BY_ID, type Profile } from '@openedu/contracts';
-import type { AccountSlip } from '@openedu/contracts';
+import type { AccountSlip, LoginCard } from '@openedu/contracts';
 import { generateStudentAccounts, parseNameList, useBulkCreateStudents, useDataSource, useSchoolUsers, useStudents } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
-import { SlipSheet } from './admin/Admin';
+import { SlipSheet } from './admin/Slips';
+import { LoginCardsDialog, LoginCardSheet } from './admin/The';
 import { ResetPasswordDialog } from './admin/util';
 import { canPersistTeams, defaultTeams, MAX_TEAMS, MIN_TEAMS, persistTeams, TEAM_COLORS, teamsFor, useTeamsStore, type TeamDef } from '../lib/teams';
 import { cx } from '../lib/format';
@@ -30,6 +31,10 @@ export default function Classes({ user }: { user: Profile }) {
   const [addOpen, setAddOpen] = useState(false);
   const [paste, setPaste] = useState('');
   const [slips, setSlips] = useState<{ list: AccountSlip[]; title: string } | null>(null);
+  const [cardsOpen, setCardsOpen] = useState(false);
+  const [cards, setCards] = useState<LoginCard[] | null>(null);
+  /** Việc cấp tài khoản: chỉ giáo viên chủ nhiệm và quản trị. */
+  const mine = user.role === 'admin' || cls?.teacherId === user.id;
   const names = useMemo(() => parseNameList(paste), [paste]);
   const preview = useMemo(() => (cls ? generateStudentAccounts(names, cls.name, (allUsers.data ?? []).map((u) => u.username ?? ''), (students.data?.length ?? 0) + 1) : []), [names, cls, allUsers.data, students.data]);
 
@@ -85,13 +90,15 @@ export default function Classes({ user }: { user: Profile }) {
   };
 
   if (slips) return <SlipSheet slips={slips.list} title={slips.title} onBack={() => setSlips(null)} />;
+  if (cards) return <LoginCardSheet cards={cards} onBack={() => setCards(null)} />;
   if (classes.isLoading) return <Loading />;
   if (!classes.data?.length) return <div className="tc-page"><Empty icon="team" title="Chưa có lớp nào" /></div>;
 
   return (
     <div className="tc-page">
       <PageHead title="Lớp học" sub="Danh sách học sinh và tổ thi đua dùng trong lớp trực tiếp." actions={<>
-        {cls ? <Btn kind="primary" icon="plus" onClick={() => setAddOpen(true)}>Thêm học sinh</Btn> : null}
+        {cls && mine ? <Btn kind="primary" icon="plus" onClick={() => setAddOpen(true)}>Thêm học sinh</Btn> : null}
+        {cls && mine && roster.length ? <Btn onClick={() => setCardsOpen(true)} data-testid="roster-cards">Thẻ QR</Btn> : null}
         {cls ? <Link className="tc-btn" to={`/lop/${cls.id}/ban-do-kien-thuc`}>Bản đồ kiến thức</Link> : null}
         <Seg label="Chọn lớp" value={cls?.id ?? ''} onChange={(v) => setParams({ c: v })} options={classes.data.map((c) => ({ value: c.id, label: `Lớp ${c.name}` }))} />
       </>} />
@@ -120,7 +127,7 @@ export default function Classes({ user }: { user: Profile }) {
               </div>
             )}
             {students.isLoading ? <Loading /> : !(students.data ?? []).length ? (
-              <p className="tc-muted" style={{ padding: '0 16px 16px' }}>Lớp chưa có học sinh. Bấm <strong>Thêm học sinh</strong> rồi dán danh sách họ tên để tạo tài khoản và in phiếu.</p>
+              <p className="tc-muted" style={{ padding: '0 16px 16px' }}>Lớp chưa có học sinh. {mine ? <>Bấm <strong>Thêm học sinh</strong> rồi dán danh sách họ tên để tạo tài khoản và in phiếu.</> : 'Giáo viên chủ nhiệm thêm học sinh vào lớp.'}</p>
             ) : (
               <ul className="tc-roster">
                 {(students.data ?? []).map((s) => {
@@ -135,7 +142,7 @@ export default function Classes({ user }: { user: Profile }) {
                       </button>
                       <div className="tc-rosteracts">
                         <Link className="tc-btn tc-btn--sm" to={`/hoc-sinh/${s.id}`} aria-label={`Hồ sơ ${s.name}`}>Hồ sơ</Link>
-                        <Btn size="sm" onClick={() => setResetFor({ id: s.id, name: s.name })} aria-label={`Cấp lại mật khẩu ${s.name}`} data-testid="roster-reset-pw">Cấp lại mật khẩu</Btn>
+                        {mine ? <Btn size="sm" onClick={() => setResetFor({ id: s.id, name: s.name })} aria-label={`Cấp lại mật khẩu ${s.name}`} data-testid="roster-reset-pw">Cấp lại mật khẩu</Btn> : null}
                       </div>
                     </li>
                   );
@@ -178,6 +185,7 @@ export default function Classes({ user }: { user: Profile }) {
           </section>
         </div>
       ) : null}
+      {cardsOpen && cls ? <LoginCardsDialog cls={cls} students={roster} onClose={() => setCardsOpen(false)} onIssued={(list) => { setCardsOpen(false); setCards(list); }} /> : null}
       {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} title={`Thêm học sinh vào lớp ${cls?.name ?? ''}`} wide
         footer={<><Btn onClick={() => setAddOpen(false)}>Hủy</Btn><Btn kind="primary" icon="plus" disabled={!names.length || bulk.isPending || !cls} onClick={() => cls && bulk.mutate({ classId: cls.id, names }, { onSuccess: (list) => { setPaste(''); setAddOpen(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); } })}>{bulk.isPending ? 'Đang tạo…' : `Tạo ${names.length || ''} tài khoản & in phiếu`}</Btn></>}>

@@ -1,5 +1,6 @@
 /** Phòng thảo luận — bản demo (localStorage, khóa `discuss`). Mô phỏng đúng quyền của SQL 15. */
 import type { DataSource, Profile } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
 import { DEMO_CLASSES, DEMO_GUARDIANS, DEMO_USERS } from '../seed/users';
 import { createDefaultStorage, readJson, writeJson, type KVStorage } from '../storage';
 import { compressWorkImage } from '../workImage';
@@ -84,7 +85,7 @@ export class DemoDiscussSource implements DiscussSource {
   private teacherOf(me: Profile, classId: string): boolean {
     if (me.role === 'admin') return true;
     const c = this.classOf(classId);
-    return me.role === 'teacher' && (c?.teacherId === me.id || me.classId === classId);
+    return me.role === 'teacher' && ((!!c && teachesClass(c, me.id)) || me.classId === classId);
   }
   private memberOf(me: Profile, classId: string): boolean {
     return me.classId === classId || !!this.classOf(classId)?.studentIds.includes(me.id);

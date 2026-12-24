@@ -34,6 +34,7 @@ import {
   type ReadingSkill,
   type ReadingSkillStat,
 } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignmentAppliesTo } from '../tasks';
@@ -152,7 +153,7 @@ export class DemoQPackService implements QPackService {
   }
   private async canSee(me: Profile, a: Assignment): Promise<boolean> {
     if (me.role === 'admin' || a.createdBy === me.id) return true;
-    return (await this.ds.listClasses()).some((c) => c.id === a.classId && c.teacherId === me.id);
+    return (await this.ds.listClasses()).some((c) => c.id === a.classId && teachesClass(c, me.id));
   }
 
   /** Nộp hộ các lần đã quá giờ (+30 giây). */

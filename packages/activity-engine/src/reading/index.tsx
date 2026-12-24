@@ -17,7 +17,7 @@ import {
   guideStops, PASSAGE_GENRE_LABEL, PASSAGE_VERSION_LABEL, passageBlocks, passageImageSrc, passageText, passageVersions, passageWords, versionMatches, WARMUP_MAX_PAIRS,
   type MainIdeaAnswer, type OrganizerResult, type Passage, type PassageEvidence, type PassageVersion, type PredictCheck, type ReadingNote, type ReadingSetup,
 } from '@openedu/contracts';
-import { hasVoice, Media, sfx, speak, SpeakButton, stopSpeaking, useSpeechOwner, voicesReady } from '@openedu/ui';
+import { hasVoice, Media, onVoiceChange, preloadSpeech, sfx, speak, SpeakButton, speechSlack, stopSpeaking, useSpeechOwner, voicesReady } from '@openedu/ui';
 import { buildPassageModel, type RSeg, type RSent } from './model';
 import { AfterStep, FluencyPanel, MainIdeaCheck, OrganizerTask, PredictStep, type FluencyProps } from './guided';
 import './reading.css';
@@ -117,7 +117,8 @@ function useVoice(): boolean {
   useEffect(() => {
     let alive = true;
     voicesReady().then(() => { if (alive) setV(hasVoice('vi-VN')); });
-    return () => { alive = false; };
+    const off = onVoiceChange(() => setV(hasVoice('vi-VN')));
+    return () => { alive = false; off(); };
   }, []);
   return v;
 }
@@ -143,10 +144,12 @@ function useReadAlong(sentences: { text: string }[], rate: number) {
     setPlaying(true);
     const next = (): void => { if (token.current === t) at.current(i + 1); };
     claim();
-    const ok = speak(s.text, { lang: 'vi-VN', rate: rateRef.current, onEnd: next });
+    const ok = speak(s.text, { lang: 'vi-VN', rate: rateRef.current, onEnd: next, onFail: () => { if (token.current === t) { halt(); setPlaying(false); } } });
     if (!ok) { halt(); setPlaying(false); return; }
     // Một số trình duyệt không gọi onend — tự sang câu sau khi quá thời gian ước lượng (dư nhiều để không cắt lời).
-    timer.current = window.setTimeout(next, (2200 + s.text.length * 150) / rateRef.current);
+    timer.current = window.setTimeout(next, (2200 + s.text.length * 150) / rateRef.current + speechSlack());
+    const after = list.current[i + 1];
+    if (after) preloadSpeech(after.text);
   };
   useEffect(() => () => halt(), []);
   return {

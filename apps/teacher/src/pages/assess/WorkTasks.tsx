@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { SUBJECTS, type ClassInfo, type Profile, type Rubric, type SubmissionStatus, type WorkTask } from '@openedu/contracts';
 import { compressWorkImage, isLegacyTaskId, useDeleteWorkTask, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
-import { Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
+import { Btn, ConfirmBar, DateInput, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
 import { ClassPicker, LegacyBadge, QUEUE_TABS, useClassPick, useRoster } from '../../lib/assess';
 import { fmtDateTime, shorten, toLocalInput } from '../../lib/format';
 import { RubricEditor, blankRubric } from './Rubrics';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { useFocusGrade } from '../../lib/focusGrade';
+import { useDraftState } from '../../lib/useDraftState';
 
 const COUNT_COLS: { label: string; status: SubmissionStatus[]; tone?: string }[] = [
   { label: 'Cần xem', status: ['needs-review'], tone: 'warn' },
@@ -18,7 +19,10 @@ const COUNT_COLS: { label: string; status: SubmissionStatus[]; tone?: string }[]
 ];
 
 function TaskDialog({ user, cls, initial, rubrics, onClose }: { user: Profile; cls: ClassInfo; initial: WorkTask; rubrics: Rubric[]; onClose: () => void }) {
-  const [t, setT] = useState<WorkTask>(initial);
+  const [t, setT, draft] = useDraftState<WorkTask>(`bai-viet:${user.id}:${cls.id}:${initial.id || 'moi'}`, () => initial, {
+    strict: !!initial.id,
+    revive: (d, i) => ({ ...d, dueAt: d.dueAt && Date.parse(d.dueAt) < Date.now() ? i.dueAt : d.dueAt }),
+  });
   const [rubricNew, setRubricNew] = useState<Rubric | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [imgBusy, setImgBusy] = useState(false);
@@ -40,15 +44,16 @@ function TaskDialog({ user, cls, initial, rubrics, onClose }: { user: Profile; c
     if (!t.rubricId) return setErr('Chọn bộ tiêu chí chấm để AI chấm được.');
     if (!t.allowPhoto && !t.allowText) return setErr('Cho phép ít nhất một cách nộp.');
     setErr(null);
-    save.mutate(t, { onSuccess: onClose });
+    save.mutate(t, { onSuccess: () => { draft.clear(); onClose(); } });
   };
   const all = !t.studentIds.length;
   return (
     <Dialog open wide title={t.id ? 'Sửa bài viết' : 'Giao bài viết mới'} onClose={onClose} footer={<>
-      <Btn onClick={onClose}>Hủy</Btn>
+      <Btn onClick={() => { draft.clear(); onClose(); }}>Hủy</Btn>
       <Btn kind="primary" onClick={submit} disabled={save.isPending}>{save.isPending ? 'Đang lưu…' : t.id ? 'Lưu' : 'Giao bài'}</Btn>
     </>}>
       <div className="tc-stack">
+        {draft.restored ? <DraftNote onDrop={draft.reset}>Đang mở lại bài soạn dở lần trước.</DraftNote> : null}
         <Field label="Tên bài"><input className="tc-input" value={t.title} onChange={(e) => set({ title: e.target.value })} placeholder="vd: Hai lớp trồng cây" /></Field>
         <Field label="Đề bài"><textarea className="tc-input" rows={4} value={t.prompt.text} onChange={(e) => set({ prompt: { ...t.prompt, text: e.target.value } })} /></Field>
         <div className="tc-row tc-wrap">

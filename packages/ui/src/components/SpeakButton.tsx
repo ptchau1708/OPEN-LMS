@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { speak, stopSpeaking, hasVoice, voicesReady } from '../speech';
+import { speak, stopSpeaking, hasVoice, onVoiceChange, speechSlack, voicesReady } from '../speech';
 import type { SpeakLang } from '../speech';
 
 export interface SpeakButtonProps {
@@ -57,7 +57,8 @@ export function SpeakButton({ text, lang = 'vi-VN', audioUrl, label = 'Nghe', si
   useEffect(() => {
     let alive = true;
     voicesReady().then(() => { if (alive) setVoice(hasVoice(lang)); });
-    return () => { alive = false; };
+    const off = onVoiceChange(() => setVoice(hasVoice(lang)));
+    return () => { alive = false; off(); };
   }, [lang]);
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export function SpeakButton({ text, lang = 'vi-VN', audioUrl, label = 'Nghe', si
     setSpeaking(true);
     // Một số trình duyệt không gọi onend — tự tắt sóng sau thời gian ước lượng.
     window.clearTimeout(fallback.current);
-    fallback.current = window.setTimeout(finish, Math.min(60000, 2500 + t.length * 110));
+    fallback.current = window.setTimeout(finish, Math.min(60000, 2500 + t.length * 110) + (au ? 0 : speechSlack(lg)));
     return true;
   };
 

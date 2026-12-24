@@ -4,8 +4,8 @@ import './styles/app.css';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, useLocation } from 'react-router';
-import { DataProvider, consumeHandoff, initDataSource, installClientErrorHandlers, isChunkLoadError, reportClientError } from '@openedu/data';
-import { unlockAudio, ErrorBoundary, ErrorScreen } from '@openedu/ui';
+import { DataProvider, consumeHandoff, getCloudSpeaker, initDataSource, installClientErrorHandlers, isChunkLoadError, reportClientError } from '@openedu/data';
+import { setCloudSpeaker, unlockAudio, ErrorBoundary, ErrorScreen } from '@openedu/ui';
 import { captureAuthLink } from './lib/authLink';
 import { App } from './App';
 
@@ -32,7 +32,7 @@ function Guard({ children }: { children: ReactNode }) {
 // Link đặt lại mật khẩu trong thư (docs/MAT_KHAU.md) — trước khi tạo Supabase client.
 captureAuthLink();
 // Đăng nhập chung: nhận phiên app giáo viên chuyển sang (phần #oe_s=…) trước khi vẽ — docs/DANG_NHAP_CHUNG.md.
-void initDataSource({ offline: true }).then((ds) => consumeHandoff(ds)).then(() => root.render(
+void initDataSource({ offline: true }).then((ds) => { setCloudSpeaker(getCloudSpeaker(ds)); return consumeHandoff(ds); }).then(() => root.render(
   <DataProvider>
     <BrowserRouter>
 <Guard>

@@ -62,6 +62,9 @@ export function legacyAppUrl(): string | undefined {
   }
 }
 
+/** Đã đặt máy chủ nội dung riêng cho gói HTML5 chưa. */
+export const hasContentOrigin = (): boolean => !!readEnv('VITE_CONTENT_ORIGIN');
+
 /** Origin chứa gói HTML5 (content-host), luôn kết thúc bằng '/'. */
 export function contentOrigin(): string {
   const v = readEnv('VITE_CONTENT_ORIGIN') ?? 'http://localhost:5180/';

@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { GRADE_FLAG_LABEL, MISCONCEPTIONS, SKILL_BY_CODE, TT27_LEVEL_LABEL, isNoScore, type GradeFinal, type Profile, type Rubric, type SubmissionDetail, type Tt27Level } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
 import { clamp, fmtScore, isLegacyGrade, isLegacyWork, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
-import { Avatar, Btn, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
+import { Avatar, Btn, DraftNote, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
 import { ClassPicker, LegacyBadge, LevelBadge, MockBadge, QUEUE_TABS, StatusChip, useClassPick, useHotkeys, useRoster } from '../../lib/assess';
 import { BankChips, CommentBankDialog, useCommentBank } from '../../lib/commentBank';
 import { cx, relTime } from '../../lib/format';
+import { readDraft } from '../../lib/draft';
+import { useDraftState } from '../../lib/useDraftState';
 
 function useQueue(classId: string, tabId: string, taskId: string) {
   const subs = useSubmissions(classId ? { classId } : undefined);
@@ -179,7 +181,7 @@ function initFinal(d: SubmissionDetail, rubric: Rubric | undefined): GradeFinal 
 function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: Profile; onDone: (next: boolean) => void; onManual: () => void }) {
   const rubric = d.rubric;
   const g = d.grade!;
-  const [f, setF] = useState<GradeFinal>(() => initFinal(d, rubric)!);
+  const [f, setF, draft] = useDraftState<GradeFinal>(`cham:${user.id}:${d.id}`, () => initFinal(d, rubric)!, { strict: true });
   const [orig] = useState(() => JSON.stringify(initFinal(d, rubric)));
   const [redo, setRedo] = useState(false);
   const [note, setNote] = useState('');
@@ -192,7 +194,7 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
     return { ...x, criteria, total: t.total, max: t.max, level: levelFor(t.total, t.max) };
   });
   const act = (decision: 'approved' | 'edited' | 'regrade' | 'redo') => {
-    review.mutate({ submissionId: d.id, teacherId: user.id, decision, ...(decision === 'edited' ? { final: f } : {}), ...(decision === 'redo' ? { note: note.trim() || 'Em xem lại bài và làm lại giúp thầy/cô nhé.' } : {}) }, { onSuccess: () => onDone(decision === 'approved' || decision === 'edited') });
+    review.mutate({ submissionId: d.id, teacherId: user.id, decision, ...(decision === 'edited' ? { final: f } : {}), ...(decision === 'redo' ? { note: note.trim() || 'Em xem lại bài và làm lại giúp thầy/cô nhé.' } : {}) }, { onSuccess: () => { draft.clear(); onDone(decision === 'approved' || decision === 'edited'); } });
   };
   const approve = () => act(dirty ? 'edited' : 'approved');
   useHotkeys({ a: () => { if (!review.isPending && !redo) approve(); } });
@@ -204,6 +206,7 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
 
   return (
     <section className="tc-card tc-gradepanel" aria-label="Chấm điểm">
+      {draft.restored ? <DraftNote onDrop={draft.reset}>Còn phần sửa dở từ lần trước, chưa duyệt.</DraftNote> : null}
       <header className="tc-gradepanel__total">
         <LevelBadge level={f.level} size="lg" />
         <div>
@@ -293,6 +296,8 @@ function GradePanel({ d, user, onDone, onManual }: { d: SubmissionDetail; user: 
 }
 
 /* ============================ GV tự chấm ============================ */
+const manualKey = (userId: string, submissionId: string) => `cham-tay:${userId}:${submissionId}`;
+interface ManualForm { level: Tt27Level | null; total: string; byCrit: boolean; crit: Record<string, number>; student: string; parent: string; teacher: string }
 const LEVELS: Tt27Level[] = ['T', 'H', 'C'];
 
 /** GV tự chấm, không cần AI: chọn mức T/H/C, (tuỳ chọn) nhập điểm, điểm từng tiêu chí, nhận xét → lưu & duyệt. */
@@ -301,13 +306,17 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
   const noScore = isNoScore(rubric);
   const max = rubric && rubric.maxScore > 0 ? rubric.maxScore : (d.final?.max ?? 10);
   const prev = d.final ?? (d.grade ? { level: d.grade.level, total: d.grade.total, feedbackStudent: d.grade.feedbackStudent, feedbackParent: d.grade.feedbackParent, feedbackTeacher: d.grade.feedbackTeacher, criteria: d.grade.criteria } : undefined);
-  const [level, setLevel] = useState<Tt27Level | null>(prev?.level ?? null);
-  const [total, setTotal] = useState<string>(prev ? String(prev.total) : '');
-  const [byCrit, setByCrit] = useState(false);
-  const [crit, setCrit] = useState<Record<string, number>>(() => Object.fromEntries((rubric?.criteria ?? []).map((c) => [c.id, prev?.criteria.find((x) => x.criterionId === c.id)?.points ?? 0])));
-  const [student, setStudent] = useState(prev?.feedbackStudent ?? '');
-  const [parent, setParent] = useState(prev?.feedbackParent ?? '');
-  const [teacher, setTeacher] = useState(prev?.feedbackTeacher ?? '');
+  const [form, setForm, draft] = useDraftState<ManualForm>(manualKey(user.id, d.id), () => ({
+    level: prev?.level ?? null,
+    total: prev ? String(prev.total) : '',
+    byCrit: false,
+    crit: Object.fromEntries((rubric?.criteria ?? []).map((c) => [c.id, prev?.criteria.find((x) => x.criterionId === c.id)?.points ?? 0])),
+    student: prev?.feedbackStudent ?? '',
+    parent: prev?.feedbackParent ?? '',
+    teacher: prev?.feedbackTeacher ?? '',
+  }), { strict: true });
+  const { level, total, byCrit, crit, student, parent, teacher } = form;
+  const put = (p: Partial<ManualForm>) => setForm((x) => ({ ...x, ...p }));
   const [redo, setRedo] = useState(false);
   const [note, setNote] = useState('');
   const review = useReviewGrade();
@@ -317,18 +326,15 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
   const score = critTotal ?? (typed !== null && Number.isFinite(typed) ? typed : level ? suggestTotal(level, max) : null);
   const shownLevel = level ?? (score !== null ? levelFor(score, max) : null);
   const pickLevel = (l: Tt27Level) => {
-    setLevel(l);
-    if (!byCrit) setTotal(String(suggestTotal(l, max)));
+    put({ level: l, ...(byCrit ? {} : { total: String(suggestTotal(l, max)) }) });
   };
   const onTotal = (v: string) => {
-    setTotal(v);
     const n = Number(v.replace(',', '.'));
-    if (v.trim() !== '' && Number.isFinite(n)) setLevel(levelFor(clamp(n, 0, max), max));
+    put({ total: v, ...(v.trim() !== '' && Number.isFinite(n) ? { level: levelFor(clamp(n, 0, max), max) } : {}) });
   };
-  const setPts = (id: string, v: number) => setCrit((x) => {
-    const next = { ...x, [id]: v };
-    if (rubric) setLevel(levelFor(totalFromCriteria(rubric.criteria.map((c) => next[c.id] ?? 0), rubric).total, max));
-    return next;
+  const setPts = (id: string, v: number) => setForm((x) => {
+    const next = { ...x.crit, [id]: v };
+    return { ...x, crit: next, ...(rubric ? { level: levelFor(totalFromCriteria(rubric.criteria.map((c) => next[c.id] ?? 0), rubric).total, max) } : {}) };
   });
   const cb = useCommentBank(user.id);
   const [bankOpen, setBankOpen] = useState(false);
@@ -346,9 +352,9 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
         feedbackParent: parent.trim() || fb!.parent,
         feedbackTeacher: teacher.trim(),
       },
-    }, { onSuccess: () => onDone(true) });
+    }, { onSuccess: () => { draft.clear(); onDone(true); } });
   };
-  const sendRedo = () => review.mutate({ submissionId: d.id, teacherId: user.id, decision: 'redo', note: note.trim() || 'Em xem lại bài và làm lại giúp thầy/cô nhé.' }, { onSuccess: () => onDone(false) });
+  const sendRedo = () => review.mutate({ submissionId: d.id, teacherId: user.id, decision: 'redo', note: note.trim() || 'Em xem lại bài và làm lại giúp thầy/cô nhé.' }, { onSuccess: () => { draft.clear(); onDone(false); } });
 
   return (
     <section className="tc-card tc-gradepanel tc-manual" aria-label="Tự chấm">
@@ -358,6 +364,7 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
         {onAi ? <Btn size="sm" kind="ghost" icon="hint" onClick={onAi}>Chấm bằng AI</Btn> : null}
         {onCancel ? <Btn size="sm" kind="ghost" onClick={onCancel}>Quay lại bản AI</Btn> : null}
       </header>
+      {draft.restored ? <DraftNote onDrop={draft.reset}>Còn phần chấm dở từ lần trước, chưa lưu.</DraftNote> : null}
       {d.status === 'error' && d.error ? <p className="tc-small tc-muted">AI chưa chấm được ({d.error}) — thầy/cô tự chấm bên dưới.</p> : null}
 
       <div role="radiogroup" aria-label="Mức đạt được" className="tc-manual__levels">
@@ -380,7 +387,7 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
       )}
 
       {rubric?.criteria.length ? (
-        <details className="tc-manual__crit" open={byCrit} onToggle={(e) => setByCrit((e.currentTarget as HTMLDetailsElement).open)}>
+        <details className="tc-manual__crit" open={byCrit} onToggle={(e) => put({ byCrit: (e.currentTarget as HTMLDetailsElement).open })}>
           <summary>{noScore ? 'Đánh giá mức từng tiêu chí (tuỳ chọn)' : 'Chấm theo từng tiêu chí (tuỳ chọn)'}</summary>
           <ol className="tc-critlist">
             {rubric.criteria.map((c) => (
@@ -396,11 +403,11 @@ export function ManualPanel({ d, user, onDone, onCancel, onAi }: { d: Submission
         </details>
       ) : null}
 
-      <Field label="Nhận xét cho học sinh"><textarea className="tc-input" rows={3} value={student} onChange={(e) => setStudent(e.target.value)} placeholder={fb?.student ?? 'Khen điều em làm tốt, rồi một bước tiếp theo.'} /></Field>
-      {shownLevel ? <BankChips label="Câu mẫu cho học sinh" list={cb.bank[shownLevel].student} onPick={(t) => setStudent((v) => (v.trim() ? `${v.trim()} ${t}` : t))} /> : null}
-      <Field label="Lời nhắn cho phụ huynh"><textarea className="tc-input" rows={2} value={parent} onChange={(e) => setParent(e.target.value)} placeholder={fb?.parent ?? ''} /></Field>
-      {shownLevel ? <BankChips label="Câu mẫu cho phụ huynh" list={cb.bank[shownLevel].parent} onPick={(t) => setParent((v) => (v.trim() ? `${v.trim()} ${t}` : t))} /> : null}
-      <Field label="Ghi chú riêng (chỉ thầy/cô thấy)"><textarea className="tc-input tc-input--private" rows={2} value={teacher} onChange={(e) => setTeacher(e.target.value)} /></Field>
+      <Field label="Nhận xét cho học sinh"><textarea className="tc-input" rows={3} value={student} onChange={(e) => put({ student: e.target.value })} placeholder={fb?.student ?? 'Khen điều em làm tốt, rồi một bước tiếp theo.'} /></Field>
+      {shownLevel ? <BankChips label="Câu mẫu cho học sinh" list={cb.bank[shownLevel].student} onPick={(t) => put({ student: student.trim() ? `${student.trim()} ${t}` : t })} /> : null}
+      <Field label="Lời nhắn cho phụ huynh"><textarea className="tc-input" rows={2} value={parent} onChange={(e) => put({ parent: e.target.value })} placeholder={fb?.parent ?? ''} /></Field>
+      {shownLevel ? <BankChips label="Câu mẫu cho phụ huynh" list={cb.bank[shownLevel].parent} onPick={(t) => put({ parent: parent.trim() ? `${parent.trim()} ${t}` : t })} /> : null}
+      <Field label="Ghi chú riêng (chỉ thầy/cô thấy)"><textarea className="tc-input tc-input--private" rows={2} value={teacher} onChange={(e) => put({ teacher: e.target.value })} /></Field>
       <p className="tc-small tc-muted tc-row tc-wrap">Bỏ trống nhận xét thì dùng câu mẫu đầu tiên theo mức (chữ mờ ở trên). <Btn size="sm" kind="ghost" icon="pencil" onClick={() => setBankOpen(true)} data-testid="bank-open">Sửa mẫu nhận xét</Btn></p>
       {bankOpen ? <CommentBankDialog userId={user.id} initialLevel={shownLevel ?? 'T'} onClose={() => setBankOpen(false)} /> : null}
 
@@ -432,6 +439,8 @@ export function ReviewScreen({ user }: { user: Profile }) {
   const [toast, setToast] = useState<string | null>(null);
   const [manualFor, setManualFor] = useState<string | null>(null);
   const manual = manualFor === submissionId;
+  // Bài đang tự chấm dở → mở lại đúng bảng tự chấm.
+  useEffect(() => { if (readDraft(manualKey(user.id, submissionId))) setManualFor(submissionId); }, [user.id, submissionId]);
   const ids = useMemo(() => list.map((s) => s.id), [list]);
   const idx = ids.indexOf(submissionId);
   const qs = sp.toString();

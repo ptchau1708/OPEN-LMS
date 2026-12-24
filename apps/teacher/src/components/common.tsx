@@ -15,16 +15,21 @@ export function Btn({ kind = 'default', icon, children, className, size, ...rest
   );
 }
 
+/** Các hộp thoại đang mở, hộp trên cùng ở cuối: phím Esc chỉ đóng hộp đó. */
+const openDialogs: object[] = [];
+
 export function Dialog({ open, onClose, title, children, footer, wide, full }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean; full?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    const me = {};
+    openDialogs.push(me);
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && openDialogs[openDialogs.length - 1] === me) close.current(); };
     document.addEventListener('keydown', k);
     ref.current?.querySelector<HTMLElement>('input, textarea, select, button.tc-btn--primary')?.focus();
-    return () => document.removeEventListener('keydown', k);
+    return () => { document.removeEventListener('keydown', k); openDialogs.splice(openDialogs.indexOf(me), 1); };
   }, [open]);
   if (!open) return null;
   return (

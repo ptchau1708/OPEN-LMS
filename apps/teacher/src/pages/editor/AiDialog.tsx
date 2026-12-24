@@ -35,12 +35,12 @@ export function AiDialog({ open, onClose, lesson, onApply }: { open: boolean; on
     <Dialog open={open} onClose={close} title="AI tạo bài từ SGK" wide footer={done ? <Btn kind="primary" onClick={close}>Xong</Btn> : <><Btn onClick={close}>Hủy</Btn><Btn kind="primary" onClick={run} disabled={busy || text.trim().length < 20}>{busy ? 'Đang soạn…' : 'Tạo bản nháp'}</Btn></>}>
       {ds.mode === 'demo' ? (
         <div className="tc-alert tc-alert--info">
-          <span><strong>Chế độ demo:</strong> bản nháp được soạn ngay trên máy bằng quy tắc đơn giản (slide tiêu đề, mỗi đoạn một slide ảnh + chữ, cứ 2 đoạn một câu hỏi trắc nghiệm giữ chỗ, slide tổng kết). Tạo bài bằng AI thật cần kết nối Supabase (Edge Function <code>ai-gateway</code>, tác vụ <code>lesson_outline</code>).</span>
+          <span><strong>Chế độ demo:</strong> bản nháp được soạn ngay trên máy bằng quy tắc đơn giản (slide tiêu đề, mỗi đoạn một slide ảnh + chữ, cứ 2 đoạn một câu hỏi trắc nghiệm giữ chỗ, slide tổng kết). Bản chạy thật của trường mới dùng AI để soạn.</span>
         </div>
       ) : null}
       {done ? (
         <div className="tc-alert tc-alert--ok">
-          <span>Đã thêm <strong>{done.slides.length} slide</strong> và <strong>{done.items.length} câu hỏi giữ chỗ</strong> (đã lưu vào ngân hàng){done.source === 'local' ? ' — soạn trên máy' : ' — do AI soạn'}. Hãy xem lại chữ, ảnh và đáp án trước khi dạy.{done.note === 'no-client' ? ' (Nguồn dữ liệu không mở Supabase client nên dùng cách soạn trên máy.)' : ''}</span>
+          <span>Đã thêm <strong>{done.slides.length} slide</strong> và <strong>{done.items.length} câu hỏi giữ chỗ</strong> (đã lưu vào ngân hàng){done.source === 'local' ? ' — soạn trên máy' : ' — do AI soạn'}. Hãy xem lại chữ, ảnh và đáp án trước khi dạy.</span>
         </div>
       ) : (
         <div className="tc-stack">

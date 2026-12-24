@@ -74,6 +74,8 @@ import {
   type WorkTask,
   type WorkTaskFilter,
 } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
+import { lockedState } from '../school/lock';
 import { approvalEvents, approvalReward, isLegacyTaskId, LEGACY_NO_REDO, LEGACY_NO_REGRADE, mergeFinal, mockGrade, statusAfterGrade, teacherGrade } from '../assess';
 import { attendanceSummary, classLeaderboard, defaultBehaviors, suggestTt27, vnWeekStart, workEntryOf } from '../engagement';
 import { getExamService } from '../exam/service';
@@ -299,6 +301,8 @@ export class DemoDataSource implements DataSource {
     const u = this.findUser(s.userId);
     if (!u) return this.waitingProfile((r) => r.userId === s.userId);
     const out = clone(u);
+    const lock = this.get<Record<string, { reason?: string; at: string }>>('locks', {})[u.id];
+    if (lock) { out.approval = lockedState(u.role, lock.reason, lock.at); return out; }
     if (this.get<Record<string, boolean>>('mustChange', {})[u.id]) out.mustChangePassword = true;
     return out;
   }
@@ -406,7 +410,7 @@ export class DemoDataSource implements DataSource {
   async listClasses(teacherId?: string): Promise<ClassInfo[]> {
     await this.ready();
     const all = this.get<ClassInfo[]>(K.classes, []);
-    return clone(teacherId ? all.filter((c) => c.teacherId === teacherId) : all);
+    return clone(teacherId ? all.filter((c) => teachesClass(c, teacherId)) : all);
   }
 
   async getClass(classId: string): Promise<ClassInfo | null> {

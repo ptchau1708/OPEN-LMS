@@ -14,11 +14,12 @@
  *                                    (hoặc ghi (Đ) / (S) ở cuối mỗi nhận định)
  *   Điền vào đoạn văn              : "Đoạn văn: Cây cối [đâm] chồi …" (nhiều cách đúng: [đâm|nảy]) + "Kho từ: …" (tuỳ chọn)
  *   Chọn trong câu                 : "Đoạn văn: My name [am|*is|are] Mai." (dấu * trước lựa chọn đúng)
- *   Nghe và chọn                   : + "Đọc cho HS nghe: con mèo", "Giọng: Tiếng Anh" (tuỳ chọn)
+ *   Nghe và chọn                   : + "Đọc cho HS nghe: con mèo"
  *   Ghi âm đọc to                  : "Đoạn đọc: …" (nhiều dòng) + "Thời gian: 30" (giây)
  *   Vẽ và tô                       : chỉ cần đề
  *   Đồ dùng toán                   : "Que tính: 26 + 7" (+ "Lựa chọn: 31, 33, 23") hoặc "Đồng hồ: 3 giờ 30 phút"
  *   Chạm vào hình                  : đề + "Vùng đúng: …" (ghi chú); ảnh và vùng chạm thêm ở bước soát (Sửa chi tiết)
+ * Đề bằng tiếng Anh (mọi dạng): thêm "Giọng: Tiếng Anh" để máy đọc bằng giọng Anh.
  * Dòng chung (mọi dạng): Hướng dẫn: / Gợi ý: (cách làm), Lời giải: / Giải thích: (nhiều dòng được), Mức độ:, Môn:, Lớp:, Mã kĩ năng:
  */
 import { ACTIVITY_TYPES, parseEvidence, parseReadingSkill, uid, withSkillTag, type Choice, type Item, type ItemType } from '@openedu/contracts';
@@ -289,11 +290,10 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
       break;
     case 'LISTEN_CHOOSE': {
       const c = choiceAnswer();
-      const en = /anh|english|en/.test(fold(F.lang ?? ''));
       const listen = (F.listen ?? '').trim();
       item = {
         ...base, type: 'LISTEN_CHOOSE',
-        prompt: { text: prompt || 'Em nghe rồi chọn đáp án đúng.', ...(listen ? { speak: listen } : {}), ...(en ? { lang: 'en-US' as const } : {}) },
+        prompt: { text: prompt || 'Em nghe rồi chọn đáp án đúng.', ...(listen ? { speak: listen } : {}) },
         payload: { options: opts.map((text, i) => ({ id: letterId(i), text })), columns: 2 },
         key: { correct: c[0] !== undefined ? letterId(c[0]) : '' },
       };
@@ -449,6 +449,7 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
   }
 
   if (!item.prompt.text.trim() && kind !== 'FILL_IN_PASSAGE' && kind !== 'INLINE_DROPDOWN') review = review ?? 'Chưa có đề bài';
+  if (/\b(anh|english|en)\b/.test(fold(F.lang ?? ''))) item.prompt = { ...item.prompt, lang: 'en-US' };
   if (difficulty) item.difficulty = difficulty;
   else if (d0.difficulty) item.difficulty = d0.difficulty;
   const sk = F.skills ? parseSkills(F.skills, { subject: d.subject, grade: d.grade }) : { codes: [], unknown: [] };

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { HotspotRegion } from '@openedu/contracts';
 import { EdField, EdSection, nextId } from '../../shared/CommonFieldsEditor';
+import { ImagePickButton, isUploadedMedia, PickError, useImagePick } from '../../shared/media';
 import type { TypeEditorProps } from '../../shared/typeApi';
 import { hitTest, pointFromEvent, regionCenter, viewHeight } from './geometry';
 import { HOTSPOT_SAMPLE_IMAGE } from './sample';
@@ -81,20 +82,27 @@ export function Editor({ item, onChange }: TypeEditorProps<'HOTSPOT'>) {
     setSel(id);
   };
 
+  const setImage = (v: string) => { setImgError(false); setNatural(null); setPayload({ image: v }); };
+  const pick = useImagePick(setImage);
+
   const aspectOff = natural !== null && Math.abs(natural - aspect) > 0.01;
 
   return (
     <>
       <EdSection title="Tranh">
         <div className="ae-ed-grid ae-ed-grid--2">
-          <EdField label="URL ảnh" help="Ảnh PNG/JPG/SVG. Toạ độ vùng tính theo % nên ảnh to hay nhỏ đều đúng.">
-            <input
-              className="ae-ed-input"
-              value={p.image ?? ''}
-              placeholder="https://…/tranh.png"
-              spellCheck={false}
-              onChange={(e) => { setImgError(false); setNatural(null); setPayload({ image: e.target.value.trim() }); }}
-            />
+          <EdField label="Ảnh" help="Tải ảnh từ máy, dán ảnh (Ctrl+V) hoặc dán địa chỉ ảnh. Toạ độ vùng tính theo % nên ảnh to hay nhỏ đều đúng.">
+            <span className="ae-ed-media" onPaste={pick.onPaste}>
+              <input
+                className="ae-ed-input"
+                value={isUploadedMedia(p.image) ? '' : p.image ?? ''}
+                placeholder={isUploadedMedia(p.image) ? 'Ảnh đã tải lên' : 'https://…/tranh.png'}
+                spellCheck={false}
+                onChange={(e) => setImage(e.target.value.trim())}
+              />
+              <ImagePickButton pick={pick} />
+              <PickError error={pick.error} />
+            </span>
           </EdField>
           <div className="ae-ed-grid">
             <EdField label="Tỉ lệ rộng / cao">
@@ -170,7 +178,7 @@ export function Editor({ item, onChange }: TypeEditorProps<'HOTSPOT'>) {
                 </svg>
               </div>
             ) : (
-              <div className="ae-ed-hs__placeholder">Nhập URL ảnh hoặc bấm “Dùng tranh mẫu”.</div>
+              <div className="ae-ed-hs__placeholder">Tải ảnh lên, dán địa chỉ ảnh hoặc bấm “Dùng tranh mẫu”.</div>
             )}
           </div>
 

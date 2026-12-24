@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ONTHI_STYLES, SUBJECTS, type Grade, type OnThiAssignment, type OnThiStyle, type Profile } from '@openedu/contracts';
-import { useDeleteOnThiSet, useOnThiAssignments, useOnThiSets } from '@openedu/data';
+import { useDeleteOnThiSet, useOnThiAssignments, useOnThiSets, usePref } from '@openedu/data';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
 import { GRADES, useFocusGrade } from '../../lib/focusGrade';
 import { downloadBytes, loadImportLib } from '../itembank/lib';
@@ -25,11 +25,20 @@ export async function downloadOnThiTemplate(style: OnThiStyle): Promise<void> {
   downloadBytes(lib.buildOnThiTemplateDocx(style), style === 'tn' ? 'mau-on-thi-trang-nguyen.docx' : 'mau-on-thi-vioedu.docx', lib.DOCX_MIME);
 }
 
+/** Khối đang xem: giữ khi mở một bài rồi quay lại; tải lại trang thì về khối ưu tiên. */
+let lastGrade: { userId: string; grade: Grade } | null = null;
+
 export default function OnThiHome({ user }: { user: Profile }) {
   const nav = useNavigate();
   const focus = useFocusGrade().grade;
-  const [style, setStyle] = useState<OnThiStyle>('tn');
-  const [grade, setGrade] = useState<Grade>(focus);
+  // Kiểu bài luyện xem lần trước (nhớ theo tài khoản).
+  const pref = usePref<OnThiStyle>(user.id, 'on-thi.kieu');
+  const style: OnThiStyle = pref.value === 'vio' ? 'vio' : 'tn';
+  const setStyle = (v: OnThiStyle) => { if (v !== style) pref.set(v); };
+  const [picked, setPicked] = useState<Grade | null>(lastGrade?.userId === user.id ? lastGrade.grade : null);
+  const grade = picked ?? focus;
+  const setGrade = (g: Grade) => { lastGrade = { userId: user.id, grade: g }; setPicked(g); };
+  const [notice, setNotice] = useState('');
   const [importing, setImporting] = useState(false);
   const [askDel, setAskDel] = useState<string | null>(null);
   const [view, setView] = useState<'sets' | 'asg'>('sets');
@@ -44,7 +53,7 @@ export default function OnThiHome({ user }: { user: Profile }) {
         sub="Bài luyện cho cả khối với các dạng câu giống sân chơi Trạng Nguyên và Đấu trường VioEdu. Học sinh làm ở mục Ôn thi trong app học sinh."
         actions={<>
           <Btn icon="upload" onClick={() => void downloadOnThiTemplate(style)} data-testid="ot-template">Tải tệp Word mẫu</Btn>
-          <Btn icon="plus" onClick={() => setImporting(true)} data-testid="ot-import-open">Tạo bài từ tệp Word</Btn>
+          <Btn icon="plus" onClick={() => { setNotice(''); setImporting(true); }} data-testid="ot-import-open">Tạo bài từ tệp Word</Btn>
           <Btn kind="primary" icon="send" onClick={() => setAssign({})} disabled={!list.length} data-testid="ot-assign-open">Giao bài ôn</Btn>
         </>}
       />
@@ -53,6 +62,7 @@ export default function OnThiHome({ user }: { user: Profile }) {
         <Seg label="Khối" value={grade} onChange={(g) => setGrade(g as Grade)} options={GRADES.map((g) => ({ value: g, label: `Khối ${g}` }))} />
         <Seg label="Xem" value={view} onChange={setView} options={[{ value: 'sets', label: 'Bài luyện' }, { value: 'asg', label: 'Bài đã giao' }]} />
       </div>
+      {notice ? <p className="tc-alert tc-alert--ok" role="status">{notice}</p> : null}
       {view === 'asg' ? <AssignList style={style} grade={grade} onNew={() => setAssign({})} onCopy={(a) => setAssign({ copyFrom: a })} canNew={list.length > 0} /> : <>
       <p className="tc-muted tc-small ot-rule">
         {style === 'tn'
@@ -65,7 +75,7 @@ export default function OnThiHome({ user }: { user: Profile }) {
           <Empty icon="scroll" title={`Khối ${grade} chưa có bài luyện ${STYLE_LABEL[style]}`}>
             <ol className="ot-steps">
               <li>Bấm <b>Tải tệp Word mẫu</b>, soạn câu theo đúng cách viết trong mẫu (mỗi tệp là một bài luyện).</li>
-              <li>Bấm <b>Tạo bài từ tệp Word</b>, chọn tệp, soát câu rồi bấm Tạo bài luyện.</li>
+              <li>Bấm <b>Tạo bài từ tệp Word</b>, chọn một hoặc nhiều tệp, soát câu rồi bấm Tạo bài luyện.</li>
               <li>Học sinh khối {grade} thấy bài ở mục <b>Ôn thi</b> trong app.</li>
             </ol>
           </Empty>
@@ -107,8 +117,12 @@ export default function OnThiHome({ user }: { user: Profile }) {
       </>}
       <AssignDialog open={!!assign} onClose={() => setAssign(null)} user={user} style={assign?.copyFrom?.style ?? style} grade={assign?.copyFrom?.grade ?? grade} preset={assign?.preset} copyFrom={assign?.copyFrom}
         onSaved={(a) => { setAssign(null); nav(`/on-thi/giao/${a.id}`); }} />
-      <WordImportDialog open={importing} onClose={() => setImporting(false)} style={style} grade={grade} nextPosition={list.length + 1}
-        onCreated={(id) => { setImporting(false); nav(`/on-thi/${id}`); }} />
+      {importing ? <WordImportDialog onClose={() => setImporting(false)} style={style} grade={grade}
+        onCreated={(x) => {
+          setImporting(false); setStyle(x.style); setGrade(x.grade);
+          if (x.ids.length === 1) nav(`/on-thi/${x.ids[0]}`);
+          else { setView('sets'); setNotice(`Đã tạo ${x.ids.length} bài luyện ${STYLE_LABEL[x.style]}.`); }
+        }} /> : null}
     </div>
   );
 }

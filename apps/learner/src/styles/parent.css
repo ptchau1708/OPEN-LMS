@@ -56,6 +56,9 @@
 .ln-pp-chips { display: flex; flex-wrap: wrap; margin: -4px; }
 .ln-pp-chip { display: inline-flex; align-items: center; margin: 4px; padding: 5px 12px 5px 8px; border-radius: 999px; background: var(--k-ok-soft); color: var(--k-ok-dark); font-size: 14px; font-weight: 600; }
 .ln-pp-chip .k-icon { margin-right: 4px; }
+.ln-pp-chip--rtot, .ln-pp-chip--rdat, .ln-pp-chip--rcang { padding-left: 12px; }
+.ln-pp-chip--rdat { background: var(--k-bg); color: var(--k-ink); }
+.ln-pp-chip--rcang { background: var(--k-try-soft); color: var(--k-ink); }
 .ln-pp-ic { display: flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; margin-right: 12px; border-radius: 50%; background: var(--k-bg); color: var(--k-sci); }
 .ln-pp-time--r { width: auto; margin-left: 10px; text-align: right; }
 .ln-pp-school .ln-pp-list { margin-top: 4px; }

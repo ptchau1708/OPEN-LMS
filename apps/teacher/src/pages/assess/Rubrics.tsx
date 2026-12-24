@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { SKILLS, SKILL_BY_CODE, SUBJECT_LIST, SUBJECTS, TT27_LEVEL_LABEL, fitSubjectToGrade, subjectLabelFor, subjectOptionsFor, type Grade, type Profile, type Rubric, type RubricCriterion, type RubricLevel, type SubjectId, type Tt27Level } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
 import { criteriaMax, fmtScore, matchesSearch, useCatalogVersion, useDeleteRubric, useRubrics, useSaveRubric } from '@openedu/data';
-import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg, SubjectDot } from '../../components/common';
+import { Btn, ConfirmBar, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, Seg, SubjectDot } from '../../components/common';
+import { useDraftState } from '../../lib/useDraftState';
 import { byFocus, useFocusGrade } from '../../lib/focusGrade';
 import { RubricFileBar, RubricUploadDialog } from './RubricFile';
 
@@ -68,7 +69,7 @@ function tt27Levels(points: number, have: RubricLevel[] = []): RubricLevel[] {
 }
 
 export function RubricEditor({ initial, onClose, onSaved }: { initial: Rubric; onClose: () => void; onSaved?: (r: Rubric) => void }) {
-  const [r, setR] = useState<Rubric>(() => JSON.parse(JSON.stringify(initial)) as Rubric);
+  const [r, setR, draft] = useDraftState<Rubric>(`tieu-chi:${initial.id || 'moi'}`, () => JSON.parse(JSON.stringify(initial)) as Rubric, { strict: !!initial.id });
   const save = useSaveRubric();
   const [err, setErr] = useState<string | null>(null);
   const set = (p: Partial<Rubric>) => setR((x) => ({ ...x, ...p }));
@@ -85,17 +86,18 @@ export function RubricEditor({ initial, onClose, onSaved }: { initial: Rubric; o
     setErr(null);
     // Không tính điểm: tiêu chí thiếu điểm nội bộ thì tính 1 (các tiêu chí ngang nhau).
     const out = noScore ? { ...r, maxScore: 10, criteria: r.criteria.map((c) => (c.points > 0 ? c : { ...c, points: 1 })) } : r;
-    save.mutate(out, { onSuccess: (x) => { onSaved?.(x); onClose(); } });
+    save.mutate(out, { onSuccess: (x) => { draft.clear(); onSaved?.(x); onClose(); } });
   };
   return (
     <Dialog open wide title={r.id ? 'Sửa tiêu chí chấm' : 'Tạo tiêu chí chấm'} onClose={onClose} footer={<>
       {noScore
         ? <span className="tc-small tc-muted">Không tính điểm — chấm theo mức <b>Hoàn thành tốt / Hoàn thành / Chưa hoàn thành</b>.</span>
         : <span className="tc-small tc-muted">Tổng điểm tiêu chí: <b className={sum !== r.maxScore ? 'tc-warn' : ''}>{fmtScore(sum)}</b> / thang {r.maxScore}{sum !== r.maxScore ? ' (sẽ quy đổi theo tỉ lệ)' : ''}</span>}
-      <Btn onClick={onClose}>Hủy</Btn>
+      <Btn onClick={() => { draft.clear(); onClose(); }}>Hủy</Btn>
       <Btn kind="primary" onClick={submit} disabled={save.isPending} data-testid="rub-save">{save.isPending ? 'Đang lưu…' : 'Lưu'}</Btn>
     </>}>
       <div className="tc-stack">
+        {draft.restored ? <DraftNote onDrop={draft.reset}>Đang mở lại bộ tiêu chí soạn dở lần trước.</DraftNote> : null}
         <RubricFileBar current={r} onFill={(x) => { setR(x); setErr(null); }} />
         <Field label="Tên bộ tiêu chí"><input className="tc-input" value={r.title} onChange={(e) => set({ title: e.target.value })} placeholder="vd: Giải bài toán có lời văn" data-testid="rub-title" /></Field>
         <div className="tc-row tc-wrap">

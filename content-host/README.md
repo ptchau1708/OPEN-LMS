@@ -96,6 +96,11 @@ Ví dụ đầy đủ: `samples/dem-tao/index.html` (5 lượt, chạm vào gi�
 
 ## Triển khai
 
+### Cách nhanh — Vercel, thầy/cô tự tải gói lên trong app
+
+Tạo dự án Vercel thứ tư từ cùng kho, **Root Directory** `content-host`, biến `SUPABASE_URL`. Hàm `api/goi.mjs` đọc gói thầy/cô tải lên
+kho `goi-html5` của Supabase và trả về đúng loại tệp ở `/goi/<thầy cô>/<gói>/…`. Từng bước: `docs/KHO_ANH_AM_THANH.md`.
+
 ### Cách 1 — Cloudflare R2 + tên miền phụ
 
 1. Tạo bucket, vd `openedu-content`.

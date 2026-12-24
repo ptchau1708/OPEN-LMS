@@ -148,7 +148,7 @@ export default function ClassPages({ user }: { user: Profile }) {
               <li key={t.id}>
                 <div className="pg-list__main"><span><strong>{t.name}</strong>{t.scope === 'teacher' ? <> <span className="tc-chip">App riêng của tôi</span></> : null}</span>{t.description ? <span className="tc-small tc-muted">{t.description}</span> : null}</div>
                 <span className="pg-list__actions">
-                  {t.deepLinkUrl ? <Btn size="sm" kind="primary" disabled={!issuer || !cls} onClick={() => pickInApp(t)} title={!issuer ? 'Cần nối Supabase' : undefined}>Chọn bài trong app</Btn> : null}
+                  {t.deepLinkUrl ? <Btn size="sm" kind="primary" disabled={!issuer || !cls} onClick={() => pickInApp(t)} title={!issuer ? 'Chỉ dùng được trên bản chạy thật của trường' : undefined}>Chọn bài trong app</Btn> : null}
                   <Btn size="sm" disabled={!cls || save.isPending} onClick={() => addWholeApp(t)}>Thêm cả ứng dụng</Btn>
                 </span>
               </li>

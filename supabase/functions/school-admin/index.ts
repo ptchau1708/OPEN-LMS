@@ -11,11 +11,13 @@
  *   { action: 'create-students', classId, names: string[] }                 (admin)  → { slips: AccountSlip[] }
  *   { action: 'reset-password', userId }     (admin: mọi TK; GVCN: HS lớp mình + phụ huynh của các em) → AccountSlip
  *       Phụ huynh / GV / admin nhận mật khẩu tạm (app_metadata.must_change_password = true).
+ *   { action: 'card-login', token }          (KHÔNG cần đăng nhập) thẻ QR của học sinh (SQL 42) → { tokenHash } dùng một lần,
+ *       app đổi lấy phiên bằng auth.verifyOtp. Mã trên thẻ dài 256 bit, chỉ lưu mã băm; huỷ / làm lại thẻ là mã cũ hết dùng.
  *   { action: 'password-changed' }           (người đã đăng nhập, sau khi tự đổi mật khẩu) → bỏ cờ bắt đổi
  *
  * Mật khẩu chỉ trả về một lần trong phản hồi (để in phiếu), không lưu dạng chữ ở đâu cả.
  * Miền email HS/GV: STUDENT_EMAIL_DOMAIN (mặc định openlms.edu) — trùng VITE_STUDENT_EMAIL_DOMAIN của app.
- * config.toml: verify_jwt = false (register-parent, sign-up không có JWT); các action khác tự kiểm tra bằng requireCaller.
+ * config.toml: verify_jwt = false (register-parent, sign-up, card-login không có JWT); các action khác tự kiểm tra bằng requireCaller.
  */
 import { HttpError, isObject, readJsonObject, serveJson } from '../_shared/http.ts';
 import { adminClient, fromPgError, requireCaller } from '../_shared/supabase.ts';
@@ -244,6 +246,29 @@ async function resetPassword(req: Request, b: Record<string, unknown>) {
   return { userId: u.id, role: u.role, name: u.name, username: u.username ?? au.user.email ?? '', password: pw, temporary: temp, ...(u.class_id && u.role === 'student' ? { classId: u.class_id, className: u.classes?.name } : {}) };
 }
 
+/** Học sinh vào bằng thẻ QR: mã trên thẻ → đường dẫn đăng nhập dùng một lần (không gửi email). */
+async function cardLogin(b: Record<string, unknown>) {
+  const token = str(b.token, 80).toLowerCase();
+  const bad = () => new HttpError(400, 'Thẻ này không còn dùng được. Em nhờ thầy/cô làm thẻ mới nhé.', 'bad_card');
+  if (!/^[0-9a-f]{64}$/.test(token)) throw bad();
+  const db = adminClient();
+  const { data: id, error } = await db.rpc('login_card_use', { p_token: token });
+  if (error) {
+    if (['PGRST202', '42883'].includes(error.code ?? '')) throw new HttpError(503, 'Trường chưa mở phần thẻ QR. Em đăng nhập bằng tên và mật khẩu nhé.', 'not_ready');
+    throw fromPgError(error);
+  }
+  if (typeof id !== 'string') throw bad();
+  const { data: au, error: ge } = await db.auth.admin.getUserById(id);
+  if (ge || !au.user?.email) throw bad();
+  const { data: link, error: le } = await db.auth.admin.generateLink({ type: 'magiclink', email: au.user.email });
+  const tokenHash = link?.properties?.hashed_token;
+  if (le || !tokenHash) {
+    console.error('card-login', le?.message);
+    throw new HttpError(500, 'Chưa vào được bằng thẻ. Em thử lại nhé.', 'auth');
+  }
+  return { tokenHash };
+}
+
 /** Người dùng vừa đổi mật khẩu (app đã đổi bằng phiên của chính họ) → bỏ cờ “bắt đổi mật khẩu”. */
 async function passwordChanged(req: Request) {
   const caller = await requireCaller(req);
@@ -263,6 +288,7 @@ serveJson(async (req) => {
   switch (b.action) {
     case 'register-parent': return registerParent(b);
     case 'sign-up': return signUp(req, b);
+    case 'card-login': return cardLogin(b);
     case 'create-teacher': await requireAdmin(req); return createTeacher(b);
     case 'create-students': return createStudents(req, b);
     case 'reset-password': return resetPassword(req, b);

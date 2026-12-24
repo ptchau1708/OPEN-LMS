@@ -62,6 +62,7 @@ export default function Attendance({ user }: { user: Profile }) {
             <Btn kind="primary" icon="check" size="lg" disabled={save.isPending || (!dirty && !!rec)} onClick={onSave}>{save.isPending ? 'Đang lưu…' : 'Lưu điểm danh'}</Btn>
           </div>
           {restored ? <DraftNote onDrop={() => { dropLocal(); setEntries(rec?.entries ?? {}); setDirty(false); }}>Phần thầy/cô chấm dở lần trước vẫn còn, chưa lưu. Bấm Lưu điểm danh để ghi lại.</DraftNote> : null}
+          <p className="tc-att__legend tc-small tc-muted">M muộn · P vắng có phép · K vắng không phép</p>
           <ul className="tc-attgrid">
             {roster.map((s) => {
               const v = st(s.id);
@@ -72,12 +73,13 @@ export default function Attendance({ user }: { user: Profile }) {
                     <strong>{s.name}</strong>
                   </button>
                   <span className="tc-att__opts" role="radiogroup" aria-label={`Trạng thái của ${s.name}`}>
-                    {STATUSES.map((x) => <button key={x} type="button" role="radio" aria-checked={v === x} className={cx(v === x && 'is-on', `is-${x}`)} onClick={() => set(s.id, x)}>{SHORT[x]}</button>)}
+                    {STATUSES.map((x) => <button key={x} type="button" role="radio" aria-checked={v === x} aria-label={SHORT[x]} title={ATTENDANCE_LABEL[x]} className={cx(v === x && 'is-on', `is-${x}`)} onClick={() => set(s.id, x)}><span className="tc-att__full">{SHORT[x]}</span><span className="tc-att__code">{CODE[x] || 'Có'}</span></button>)}
                   </span>
                 </li>
               );
             })}
           </ul>
+          {dirty ? <div className="tc-att__save"><Btn kind="primary" icon="check" size="lg" disabled={save.isPending} onClick={onSave}>{save.isPending ? 'Đang lưu…' : 'Lưu điểm danh'}</Btn></div> : null}
 
           <section className="tc-card">
             <header className="tc-card__head"><h2>Tổng hợp tháng {month.slice(5)}/{month.slice(0, 4)}</h2><span className="tc-small tc-muted">M muộn · P vắng có phép · K vắng không phép · {days.length} ngày đã điểm danh</span></header>

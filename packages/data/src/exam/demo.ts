@@ -27,6 +27,7 @@ import {
   type StudentExamResult,
   orderByPassage,
 } from '@openedu/contracts';
+import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { loadScorer } from '../live/types';
 import { answerAnnotations } from '../mastery';
@@ -450,7 +451,7 @@ export class DemoExamService implements ExamService {
     const { s, now } = await this.kv();
     const classes = await this.ds.listClasses();
     const mineClasses = new Set(classes.filter((c) => c.studentIds.includes(studentId)).map((c) => c.id));
-    const canSee = (e: Exam) => me.role === 'admin' || e.createdBy === me.id || classes.some((c) => c.id === e.classId && c.teacherId === me.id);
+    const canSee = (e: Exam) => me.role === 'admin' || e.createdBy === me.id || classes.some((c) => c.id === e.classId && teachesClass(c, me.id));
     const out: (StudentExamResult & { at: string })[] = [];
     for (const e of this.exams(s)) {
       if (!canSee(e)) continue;

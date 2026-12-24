@@ -178,6 +178,11 @@
   .lp-hint-btn { padding: 8px 12px; gap: 6px; font-size: calc(17px * var(--k-scale, 1)); }
   .lp-feedback__actions .lp-cta--try { white-space: nowrap; }
 }
+/* Màn hẹp: không đủ chỗ cho hai nút thì xuống dòng, không đè lên nhau. */
+@media (max-width: 640px) {
+  .lp-feedback .lp-feedback__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+  .lp-feedback .lp-feedback__actions > .lp-hint-btn { margin-right: auto; }
+}
 .lp-hint-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--k-try); }
 .lp-hint-btn:focus-visible { outline: 4px solid var(--k-ink); outline-offset: 3px; }
 .lp-hint-btn:disabled { opacity: 0.65; cursor: progress; }

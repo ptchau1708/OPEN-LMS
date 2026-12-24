@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router';
-import { CatalogGate, useCurrentUser, useEmbedOriginsSync } from '@openedu/data';
+import { CatalogGate, useCurrentUser, useEmbedOriginsSync, useMediaUploader } from '@openedu/data';
 import { setEmbedOrigins } from '@openedu/lesson-player';
 import { Layout } from './components/Layout';
 import { FocusGradeProvider } from './lib/focusGrade';
+import { MediaUploadProvider } from '@openedu/activity-engine/media';
 import { Empty, Loading } from './components/common';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
@@ -50,8 +51,8 @@ const GradeMap = lazy(() => import('./pages/admin/GradeMap'));
 const ParentHub = lazy(() => import('./pages/parents/ParentHub'));
 const NotifySettings = lazy(() => import('./pages/NotifySettings'));
 const PersonalSettings = lazy(() => import('./pages/PersonalSettings'));
-const AdminClasses = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminClasses })));
-const AdminUsers = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminUsers })));
+const AdminClasses = lazy(() => import('./pages/admin/Lop'));
+const AdminUsers = lazy(() => import('./pages/admin/TaiKhoan'));
 const AdminSettings = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminSettings })));
 const ConnectApps = lazy(() => import('./pages/admin/ConnectApps'));
 const AdminStorage = lazy(() => import('./pages/admin/Storage'));
@@ -73,6 +74,7 @@ export function App() {
   const me = useCurrentUser();
   const staff = !me.data?.approval && (me.data?.role === 'teacher' || me.data?.role === 'admin');
   useEmbedOriginsSync(setEmbedOrigins, staff);
+  const uploader = useMediaUploader();
   if (me.isLoading) return <div className="tc-app theme-pro tc-center"><Loading /></div>;
   const user = me.data;
   // Tự đăng kí, quản trị chưa duyệt → chỉ thấy màn chờ.
@@ -82,6 +84,7 @@ export function App() {
   if (user.mustChangePassword) return <Suspense fallback={<Loading />}><ForcedChange user={user} /></Suspense>;
   return (
     <CatalogGate>
+    <MediaUploadProvider value={uploader}>
     <FocusGradeProvider userId={user.id}>
     <Routes>
       <Route path="lti/auth" element={<Suspense fallback={<Loading />}><TeacherLtiAuth user={user} /></Suspense>} />
@@ -150,6 +153,7 @@ export function App() {
       </Route>
     </Routes>
     </FocusGradeProvider>
+    </MediaUploadProvider>
     </CatalogGate>
   );
 }

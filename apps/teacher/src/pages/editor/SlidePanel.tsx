@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MASCOTS, SUBJECTS, type ContentPackage, type GameKind, type Item, type Lesson, type MascotId, type Slide, type SlideLayout } from '@openedu/contracts';
 import { Mascot, Media } from '@openedu/ui';
 import { EMBED_PROVIDER_LABEL, toEmbed } from '@openedu/lesson-player';
+import { isUploadedMedia, useImagePick } from '@openedu/activity-engine/media';
 import { useStudents } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, Field, Seg } from '../../components/common';
@@ -13,15 +14,20 @@ export const KID_EMOJI = ['🍎', '🍊', '🍌', '🍇', '🍉', '🍓', '🥕'
 function ImageField({ value, onChange, label = 'Ảnh' }: { value?: string; onChange: (v: string | undefined) => void; label?: string }) {
   const [open, setOpen] = useState(false);
   const isEmoji = value?.startsWith('emoji:');
+  const mine = isUploadedMedia(value);
+  const pick = useImagePick(onChange);
   return (
-    <div className="tc-field">
+    <div className="tc-field" onPaste={pick.onPaste}>
       <span className="tc-field__label">{label}</span>
       <div className="tc-imgfield">
         <span className="tc-imgfield__prev">{value ? <Media src={value} alt="" size={isEmoji ? 26 : 40} fit="cover" /> : null}</span>
-        <input className="tc-input" placeholder="Dán URL ảnh (https://…)" value={value && !isEmoji ? value : ''} onChange={(e) => onChange(e.target.value.trim() || undefined)} spellCheck={false} />
+        <input className="tc-input" placeholder={mine ? 'Ảnh đã tải lên' : 'Dán ảnh hoặc địa chỉ ảnh'} aria-label={label} value={value && !isEmoji && !mine ? value : ''} onChange={(e) => onChange(e.target.value.trim() || undefined)} spellCheck={false} />
+        {pick.ready ? <Btn size="sm" icon="upload" disabled={pick.busy} onClick={pick.pick} data-testid="media-image-pick">{pick.busy ? 'Đang tải…' : 'Tải ảnh'}</Btn> : null}
+        {pick.input}
         <Btn size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open}>Emoji</Btn>
         {value ? <Btn size="sm" kind="ghost" icon="close" aria-label="Bỏ ảnh" onClick={() => onChange(undefined)} /> : null}
       </div>
+      {pick.error ? <span className="tc-small tc-warn" role="alert">{pick.error}</span> : null}
       {open ? (
         <div className="tc-emojigrid" role="listbox" aria-label="Chọn emoji">
           {KID_EMOJI.map((e) => (

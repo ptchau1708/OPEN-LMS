@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { uid } from '@openedu/contracts';
 import type { Choice } from '@openedu/contracts';
 import { Media } from '@openedu/ui';
+import { ImagePickButton, isUploadedMedia, PickError, useImagePick } from '../../shared/media';
 import './edkit.css';
 
 export function newId(prefix: string): string {
@@ -67,10 +68,15 @@ export function EdField({ label, children, grow }: { label: string; children: Re
 
 /** Ô nhập ảnh: "emoji:🐟" hoặc URL. Có xem trước. */
 export function ImageInput({ value, onChange, placeholder = 'emoji:🐟 hoặc URL ảnh' }: { value?: string; onChange: (v: string | undefined) => void; placeholder?: string }) {
+  const pick = useImagePick(onChange);
+  const mine = isUploadedMedia(value);
   return (
-    <span className="ae-ed-img">
+    <span className="ae-ed-img" onPaste={pick.onPaste}>
       <span className="ae-ed-img__prev" aria-hidden="true">{value ? <Media src={value} size={28} /> : '🖼'}</span>
-      <input className="ae-ed-input" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value.trim() ? e.target.value : undefined)} />
+      <input className="ae-ed-input" value={mine ? '' : value ?? ''} placeholder={mine ? 'Ảnh đã tải lên' : placeholder} onChange={(e) => onChange(e.target.value.trim() ? e.target.value : undefined)} />
+      <ImagePickButton pick={pick} />
+      {mine ? <button type="button" className="ae-ed-btn ae-ed-pick" aria-label="Bỏ ảnh" onClick={() => onChange(undefined)}>✕</button> : null}
+      <PickError error={pick.error} />
     </span>
   );
 }

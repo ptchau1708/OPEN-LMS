@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AccountSlip } from '@openedu/contracts';
 import { bridge, useDataSource } from '@openedu/data';
 import { Btn, ErrorNote } from '../../components/common';
-import { SlipSheet } from '../admin/Admin';
+import { SlipSheet } from '../admin/Slips';
 import { applyPicks, ExcelPicker, FileSummary, MatchChip, StudentSelect, type BridgeData, type OpenedFile } from './shared';
 
 const NEW = '__new__';

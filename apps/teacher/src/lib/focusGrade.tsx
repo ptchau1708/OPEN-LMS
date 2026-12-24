@@ -1,10 +1,10 @@
 /**
- * Khối ưu tiên của giáo viên (mặc định lớp 5). Đồng bộ giữa các máy qua cài đặt cá nhân (v2.user_prefs, khoá "khoi.uu-tien").
+ * Khối ưu tiên của giáo viên (chưa chọn thì theo lớp đang dạy; chưa có lớp thì lớp 5). Đồng bộ giữa các máy qua cài đặt cá nhân (v2.user_prefs, khoá "khoi.uu-tien").
  *  - Ô chọn lớp / khối khi tạo mới (bài giảng, câu hỏi, tiêu chí, ma trận đề, kĩ năng…): lớp đang chọn, nếu không có thì khối ưu tiên.
  *  - Bộ lọc thư viện (ngân hàng câu hỏi, bài giảng): mặc định khối ưu tiên, vẫn chọn được "Mọi lớp".
  *  - Danh sách lớp, bài giảng, câu hỏi: khối ưu tiên lên đầu, rồi đến khối gần nhất.
  */
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ClassInfo, Grade } from '@openedu/contracts';
 import { useClasses as useDataClasses, usePref } from '@openedu/data';
 
@@ -17,9 +17,31 @@ export const isGrade = (v: unknown): v is Grade => v === 1 || v === 2 || v === 3
 interface FocusCtx { grade: Grade; set: (g: Grade) => void; saving: boolean; synced: boolean }
 const Ctx = createContext<FocusCtx>({ grade: DEFAULT_FOCUS_GRADE, set: () => undefined, saving: false, synced: false });
 
+/** Khối của các lớp đang dạy: lớp chủ nhiệm trước, khối có nhiều lớp nhất (bằng nhau thì khối lớn hơn). */
+export function gradeOfClasses(classes: readonly ClassInfo[], userId: string): Grade | null {
+  const own = classes.filter((c) => c.teacherId === userId);
+  const n = new Map<Grade, number>();
+  for (const c of own.length ? own : classes) if (isGrade(c.grade)) n.set(c.grade, (n.get(c.grade) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
+}
+
+/** Khối đoán lần trước, để lần mở sau đúng ngay từ đầu. */
+const guessKey = (userId: string) => `tc-khoi-day.${userId}`;
+const readGuess = (userId: string): Grade | null => {
+  try { const g = Number(window.localStorage.getItem(guessKey(userId))); return isGrade(g) ? g : null; } catch { return null; }
+};
+
 export function FocusGradeProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const p = usePref<number>(userId, FOCUS_GRADE_KEY);
-  const grade = isGrade(p.value) ? p.value : DEFAULT_FOCUS_GRADE;
+  const mine = useDataClasses(userId).data;
+  const [guess, setGuess] = useState<Grade | null>(() => readGuess(userId));
+  useEffect(() => {
+    if (!mine) return;
+    const g = gradeOfClasses(mine, userId);
+    setGuess(g);
+    try { if (g) window.localStorage.setItem(guessKey(userId), String(g)); else window.localStorage.removeItem(guessKey(userId)); } catch { /* bỏ qua */ }
+  }, [mine, userId]);
+  const grade = isGrade(p.value) ? p.value : guess ?? DEFAULT_FOCUS_GRADE;
   const { set, saving, synced } = p;
   const value = useMemo<FocusCtx>(() => ({ grade, set: (g) => set(g), saving, synced }), [grade, set, saving, synced]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -44,7 +44,7 @@ export function Editor({ item, onChange }: TypeEditorProps<'DRAW'>) {
           <EdBtn onClick={() => !colors.includes(pick) && setColors([...colors, pick])} disabled={colors.length >= 12}>+ Thêm màu</EdBtn>
         </div>
       </EdSection>
-      <EdSection title="Hình nền (tuỳ chọn)" hint="Tranh để tô màu: URL ảnh hoặc emoji (vd emoji:🍎). Ảnh ở máy chủ khác cần bật CORS thì mới gửi kèm trong bài vẽ.">
+      <EdSection title="Hình nền (tuỳ chọn)" hint="Tranh để tô màu: tải ảnh từ máy, dán địa chỉ ảnh hoặc emoji (vd emoji:🍎). Ảnh ở máy chủ khác cần bật CORS thì mới gửi kèm trong bài vẽ.">
         <div className="ae-ed-inline">
           <ImageInput value={p.background} onChange={setBg} placeholder="https://…/tranh-to-mau.png" />
           <EdBtn onClick={() => setBg(undefined)} disabled={!p.background}>Bỏ nền</EdBtn>

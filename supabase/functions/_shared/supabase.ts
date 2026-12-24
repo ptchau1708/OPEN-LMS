@@ -68,14 +68,16 @@ export async function requireCaller(req: Request): Promise<Caller> {
 
   const { data: row, error: pe } = await adminClient()
     .from('profiles')
-    .select('id, role, grade, name')
+    .select('*')
     .eq('id', data.user.id)
     .maybeSingle();
   if (pe) throw fromPgError(pe);
   if (!row) {
     throw new HttpError(403, 'Tài khoản chưa có hồ sơ trên hệ thống mới. Hãy báo thầy/cô hoặc quản trị viên.', 'no_profile');
   }
-  const p = row as { id: string; role: Role; grade: number | null; name: string | null };
+  const p = row as { id: string; role: Role; grade: number | null; name: string | null; locked?: boolean };
+  // Quản trị khoá tài khoản (SQL 42). CSDL chưa có cột này thì bỏ qua.
+  if (p.locked === true) throw new HttpError(403, 'Tài khoản này đang bị khoá. Hãy liên hệ quản trị trường.', 'locked');
   return { id: p.id, role: p.role, grade: p.grade, name: p.name ?? '' };
 }
 

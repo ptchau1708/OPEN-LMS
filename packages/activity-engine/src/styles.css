@@ -378,6 +378,14 @@
 
 /* ô ảnh có xem trước */
 .ae-ed-media { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ae-ed-media, .ae-ed-img { flex-wrap: wrap; }
+.ae-ed-media > .ae-ed-input { flex: 1 1 110px; min-width: 0; }
+.ae-ed-pick { flex: none; white-space: nowrap; padding: 6px 10px; }
+.ae-ed-pick__err { flex: 1 1 100%; color: var(--p-danger, #b42318); font-size: 13px; }
+.ae-ed-audio { display: flex; flex-direction: column; gap: 8px; }
+.ae-ed-audio__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ae-ed-audio__player { height: 36px; max-width: 100%; }
+.ae-ed-audio__rec { color: var(--p-danger, #b42318); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ae-ed-media__preview {
   display: inline-flex;
   align-items: center;

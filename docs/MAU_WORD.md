@@ -24,7 +24,7 @@ Mỗi câu: `Câu N: <đề>` (gõ số bằng tay, không dùng đánh số t�
 | Đồ dùng toán | `Que tính: 26 + 7` (+ `Lựa chọn: 31, 33, 23`) hoặc `Đồng hồ: 3 giờ 30 phút` |
 | Thăm dò ý kiến | `A. B. C.` (không có đáp án) |
 
-Dòng chung: `Gợi ý:`, `Giải thích:`, `Mức độ: Nhận biết | Kết nối | Vận dụng`, `Môn:`, `Lớp: 1–5`, `Mã kĩ năng:`, `Ghi chú:` (bỏ qua).
+Dòng chung: `Gợi ý:`, `Giải thích:`, `Mức độ: Nhận biết | Kết nối | Vận dụng`, `Môn:`, `Lớp: 1–5`, `Mã kĩ năng:`, `Giọng: Tiếng Anh` (máy đọc đề bằng giọng Anh, dùng cho mọi dạng), `Ghi chú:` (bỏ qua).
 Ô **Dán văn bản** hiểu cùng cách viết. Đề kiểu cũ (không có dòng `Dạng:`) vẫn đọc như trước.
 
 Mã: `packages/data/src/import/typedBlock.ts`, `wordTemplate.ts`. Kiểm thử: `__tests__/wordTemplate.test.ts`, `e2e/mau-word.spec.ts`.

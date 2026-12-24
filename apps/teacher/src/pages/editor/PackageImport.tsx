@@ -1,92 +1,97 @@
+/** Gói HTML5 (H5P · SCORM · HTML): chọn tệp nén → tải lên kho của trường → dùng ngay (docs/KHO_ANH_AM_THANH.md). */
 import { useState } from 'react';
 import { uid, type ContentPackage, type PackageKind } from '@openedu/contracts';
-import { useDeletePackage, usePackages, useSavePackage } from '@openedu/data';
+import { checkPackageFiles, packageUploadProblem, removePackageFiles, useDataSource, useDeletePackage, usePackages, useSavePackage, useUploadPackage, type UploadProgress } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, ErrorNote, Field } from '../../components/common';
 import { contentOrigin } from '../../lib/env';
-import { detectPackage, fmtBytes, slugify, type DetectedPackage } from '../../lib/pkgDetect';
+import { detectPackage, fmtBytes, readPackageFiles, type DetectedPackage } from '../../lib/pkgDetect';
 
 const KIND_LABEL: Record<PackageKind, string> = { h5p: 'H5P', scorm12: 'SCORM 1.2', scorm2004: 'SCORM 2004', html: 'HTML5' };
 
 export function PackageImportDialog({ open, onClose, ownerId, onRegistered }: { open: boolean; onClose: () => void; ownerId: string; onRegistered?: (p: ContentPackage) => void }) {
+  const ds = useDataSource();
   const pkgs = usePackages();
   const delPkg = useDeletePackage();
   const [askDel, setAskDel] = useState<string | null>(null);
   const save = useSavePackage();
+  const up = useUploadPackage();
   const [det, setDet] = useState<DetectedPackage | null>(null);
+  const [buf, setBuf] = useState<ArrayBuffer | null>(null);
   const [fileName, setFileName] = useState('');
   const [err, setErr] = useState<unknown>(null);
   const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<PackageKind>('html');
-  const [entry, setEntry] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState<UploadProgress | null>(null);
   const [saved, setSaved] = useState<ContentPackage | null>(null);
+  const why = packageUploadProblem(ds.mode);
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
-    setErr(null); setDet(null); setSaved(null); setBusy(true); setFileName(f.name);
+    setErr(null); setDet(null); setSaved(null); setBuf(null); setBusy(true); setFileName(f.name); up.reset(); save.reset();
     try {
-      const d = detectPackage(await f.arrayBuffer(), f.name);
-      setDet(d); setTitle(d.title); setKind(d.kind); setEntry(d.entry);
-      setBaseUrl(`${contentOrigin()}packages/${slugify(d.title)}-${Math.random().toString(36).slice(2, 6)}/`);
+      const b = await f.arrayBuffer();
+      const d = detectPackage(b, f.name);
+      checkPackageFiles(d.files);
+      setBuf(b); setDet(d); setTitle(d.title);
     } catch (e) {
       setErr(e instanceof Error ? e : new Error('Không đọc được tệp nén này.'));
     } finally {
       setBusy(false);
     }
   };
-  const register = () => {
-    const b = baseUrl.trim().endsWith('/') ? baseUrl.trim() : `${baseUrl.trim()}/`;
-    try { new URL(b); } catch { setErr(new Error('URL gốc chưa hợp lệ, ví dụ http://localhost:5180/packages/ten-goi/')); return; }
-    save.mutate({ id: uid('pkg'), kind, title: title.trim() || fileName, baseUrl: b, entry: entry.trim(), ownerId, createdAt: new Date().toISOString() }, {
-      onSuccess: (p) => { setSaved(p); onRegistered?.(p); },
-    });
+  const done = (p: ContentPackage) => { setSaved(p); setProg(null); setBuf(null); onRegistered?.(p); };
+  const send = () => {
+    if (!det || !buf) return;
+    setErr(null);
+    up.mutate({ kind: det.kind, title: title.trim() || det.title, entry: det.entry, files: det.files, read: (paths) => readPackageFiles(buf, det.rootFolder, paths), onProgress: setProg }, { onSuccess: done, onError: () => setProg(null) });
   };
-  const folder = baseUrl.replace(contentOrigin(), '').replace(/\/$/, '');
+  /** Gói đã đặt sẵn ở máy chủ nội dung: chỉ ghi địa chỉ. */
+  const register = () => {
+    if (!det) return;
+    const b = baseUrl.trim().endsWith('/') ? baseUrl.trim() : `${baseUrl.trim()}/`;
+    try { new URL(b); } catch { setErr(new Error('Địa chỉ thư mục gói chưa đúng, ví dụ https://goi.truong.vn/packages/ten-goi/')); return; }
+    save.mutate({ id: uid('pkg'), kind: det.kind, title: title.trim() || fileName, baseUrl: b, entry: det.entry, ownerId, createdAt: new Date().toISOString() }, { onSuccess: done });
+  };
+  const pct = prog ? Math.round((prog.bytes / Math.max(1, prog.totalBytes)) * 100) : 0;
 
   return (
-    <Dialog open={open} onClose={onClose} title="Nhập gói HTML5 (H5P · SCORM · HTML)" wide footer={<><Btn onClick={onClose}>Đóng</Btn>{det && !saved ? <Btn kind="primary" onClick={register} disabled={save.isPending}>Đăng ký gói</Btn> : null}</>}>
+    <Dialog open={open} onClose={() => { if (!up.isPending) onClose(); }} title="Nhập gói HTML5 (H5P · SCORM · HTML)" wide footer={<>
+      <Btn onClick={onClose} disabled={up.isPending}>Đóng</Btn>
+      {det && !saved && !why ? <Btn kind="primary" icon="upload" onClick={send} disabled={up.isPending || !title.trim()} data-testid="pkg-upload">{up.isPending ? `Đang tải lên ${pct}%` : 'Tải gói lên'}</Btn> : null}
+    </>}>
       <div className="tc-stack">
+        {why ? <div className="tc-alert tc-alert--info" data-testid="pkg-why"><span>{why}</span></div> : null}
         <label className="tc-drop">
-          <input type="file" accept=".zip,.h5p,application/zip" onChange={(e) => void onFile(e.target.files?.[0])} />
-          <strong>{busy ? 'Đang giải nén…' : fileName || 'Chọn tệp .zip hoặc .h5p'}</strong>
-          <span className="tc-muted tc-small">Giải nén ngay trên trình duyệt để nhận dạng gói — chưa tải lên đâu cả.</span>
+          <input type="file" accept=".zip,.h5p,application/zip" disabled={up.isPending} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <strong>{busy ? 'Đang đọc tệp…' : fileName || 'Chọn tệp .zip hoặc .h5p'}</strong>
+          <span className="tc-muted tc-small">Tối đa 150 MB. Chỉ dùng gói tự làm hoặc được phép dùng.</span>
         </label>
-        <ErrorNote error={err ?? save.error} />
-        {det ? (
+        <ErrorNote error={err ?? up.error ?? save.error} />
+        {det && !saved ? (
           <>
-            <dl className="tc-dl">
-              <dt>Loại</dt><dd>{KIND_LABEL[det.kind]}</dd>
-              <dt>Tiêu đề</dt><dd>{det.title}</dd>
-              <dt>Tệp mở đầu</dt><dd><code>{det.entry || '(thư mục gốc, có h5p.json)'}</code></dd>
-              <dt>Số tệp</dt><dd>{det.fileCount} tệp · {fmtBytes(det.totalBytes)}{det.rootFolder ? ` · trong thư mục “${det.rootFolder}”` : ''}</dd>
-            </dl>
+            <Field label="Tên gói"><input className="tc-input" value={title} disabled={up.isPending} onChange={(e) => setTitle(e.target.value)} data-testid="pkg-title" /></Field>
+            <p className="tc-small tc-muted">{KIND_LABEL[det.kind]} · {det.fileCount} tệp · {fmtBytes(det.totalBytes)}</p>
             {det.warnings.map((w) => <p key={w} className="tc-small tc-warn">{w}</p>)}
-            {!saved ? (
-              <div className="tc-grid2 tc-grid2--tight">
-                <Field label="Tiêu đề"><input className="tc-input" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-                <Field label="Loại gói"><select className="tc-input" value={kind} onChange={(e) => setKind(e.target.value as PackageKind)}>{(Object.keys(KIND_LABEL) as PackageKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></Field>
-                <Field label="Tệp mở đầu"><input className="tc-input" value={entry} onChange={(e) => setEntry(e.target.value)} /></Field>
-                <Field label="URL gốc trên origin nội dung"><input className="tc-input" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} spellCheck={false} /></Field>
+            {up.isPending ? <progress className="tc-w100" max={100} value={pct} aria-label="Tiến độ tải gói lên" /> : null}
+            <details className="tc-small">
+              <summary>Gói đã đặt sẵn ở máy chủ nội dung</summary>
+              <div className="tc-stack">
+                <Field label="Địa chỉ thư mục gói" help={`Tệp ${det.entry || 'h5p.json'} phải mở được ngay trong thư mục này.`}><input className="tc-input" value={baseUrl} placeholder={`${contentOrigin()}packages/ten-goi/`} onChange={(e) => setBaseUrl(e.target.value)} spellCheck={false} data-testid="pkg-base" /></Field>
+                <div><Btn size="sm" onClick={register} disabled={save.isPending || !baseUrl.trim()} data-testid="pkg-register">Ghi vào danh sách</Btn></div>
               </div>
-            ) : (
-              <div className="tc-alert tc-alert--ok"><span>Đã đăng ký gói <strong>{saved.title}</strong>. Gói dùng được ngay khi các tệp đã có ở <code>{saved.baseUrl}</code>.</span></div>
-            )}
-            <div className="tc-alert tc-alert--info">
-              <span>
-                <strong>Bước tải lên (làm tay ở giai đoạn này):</strong> giải nén tệp và chép {det.rootFolder ? `nội dung thư mục “${det.rootFolder}”` : 'toàn bộ tệp'} vào <code>content-host/{folder || 'packages/<ten-goi>'}</code> (máy chạy thử) hoặc tải lên bucket R2 của origin nội dung, sao cho <code>{baseUrl}{entry || 'h5p.json'}</code> mở được. Tải lên tự động qua Edge Function <code>pkg-sign</code> sẽ có ở giai đoạn sau.
-              </span>
-            </div>
+            </details>
           </>
         ) : null}
+        {saved ? <div className="tc-alert tc-alert--ok" role="status" data-testid="pkg-saved"><span>Đã thêm gói <strong>{saved.title}</strong>. Thầy/cô chèn vào bài giảng hoặc giao cho học sinh được ngay.</span></div> : null}
         <section>
           <h3 className="tc-h3">Gói đã có ({pkgs.data?.length ?? 0})</h3>
           <ul className="tc-list tc-list--plain">
             {(pkgs.data ?? []).map((p) => (
               <li key={p.id} className="tc-pkgrow">
-                <span className="tc-chip">{KIND_LABEL[p.kind]}</span><strong>{p.title}</strong><code className="tc-small tc-muted">{p.baseUrl}{p.entry}</code>
+                <span className="tc-chip">{KIND_LABEL[p.kind]}</span><strong>{p.title}</strong>
                 {askDel === p.id
-                  ? <ConfirmBar text={`Xoá gói “${p.title}”? Bài giảng / bài đã giao đang dùng gói này sẽ không mở được nữa.`} busy={delPkg.isPending} onCancel={() => setAskDel(null)} onConfirm={() => delPkg.mutate(p.id, { onSuccess: () => setAskDel(null) })} />
+                  ? <ConfirmBar text={`Xoá gói “${p.title}”? Bài giảng / bài đã giao đang dùng gói này sẽ không mở được nữa.`} busy={delPkg.isPending} onCancel={() => setAskDel(null)} onConfirm={() => delPkg.mutate(p.id, { onSuccess: () => { setAskDel(null); void removePackageFiles(p).catch(() => undefined); } })} />
                   : <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá gói ${p.title}`} onClick={() => setAskDel(p.id)} />}
               </li>
             ))}

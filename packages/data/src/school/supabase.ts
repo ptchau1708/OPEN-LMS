@@ -14,6 +14,9 @@ import {
   type GradeHeatmapCell,
   type GuardianCode,
   type GuardianLinkInfo,
+  type LockInput,
+  type LoginCard,
+  type LoginCardInfo,
   type MasteryLevel,
   type ParentDigest,
   type ParentRegisterInput,
@@ -22,6 +25,7 @@ import {
   type ReportRange,
   type Role,
   type SaveClassInput,
+  type SaveUserInput,
   type SchoolOverview,
   type SchoolSettings,
   type SchoolSource,
@@ -66,6 +70,22 @@ function fromCode(r: Row): GuardianCode {
   };
 }
 
+function fromUser(r: Row): SchoolUser {
+  return {
+    id: String(r.id),
+    role: String(r.role) as Role,
+    name: String(r.name ?? ''),
+    ...(r.username ? { username: String(r.username) } : {}),
+    ...(r.class_id ? { classId: String(r.class_id) } : {}),
+    ...(r.class_name ? { className: String(r.class_name) } : {}),
+    ...(r.grade ? { grade: num(r.grade) as Grade } : {}),
+    ...(Array.isArray(r.class_ids) ? { classIds: (r.class_ids as unknown[]).map(String) } : {}),
+    ...(Array.isArray(r.co_class_ids) ? { coClassIds: (r.co_class_ids as unknown[]).map(String) } : {}),
+    ...(r.locked === true ? { locked: true, lockReason: String(r.lock_reason ?? ''), lockedAt: String(r.locked_at ?? '') } : {}),
+  };
+}
+
+const NEED_SQL42 = 'Phần này cần chạy tệp SQL 42 trên Supabase trước.';
 const NEED_SQL39 = 'Phần này cần chạy tệp SQL 39 trên Supabase trước.';
 
 function fromSignup(r: Row): SignupRequest {
@@ -97,13 +117,19 @@ export class SupabaseSchoolSource implements SchoolSource {
     if (error) fail(error, vi);
     return data as T;
   }
-  /** RPC của SQL 39: CSDL chưa chạy tệp này thì báo rõ. */
-  private async rpc39<T>(fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
+  /** RPC của một tệp SQL mới: CSDL chưa chạy tệp đó thì báo rõ. */
+  private async rpcNew<T>(need: string, fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
     const sb = await this.db();
     const { data, error } = await sb.rpc(fn, args);
-    if (error && ['PGRST202', '42883'].includes(error.code ?? '')) throw new Error(NEED_SQL39);
+    if (error && ['PGRST202', '42883'].includes(error.code ?? '')) throw new Error(need);
     if (error) fail(error, vi);
     return data as T;
+  }
+  private rpc39<T>(fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
+    return this.rpcNew<T>(NEED_SQL39, fn, args, vi);
+  }
+  private rpc42<T>(fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
+    return this.rpcNew<T>(NEED_SQL42, fn, args, vi);
   }
   private async admin<T>(body: Record<string, unknown>, vi: string): Promise<T> {
     const sb = await this.db();
@@ -262,19 +288,12 @@ export class SupabaseSchoolSource implements SchoolSource {
   }
   async listSchoolUsers(filter: { role?: Role; classId?: string } = {}): Promise<SchoolUser[]> {
     const rows = await this.rpc<Row[]>('admin_list_users', { p_role: filter.role ?? null, p_class: filter.classId ?? null }, 'Chưa tải được danh sách tài khoản');
-    return (rows ?? []).map((r) => ({
-      id: String(r.id),
-      role: String(r.role) as Role,
-      name: String(r.name ?? ''),
-      ...(r.username ? { username: String(r.username) } : {}),
-      ...(r.class_id ? { classId: String(r.class_id) } : {}),
-      ...(r.class_name ? { className: String(r.class_name) } : {}),
-      ...(r.grade ? { grade: num(r.grade) as Grade } : {}),
-      ...(Array.isArray(r.class_ids) ? { classIds: (r.class_ids as unknown[]).map(String) } : {}),
-    }));
+    return (rows ?? []).map(fromUser);
   }
   async saveClass(input: SaveClassInput): Promise<{ id: string; name: string; grade: Grade; teacherId?: string }> {
-    const r = await this.rpc<Row>('admin_save_class', { p_class: { id: input.id || null, name: input.name, grade: input.grade, teacher_id: input.teacherId || null } }, 'Chưa lưu được lớp');
+    const r = await this.rpc<Row>('admin_save_class', { p_class: { id: input.id || null, name: input.name, grade: input.grade, teacher_id: input.teacherId || null, ...(input.coTeacherIds ? { co_teacher_ids: input.coTeacherIds } : {}) } }, 'Chưa lưu được lớp');
+    // Hàm cũ (chưa chạy SQL 42) bỏ qua danh sách giáo viên cùng dạy.
+    if (input.coTeacherIds && !('removed_teachers' in r)) throw new Error('Đã lưu tên lớp, khối và chủ nhiệm. Danh sách giáo viên cùng dạy cần chạy tệp SQL 42 trên Supabase trước.');
     return { id: String(r.id), name: String(r.name), grade: num(r.grade) as Grade, ...(r.teacher_id ? { teacherId: String(r.teacher_id) } : {}) };
   }
   async createTeacher(input: CreateTeacherInput): Promise<AccountSlip> {
@@ -286,6 +305,45 @@ export class SupabaseSchoolSource implements SchoolSource {
   }
   async resetPassword(userId: string): Promise<AccountSlip> {
     return this.admin<AccountSlip>({ action: 'reset-password', userId }, 'Chưa cấp lại được mật khẩu');
+  }
+
+  /* ---------- sửa, chuyển lớp, khoá (SQL 42) ---------- */
+  async saveUser(input: SaveUserInput): Promise<SchoolUser> {
+    return fromUser(await this.rpc42<Row>('admin_save_user', {
+      p_user: { id: input.id, ...(input.name !== undefined ? { name: input.name } : {}), ...(input.classId !== undefined ? { class_id: input.classId } : {}) },
+    }, 'Chưa lưu được tài khoản'));
+  }
+  async moveStudents(studentIds: string[], classId: string | null): Promise<number> {
+    return num(await this.rpc42<number>('admin_move_students', { p_students: studentIds, p_class: classId }, 'Chưa chuyển được lớp'));
+  }
+  async setLock(i: LockInput): Promise<SchoolUser> {
+    return fromUser(await this.rpc42<Row>('admin_set_lock', { p_user: i.userId, p_locked: i.locked, p_reason: i.reason ?? '', p_leave: !!i.leave }, i.locked ? 'Chưa khoá được tài khoản' : 'Chưa mở khoá được tài khoản'));
+  }
+
+  /* ---------- thẻ QR đăng nhập (SQL 42 + Edge Function school-admin) ---------- */
+  async issueLoginCards(studentIds: string[]): Promise<LoginCard[]> {
+    return ((await this.rpc42<Row[]>('login_cards_issue', { p_students: studentIds }, 'Chưa làm được thẻ')) ?? []).map((r) => ({
+      userId: String(r.user_id), name: String(r.name ?? ''), token: String(r.token),
+      ...(r.username ? { username: String(r.username) } : {}), ...(r.class_name ? { className: String(r.class_name) } : {}),
+    }));
+  }
+  async revokeLoginCards(studentIds: string[]): Promise<void> {
+    await this.rpc42('login_cards_revoke', { p_students: studentIds }, 'Chưa huỷ được thẻ');
+  }
+  async listLoginCards(classId: string): Promise<LoginCardInfo[]> {
+    return ((await this.rpc42<Row[]>('login_cards_list', { p_class: classId }, 'Chưa tải được thẻ của lớp')) ?? []).map((r) => ({
+      userId: String(r.user_id), issuedAt: String(r.issued_at), ...(r.last_used_at ? { lastUsedAt: String(r.last_used_at) } : {}),
+    }));
+  }
+  async signInWithCard(token: string): Promise<Profile> {
+    const r = await this.admin<{ tokenHash?: string }>({ action: 'card-login', token }, 'Chưa vào được bằng thẻ. Em thử lại nhé.');
+    if (!r?.tokenHash) throw new Error('Chưa vào được bằng thẻ. Em thử lại nhé.');
+    const sb = await this.db();
+    const { error } = await sb.auth.verifyOtp({ token_hash: r.tokenHash, type: 'magiclink' });
+    if (error) throw new Error(error.status === 429 ? 'Nhiều bạn đang vào cùng lúc. Em đợi một phút rồi quét lại nhé.' : 'Chưa vào được bằng thẻ. Em quét lại nhé.');
+    const me = await this.ds.getCurrentUser();
+    if (!me) throw new Error('Chưa vào được bằng thẻ. Em thử lại nhé.');
+    return me;
   }
 
   /* ---------- tự đăng kí, chờ duyệt (SQL 39) ---------- */
