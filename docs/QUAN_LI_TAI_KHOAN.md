@@ -3,6 +3,9 @@
 Trước khi dùng: chạy `supabase/migrations/20261224000001_v2_quan_li_tai_khoan.sql` (**SQL 42**) trong SQL Editor, rồi triển khai lại
 cả 8 Edge Function (hàm nào cũng kiểm tra tài khoản bị khoá; riêng thẻ QR nằm ở `school-admin`). Chưa chạy thì app vẫn dùng như cũ; bấm vào tính năng mới sẽ báo *cần chạy tệp SQL 42*.
 
+Muốn giáo viên chủ nhiệm tự sửa tên học sinh: chạy thêm `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` (**SQL 43**).
+Chưa chạy thì nút **Sửa tên** báo *cần chạy tệp SQL 43*; quản trị vẫn sửa được ở trang Tài khoản.
+
 ## Quản trị → Tài khoản
 | Việc | Cách làm |
 |---|---|
@@ -23,7 +26,10 @@ cả 8 Edge Function (hàm nào cũng kiểm tra tài khoản bị khoá; riêng
 | | Chủ nhiệm | Cùng dạy |
 |---|---|---|
 | Thấy lớp, giao bài, chấm, thi đua, điểm danh, báo cáo | ✓ | ✓ |
-| Thêm học sinh, cấp lại mật khẩu, thẻ QR | ✓ | – |
+| Thêm học sinh, sửa tên, cấp lại mật khẩu, thẻ QR | ✓ | – |
+
+Sửa tên: **Lớp học** → nút bút chì ở ô của em → gõ họ tên → **Lưu**. Tên đăng nhập và mật khẩu giữ nguyên; phiếu và thẻ QR đã in vẫn ghi tên cũ.
+Chuyển lớp và khoá tài khoản vẫn là việc của quản trị.
 
 Đổi chủ nhiệm: người cũ **không còn vào được lớp**, trừ khi tích *Giữ làm giáo viên cùng dạy*.
 Sau khi chạy SQL 42, mở từng lớp xem cột *Cùng dạy* và bỏ người không còn dạy lớp.
@@ -41,6 +47,7 @@ Sau khi chạy SQL 42, mở từng lớp xem cột *Cùng dạy* và bỏ ngư�
 ## Mã
 - `profiles.locked`, `account_locks`, hàm `not_locked()` và quy tắc `khong_khoa` trên các bảng; `admin_save_user`, `admin_move_students`,
   `admin_set_lock`, `admin_save_class`; `login_cards`, `login_cards_issue / revoke / list`, `login_card_use` (chỉ máy chủ gọi).
+- `rename_student` (SQL 43): chỉ đổi cột họ tên; quyền như cấp thẻ QR (`_can_issue_login`: chủ nhiệm của em hoặc quản trị).
 - Edge Function `school-admin`: việc `card-login` đổi mã trên thẻ lấy mã đăng nhập một lần.
 - App: `apps/teacher/src/pages/admin/{TaiKhoan,SuaTaiKhoan,Lop,The}.tsx`, `apps/learner/src/pages/account/VaoThe.tsx`.
-- Kiểm thử: `supabase/tests/database/quan_li_tai_khoan.test.sql`, `packages/data/src/__tests__/taiKhoan.test.ts`, `e2e/quan-li-tai-khoan.spec.ts`.
+- Kiểm thử: `supabase/tests/database/{quan_li_tai_khoan,sua_ten_hoc_sinh}.test.sql`, `packages/data/src/__tests__/taiKhoan.test.ts`, `e2e/quan-li-tai-khoan.spec.ts`.

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DemoDataSource } from '../demo/DemoDataSource';
 import { MemoryStorage } from '../storage';
-import { DemoSchoolSource } from '../school';
+import { DemoSchoolSource, SupabaseSchoolSource } from '../school';
 import { storageKey as keyInApp, batches, checkPackageFiles, packageFolder } from '../media/goi';
 import { speechPath } from '../media/speech';
 // @ts-expect-error tệp .mjs của máy chủ nội dung, không có kiểu
@@ -27,6 +27,32 @@ describe('sửa tài khoản, chuyển lớp', () => {
     expect((await school.saveUser({ id, name: '  Nguyễn   Ngọc Lan ' })).name).toBe('Nguyễn Ngọc Lan');
     expect((await ds.listStudents(a.id)).find((s) => s.id === id)?.name).toBe('Nguyễn Ngọc Lan');
     await expect(school.saveUser({ id, name: '   ' })).rejects.toThrow('Nhập họ và tên');
+  });
+  it('chủ nhiệm sửa được tên học sinh lớp mình; cùng dạy, lớp khác và học sinh thì không (SQL 43)', async () => {
+    const { ds, school, cls } = await setup();
+    const b = await cls('2A'), a = await cls('4A');
+    await school.saveClass({ id: a.id, name: '4A', grade: 4, teacherId: a.teacherId, coTeacherIds: ['colan'] });
+    const mine = b.studentIds[0], other = a.studentIds[0];
+    const before = (await ds.listStudents(b.id)).find((s) => s.id === mine)!;
+    await ds.signIn('colan', '123456');
+    expect((await school.renameStudent(mine, '  Lê   Minh  Châu ')).name).toBe('Lê Minh Châu');
+    expect((await ds.listStudents(b.id)).find((s) => s.id === mine)).toMatchObject({ name: 'Lê Minh Châu', username: before.username, classId: b.id });
+    await expect(school.renameStudent(mine, '  ')).rejects.toThrow('Nhập họ và tên');
+    await expect(school.renameStudent(mine, 'a'.repeat(81))).rejects.toThrow('80 kí tự');
+    await expect(school.renameStudent(other, 'X')).rejects.toThrow('Chỉ giáo viên chủ nhiệm');
+    await expect(school.renameStudent('colan', 'X')).rejects.toThrow('Chỉ giáo viên chủ nhiệm');
+    await ds.signIn(before.username!, '123456');
+    await expect(school.renameStudent(mine, 'X')).rejects.toThrow('Chỉ giáo viên chủ nhiệm');
+  });
+  it('chưa chạy SQL 43 thì báo rõ; chạy rồi thì gọi đúng hàm', async () => {
+    const calls: unknown[] = [];
+    let missing = true;
+    const client = { rpc: async (fn: string, args: unknown) => { calls.push([fn, args]); return missing ? { data: null, error: { code: 'PGRST202', message: 'x' } } : { data: { id: 'h1', name: 'Lê An', role: 'student' }, error: null }; } };
+    const src = new SupabaseSchoolSource({} as never, client as never);
+    await expect(src.renameStudent('h1', 'Lê An')).rejects.toThrow('SQL 43');
+    missing = false;
+    expect((await src.renameStudent('h1', 'Lê An')).name).toBe('Lê An');
+    expect(calls[1]).toEqual(['rename_student', { p_student: 'h1', p_name: 'Lê An' }]);
   });
   it('chuyển lớp: rời lớp cũ và tổ cũ, đổi khối; đưa ra khỏi lớp cũng được', async () => {
     const { ds, school, cls } = await setup();

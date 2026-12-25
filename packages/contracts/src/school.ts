@@ -340,6 +340,8 @@ export interface SchoolSource {
   resetPassword(userId: string): Promise<AccountSlip>;
   /** Sửa họ tên, chuyển lớp (SQL 42). */
   saveUser(input: SaveUserInput): Promise<SchoolUser>;
+  /** Sửa họ tên một học sinh (SQL 43): GV chủ nhiệm của em, quản trị. */
+  renameStudent(studentId: string, name: string): Promise<SchoolUser>;
   /** Chuyển nhiều em sang lớp khác (null = ra khỏi lớp). Trả về số em. */
   moveStudents(studentIds: string[], classId: string | null): Promise<number>;
   setLock(input: LockInput): Promise<SchoolUser>;

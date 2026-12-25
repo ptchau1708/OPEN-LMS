@@ -50,6 +50,7 @@ Cài đặt và chi tiết: `docs/DUYET_TAI_KHOAN.md` (cần chạy **SQL 39**).
 
 - Chọn *Học sinh* / *Giáo viên* / *Phụ huynh*. Ô **Tìm** tìm trong toàn trường.
 - **Sửa**: sửa tên gõ sai, chuyển lớp, **Khoá tài khoản** (học sinh chuyển trường, giáo viên nghỉ dạy). Dữ liệu cũ vẫn còn, mở khoá được.
+- GVCN tự sửa được tên học sinh lớp mình ở *Lớp học* → nút **bút chì** (cần SQL 43).
 - **Chuyển nhiều em**: tích các em → chọn lớp ở thanh hiện ra → **Chuyển**.
 - **Thẻ QR**: làm thẻ đăng nhập cho học sinh lớp 1, lớp 2 rồi in. Em quét thẻ là vào học.
 - **Thêm học sinh**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
@@ -186,6 +187,7 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Trang đăng kí / duyệt / sao lưu báo cần SQL 39 | Chạy `supabase/migrations/20261222000001_v2_duyet_tai_khoan.sql` trong SQL Editor |
 | Ứng dụng của tôi (app giáo viên) báo cần SQL 40 | Triển khai lại hàm `lti`, rồi chạy `supabase/migrations/20261222000002_v2_ung_dung_rieng.sql` (`docs/UNG_DUNG_RIENG.md`) |
 | Trang Tổng quan của GV tải chậm khi trường học nhiều | Chạy SQL 41: `supabase/migrations/20261223000001_v2_tong_quan_nhanh.sql` (`docs/TOC_DO.md`) |
+| Nút sửa tên ở trang Lớp học báo cần SQL 43 | Chạy `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` trong SQL Editor |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |

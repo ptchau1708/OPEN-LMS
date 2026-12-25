@@ -65,6 +65,14 @@ interface SchoolStore {
 
 const err = (m: string) => new Error(m);
 
+/** Họ tên: bỏ khoảng trắng thừa, không để trống, tối đa 80 kí tự (như hàm trên máy chủ). */
+function cleanName(raw: string): string {
+  const name = raw.trim().replace(/\s+/g, ' ');
+  if (!name) throw err('Nhập họ và tên.');
+  if (name.length > 80) throw err('Họ tên dài tối đa 80 kí tự.');
+  return name;
+}
+
 export class DemoSchoolSource implements SchoolSource {
   private rand: Rand;
   constructor(private ds: DemoDataSource, opts: { rand?: Rand } = {}) {
@@ -521,14 +529,24 @@ export class DemoSchoolSource implements SchoolSource {
     const u = users.find((x) => x.id === input.id);
     if (!u) throw err('Không tìm thấy tài khoản này.');
     if (input.name !== undefined) {
-      const name = input.name.trim().replace(/\s+/g, ' ');
-      if (!name) throw err('Nhập họ và tên.');
-      if (name.length > 80) throw err('Họ tên dài tối đa 80 kí tự.');
-      u.name = name;
+      u.name = cleanName(input.name);
       this.p(s, 'users', users);
     }
     if (input.classId !== undefined && u.role === 'student' && (input.classId || undefined) !== u.classId) await this.moveStudents([u.id], input.classId);
     return this.userRow(s, this.users(s).find((x) => x.id === input.id)!);
+  }
+
+  async renameStudent(studentId: string, name: string): Promise<SchoolUser> {
+    const { s, changed } = await this.kv();
+    const users = this.users(s);
+    const u = users.find((x) => x.id === studentId && x.role === 'student');
+    const v = this.viewer(s);
+    const homeroom = v?.role === 'teacher' && this.classes(s).some((c) => c.id === u?.classId && c.teacherId === v.id);
+    if (!u || !(v?.role === 'admin' || homeroom)) throw err('Chỉ giáo viên chủ nhiệm và quản trị sửa được tên học sinh của lớp.');
+    u.name = cleanName(name);
+    this.p(s, 'users', users);
+    changed();
+    return this.userRow(s, u);
   }
 
   async moveStudents(studentIds: string[], classId: string | null): Promise<number> {

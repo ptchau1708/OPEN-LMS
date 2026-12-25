@@ -123,6 +123,12 @@ export function useSaveUser() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: SaveUserInput) => s.saveUser(v), onSuccess: () => invalidateRoster(qc) });
 }
+/** Sửa họ tên học sinh (SQL 43). Tên hiện ở hầu hết các trang nên nạp lại mọi dữ liệu đang mở. */
+export function useRenameStudent() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { studentId: string; name: string }) => s.renameStudent(v.studentId, v.name), onSuccess: () => void qc.invalidateQueries() });
+}
 export function useMoveStudents() {
   const s = useSchoolSource();
   const qc = useQueryClient();

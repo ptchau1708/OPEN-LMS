@@ -7,7 +7,7 @@ import { useClasses } from '../lib/focusGrade';
 import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { SlipSheet } from './admin/Slips';
 import { LoginCardsDialog, LoginCardSheet } from './admin/The';
-import { ResetPasswordDialog } from './admin/util';
+import { RenameStudentDialog, ResetPasswordDialog } from './admin/util';
 import { canPersistTeams, defaultTeams, MAX_TEAMS, MIN_TEAMS, persistTeams, TEAM_COLORS, teamsFor, useTeamsStore, type TeamDef } from '../lib/teams';
 import { cx } from '../lib/format';
 
@@ -27,6 +27,7 @@ export default function Classes({ user }: { user: Profile }) {
   const persist = canPersistTeams(ds);
   const bulk = useBulkCreateStudents();
   const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; name: string; username?: string } | null>(null);
   const allUsers = useSchoolUsers();
   const [addOpen, setAddOpen] = useState(false);
   const [paste, setPaste] = useState('');
@@ -142,6 +143,7 @@ export default function Classes({ user }: { user: Profile }) {
                       </button>
                       <div className="tc-rosteracts">
                         <Link className="tc-btn tc-btn--sm" to={`/hoc-sinh/${s.id}`} aria-label={`Hồ sơ ${s.name}`}>Hồ sơ</Link>
+                        {mine ? <Btn size="sm" icon="pencil" title="Sửa tên" onClick={() => setRenaming({ id: s.id, name: s.name, username: s.username })} aria-label={`Sửa tên ${s.name}`} data-testid="roster-rename" /> : null}
                         {mine ? <Btn size="sm" onClick={() => setResetFor({ id: s.id, name: s.name })} aria-label={`Cấp lại mật khẩu ${s.name}`} data-testid="roster-reset-pw">Cấp lại mật khẩu</Btn> : null}
                       </div>
                     </li>
@@ -186,6 +188,7 @@ export default function Classes({ user }: { user: Profile }) {
         </div>
       ) : null}
       {cardsOpen && cls ? <LoginCardsDialog cls={cls} students={roster} onClose={() => setCardsOpen(false)} onIssued={(list) => { setCardsOpen(false); setCards(list); }} /> : null}
+      {renaming ? <RenameStudentDialog who={renaming} onClose={() => setRenaming(null)} /> : null}
       {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} title={`Thêm học sinh vào lớp ${cls?.name ?? ''}`} wide
         footer={<><Btn onClick={() => setAddOpen(false)}>Hủy</Btn><Btn kind="primary" icon="plus" disabled={!names.length || bulk.isPending || !cls} onClick={() => cls && bulk.mutate({ classId: cls.id, names }, { onSuccess: (list) => { setPaste(''); setAddOpen(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); } })}>{bulk.isPending ? 'Đang tạo…' : `Tạo ${names.length || ''} tài khoản & in phiếu`}</Btn></>}>

@@ -85,6 +85,7 @@ function fromUser(r: Row): SchoolUser {
   };
 }
 
+const NEED_SQL43 = 'Phần này cần chạy tệp SQL 43 trên Supabase trước.';
 const NEED_SQL42 = 'Phần này cần chạy tệp SQL 42 trên Supabase trước.';
 const NEED_SQL39 = 'Phần này cần chạy tệp SQL 39 trên Supabase trước.';
 
@@ -312,6 +313,9 @@ export class SupabaseSchoolSource implements SchoolSource {
     return fromUser(await this.rpc42<Row>('admin_save_user', {
       p_user: { id: input.id, ...(input.name !== undefined ? { name: input.name } : {}), ...(input.classId !== undefined ? { class_id: input.classId } : {}) },
     }, 'Chưa lưu được tài khoản'));
+  }
+  async renameStudent(studentId: string, name: string): Promise<SchoolUser> {
+    return fromUser(await this.rpcNew<Row>(NEED_SQL43, 'rename_student', { p_student: studentId, p_name: name }, 'Chưa sửa được tên'));
   }
   async moveStudents(studentIds: string[], classId: string | null): Promise<number> {
     return num(await this.rpc42<number>('admin_move_students', { p_students: studentIds, p_class: classId }, 'Chưa chuyển được lớp'));

@@ -692,6 +692,7 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-roster li { position: relative; }
 .tc-rosteracts { display: flex; gap: 6px; margin-top: 4px; }
 .tc-rosteracts .tc-btn { flex: 1 1 auto; min-height: 36px; }
+.tc-rosteracts .tc-btn--icon { flex: 0 0 auto; }
 
 /* tổng quan: cần chú ý */
 .tc-attnwrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }

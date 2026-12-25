@@ -49,8 +49,33 @@ test('quản trị thêm giáo viên cùng dạy → cô ấy thấy lớp nhưn
   await expect(page.getByRole('heading', { name: /Lớp 4A/ })).toBeVisible();
   await expect(page.getByTestId('roster-reset-pw')).toHaveCount(0);
   await expect(page.getByTestId('roster-cards')).toHaveCount(0);
+  await expect(page.getByTestId('roster-rename')).toHaveCount(0);
   await spaGo(page, '/lop?c=c-2a');
   await expect(page.getByTestId('roster-cards')).toBeVisible();
+});
+
+test('chủ nhiệm sửa tên học sinh ngay ở trang Lớp học', async ({ page }) => {
+  const w = watchErrors(page);
+  await teacherLogin(page, 'colan');
+  await spaGo(page, '/lop?c=c-2a');
+  const btn = page.getByTestId('roster-rename').first();
+  const old = ((await btn.getAttribute('aria-label')) ?? '').replace('Sửa tên ', '');
+  expect(old).not.toBe('');
+  await btn.click();
+  const dialog = page.getByRole('dialog', { name: `Sửa tên ${old}` });
+  await expect(dialog.getByTestId('rename-name')).toHaveValue(old);
+  await expect(dialog.getByTestId('rename-name')).toBeFocused();
+  await expect(dialog.getByTestId('rename-go')).toBeDisabled();
+  await dialog.getByTestId('rename-name').fill('   ');
+  await expect(dialog.getByTestId('rename-go')).toBeDisabled();
+  await dialog.getByTestId('rename-name').fill('Lê  Minh Châu ');
+  await dialog.getByTestId('rename-name').press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sửa tên Lê Minh Châu', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Sửa tên ${old}`, exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sửa tên Lê Minh Châu', exact: true })).toBeVisible();
+  w.expectClean();
 });
 
 test('thẻ QR: giáo viên làm thẻ để in; học sinh mở địa chỉ trên thẻ là vào học', async ({ page }) => {

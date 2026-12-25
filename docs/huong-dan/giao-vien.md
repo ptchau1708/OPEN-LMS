@@ -415,9 +415,11 @@ Mở từ **Chấm bài → Bài nộp & lưu trữ** hoặc thanh bên.
 ## 21. Lớp học
 - Danh sách học sinh: tên, **tên đăng nhập**, bạn đồng hành, tổ. Nút **Hồ sơ**, **Cấp lại mật khẩu** (GVCN cấp
   cho HS lớp mình; app hỏi xác nhận rồi mới đổi → in phiếu).
+- **Sửa tên học sinh** (GVCN): bấm nút **bút chì** ở ô của em → gõ họ tên → **Lưu**. Tên đăng nhập và mật khẩu không đổi.
+  Phiếu, thẻ QR đã in vẫn ghi tên cũ; cần thì in lại. App báo *cần chạy tệp SQL 43* thì nhờ quản trị.
 - **Thẻ QR** (lớp 1, lớp 2): chọn em → **Làm thẻ và in**. Em quét thẻ là vào học, không gõ mật khẩu. Giữ thẻ như phiếu mật khẩu;
   mất thẻ thì làm thẻ mới hoặc **Thu hồi**.
-- Thầy/cô bộ môn được quản trị thêm vào lớp cũng thấy lớp ở đây và dạy bình thường. Thêm học sinh, cấp mật khẩu, thẻ QR là việc của GVCN.
+- Thầy/cô bộ môn được quản trị thêm vào lớp cũng thấy lớp ở đây và dạy bình thường. Thêm học sinh, sửa tên, cấp mật khẩu, thẻ QR là việc của GVCN.
 - **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
 - **Bản đồ kiến thức** của lớp: mục 22.
 

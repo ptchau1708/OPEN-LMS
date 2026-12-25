@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { QrCode } from '@openedu/ui';
-import { formatCode, useResetPassword } from '@openedu/data';
+import { formatCode, useRenameStudent, useResetPassword } from '@openedu/data';
 import type { AccountSlip, GuardianCode, MasteryLevel } from '@openedu/contracts';
-import { Btn, Dialog, ErrorNote } from '../../components/common';
+import { Btn, Dialog, ErrorNote, Field } from '../../components/common';
 import { cx } from '../../lib/format';
 
 function env(name: string): string | undefined {
@@ -75,6 +75,24 @@ export function ResetPasswordDialog({ who, onClose, onDone }: { who: { id: strin
         <ErrorNote error={reset.error} />
         <p>Mật khẩu đang dùng của <strong>{who.name}</strong> sẽ không vào được nữa.</p>
         <p className="tc-muted">Mật khẩu mới hiện một lần trên phiếu để thầy/cô in hoặc chép lại.</p>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Sửa họ tên học sinh ở trang Lớp học: GV chủ nhiệm, quản trị (SQL 43). */
+export function RenameStudentDialog({ who, onClose }: { who: { id: string; name: string; username?: string }; onClose: () => void }) {
+  const rename = useRenameStudent();
+  const [name, setName] = useState(who.name);
+  const ready = !!name.trim() && name.trim() !== who.name && !rename.isPending;
+  const go = () => { if (ready) rename.mutate({ studentId: who.id, name }, { onSuccess: onClose }); };
+  return (
+    <Dialog open onClose={onClose} title={`Sửa tên ${who.name}`}
+      footer={<><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" disabled={!ready} onClick={go} data-testid="rename-go">{rename.isPending ? 'Đang lưu…' : 'Lưu'}</Btn></>}>
+      <div className="tc-stack">
+        <ErrorNote error={rename.error} />
+        <Field label="Họ và tên"><input className="tc-input" value={name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) go(); }} data-testid="rename-name" /></Field>
+        <p className="tc-muted tc-small">{who.username ? <>Tên đăng nhập <code className="ad-code">{who.username}</code></> : 'Tên đăng nhập'} và mật khẩu giữ nguyên. Phiếu và thẻ QR đã in vẫn ghi tên cũ.</p>
       </div>
     </Dialog>
   );
