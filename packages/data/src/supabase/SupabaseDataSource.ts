@@ -132,6 +132,8 @@ import { SupabaseScreenChannel } from './SupabaseScreenChannel';
 
 const SUBMISSION_SELECT = '*, work_tasks(title, subject, rubric_id), ai_grades(data), grade_reviews(*), student:profiles!submissions_student_id_fkey(name)';
 const BUCKET = 'submissions';
+/** Số câu mỗi lần gọi get_items (máy chủ chặn trên 300). */
+const GET_ITEMS_MAX = 200;
 
 /** Dữ liệu thêm cho hồ sơ (RPC get_student_extras). */
 interface Extras {
@@ -471,10 +473,15 @@ export class SupabaseDataSource implements DataSource {
     const uniq = [...new Set(ids.filter(Boolean))];
     if (!uniq.length) return [];
     const sb = await this.db();
-    const { data, error } = await sb.rpc('get_items', { p_ids: uniq });
-    if (error) fail(error, 'Không tải được câu hỏi');
-    const list = (Array.isArray(data) ? (data as Row[]) : []).map(fromItem);
-    await this.attachSkills(list);
+    const list: Item[] = [];
+    // get_items nhận tối đa 300 mã mỗi lần (xuất cả ngân hàng ra Excel thì nhiều hơn).
+    for (let i = 0; i < uniq.length; i += GET_ITEMS_MAX) {
+      const { data, error } = await sb.rpc('get_items', { p_ids: uniq.slice(i, i + GET_ITEMS_MAX) });
+      if (error) fail(error, 'Không tải được câu hỏi');
+      const part = (Array.isArray(data) ? (data as Row[]) : []).map(fromItem);
+      await this.attachSkills(part);
+      list.push(...part);
+    }
     const byId = new Map(list.map((x) => [x.id, x]));
     return uniq.map((id) => byId.get(id)).filter((x): x is Item => !!x);
   }

@@ -138,6 +138,7 @@ function detectedText(d: Detected): string {
 /* ---------------- A1 + A2: tệp Excel / Word ---------------- */
 function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
   const bank = useItems();
+  const ds = useDataSource();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -149,7 +150,14 @@ function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
       const name = f.name.toLowerCase();
       const bytes = await readFileBytes(f);
       if (name.endsWith('.xlsx') || f.type === XLSX_MIME) {
-        const r = lib.importXlsx(bytes, def, bank.data ?? []);
+        const all = bank.data ?? [];
+        let r = lib.importXlsx(bytes, def, all);
+        // Dòng cập nhật câu đã có: danh sách không kèm đáp án → tải câu đầy đủ rồi ghép lại, giữ thiết lập nằm trong đáp án (vd phân biệt hoa thường).
+        const upd = r.drafts.filter((d) => d.updatesExisting).map((d) => d.item.id);
+        if (upd.length) {
+          const full = new Map((await ds.getItems(upd)).map((it) => [it.id, it]));
+          r = lib.importXlsx(bytes, def, all.map((it) => full.get(it.id) ?? it));
+        }
         if (!r.drafts.length) throw new Error('Tệp Excel không có dòng câu hỏi nào. Thầy/cô kiểm tra lại trang "Câu hỏi" nhé.');
         onDrafts(r.drafts, [`Đọc ${r.drafts.length} dòng từ "${f.name}".`, ...r.warnings]);
       } else if (name.endsWith('.docx')) {

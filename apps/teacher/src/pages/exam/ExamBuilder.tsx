@@ -4,7 +4,7 @@ import { EXAM_LEVEL_LABEL, EXAM_QTYPE_LABEL, EXAM_SORT_LABEL, type Exam, type Ex
 import { ESSAY_MAX, SWAP_DEFAULT, essayErrors, essayFromItem, essayMax, itemLevel, useDocHieuService, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
-import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
+import { BankItemPreview, ItemPickerDialog, TypeBadge } from '../../components/items';
 import { shorten, toLocalInput } from '../../lib/format';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
 import { DuplicateDialog } from './DuplicateDialog';
@@ -253,7 +253,7 @@ export default function ExamBuilder({ user }: { user: Profile }) {
         ) : null}
       </Dialog>
       {dupOpen ? <DuplicateDialog exam={exam} classes={classes.data ?? []} onClose={() => setDupOpen(false)} onDone={(m) => { setDupOpen(false); setMsg({ ok: true, text: m }); }} /> : null}
-      <Dialog open={!!preview} onClose={() => setPreview(null)} title="Xem câu hỏi" wide>{preview ? <ItemPreview item={preview} /> : null}</Dialog>
+      <Dialog open={!!preview} onClose={() => setPreview(null)} title="Xem câu hỏi" wide>{preview ? <BankItemPreview item={preview} /> : null}</Dialog>
       <ItemPickerDialog
         open={bankPick}
         onClose={() => setBankPick(false)}

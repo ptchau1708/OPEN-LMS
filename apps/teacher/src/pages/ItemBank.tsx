@@ -42,10 +42,12 @@ export default function ItemBank() {
   const [actsOpen, setActsOpen] = useState(false);
   const [shown, setShown] = useState(FIRST_ROWS);
   useEffect(() => { setShown(FIRST_ROWS); }, [subject, grade, type, search, topic, help, inPack]);
-  const [open, setOpen] = useState<{ item: Item; mode: 'view' | 'edit'; isNew?: boolean } | null>(null);
+  // load: đang tải / không tải được câu đầy đủ → chưa hiện xem trước, chưa cho sửa.
+  const [open, setOpen] = useState<{ item: Item; mode: 'view' | 'edit'; isNew?: boolean; load?: 'busy' | { error: unknown } } | null>(null);
   const [typePick, setTypePick] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [quick, setQuick] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [play, setPlay] = useState(false);
@@ -94,6 +96,23 @@ export default function ItemBank() {
 
   const close = () => { setOpen(null); setConfirm(false); save.reset(); };
   const doSave = () => open && save.mutate(open.item, { onSuccess: (it) => setOpen({ item: it, mode: 'view' }) });
+  /**
+   * Mở câu trong danh sách. Danh sách không kèm đáp án nên tải câu đầy đủ trước; không tải được thì báo lỗi,
+   * KHÔNG mở khung sửa — sửa câu thiếu đáp án rồi lưu là mất đáp án cũ.
+   */
+  const openFull = async (it: Item, mode: 'view' | 'edit') => {
+    setConfirm(false);
+    save.reset();
+    setOpen({ item: it, mode, load: 'busy' });
+    const done = (r: { item: Item } | { load: { error: unknown } }) => setOpen((o) => (o?.item === it && o.load === 'busy' ? { ...o, load: undefined, ...r } : o));
+    try {
+      const full = await ds.getItem(it.id);
+      if (!full) throw new Error('Câu này không còn trong ngân hàng (có thể vừa bị xoá ở máy khác).');
+      done({ item: full });
+    } catch (error) {
+      done({ load: { error } });
+    }
+  };
   /** Nhân bản: mở bản sao (id mới) ở chế độ sửa, chưa lưu. */
   const duplicate = (it: Item) => {
     const copy = JSON.parse(JSON.stringify(it)) as Item;
@@ -136,11 +155,14 @@ export default function ItemBank() {
     setToast({ text: `Đã lưu gói “${p.title}” (${p.itemIds.length} câu). Bấm “Giao” để giao cho học sinh.` });
   };
   const doExport = async () => {
+    setExporting(true);
     try {
-      const r = await exportBankXlsx(list);
+      const r = await exportBankXlsx(await ds.getItems(list.map((it) => it.id)));
       setToast({ text: `Đã xuất ${r.exported} câu ra Excel${r.skipped ? ` — ${r.skipped} hoạt động dạng khác (kéo thả, có ảnh trong lựa chọn…) chưa xuất được bằng mẫu Excel` : ''}. Sửa trong Excel rồi "Thêm nhanh → Từ tệp" để cập nhật.` });
     } catch (e) {
       setToast({ text: e instanceof Error ? e.message : String(e), error: true });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -150,7 +172,7 @@ export default function ItemBank() {
         <FoldBtn open={actsOpen} onToggle={() => setActsOpen((o) => !o)} testId="qb-acts">Thêm</FoldBtn>
         <div className={cx('tc-fold', actsOpen && 'is-open')}>
         <Link className="tc-btn tc-btn--ghost" to="/ki-nang" title="Xem, thêm, sửa, xoá kĩ năng; xuất danh mục kĩ năng ra Excel" data-testid="qb-skills"><Icon name="puzzle" size={16} /><span>Danh mục kĩ năng</span></Link>
-        <Btn icon="upload" onClick={() => void doExport()} disabled={!list.length} title="Xuất các câu đang hiện (theo bộ lọc) ra Excel, cùng mẫu với nhập">Xuất ra Excel</Btn>
+        <Btn icon="upload" onClick={() => void doExport()} disabled={!list.length || exporting} title="Xuất các câu đang hiện (theo bộ lọc) ra Excel, cùng mẫu với nhập">{exporting ? 'Đang xuất…' : 'Xuất ra Excel'}</Btn>
         <Btn icon="plus" onClick={() => setQuick(true)} data-testid="qb-open">Thêm nhanh nhiều câu</Btn>
         </div>
         <Btn kind="primary" icon="plus" onClick={() => setTypePick(true)}>Tạo hoạt động</Btn>
@@ -230,7 +252,7 @@ export default function ItemBank() {
           {list.slice(0, shown).map((it) => (
             <li key={it.id} className={cx('tc-qbrow', picked.includes(it.id) && 'is-picked')}>
               <input type="checkbox" className="tc-qbrow__pick" checked={picked.includes(it.id)} onChange={() => togglePick(it.id)} aria-label={`Chọn câu: ${shorten(it.prompt.text, 60)}`} />
-              <button type="button" className={cx('tc-listrow', open?.item.id === it.id && 'is-active')} onClick={() => { setConfirm(false); setOpen({ item: it, mode: 'view' }); }}>
+              <button type="button" className={cx('tc-listrow', open?.item.id === it.id && 'is-active')} onClick={() => void openFull(it, 'view')}>
                 <TypeBadge type={it.type} />
                 <span className="tc-listrow__main">{shorten(it.prompt.text, 120)}</span>
                 <span className="tc-muted tc-small tc-listrow__meta">
@@ -244,7 +266,7 @@ export default function ItemBank() {
                 </span>
               </button>
               <span className="tc-qbrow__acts">
-                <Btn size="sm" kind="ghost" icon="pencil" title="Sửa câu này" aria-label={`Sửa câu: ${shorten(it.prompt.text, 50)}`} onClick={() => { setConfirm(false); setOpen({ item: it, mode: 'edit' }); }} data-testid="qb-row-edit" />
+                <Btn size="sm" kind="ghost" icon="pencil" title="Sửa câu này" aria-label={`Sửa câu: ${shorten(it.prompt.text, 50)}`} onClick={() => void openFull(it, 'edit')} data-testid="qb-row-edit" />
                 <Btn size="sm" kind="ghost" icon="trash" title="Xoá câu này" aria-label={`Xoá câu: ${shorten(it.prompt.text, 50)}`} onClick={() => setRowDel(rowDel === it.id ? null : it.id)} data-testid="qb-row-del" />
               </span>
               {rowDel === it.id ? (
@@ -273,7 +295,9 @@ export default function ItemBank() {
             <Btn kind="ghost" icon="close" aria-label="Đóng" onClick={close} />
           </header>
           <div className="tc-drawer__body">
-            {open.mode === 'view' ? (
+            {open.load === 'busy' ? <Loading label="Đang tải câu hỏi và đáp án…" /> : open.load ? (
+              <ErrorNote error={open.load.error} onRetry={() => void openFull(open.item, open.mode)} />
+            ) : open.mode === 'view' ? (
               <>
                 <ItemPreview key={open.item.id} item={open.item} />
                 <HintExplain item={open.item} />
@@ -297,15 +321,15 @@ export default function ItemBank() {
                 <>
                   <Btn kind="danger" icon="trash" onClick={() => setConfirm(true)}>Xóa</Btn>
                   <span className="tc-ebar__spacer" />
-                  <Btn onClick={() => duplicate(open.item)} title="Tạo một câu mới giống hệt câu này để sửa">Nhân bản câu này</Btn>
-                  <Btn kind="primary" icon="pencil" onClick={() => setOpen({ ...open, mode: 'edit' })}>Sửa</Btn>
+                  <Btn disabled={!!open.load} onClick={() => duplicate(open.item)} title="Tạo một câu mới giống hệt câu này để sửa">Nhân bản câu này</Btn>
+                  <Btn kind="primary" icon="pencil" disabled={!!open.load} onClick={() => setOpen({ ...open, mode: 'edit' })}>Sửa</Btn>
                 </>
               )
             ) : (
               <>
                 <span className="tc-ebar__spacer" />
-                <Btn onClick={() => (open.isNew ? close() : setOpen({ item: q.data?.find((x) => x.id === open.item.id) ?? open.item, mode: 'view' }))}>Hủy</Btn>
-                <Btn kind="primary" onClick={doSave} disabled={save.isPending}>{save.isPending ? 'Đang lưu…' : 'Lưu'}</Btn>
+                <Btn onClick={() => (open.isNew ? close() : void openFull(q.data?.find((x) => x.id === open.item.id) ?? open.item, 'view'))}>Hủy</Btn>
+                <Btn kind="primary" onClick={doSave} disabled={save.isPending || !!open.load}>{save.isPending ? 'Đang lưu…' : 'Lưu'}</Btn>
               </>
             )}
           </footer>

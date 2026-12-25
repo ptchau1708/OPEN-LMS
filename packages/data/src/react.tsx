@@ -44,6 +44,7 @@ import type {
 import { getDataSource, listChildren } from './getDataSource';
 import { isChunkLoadError, reloadForNewVersion } from './clientErrors';
 import { dropSession } from './signedOut';
+import { stripKey } from './offline/cacheKeys';
 import { isStatusful, type ChannelStatus } from './live/types';
 
 /* ================= Provider ================= */
@@ -296,9 +297,20 @@ export function useDeleteLesson() {
   });
 }
 
+/**
+ * Danh sách câu trong ngân hàng, KHÔNG kèm đáp án: máy chủ không gửi, bản demo cũng bỏ đi để giống thật.
+ * Muốn xem đáp án, sửa, nhân bản, xuất Excel → tải câu đầy đủ (useFullItem / ds.getItem / ds.getItems).
+ */
 export function useItems(filter?: ItemFilter, opts?: { enabled?: boolean }) {
   const ds = useDataSource();
-  return useQuery({ queryKey: qk.items(filter), queryFn: () => ds.listItems(filter), enabled: opts?.enabled ?? true });
+  return useQuery({ queryKey: qk.items(filter), queryFn: async () => (await ds.listItems(filter)).map(stripKey), enabled: opts?.enabled ?? true });
+}
+
+/** Một câu đầy đủ (GV: kèm đáp án). item chỉ có khi đã tải xong; missing: câu không còn trong ngân hàng. */
+export function useFullItem(id: string | undefined) {
+  const q = useItemsByIds(id ? [id] : undefined);
+  const item = id ? q.data?.[id] : undefined;
+  return { item, isLoading: !!id && q.isPending, missing: !!id && q.isSuccess && !item, error: q.error, refetch: q.refetch };
 }
 
 /** Nhiều item theo id, trả về dạng { [id]: Item } — đúng kiểu `items` mà lesson-player cần. */

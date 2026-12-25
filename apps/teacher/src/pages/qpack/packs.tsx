@@ -135,13 +135,14 @@ export function PackDialog({ items: initial, pack, initialTitle, initialTopics, 
   onSaved: (p: QPack, then: 'stay' | 'assign') => void;
 }) {
   const save = useSaveQPack();
-  const loaded = useItemsByIds(pack && !initial ? pack.itemIds : []);
+  // Câu chọn từ ngân hàng (initial) chưa kèm đáp án → vẫn tải câu đầy đủ để xem đáp án và soát gợi ý lộ đáp án.
+  const loaded = useItemsByIds(initial ? initial.map((it) => it.id) : pack?.itemIds);
   const [ids, setIds] = useState<string[]>(() => pack?.itemIds ?? (initial ?? []).map((it) => it.id));
   const [extra, setExtra] = useState<Record<string, Item>>({});
   // Tiếng Việt: thêm cả một bài đọc (mọi câu của bài, đúng thứ tự) vào gói.
   const [psgIds, setPsgIds] = useState<string[]>([]);
   const psgLoaded = useItemsByIds(psgIds);
-  const byId: Record<string, Item> = useMemo(() => ({ ...(loaded.data ?? {}), ...(psgLoaded.data ?? {}), ...Object.fromEntries((initial ?? []).map((it) => [it.id, it])), ...extra }), [loaded.data, psgLoaded.data, initial, extra]);
+  const byId: Record<string, Item> = useMemo(() => ({ ...Object.fromEntries((initial ?? []).map((it) => [it.id, it])), ...(loaded.data ?? {}), ...(psgLoaded.data ?? {}), ...extra }), [loaded.data, psgLoaded.data, initial, extra]);
   const items = ids.map((id) => byId[id]).filter((x): x is Item => !!x);
   const [draft, setDraft] = useState<PackDraft | null>(() => (pack ? { title: pack.title, subject: pack.subject, grade: pack.grade, topics: [...pack.topics], note: pack.note ?? '' } : initial?.length ? withTopics(packDraftFor(initial, initialTitle), initialTopics) : null));
   const [pick, setPick] = useState(false);

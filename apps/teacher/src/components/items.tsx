@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { ACTIVITY_TYPES, SUBJECTS, uid, type AnyResponse, type Grade, type Item, type ItemType, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
 import { ActivityView, ItemEditor, sampleItem, scoreItem } from '@openedu/activity-engine';
 import { Icon, KidShell } from '@openedu/ui';
-import { useItems } from '@openedu/data';
-import { Btn, Dialog, Empty, Loading, Seg } from './common';
+import { useFullItem, useItems } from '@openedu/data';
+import { Btn, Dialog, Empty, ErrorNote, Loading, Seg } from './common';
 import { cx, shorten, TYPE_ICON, typeLabel } from '../lib/format';
 import { useFocusGrade } from '../lib/focusGrade';
 
@@ -40,6 +40,15 @@ export function ItemPreview({ item, compact }: { item: Item; compact?: boolean }
       </KidShell>
     </div>
   );
+}
+
+/** Xem trước câu lấy từ danh sách ngân hàng: danh sách không kèm đáp án nên tải câu đầy đủ rồi mới hiện. */
+export function BankItemPreview({ item }: { item: Item }) {
+  const full = useFullItem(item.id);
+  if (full.item) return <ItemPreview key={item.id} item={full.item} />;
+  if (full.error) return <ErrorNote error={full.error} onRetry={() => void full.refetch()} />;
+  if (full.missing) return <Empty icon="puzzle" title="Câu này không còn trong ngân hàng" />;
+  return <Loading label="Đang tải câu hỏi và đáp án…" />;
 }
 
 /** Soạn hoạt động: ItemEditor bên trái, xem trước trực tiếp bên phải. */
@@ -83,7 +92,7 @@ export function TypePickerDialog({ open, onClose, onPick }: { open: boolean; onC
   );
 }
 
-/** Chọn item trong ngân hàng: tìm kiếm + lọc + xem trước. */
+/** Chọn item trong ngân hàng: tìm kiếm + lọc + xem trước. onPick nhận câu ĐẦY ĐỦ (kèm đáp án) để nơi dùng sửa tiếp được. */
 export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: initialType, title }: { open: boolean; onClose: () => void; onPick: (it: Item) => void; grade?: Grade; subject?: SubjectId; type?: ItemType; title?: string }) {
   const [search, setSearch] = useState('');
   const [sub, setSub] = useState<SubjectId | ''>(subject ?? '');
@@ -91,6 +100,7 @@ export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: 
   const [gr, setGr] = useState<Grade | 0>(grade ?? focus);
   const [type, setType] = useState<ItemType | ''>(initialType ?? '');
   const [sel, setSel] = useState<Item | null>(null);
+  const full = useFullItem(sel?.id).item;
   const q = useItems({ ...(sub ? { subject: sub } : {}), ...(gr ? { grade: gr } : {}), ...(type ? { type } : {}), ...(search.trim() ? { search: search.trim() } : {}) });
   return (
     <Dialog
@@ -98,7 +108,7 @@ export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: 
       onClose={onClose}
       title={title ?? 'Chọn hoạt động từ ngân hàng'}
       full
-      footer={<><span className="tc-muted tc-small">{q.data ? `${q.data.length} hoạt động` : ''}</span><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" disabled={!sel} onClick={() => sel && onPick(sel)}>Dùng hoạt động này</Btn></>}
+      footer={<><span className="tc-muted tc-small">{q.data ? `${q.data.length} hoạt động` : ''}</span><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" disabled={!full} onClick={() => full && onPick(full)}>Dùng hoạt động này</Btn></>}
     >
       <div className="tc-picker">
         <div className="tc-picker__list">
@@ -132,7 +142,7 @@ export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: 
           )}
         </div>
         <div className="tc-picker__preview">
-          {sel ? <ItemPreview item={sel} /> : <Empty icon="eye" title="Chọn một hoạt động để xem trước" />}
+          {sel ? <BankItemPreview item={sel} /> : <Empty icon="eye" title="Chọn một hoạt động để xem trước" />}
         </div>
       </div>
     </Dialog>
