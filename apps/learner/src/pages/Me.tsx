@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { StudentSettings } from '@openedu/contracts';
-import { useClass, usePassport, useShop, useSignOut, useStudentWork, useSubmissions, useUpdateSettings, useWallet } from '@openedu/data';
+import { useClass, useMyAccess, usePassport, useShop, useSignOut, useStudentWork, useSubmissions, useUpdateSettings, useWallet } from '@openedu/data';
 import { Button, DressedMascot, Icon, ProgressBar, StarCount, setSoundEnabled, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, Avatar } from '../components/Common';
@@ -30,6 +30,7 @@ const MAIN_TOGGLES = 3;
 
 export default function Me() {
   const me = useMe();
+  const { can } = useMyAccess();
   const nav = useNavigate();
   const wallet = useWallet(me.id).data;
   const pp = usePassport(me.id).data;
@@ -59,7 +60,7 @@ export default function Me() {
   return (
     <div className="ln-page ln-me">
       <section className="ln-profile k-card">
-        {outfit && Object.keys(outfit).length
+        {outfit && Object.keys(outfit).length && can('cua-hang')
           ? <button type="button" className="ln-me__dressed" onClick={() => nav('/cua-hang')} aria-label="Mở tủ đồ"><DressedMascot id={pp?.companion ?? me.avatarMascot} outfit={outfit} size={110} title="" /></button>
           : <Avatar mascot={pp?.companion ?? me.avatarMascot} color={me.avatarColor} size={104} />}
         <div className="ln-profile__info">
@@ -103,7 +104,7 @@ export default function Me() {
       <section className="ln-me__badges" aria-labelledby="ln-badges-h">
         <h2 id="ln-badges-h" className="ln-h2">Kệ huy hiệu</h2>
         <Suspense fallback={<div className="ln-skeleton-list"><i /><i /></div>}><BadgeShelf userId={me.id} /></Suspense>
-        <Button variant="secondary" onClick={() => nav('/cua-hang')} icon={<Icon name="gift" size={24} />}>Tủ đồ của bạn đồng hành</Button>
+        {can('cua-hang') && <Button variant="secondary" onClick={() => nav('/cua-hang')} icon={<Icon name="gift" size={24} />}>Tủ đồ của bạn đồng hành</Button>}
       </section>
 
       <section className="ln-me__work" aria-labelledby="ln-work-h">

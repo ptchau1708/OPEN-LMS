@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { MascotId } from '@openedu/contracts';
-import { isChunkLoadError } from '@openedu/data';
+import { isChunkLoadError, useMyAccess } from '@openedu/data';
 import { Button, Icon, Mascot, TabBar, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
+import { pathOpen } from '../lib/access';
 import { useUi } from '../lib/store';
 
 export function Avatar({ mascot, color, size = 64, className }: { mascot: MascotId; color?: string; size?: number; className?: string }) {
@@ -81,20 +82,34 @@ const TABS: { id: string; path: string; label: string; icon: IconName; color: st
 
 export function AppTabs({ active }: { active: string }) {
   const nav = useNavigate();
+  const { can } = useMyAccess();
   return (
     <TabBar
       active={active}
-      items={TABS.map((t) => ({ id: t.id, label: t.label, color: t.color, icon: <Icon name={t.icon} /> }))}
+      items={TABS.filter((t) => pathOpen(t.path, can)).map((t) => ({ id: t.id, label: t.label, color: t.color, icon: <Icon name={t.icon} /> }))}
       onSelect={(id) => { sfx.tap(); const t = TABS.find((x) => x.id === id); if (t) nav(t.path); }}
     />
   );
 }
 
-export function TopBack({ title, to = '/', right }: { title: string; to?: string; right?: ReactNode }) {
+/** Phần thầy/cô chưa mở cho em. */
+export function NotOpen({ back = '/' }: { back?: string }) {
   const nav = useNavigate();
   return (
+    <div className="ln-page" data-testid="not-open">
+      <EmptyState title="Phần này thầy/cô chưa mở cho em" text="Em học phần khác nhé. Muốn vào đây, em hỏi thầy/cô."
+        action={<Button size="lg" onClick={() => nav(back)} icon={<Icon name={back === '/' ? 'home' : 'back'} size={24} />}>{back === '/' ? 'Về trang Hôm nay' : 'Quay lại'}</Button>} />
+      <AppTabs active="" />
+    </div>
+  );
+}
+
+export function TopBack({ title, to = '/', right }: { title: string; to?: string; right?: ReactNode }) {
+  const nav = useNavigate();
+  const { can } = useMyAccess();
+  return (
     <header className="ln-topback">
-      <Button variant="secondary" icon={<Icon name="back" size={26} />} aria-label="Quay lại" onClick={() => nav(to)} />
+      <Button variant="secondary" icon={<Icon name="back" size={26} />} aria-label="Quay lại" onClick={() => nav(pathOpen(to, can) ? to : '/')} />
       <h1 className="ln-topback__title">{title}</h1>
       <span className="ln-topback__right">{right}</span>
     </header>

@@ -198,6 +198,14 @@ class SupabaseLtiStore implements LtiStore {
     return !!check(await this.db.from('class_members').select('user_id').eq('class_id', ctx).eq('user_id', uid).eq('role', 'teacher').maybeSingle());
   }
 
+  /** Phân quyền (SQL 44). CSDL chưa chạy SQL 44 thì chưa có gì để chặn. */
+  async mayOpen(uid: string, appId: string, pageId?: string): Promise<boolean> {
+    const { data, error } = await this.db.rpc('lti_may_open', { p_user: uid, p_app: appId, p_page: pageId ?? null });
+    if (error && ['PGRST202', '42883'].includes(error.code ?? '')) return true;
+    if (error) throw new Error(error.message);
+    return data === true;
+  }
+
   async page(id: string): Promise<LtiPage | null> {
     if (!UUID.test(id)) return null;
     const r = check(await this.db.from('class_pages').select('id,class_id,app_id,title,url,lti,kind,hidden').eq('id', id).maybeSingle()) as

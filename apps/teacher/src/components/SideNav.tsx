@@ -4,9 +4,10 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { NavLink, useLocation } from 'react-router';
+import { useMyAccess } from '@openedu/data';
 import { Icon } from '@openedu/ui';
 import { cx } from '../lib/format';
-import { DEFAULT_PINS, MAX_PINS, NAV, NAV_GROUPS, navFor, tint, type NavGroupId, type NavItem } from '../lib/nav';
+import { DEFAULT_PINS, MAX_PINS, NAV, NAV_GROUPS, navFor, navOpen, tint, type NavGroupId, type NavItem } from '../lib/nav';
 
 const KEY = 'tc-nav';
 interface Saved { pins: string[]; open: NavGroupId[] }
@@ -45,7 +46,8 @@ export function SideNav({ admin, badgeOf }: { admin: boolean; badgeOf: (n: NavIt
     setSaved(v);
     try { window.localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* máy không cho lưu */ }
   };
-  const items = NAV.filter((n) => (admin ? !n.teacher : !n.admin));
+  const { can } = useMyAccess();
+  const items = NAV.filter((n) => (admin ? !n.teacher : !n.admin) && navOpen(n, can));
   const top = items.filter((n) => !n.group);
   const pinned = saved.pins.map((to) => items.find((n) => n.to === to && n.group)).filter((n): n is NavItem => !!n);
   const groups = NAV_GROUPS

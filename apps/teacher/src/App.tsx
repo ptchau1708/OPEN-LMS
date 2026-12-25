@@ -48,6 +48,7 @@ const OnThiAssignDetail = lazy(() => import('./pages/onthi/AssignDetail'));
 const QPackAssignTrack = lazy(() => import('./pages/qpack/AssignTrack'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
 const GradeMap = lazy(() => import('./pages/admin/GradeMap'));
+const PhanQuyen = lazy(() => import('./pages/PhanQuyen'));
 const ParentHub = lazy(() => import('./pages/parents/ParentHub'));
 const NotifySettings = lazy(() => import('./pages/NotifySettings'));
 const PersonalSettings = lazy(() => import('./pages/PersonalSettings'));
@@ -134,6 +135,7 @@ export function App() {
         <Route path="de-kiem-tra/:examId/ket-qua" element={<Suspense fallback={<Loading />}><ExamResults /></Suspense>} />
         <Route path="bao-cao" element={<Suspense fallback={<Loading />}><Reports user={user} /></Suspense>} />
         <Route path="bao-cao/ban-do-khoi" element={<Suspense fallback={<Loading />}><GradeMap user={user} /></Suspense>} />
+        <Route path="phan-quyen" element={<Suspense fallback={<Loading />}><PhanQuyen user={user} /></Suspense>} />
         <Route path="phu-huynh" element={<Suspense fallback={<Loading />}><ParentHub user={user} /></Suspense>} />
         <Route path="thong-bao" element={<Suspense fallback={<Loading />}><NotifySettings /></Suspense>} />
         <Route path="cai-dat" element={<Suspense fallback={<Loading />}><PersonalSettings /></Suspense>} />

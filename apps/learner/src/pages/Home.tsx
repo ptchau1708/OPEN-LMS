@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import type { RemediationSet, Task } from '@openedu/contracts';
-import { discussionState, MAX_REMEDIATION_TASKS, remediationTask, useClass, useClassPages, useDiscussions, useLtiTools, usePassport, useRemediationSets, useTodayTasks, useWallet } from '@openedu/data';
+import { discussionState, MAX_REMEDIATION_TASKS, remediationTask, useClass, useDiscussions, useMyAccess, useOpenApps, usePassport, useRemediationSets, useTodayTasks, useWallet } from '@openedu/data';
 import { Button, Card, Confetti, Icon, Mascot, ProgressBar, SpeakButton, StarCount, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, Avatar, EmptyState, ErrorState } from '../components/Common';
@@ -37,7 +37,11 @@ export default function Home() {
   const cls = useClass(me.classId).data;
 
   const remQ = useRemediationSets(me.id);
-  const tasks = withDueReviews(tasksQ.data ?? [], remQ.data);
+  // Phần thầy/cô chưa mở cho em thì không mời em vào.
+  const { can } = useMyAccess();
+  const arenaOn = can('dau-truong');
+  const mapOn = can('ban-do');
+  const tasks = withDueReviews(tasksQ.data ?? [], remQ.data).filter((t) => arenaOn || t.kind !== 'arena');
   const work = tasks.filter((t) => t.kind !== 'arena');
   const left = work.filter((t) => t.progress < 1).length;
   const allDone = work.length > 0 && left === 0;
@@ -45,12 +49,13 @@ export default function Home() {
   const workQ = useWorkItems(me.id);
   const writing = workQ.items;
   const writeLeft = writing.filter((x) => x.state === 'todo' || x.state === 'redo').length;
-  const ltiCount = (useLtiTools().data?.length ?? 0) + (useClassPages(me.classId).data?.length ?? 0);
+  const apps = useOpenApps(me.classId);
+  const ltiCount = apps.toolList.length + apps.pageList.length;
   const openDisc = (useDiscussions(me.classId).data ?? []).filter((d) => discussionState(d) === 'open').length;
 
   let line = '';
   if (tasksQ.isPending) line = 'Mình đang xem hôm nay có gì nhé…';
-  else if (!work.length) line = 'Hôm nay chưa có bài mới. Mình đi phiêu lưu trên bản đồ nhé!';
+  else if (!work.length) line = mapOn ? 'Hôm nay chưa có bài mới. Mình đi phiêu lưu trên bản đồ nhé!' : 'Hôm nay chưa có bài mới. Em nghỉ ngơi nhé!';
   else if (allDone) line = 'Em làm xong hết nhiệm vụ rồi. Giỏi quá đi!';
   else if (left === work.length) line = `Có ${left} nhiệm vụ đang chờ em. Mình bắt đầu nhé!`;
   else line = `Còn ${left} nhiệm vụ nữa thôi. Cố lên em ơi!`;
@@ -100,10 +105,10 @@ export default function Home() {
           <div className="ln-skeleton-list"><i /><i /><i /></div>
         ) : (
           <>
-            {allDone && <DoneCard mascot={companion} onArena={() => nav('/choi/thap')} />}
+            {allDone && <DoneCard mascot={companion} onArena={arenaOn ? () => nav('/choi/thap') : undefined} />}
             {!work.length && (
-              <EmptyState title="Chưa có bài được giao" text="Em mở Bản đồ phiêu lưu để học thêm nhé!" mascot={companion}
-                action={<Button onClick={() => nav('/hoc')} icon={<Icon name="map" size={24} />}>Mở bản đồ</Button>} />
+              <EmptyState title="Chưa có bài được giao" text={mapOn ? 'Em mở Bản đồ phiêu lưu để học thêm nhé!' : 'Khi thầy/cô giao bài, bài sẽ hiện ở đây.'} mascot={companion}
+                action={mapOn ? <Button onClick={() => nav('/hoc')} icon={<Icon name="map" size={24} />}>Mở bản đồ</Button> : undefined} />
             )}
             <div className="ln-tasks">{tasks.map((t) => isReviewTask(t) ? <ReviewCard key={t.id} t={t} onOpen={() => openTask(t, nav)} /> : <TaskCard key={t.id} t={t} onOpen={() => openTask(t, nav)} />)}</div>
           </>
@@ -129,9 +134,9 @@ export default function Home() {
         </button>
         {me.classId || ltiCount > 0 || me.role === 'student' ? (
           <div className="ln-quick">
-            {me.role === 'student' && <QuickTile icon="scroll" label="Ôn thi" color="var(--k-navy)" onClick={() => { sfx.tap(); nav('/on-thi'); }} testId="home-onthi" />}
-            {me.classId && <QuickTile icon="sprout" label="Vườn lớp em" color="var(--k-ok)" onClick={() => { sfx.tap(); nav('/vuon-lop'); }} />}
-            {me.classId && <QuickTile icon="team" label="Thảo luận" color="var(--k-sky)" count={openDisc} onClick={() => { sfx.tap(); nav('/thao-luan'); }} testId="home-discuss" />}
+            {me.role === 'student' && can('on-thi') && <QuickTile icon="scroll" label="Ôn thi" color="var(--k-navy)" onClick={() => { sfx.tap(); nav('/on-thi'); }} testId="home-onthi" />}
+            {me.classId && can('vuon-lop') && <QuickTile icon="sprout" label="Vườn lớp em" color="var(--k-ok)" onClick={() => { sfx.tap(); nav('/vuon-lop'); }} />}
+            {me.classId && can('thao-luan') && <QuickTile icon="team" label="Thảo luận" color="var(--k-sky)" count={openDisc} onClick={() => { sfx.tap(); nav('/thao-luan'); }} testId="home-discuss" />}
             {ltiCount > 0 && <QuickTile icon="puzzle" label="Ứng dụng học" color="var(--k-sea)" onClick={() => { sfx.tap(); nav('/ung-dung'); }} testId="home-lti" />}
           </div>
         ) : null}
@@ -221,7 +226,7 @@ export function BandAid({ size = 64 }: { size?: number }) {
   );
 }
 
-function DoneCard({ mascot, onArena }: { mascot: Parameters<typeof Mascot>[0]['id']; onArena: () => void }) {
+function DoneCard({ mascot, onArena }: { mascot: Parameters<typeof Mascot>[0]['id']; onArena?: () => void }) {
   const [boom, setBoom] = useState(false);
   useEffect(() => {
     const k = `ln-done-${new Date().toDateString()}`;
@@ -233,8 +238,8 @@ function DoneCard({ mascot, onArena }: { mascot: Parameters<typeof Mascot>[0]['i
       <Mascot id={mascot} mood="cheer" size={96} animate title="" />
       <div className="ln-done-card__text">
         <strong>Xong hết nhiệm vụ rồi!</strong>
-        <span>Em giỏi quá! Nghỉ ngơi một chút, hoặc leo tháp lấy thêm sao nhé.</span>
-        <Button size="md" variant="subject" color="var(--k-viet)" onClick={onArena} icon={<Icon name="tower" size={22} />}>Leo tháp</Button>
+        <span>{onArena ? 'Em giỏi quá! Nghỉ ngơi một chút, hoặc leo tháp lấy thêm sao nhé.' : 'Em giỏi quá! Nghỉ ngơi một chút nhé.'}</span>
+        {onArena && <Button size="md" variant="subject" color="var(--k-viet)" onClick={onArena} icon={<Icon name="tower" size={22} />}>Leo tháp</Button>}
       </div>
     </div>
   );

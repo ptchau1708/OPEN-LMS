@@ -82,6 +82,7 @@
 | Lớp và học sinh | Lớp học | Danh sách HS, tổ, mật khẩu HS | [21](#21-lớp-học) |
 |  | Hồ sơ học sinh | Mỗi em nắm được gì, cần gì | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
 |  | Kiến thức | Bản đồ kiến thức (bảng nhiệt) | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
+|  | Phân quyền | Chọn em nào được vào chức năng, ứng dụng nào | [21](#21-lớp-học) |
 |  | Phụ huynh | Thông báo, tin nhắn, liên kết | [27](#27-phụ-huynh) |
 |  | Điểm danh | Chuyên cần hằng ngày | [26](#26-điểm-danh) |
 |  | Nhận xét TT27 | Nhận xét định kì, chốt, in | [20](#20-nhận-xét-tt27) |
@@ -239,6 +240,7 @@ Trang của lớp như một trang web nhỏ (giống Google Sites). HS mở ở
 - **Ứng dụng của tôi** (nhóm *Dạy học*): thầy/cô tự thêm app theo chuẩn LTI 1.3. Chỉ thầy/cô và học sinh các lớp thầy/cô dạy
   thấy; giáo viên khác không thấy. Sửa, tắt, xoá bất cứ lúc nào. Nhập các địa chỉ người làm app đưa, bấm **Lưu**, rồi bấm
   **Cấu hình LTI** và gửi phần đó cho người làm app. Chi tiết: `docs/UNG_DUNG_RIENG.md`.
+- **Ai được vào** (cạnh mỗi trang, mỗi ứng dụng): chọn cả lớp, một số em, hoặc tắt.
 - Chèn **phòng thảo luận** vào trang: khi sửa trang chọn *Chèn phòng thảo luận*.
 
 ---
@@ -423,6 +425,14 @@ Mở từ **Chấm bài → Bài nộp & lưu trữ** hoặc thanh bên.
 - **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
 - **Bản đồ kiến thức** của lớp: mục 22.
 
+### Phân quyền cho học sinh
+Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi thứ đều mở. Mỗi dòng là một chức năng, một ứng dụng ngoài hoặc một trang học:
+- **Cả lớp**, **Một số em…** (đánh dấu các em được vào rồi **Lưu**) hoặc **Tắt**.
+- Đã tắt thì phần đó biến mất trên máy của em. Bài thầy/cô giao vẫn làm được dù tắt *Ôn thi tự luyện* hay *Bản đồ tự học*.
+- Dòng ghi *Quản trị đang tắt với học sinh cả trường* thì lớp không tự mở lại được.
+- Thầy/cô cùng dạy chỉ chọn được cho ứng dụng và trang học mình thêm.
+- Máy của em cập nhật khi em mở lại app, chậm nhất 5 phút. Chi tiết: `docs/PHAN_QUYEN.md`.
+
 ## 22. Hồ sơ học sinh & bản đồ kiến thức
 - **Hồ sơ học sinh**: cả lớp chia nhóm *Cần hỗ trợ · Đang tiến bộ · Vững, nên mở rộng*. Bấm một em → hồ sơ đầy đủ:
   tiến độ, kĩ năng, bài làm & kết quả (cả **Kĩ năng đọc**, **Đọc to**), bài viết, thi đua, điểm danh, TT27.
@@ -548,5 +558,6 @@ hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được tr�
 - **Phụ huynh thấy gì?** Chỉ con mình, và chỉ những mục lớp cho xem (thẻ *Phụ huynh thấy gì*): sao, tiến độ, điểm danh,
   thi đua, bài viết **đã duyệt**, TT27 **đã chốt**, thông báo của thầy/cô.
 - **Gửi thông báo mà "tới 0 phụ huynh"?** Lớp chưa có phụ huynh liên kết: **Phụ huynh → Liên kết tài khoản → Tạo mã liên kết**.
+- **Thầy/cô mở một mục mà app báo *Quản trị chưa mở mục này*?** Quản trị đã tắt mục đó với giáo viên. Nhờ quản trị mở ở *Phân quyền → Giáo viên*.
 - **Trang báo lỗi ngay sau khi app vừa cập nhật?** Bấm **Tải lại** trên thông báo lỗi.
 - **Hỗ trợ**: nhóm Zalo "OPEN-EDU — Hỗ trợ GV", hoặc quản trị trường.

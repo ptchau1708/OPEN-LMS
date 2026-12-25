@@ -96,6 +96,14 @@ Chi tiết: `docs/UNG_DUNG_RIENG.md`.
 **Trang được phép nhúng** (trong *Trang học*): danh sách trang web được hiện trong bài giảng và Trang học (có sẵn YouTube,
 Google Drive, Wordwall, Canva, Padlet, GeoGebra, Scratch…). GV và quản trị đều thêm / bớt được.
 
+### 2.6 Phân quyền
+Nhóm *Lớp và học sinh* → **Phân quyền** (cần SQL 44). Mặc định mọi thứ đều mở. Có ba phần:
+- **Theo lớp**: chọn cho học sinh một lớp, như GVCN làm.
+- **Học sinh cả trường**: **Tắt** ở đây thì mọi lớp đều tắt, GVCN không tự mở lại được.
+- **Giáo viên**: mỗi mục chọn *Mọi giáo viên*, *Một số…* hoặc *Tắt* (tự thêm ứng dụng, trợ giúp AI, đề kiểm tra, phụ huynh…).
+
+Tổng quan, Lớp học, Giao bài, Chấm bài, Cài đặt luôn mở với giáo viên; quản trị luôn dùng được mọi mục. Chi tiết: `docs/PHAN_QUYEN.md`.
+
 ### Hạn mức AI
 Mức chặn thật nằm ở **Supabase → Edge Functions → Secrets**. Không đặt thì dùng số mặc định; đổi xong có tác dụng ngay.
 
@@ -188,6 +196,8 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Ứng dụng của tôi (app giáo viên) báo cần SQL 40 | Triển khai lại hàm `lti`, rồi chạy `supabase/migrations/20261222000002_v2_ung_dung_rieng.sql` (`docs/UNG_DUNG_RIENG.md`) |
 | Trang Tổng quan của GV tải chậm khi trường học nhiều | Chạy SQL 41: `supabase/migrations/20261223000001_v2_tong_quan_nhanh.sql` (`docs/TOC_DO.md`) |
 | Nút sửa tên ở trang Lớp học báo cần SQL 43 | Chạy `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` trong SQL Editor |
+| Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
+| GV báo mất một mục trên thanh bên, HS báo mất một ô | Xem **Phân quyền**: mục đó có đang tắt không |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |

@@ -97,6 +97,7 @@ export default function ConnectApps({ mine = false }: { mine?: boolean }) {
                     <td>{a.allowedOrigins.length ? a.allowedOrigins.map((o) => <div key={o}><code className="ad-code">{o}</code></div>) : a.lti && a.scope === 'teacher' ? <code className="ad-code">{a.lti.launchUrl}</code> : a.lti ? <span className="tc-muted">—</span> : <span className="tc-chip tc-chip--warn">Chưa có địa chỉ</span>}</td>
                     <td>{a.enabled ? <span className="tc-chip tc-chip--ok">Đang bật</span> : <span className={a.adminOff ? 'tc-chip tc-chip--warn' : 'tc-chip'}>{a.adminOff ? 'Quản trị đã tắt' : 'Đã tắt'}</span>}{a.lti ? <> <span className="tc-chip" title="Kết nối theo chuẩn LTI 1.3">LTI 1.3</span></> : null}</td>
                     <td className="ad-actions">
+                      {a.enabled ? <Link className="tc-btn tc-btn--sm" to={`/phan-quyen?muc=${encodeURIComponent(`app:${a.id}`)}`} data-testid={`app-who-${a.id}`}>Ai được vào</Link> : null}
                       {a.lti ? <Btn size="sm" onClick={() => { setLtiInfo(a); setCopied(false); }} data-testid={`lti-info-${a.id}`}>Cấu hình LTI</Btn> : null}
                       {a.allowedOrigins.length || !a.lti ? <Btn size="sm" onClick={() => { setSnippet(a); setCopied(false); }}>Mã nhúng</Btn> : null}
                       {!mine && a.scope === 'teacher' ? <Btn size="sm" disabled={save.isPending || a.adminOff} onClick={() => setSharing(a)} data-testid={`app-share-${a.id}`}>Cho cả trường dùng</Btn> : null}

@@ -2,13 +2,13 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ATTENDANCE_LABEL, MASTERY_LEVEL_LABEL, SUBJECTS, type AttendanceStatus, type ClassInfo, type MascotId, type MasteryLevel, type Profile, type SubmissionStatus } from '@openedu/contracts';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
-import { useAssignments, useAttendance, useClassActivity, useClassGarden, useClassHeatmap, useClassLeaderboard, useExams, useLessons, useStudents, useSubmissions } from '@openedu/data';
+import { useAssignments, useAttendance, useClassActivity, useClassGarden, useClassHeatmap, useClassLeaderboard, useExams, useLessons, useMyAccess, useStudents, useSubmissions } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Avatar, Btn, Empty, ErrorNote, Loading, Seg, SubjectDot } from '../components/common';
 import { cx, fmtDate, relTime } from '../lib/format';
 import { useTodayWork, type ClassWork } from '../lib/todayWork';
 import { GoogleTasksCard } from '../components/GoogleTasksCard';
-import { C, tint } from '../lib/nav';
+import { C, pathOpen, tint } from '../lib/nav';
 
 /** Biến màu cho một ô: --c (đậm) và --c-soft (nhạt). */
 const cvars = (c?: string) => (c ? ({ ['--c' as string]: c, ['--c-soft' as string]: tint(c, 0.14) } as CSSProperties) : undefined);
@@ -429,8 +429,9 @@ function TodayPanel() {
     { key: 'queue', icon: 'parent', color: C.violet, n: t.parentQueue, label: 'mục chờ duyệt để gửi phụ huynh', doneLabel: 'Duyệt gửi phụ huynh', to: '/phu-huynh?the=cho-duyet', per: (c) => c.parentQueue },
     { key: 'due', icon: 'check', color: C.green, n: t.dueSoon, label: 'bài giao hết hạn trong 2 ngày', doneLabel: 'Bài sắp hết hạn', to: '/bao-cao-bai-giao', per: (c) => c.dueSoon },
   ];
+  const { can } = useMyAccess();
   const open = todos.filter((x) => x.n > 0);
-  const done = todos.filter((x) => x.n === 0);
+  const done = todos.filter((x) => x.n === 0 && pathOpen(x.to, can));
   const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
   return (
     <section className="db-today" aria-labelledby="db-today-h" data-testid="today-work">
@@ -475,6 +476,7 @@ export function Dashboard({ user }: { user: Profile }) {
   const lessons = useLessons(user.role === 'admin' ? {} : { ownerId: user.id });
   const list = classes.data ?? [];
   const cls = list.find((c) => c.id === params.get('c')) ?? list[0];
+  const { can } = useMyAccess();
 
   return (
     <div className="tc-page db-page">
@@ -491,8 +493,8 @@ export function Dashboard({ user }: { user: Profile }) {
       <GoogleTasksCard user={user} />
 
       <section className="tc-actions">
-        <button type="button" className="tc-action" style={cvars(C.indigo)} onClick={() => nav('/bai-giang?tao=1')}><Icon name="plus" size={22} /><span><strong>Soạn bài giảng mới</strong><small>Slide, hoạt động, trò chơi</small></span></button>
-        <button type="button" className="tc-action" style={cvars(C.red)} onClick={() => nav('/truc-tiep')}><Icon name="tv" size={22} /><span><strong>Mở lớp trực tiếp</strong><small>Trình chiếu lên TV, HS trả lời trên máy</small></span></button>
+        {pathOpen('/bai-giang', can) ? <button type="button" className="tc-action" style={cvars(C.indigo)} onClick={() => nav('/bai-giang?tao=1')}><Icon name="plus" size={22} /><span><strong>Soạn bài giảng mới</strong><small>Slide, hoạt động, trò chơi</small></span></button> : null}
+        {pathOpen('/truc-tiep', can) ? <button type="button" className="tc-action" style={cvars(C.red)} onClick={() => nav('/truc-tiep')}><Icon name="tv" size={22} /><span><strong>Mở lớp trực tiếp</strong><small>Trình chiếu lên TV, HS trả lời trên máy</small></span></button> : null}
         <button type="button" className="tc-action" style={cvars(C.green)} onClick={() => nav('/giao-bai')}><Icon name="check" size={22} /><span><strong>Giao bài</strong><small>Tự học ở nhà, có hạn nộp</small></span></button>
       </section>
 
@@ -508,7 +510,7 @@ export function Dashboard({ user }: { user: Profile }) {
         </>
       )}
 
-      <section className="tc-card">
+      {!pathOpen('/bai-giang', can) ? null : <section className="tc-card">
         <header className="tc-card__head"><h2>Bài giảng gần đây</h2><Link to="/bai-giang">Tất cả bài giảng</Link></header>
         {lessons.isLoading ? <Loading /> : !lessons.data?.length ? <Empty title="Chưa có bài giảng">Bấm “Soạn bài giảng mới” để bắt đầu.</Empty> : (
           <ul className="tc-recent">
@@ -528,7 +530,7 @@ export function Dashboard({ user }: { user: Profile }) {
             })}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

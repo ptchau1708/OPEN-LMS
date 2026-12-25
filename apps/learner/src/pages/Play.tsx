@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { ARENA_TASK_ID, useTodayTasks, useWallet } from '@openedu/data';
+import { ARENA_TASK_ID, useMyAccess, useTodayTasks, useWallet } from '@openedu/data';
 import { Button, Icon, StarCount } from '@openedu/ui';
 import { AppTabs } from '../components/Common';
 import { useUi } from '../lib/store';
@@ -15,6 +15,7 @@ export default function Play() {
   const arena = (useTodayTasks(me.id).data ?? []).find((t) => t.id === ARENA_TASK_ID);
   const best = Number(safeGet(bestFloorKey(me.id)) ?? 0) || 0;
   const toast = useUi((s) => s.toast);
+  const { can } = useMyAccess();
   const gate = useArenaGate();
   const towerGate = useArenaGate('tower');
   const duelGate = useArenaGate('duel');
@@ -61,11 +62,11 @@ export default function Play() {
           </div>
         </article>
       </div>
-      <button type="button" className="ln-play-onthi" onClick={() => nav('/on-thi')} data-testid="play-onthi">
+      {can('on-thi') && <button type="button" className="ln-play-onthi" onClick={() => nav('/on-thi')} data-testid="play-onthi">
         <span className="ln-play-onthi__ico" aria-hidden="true"><Icon name="scroll" size={28} /></span>
         <span className="ln-play-onthi__text"><b>Ôn thi Trạng Nguyên, Đấu trường VIOEDU</b><span>Luyện các dạng câu hỏi giống sân chơi thật</span></span>
         <Icon name="next" size={24} />
-      </button>
+      </button>}
       <BoardCard />
       <AppTabs active="play" />
     </div>

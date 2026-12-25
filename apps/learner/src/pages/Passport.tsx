@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import { MASCOTS, type MascotMeta, type RewardEntry } from '@openedu/contracts';
-import { nextUnlock, usePassport, useRewards, useSetCompanion, useWallet } from '@openedu/data';
+import { nextUnlock, useMyAccess, usePassport, useRewards, useSetCompanion, useWallet } from '@openedu/data';
 import { BadgeArt, Button, Icon, Mascot, OutfitItemArt, Plant, ProgressBar, Sheet, SpeakButton, StarCount, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, ErrorState, LoadingScreen } from '../components/Common';
@@ -14,6 +14,7 @@ const SRC_ICON: Record<RewardEntry['sourceType'], IconName> = { item: 'check', l
 
 export default function Passport() {
   const me = useMe();
+  const { can } = useMyAccess();
   const pp = usePassport(me.id);
   const wallet = useWallet(me.id);
   const rewards = useRewards(me.id, 15);
@@ -87,9 +88,9 @@ export default function Passport() {
       </div>
 
       <nav className="ln-reward-links" aria-label="Phần thưởng khác">
-        <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/cua-hang'); }}><span className="ln-reward-link__art"><OutfitItemArt itemId="hat-party" size={52} /></span>Tủ đồ · {wallet.data.coins} xu</button>
+        {can('cua-hang') && <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/cua-hang'); }}><span className="ln-reward-link__art"><OutfitItemArt itemId="hat-party" size={52} /></span>Tủ đồ · {wallet.data.coins} xu</button>}
         <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/toi'); }}><span className="ln-reward-link__art"><BadgeArt glyph="star" color="#f5b400" tier={3} size={52} /></span>Kệ huy hiệu</button>
-        {me.classId && <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/vuon-lop'); }}><span className="ln-reward-link__art"><Plant kind="huong-duong" stage={4} size={40} /></span>Vườn lớp</button>}
+        {me.classId && can('vuon-lop') && <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/vuon-lop'); }}><span className="ln-reward-link__art"><Plant kind="huong-duong" stage={4} size={40} /></span>Vườn lớp</button>}
       </nav>
 
       <section className="ln-rewards">

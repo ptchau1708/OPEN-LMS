@@ -138,6 +138,8 @@ export interface LtiStore {
   rememberJti(key: string, expiresAt: number): Promise<boolean>;
   /** GV chủ nhiệm / dạy cùng / quản trị của lớp. */
   canTeach(userId: string, contextId: string): Promise<boolean>;
+  /** Chủ nhiệm / quản trị có cho người này vào ứng dụng, trang học này không (docs/PHAN_QUYEN.md). */
+  mayOpen(userId: string, appId: string, pageId?: string): Promise<boolean>;
   page(id: string): Promise<LtiPage | null>;
   /** Deep Linking: tạo Trang học cho lớp. Trả số trang đã tạo. */
   createPages(tool: LtiTool, contextId: string, userId: string, items: LtiPageInput[]): Promise<number>;
@@ -285,6 +287,9 @@ export async function authorize(deps: LtiDeps, userId: string, p: AuthorizeInput
     if (!ctx) throw new LtiError(403, hint ? 'Em không thuộc lớp này.' : 'Em chưa có lớp nên chưa mở được ứng dụng.', 'access_denied');
   }
   if (!(await allowedIn(deps.store, tool, ctx.id))) throw new LtiError(403, OTHER_CLASS, 'access_denied');
+  if (!(await deps.store.mayOpen(userId, tool.appId, page?.id))) {
+    throw new LtiError(403, user.role === 'student' ? 'Phần này thầy/cô chưa mở cho em.' : 'Quản trị chưa mở ứng dụng này cho thầy/cô.', 'access_denied');
+  }
   const target = mode === 'dl' ? (tool.deepLinkUrl as string) : mode === 'page' && sameAppOrigin(tool, page?.url) ? (page?.url as string) : tool.launchUrl;
   const redirect = str(p.redirect_uri);
   const allowed = new Set([...(tool.redirectUris.length ? tool.redirectUris : []), tool.launchUrl, ...(tool.deepLinkUrl ? [tool.deepLinkUrl] : []), target]);

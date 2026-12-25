@@ -10,6 +10,8 @@ export interface MemoryLtiData {
   pages?: (LtiPage & { openIn?: 'iframe' | 'window' })[];
   /** App đăng kí cho openedu-connect.js (xAPI từ trang HTML). */
   apps?: { appId: string; enabled: boolean; allowedOrigins: string[] }[];
+  /** Ai không được vào ứng dụng / trang nào (phân quyền). */
+  shut?: { userId: string; appId?: string; pageId?: string }[];
 }
 
 export class MemoryLtiStore implements LtiStore {
@@ -47,6 +49,7 @@ export class MemoryLtiStore implements LtiStore {
     const u = await this.user(uid);
     return u?.role === 'admin' || !!this.data.contexts.find((c) => c.id === ctx)?.teachers.includes(uid);
   }
+  async mayOpen(uid: string, appId: string, pageId?: string) { return !(this.data.shut ?? []).some((x) => x.userId === uid && (x.appId === appId || (!!pageId && x.pageId === pageId))); }
   async page(id: string) { return (this.data.pages ?? []).find((p) => p.id === id) ?? null; }
   async createPages(tool: LtiTool, ctx: string, _uid: string, items: LtiPageInput[]) {
     this.data.pages ??= [];

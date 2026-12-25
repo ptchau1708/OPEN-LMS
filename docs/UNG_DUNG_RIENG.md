@@ -16,6 +16,8 @@ Giáo viên tự thêm app để dạy lớp mình, không cần nhờ quản tr
 3. Bấm **Cấu hình LTI**, gửi phần đó cho người làm app để họ nối phía app.
 4. Vào **Trang học** để *Chọn bài trong app* hoặc *Thêm cả ứng dụng* cho lớp. Học sinh cũng thấy app ở **Ứng dụng học**.
 
+Chỉ cho một số em, một số lớp dùng: bấm **Ai được vào** cạnh app (`docs/PHAN_QUYEN.md`).
+
 Sửa, tắt, xoá bất cứ lúc nào. App đã có điểm của học sinh thì không xoá được, chỉ tắt được.
 Trang web thường (YouTube, Quizizz, trang HTML) không cần thêm ở đây: dùng **Trang học → Thêm trang web**.
 

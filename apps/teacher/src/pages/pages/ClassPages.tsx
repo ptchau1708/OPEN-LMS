@@ -130,6 +130,7 @@ export default function ClassPages({ user }: { user: Profile }) {
                     {depth < MAX_PAGE_DEPTH - 1 ? <Btn size="sm" icon="plus" onClick={() => setEdit(empty('section', p.id))} data-testid="pg-add-child">Trang con</Btn> : null}
                     <a className="tc-btn tc-btn--ghost tc-btn--sm" href={`${learnerBase()}/trang/${p.id}`} target="_blank" rel="noopener noreferrer">Xem như học sinh</a>
                     <Btn size="sm" icon="pencil" onClick={() => setEdit(fromPage(p))} data-testid="pg-edit">Sửa</Btn>
+                    <Link className="tc-btn tc-btn--ghost tc-btn--sm" to={`/phan-quyen?lop=${encodeURIComponent(classId)}&muc=${encodeURIComponent(`trang:${p.id}`)}`} data-testid="pg-who">Ai được vào</Link>
                     <Btn size="sm" kind="ghost" onClick={() => save.mutate({ id: p.id, classId: p.classId, title: p.title, description: p.description, kind: p.kind, url: p.url, appId: p.appId, openIn: p.openIn, hidden: !p.hidden })}>{p.hidden ? 'Hiện' : 'Ẩn'}</Btn>
                     <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xóa ${p.title}`} onClick={() => setConfirm(p)} />
                   </span>

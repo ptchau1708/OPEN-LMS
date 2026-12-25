@@ -7,7 +7,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClassInfo, Profile, SubmissionStatus } from '@openedu/contracts';
-import { useAssignments, useAttendance, useParentQueue, useParentThreads, useSubmissions, useTodayCounts } from '@openedu/data';
+import { useAssignments, useAttendance, useMyAccess, useParentQueue, useParentThreads, useSubmissions, useTodayCounts } from '@openedu/data';
 import { useClasses } from './focusGrade';
 
 export interface ClassWork {
@@ -77,6 +77,10 @@ export function TodayWorkProvider({ user, children }: { user: Profile; children:
   const ids = useMemo(() => list.map((c) => c.id), [list]);
   const counts = useTodayCounts(ids, day);
   const probing = counts.data === null;
+  // Phần quản trị đã tắt thì không nhắc việc của phần đó.
+  const { can } = useMyAccess();
+  const parents = can('phu-huynh');
+  const roll = can('diem-danh');
   const { data: classData, isLoading: classLoading, isError: classError, refetch: refetchClasses } = classes;
   const { data: countData, isLoading: countLoading, isError: countError, refetch: refetchCounts } = counts;
   const [retryKey, setRetryKey] = useState(0);
@@ -94,7 +98,7 @@ export function TodayWorkProvider({ user, children }: { user: Profile; children:
       if (probing) return byId[c.id];
       const x = counted.get(c.id);
       return x && { classId: c.id, className: c.name, review: x.review, parentUnread: x.parentUnread, parentQueue: x.parentQueue, attendanceTodo: isSchoolDay() && !x.attendanceDone, dueSoon: x.dueSoon, loading: false, failed: false };
-    }).filter((x): x is ClassWork => !!x);
+    }).filter((x): x is ClassWork => !!x).map((x) => (parents && roll ? x : { ...x, ...(parents ? {} : { parentUnread: 0, parentQueue: 0 }), ...(roll ? {} : { attendanceTodo: false }) }));
     const total = rows.reduce((t, r) => ({
       review: t.review + r.review,
       parentUnread: t.parentUnread + r.parentUnread,
@@ -108,7 +112,7 @@ export function TodayWorkProvider({ user, children }: { user: Profile; children:
       failed: (classError && !classData) || (countError && !countData) || rows.some((r) => r.failed),
       retry: () => { if (classError) void refetchClasses(); if (probing) setRetryKey((n) => n + 1); else void refetchCounts(); },
     };
-  }, [list, byId, probing, classData, classLoading, classError, refetchClasses, countData, countLoading, countError, refetchCounts]);
+  }, [list, byId, probing, parents, roll, classData, classLoading, classError, refetchClasses, countData, countLoading, countError, refetchCounts]);
   return (
     <Ctx.Provider value={value}>
       {probing ? list.map((c) => <Probe key={c.id} cls={c} report={report} retryKey={retryKey} />) : null}

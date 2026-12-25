@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { Profile, Role } from '@openedu/contracts';
-import { CatalogGate, handoffTo, useCurrentUser, useSignOut } from '@openedu/data';
+import { CatalogGate, handoffTo, useCurrentUser, useMyAccess, useSignOut } from '@openedu/data';
+import { pathOpen } from './lib/access';
 import { rememberFrom } from './lib/deepLink';
 import { Button, Icon, KidShell, Mascot, setSoundEnabled } from '@openedu/ui';
-import { ErrorState, LoadingScreen, Toasts } from './components/Common';
+import { ErrorState, LoadingScreen, NotOpen, Toasts } from './components/Common';
 import { UnlockCelebration } from './components/UnlockCelebration';
 import { NotifyWatch } from './components/NotifyBell';
 import { StarFly } from './components/StarFly';
@@ -145,6 +146,7 @@ export function App() {
 function Guard({ allow }: { allow: Role[] }) {
   const q = useCurrentUser();
   const loc = useLocation();
+  const { can } = useMyAccess();
   if (q.isPending) return <LoadingScreen />;
   if (q.isError) return <ErrorState message="Chưa tải được tài khoản của em." onRetry={() => void q.refetch()} />;
   const me = q.data;
@@ -157,7 +159,8 @@ function Guard({ allow }: { allow: Role[] }) {
   // Mật khẩu tạm do thầy/cô cấp → đổi trước khi dùng tiếp (docs/MAT_KHAU.md).
   if (me.mustChangePassword) return <ForcedChange me={me} />;
   if (allow.indexOf(me.role) < 0) return <Navigate to={me.role === 'parent' ? '/phu-huynh' : '/'} replace />;
-  return <MeContext.Provider value={me}><Outlet /></MeContext.Provider>;
+  // Phần thầy/cô đã tắt với em (docs/PHAN_QUYEN.md): kể cả khi mở bằng đường dẫn cũ.
+  return <MeContext.Provider value={me}>{pathOpen(loc.pathname + loc.search, can) ? <Outlet /> : <NotOpen />}</MeContext.Provider>;
 }
 
 /**

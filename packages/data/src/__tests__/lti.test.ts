@@ -102,6 +102,18 @@ describe('LTI: mở app (OIDC)', () => {
   });
 });
 
+describe('LTI: phân quyền', () => {
+  it('em bị tắt ứng dụng thì không mở được; bạn khác và cô vẫn mở được', async () => {
+    const { authorize, store } = await setup();
+    store.data.shut = [{ userId: 'hs1', appId: 'luyen-doc' }];
+    const r = await authorize('hs1', { lti_message_hint: '5a1' });
+    expect(r.status).toBe(403);
+    expect(await r.text()).toContain('chưa mở cho em');
+    expect((await authorize('hs2', { lti_message_hint: '5a2' })).status).toBe(200);
+    expect((await authorize('gv1', {})).status).toBe(200);
+  });
+});
+
 describe('LTI: gửi điểm (AGS)', () => {
   async function ready() {
     const s = await setup();

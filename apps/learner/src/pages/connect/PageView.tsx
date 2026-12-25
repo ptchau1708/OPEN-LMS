@@ -4,17 +4,20 @@
  * • Ứng dụng LTI: khung mở login URL của app kèm lti_storage_target=_parent; trang này trả lời lti.put_data /
  *   lti.get_data (LtiPlatformStorage) để app giữ state mà không cần cookie bên thứ ba (Safari / iPad).
  */
+import { appKey, pageKey } from '@openedu/contracts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { LtiPlatformStorage, buildPageTree, parseDiscussionEmbed, isEmbeddable, launchStartUrl, pagePath, useClassPage, useClassPages, useEmbedSites, useLtiIssuer, useLtiTools, type ClassPage, type PageNode } from '@openedu/data';
+import { LtiPlatformStorage, buildPageTree, parseDiscussionEmbed, isEmbeddable, launchStartUrl, pagePath, useClassPage, useEmbedSites, useLtiIssuer, useMyAccess, useOpenApps, type ClassPage, type PageNode } from '@openedu/data';
 import { Button, Icon } from '@openedu/ui';
-import { EmptyState, LoadingScreen } from '../../components/Common';
+import { EmptyState, LoadingScreen, NotOpen } from '../../components/Common';
 import { useMe } from '../../lib/util';
 import '../../styles/connect.css';
 
 /** Phòng thảo luận GV chèn vào trang ([[thao-luan:id|Tên]]). */
 function DiscussionLink({ id, title }: { id: string; title: string }) {
   const nav = useNavigate();
+  const { can } = useMyAccess();
+  if (!can('thao-luan')) return null;
   return (
     <div className="ln-pagedisc">
       <span aria-hidden="true">💬</span>
@@ -103,12 +106,11 @@ export default function PageView() {
   const me = useMe();
   const nav = useNavigate();
   const pageQ = useClassPage(pageId);
-  const tools = useLtiTools();
   const sites = useEmbedSites();
   const issuer = useLtiIssuer().data ?? null;
   const page = pageQ.data ?? null;
-  const classPages = useClassPages(page?.classId ?? me.classId);
-  const visible = classPages.data ?? [];
+  const acc = useMyAccess();
+  const { tools, pages: classPages, pageList: visible } = useOpenApps(page?.classId ?? me.classId);
   const tree = useMemo(() => buildPageTree(visible, { onlyVisible: true, hideOrphans: true }), [visible]);
   const [navOpen, setNavOpen] = useState(false);
   const go = (id: string) => { setNavOpen(false); nav(`/trang/${id}`); };
@@ -119,6 +121,7 @@ export default function PageView() {
   const parent = path.length > 1 ? path[path.length - 2] : null;
   const back = <Button variant="secondary" size="md" onClick={() => nav(parent ? `/trang/${parent.id}` : '/ung-dung')} icon={<Icon name="back" />}>Về</Button>;
   if ((pageId && pageQ.isPending) || tools.isPending || sites.isPending) return <LoadingScreen />;
+  if ((appId && !acc.can(appKey(appId))) || (pageId && !acc.can(pageKey(pageId))) || (page && !acc.canPage(page, classPages.data ?? [page]))) return <NotOpen back="/ung-dung" />;
   if (pageId && !page) return <div className="ln-page">{back}<EmptyState title="Không thấy trang này" text="Có thể thầy/cô đã ẩn hoặc xóa trang." /></div>;
 
   const title = page?.title ?? tool?.name ?? 'Ứng dụng';

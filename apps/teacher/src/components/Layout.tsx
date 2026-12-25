@@ -1,14 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { Icon, type IconName } from '@openedu/ui';
-import { legacyAppUrl, useDataSource, useNotifications, usePushSync, useSignOut, useSignupCount } from '@openedu/data';
-import { Avatar } from './common';
+import { legacyAppUrl, useDataSource, useMyAccess, useNotifications, usePushSync, useSignOut, useSignupCount } from '@openedu/data';
+import { Avatar, Empty } from './common';
 import { NotifyBell } from './NotifyBell';
 import { useFocusGrade } from '../lib/focusGrade';
 import { dropAllDrafts } from '../lib/draft';
 import { cx } from '../lib/format';
-import type { NavItem } from '../lib/nav';
+import { navFor, navOpen, pathOpen, type NavItem } from '../lib/nav';
 import { SideNav } from './SideNav';
 import { navBadge, TodayWorkProvider, useTodayWork } from '../lib/todayWork';
 
@@ -53,6 +53,9 @@ function Shell({ user }: { user: Profile }) {
   const [hover, setHover] = useState(false);
   const [focusIn, setFocusIn] = useState(false);
   const work = useTodayWork();
+  // Mục quản trị đã tắt với giáo viên này (docs/PHAN_QUYEN.md).
+  const { can } = useMyAccess();
+  const here = navFor(loc.pathname);
   // Trình soạn bài giảng luôn thu gọn thanh bên cho rộng chỗ soạn.
   const editor = /^\/bai-giang\/[^/]+/.test(loc.pathname);
   const rail = editor || side === 'mini';
@@ -148,14 +151,21 @@ function Shell({ user }: { user: Profile }) {
       </header>
       {menu ? <div className="tc-side-scrim" onClick={() => setMenu(false)} /> : null}
       <main className="tc-main">
-        <Outlet />
+        {navOpen(here, can) ? <Outlet /> : (
+          <div className="tc-page" data-testid="feature-off">
+            <Empty icon="lock" title={`Quản trị chưa mở mục ${here?.label ?? 'này'} cho thầy/cô`}>
+              <p className="tc-muted">Cần dùng mục này, thầy/cô nhờ quản trị trường mở ở trang Phân quyền.</p>
+              <Link className="tc-btn tc-btn--primary" to="/">Về Tổng quan</Link>
+            </Empty>
+          </div>
+        )}
       </main>
       {!bottomBar ? null : (
         <nav className="tc-bottombar" aria-label="Thanh dưới">
           <BottomLink to="/" end icon="home" label="Tổng quan" />
-          <BottomLink to="/diem-danh" icon="clock" label="Điểm danh" badge={work.total.attendanceTodo} />
+          {pathOpen('/diem-danh', can) ? <BottomLink to="/diem-danh" icon="clock" label="Điểm danh" badge={work.total.attendanceTodo} /> : null}
           <BottomLink to="/cham-bai" icon="eye" label="Chấm bài" badge={work.total.review} />
-          <BottomLink to="/phu-huynh" icon="chat" label="Tin nhắn" badge={work.total.parentUnread + work.total.parentQueue} />
+          {pathOpen('/phu-huynh', can) ? <BottomLink to="/phu-huynh" icon="chat" label="Tin nhắn" badge={work.total.parentUnread + work.total.parentQueue} /> : null}
           <button type="button" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="menu" size={22} /><span>Tất cả</span></button>
         </nav>
       )}

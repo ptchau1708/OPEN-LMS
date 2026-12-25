@@ -1,0 +1,19 @@
+/* Phân quyền */
+.pq-lead { margin: 0; max-width: 72ch; }
+.pq-card .tc-card__head { margin: 0; padding: 14px 16px 12px; }
+.pq-note { margin: 0 16px 12px; }
+.pq-list { list-style: none; margin: 0; padding: 0; }
+.pq-row { display: flex; align-items: center; gap: 8px 20px; padding: 12px 16px 12px calc(16px + var(--depth, 0) * 22px); border-top: 1px solid var(--p-line); }
+.pq-row__main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.pq-row__state { font-size: 13px; }
+.pq-row.is-off .pq-row__state { color: var(--p-danger, #b42318); }
+.pq-row.is-focus { background: var(--tc-surface-2); box-shadow: inset 3px 0 0 var(--p-accent); }
+.pq-row__set { flex: none; border: 0; margin: 0; padding: 0; min-width: 0; }
+.pq-row__set:disabled { opacity: .55; }
+.pq-row__set:disabled button { cursor: not-allowed; }
+@media (max-width: 720px) {
+  .pq-row { flex-direction: column; align-items: stretch; }
+  .pq-row__main { flex-basis: auto; }
+  .pq-row__set .tc-seg { display: flex; }
+  .pq-row__set .tc-seg button { flex: 1 1 auto; }
+}
