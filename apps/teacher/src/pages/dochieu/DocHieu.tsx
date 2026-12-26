@@ -12,6 +12,8 @@ import { useMemo, useState } from 'react';
 import { FluencyField, GuideField, ImageField, OrganizerField, SimpleField, type Dot2State, type PassageImage } from './Dot2Fields';
 import { useNavigate } from 'react-router';
 import {
+  bankOwnerOf,
+  canEditBank,
   cleanEvidence,
   readingSetup,
   READING_MODE_LABEL,
@@ -51,7 +53,7 @@ import {
   type PassageLength,
   type QPack,
 } from '@openedu/contracts';
-import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
+import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useCurrentUser, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
 import { assistFromSetup, PassageView, ReadingGate } from '@openedu/activity-engine/reading';
 import { KidShell } from '@openedu/ui';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
@@ -59,7 +61,8 @@ import { ItemPickerDialog, ItemPreview, ItemStudio, newItemOfType, TypeBadge, Ty
 import { useFocusGrade } from '../../lib/focusGrade';
 import { cx, relTime, shorten } from '../../lib/format';
 import { QuickAddDialog } from '../itembank/QuickAdd';
-import { PackDialog } from '../qpack/packs';
+import { ShareBadge, ShareDialog } from '../../components/share';
+import { HintExplain, PackDialog } from '../qpack/packs';
 import '../qpack/qpack.css';
 import './dochieu.css';
 
@@ -121,6 +124,8 @@ export default function DocHieu() {
   const [pack, setPack] = useState<Passage | null>(null);
   const [upload, setUpload] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<Passage | null>(null);
+  const me = useCurrentUser().data;
 
   const all = useMemo(() => list.data ?? [], [list.data]);
   const shown = useMemo(() => {
@@ -168,24 +173,25 @@ export default function DocHieu() {
         </Empty>
       ) : (
         <ul className="dh-list" data-testid="dh-list">
-          {shown.map((p) => (
+          {shown.map((p) => { const own = canEditBank(me, bankOwnerOf(p)); return (
             <li key={p.id} className="dh-card tc-card" data-testid="dh-card">
               <div className="dh-card__main">
-                <p className="dh-card__kicker">📖 {PASSAGE_GENRE_LABEL[p.genre]} · Lớp {p.grade} · {passageWords(p)} chữ</p>
+                <p className="dh-card__kicker">📖 {PASSAGE_GENRE_LABEL[p.genre]} · Lớp {p.grade} · {passageWords(p)} chữ <ShareBadge owner={bankOwnerOf(p)} name={p.createdByName} shared={p.shared} meId={me?.id} /></p>
                 <h3 className="dh-card__title">{p.title}</h3>
                 <p className="dh-card__peek">{shorten(passageBlocks(p).map((b) => b.lines.join(' / ')).join(' '), 160)}</p>
                 {p.itemIds.length ? <CardLevels ids={p.itemIds} /> : null}
                 <p className="tc-small tc-muted">
                   {p.itemIds.length} câu hỏi{p.author ? ` · ${p.author}` : ''}{p.packs ? ` · có trong ${p.packs} gói câu hỏi` : ''}
-                  {p.createdByName ? ` · ${p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
+                  {p.createdBy && p.createdBy === me?.id ? ' · của tôi' : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
                 </p>
               </div>
               <div className="dh-card__acts">
                 <Btn size="sm" kind="primary" icon="check" disabled={!p.itemIds.length} onClick={() => setPack(p)} data-testid="dh-assign" title="Tạo gói câu hỏi từ bài đọc rồi giao cho học sinh">Tạo gói & giao</Btn>
                 <Btn size="sm" icon="eye" onClick={() => setView(p)} data-testid="dh-view">Xem như HS</Btn>
-                <Btn size="sm" icon="pencil" onClick={() => setEdit(p)} data-testid="dh-edit">Sửa</Btn>
+                {own ? <Btn size="sm" icon="pencil" onClick={() => setEdit(p)} data-testid="dh-edit">Sửa</Btn> : null}
+                {own ? <Btn size="sm" icon="team" onClick={() => setSharing(p)} data-testid="dh-share">Chia sẻ</Btn> : null}
                 <Btn size="sm" kind="ghost" icon="book" onClick={() => nav(`/doc-hieu/${encodeURIComponent(p.id)}/in`)} data-testid="dh-print" title="In bài đọc cho học sinh đọc trên giấy">In</Btn>
-                <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đọc ${p.title}`} onClick={() => setAsk(p.id)} />
+                {own ? <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đọc ${p.title}`} onClick={() => setAsk(p.id)} /> : null}
               </div>
               {ask === p.id ? (
                 <div className="tc-w100">
@@ -193,10 +199,11 @@ export default function DocHieu() {
                 </div>
               ) : null}
             </li>
-          ))}
+          ); })}
         </ul>
       )}
 
+      {sharing ? <ShareDialog kind="bai-doc" title={`Chia sẻ bài đọc “${sharing.title}”`} rows={[{ id: sharing.id, owner: bankOwnerOf(sharing), shared: sharing.shared }]} onClose={() => setSharing(null)} onDone={(text) => { setSharing(null); setToast(text); }} /> : null}
       {edit ? <PassageEditor passage={edit === 'new' ? null : edit} defaultGrade={(grade || focus) as Grade} onClose={() => setEdit(null)} onSaved={(p) => { setEdit(null); setToast(`Đã lưu bài đọc “${p.title}” (${p.itemIds.length} câu hỏi).`); }} /> : null}
       {view ? <PreviewDialog passage={view} onClose={() => setView(null)} /> : null}
       {pack ? <PackFromPassage passage={pack} onClose={() => setPack(null)} onSaved={(p, then) => { setPack(null); if (then === 'assign') nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); else setToast(`Đã tạo gói “${p.title}”. Giao ở trang Giao bài → Gói câu hỏi.`); }} /> : null}
@@ -277,6 +284,9 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
   const save = useSavePassage();
   const saveItem = useSaveItem();
   const delItem = useDeleteItem();
+  // Câu của thầy cô khác trong bài đọc của mình: xem được, không sửa.
+  const me = useCurrentUser().data;
+  const locked = (it: Item) => !canEditBank(me, it.ownerId);
   const [d, setD] = useState({
     title: passage?.title ?? '', author: passage?.author ?? '', genre: passage?.genre ?? ('van-xuoi' as PassageGenre), grade: passage?.grade ?? defaultGrade,
     body: passage?.body ?? '', gloss: (passage?.glossary ?? []).map((g) => `${g.term}: ${g.meaning}`).join('\n'), note: passage?.note ?? '',
@@ -420,7 +430,7 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
                           <select
                             className={cx('tc-input dh-lvsel', levelOf(it) ? `dh-lv--${levelOf(it)}` : 'dh-lv--none')}
                             value={levelOf(it) ?? ''}
-                            disabled={lvBusy === it.id}
+                            disabled={lvBusy === it.id || locked(it)}
                             onChange={(e) => e.target.value && changeLevel(it, Number(e.target.value) as ExamLevel)}
                             aria-label={`Mức độ câu ${i + 1}`}
                             title="Mức độ (đổi là lưu ngay)"
@@ -434,7 +444,7 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
                           <select
                             className={cx('tc-input dh-knsel', sk ? `dh-kn--${sk}` : 'dh-kn--none')}
                             value={sk ?? ''}
-                            disabled={lvBusy === it.id}
+                            disabled={lvBusy === it.id || locked(it)}
                             onChange={(ev2) => changeSkill(it, (ev2.target.value || undefined) as ReadingSkill | undefined)}
                             aria-label={`Kĩ năng đọc câu ${i + 1}`}
                             title={sk ? READING_SKILL_HINT[sk] : 'Kĩ năng đọc (đổi là lưu ngay)'}
@@ -478,7 +488,11 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
       <TypePickerDialog open={typePick} onClose={() => setTypePick(false)} onPick={(t: ItemType) => { setTypePick(false); setStudio({ item: newItemOfType(t, d.grade, 'tieng-viet'), isNew: true }); }} />
       <ItemPickerDialog open={pick} onClose={() => setPick(false)} grade={d.grade} subject="tieng-viet" onPick={(it) => { setPick(false); setExtra((x) => ({ ...x, [it.id]: it })); setIds((xs) => (xs.includes(it.id) ? xs : [...xs, it.id])); }} />
       {studio ? (
-        <Dialog open full title={studio.isNew ? 'Câu hỏi mới của bài đọc' : 'Sửa câu hỏi'} onClose={() => setStudio(null)} footer={<>
+        <Dialog open full title={studio.isNew ? 'Câu hỏi mới của bài đọc' : locked(studio.item) ? 'Xem câu hỏi' : 'Sửa câu hỏi'} onClose={() => setStudio(null)} footer={!studio.isNew && locked(studio.item) ? <>
+          <span className="tc-small tc-muted">Câu của thầy/cô khác: chỉ dùng, không sửa, không xoá được.</span>
+          <span className="tc-ebar__spacer" />
+          <Btn onClick={() => setStudio(null)}>Đóng</Btn>
+        </> : <>
           {!studio.isNew ? <Btn kind="danger" icon="trash" disabled={delItem.isPending} onClick={() => delItem.mutate(studio.item.id, { onSuccess: () => { setIds((xs) => xs.filter((x) => x !== studio.item.id)); setStudio(null); } })}>Xoá câu này</Btn> : null}
           <span className="tc-ebar__spacer" />
           <Btn onClick={() => setStudio(null)}>Hủy</Btn>
@@ -486,7 +500,7 @@ function PassageEditor({ passage, defaultGrade, onClose, onSaved }: { passage: P
         </>}>
           <div className={cx('dh-studio', d.body && 'has-psg')}>
             {d.body ? <KidShell className="dh-studio__psg" bigText={false}><PassageView passage={draftPassage} headingLevel={3} /></KidShell> : null}
-            <ItemStudio item={studio.item} onChange={(it) => setStudio({ ...studio, item: it })} />
+            {!studio.isNew && locked(studio.item) ? <div><ItemPreview item={studio.item} /><HintExplain item={studio.item} /></div> : <ItemStudio item={studio.item} onChange={(it) => setStudio({ ...studio, item: it })} />}
           </div>
           <ErrorNote error={saveItem.error ?? delItem.error} />
         </Dialog>

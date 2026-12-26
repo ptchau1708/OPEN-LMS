@@ -2,12 +2,15 @@
  * Gói câu hỏi (app GV) — docs/GOI_CAU_HOI.md.
  *   PackFields      tên gói (chủ đề / bài / nhóm bài), môn, lớp, 1–3 mạch kiến thức (từ dữ liệu mạch kiến thức), ghi chú
  *   PackDialog      tạo gói từ các câu đã chọn / sửa gói (thứ tự câu, bỏ câu, thêm câu từ ngân hàng)
- *   PackList        danh sách gói ở Ngân hàng câu hỏi: Giao · Sửa · Xoá
+ *   PackList        danh sách gói ở Ngân hàng câu hỏi: Giao · Sửa · Chia sẻ · Xoá (gói của người khác: Giao · Xem)
+ *   PackViewDialog  xem gói thầy cô khác chia sẻ (không sửa)
  *   QPackSettingsFields  cài đặt khi giao: thời gian, số lần, gợi ý, xem đáp án
  * Câu trong gói vẫn là câu của ngân hàng: dùng riêng cho bài giảng, trò chơi, đấu trường… như trước.
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
+  bankOwnerOf,
+  canEditBank,
   hintLeak,
   qpackDefaultMinutes,
   qpackError,
@@ -28,6 +31,7 @@ import {
 import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDeleteQPack, useItemsByIds, usePassages, useQPacks, useSaveQPack } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, GroupField, Loading, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
+import { ShareBadge, ShareDialog } from '../../components/share';
 import { cx, relTime, shorten } from '../../lib/format';
 import './qpack.css';
 
@@ -242,7 +246,8 @@ export function HintExplain({ item }: { item: Item }) {
 export interface PackFilter {
   q: string;
   topic: string;
-  owner: '' | 'me' | string;
+  /** me: của tôi; me-shared / me-private: của tôi đã chia sẻ / để riêng; others: thầy cô khác; hoặc mã một thầy cô. */
+  owner: '' | 'me' | 'me-shared' | 'me-private' | 'others' | string;
   status: '' | 'assigned' | 'free';
   size: '' | 's' | 'm' | 'l' | 'xl';
   sort: 'new' | 'name' | 'size' | 'used';
@@ -258,7 +263,7 @@ export function filterPacks(list: QPack[], f: PackFilter, meId?: string): QPack[
   const out = list.filter((p) =>
     (!q || fold([p.title, p.topics.join(' '), p.note ?? '', p.createdByName ?? ''].join(' ')).includes(q))
     && (!f.topic || p.topics.includes(f.topic))
-    && (!f.owner || (f.owner === 'me' ? p.createdBy === meId : p.createdBy === f.owner))
+    && (!f.owner || (f.owner === 'others' ? p.createdBy !== meId : !f.owner.startsWith('me') ? p.createdBy === f.owner : p.createdBy === meId && (f.owner === 'me' || !!p.shared === (f.owner === 'me-shared'))))
     && (!f.status || (f.status === 'assigned' ? (p.assigned ?? 0) > 0 : !(p.assigned ?? 0)))
     && inSize(p.itemIds.length));
   const by: Record<PackFilter['sort'], (a: QPack, b: QPack) => number> = {
@@ -270,7 +275,7 @@ export function filterPacks(list: QPack[], f: PackFilter, meId?: string): QPack[
   return [...out].sort(by[f.sort]);
 }
 
-function PackFilterBar({ all, value, onChange, meId, shown }: { all: QPack[]; value: PackFilter; onChange: (f: PackFilter) => void; meId?: string; shown: number }) {
+function PackFilterBar({ all, value, onChange, meId, shown, onShare, shareCount }: { all: QPack[]; value: PackFilter; onChange: (f: PackFilter) => void; meId?: string; shown: number; onShare: () => void; shareCount: number }) {
   const topics = useMemo(() => [...new Set(all.flatMap((p) => p.topics))].sort((a, b) => a.localeCompare(b, 'vi')), [all]);
   const owners = useMemo(() => {
     const m = new Map<string, string>();
@@ -289,6 +294,9 @@ function PackFilterBar({ all, value, onChange, meId, shown }: { all: QPack[]; va
       <select className="tc-input" value={value.owner} onChange={(e) => set('owner', e.target.value)} aria-label="Người tạo" data-testid="qp-filter-owner">
         <option value="">Mọi người tạo</option>
         <option value="me">Gói của tôi</option>
+        <option value="me-shared">Gói tôi đã chia sẻ</option>
+        <option value="me-private">Gói tôi để riêng</option>
+        <option value="others">Gói của thầy/cô khác</option>
         {owners.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
       <select className="tc-input" value={value.status} onChange={(e) => set('status', e.target.value as PackFilter['status'])} aria-label="Tình trạng giao" data-testid="qp-filter-status">
@@ -308,19 +316,23 @@ function PackFilterBar({ all, value, onChange, meId, shown }: { all: QPack[]; va
       </select>
       <span className="tc-muted tc-small" data-testid="qp-filter-count">{shown}/{all.length} gói</span>
       {dirty ? <Btn size="sm" kind="ghost" icon="close" onClick={() => onChange({ ...EMPTY_PACK_FILTER, sort: value.sort })}>Bỏ lọc</Btn> : null}
+      {shareCount > 1 ? <Btn size="sm" icon="team" onClick={onShare} data-testid="qp-share-shown" title="Chia sẻ hoặc để riêng một lần các gói của thầy/cô đang hiện">Chia sẻ {shareCount} gói đang hiện</Btn> : null}
     </div>
   );
 }
 
 /** Danh sách gói ở Ngân hàng câu hỏi (môn / lớp theo bộ lọc chung của trang, còn lại lọc ở thanh lọc gói). */
-export function PackList({ subject, grade, onEdit, onAssign, onNew }: { subject?: SubjectId; grade?: Grade; onEdit: (p: QPack) => void; onAssign: (p: QPack) => void; onNew: () => void }) {
+export function PackList({ subject, grade, onEdit, onAssign, onNew, onDone }: { subject?: SubjectId; grade?: Grade; onEdit: (p: QPack) => void; onAssign: (p: QPack) => void; onNew: () => void; onDone: (text: string) => void }) {
   const q = useQPacks({ ...(subject ? { subject } : {}), ...(grade ? { grade } : {}) });
   const me = useCurrentUser().data;
   const del = useDeleteQPack();
   const [ask, setAsk] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<QPack[] | null>(null);
+  const [view, setView] = useState<QPack | null>(null);
   const [f, setF] = useState<PackFilter>(EMPTY_PACK_FILTER);
   const all = useMemo(() => q.data ?? [], [q.data]);
   const shown = useMemo(() => filterPacks(all, f, me?.id), [all, f, me?.id]);
+  const mine = shown.filter((p) => me && (me.role === 'admin' || p.createdBy === me.id));
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (!all.length) {
@@ -333,27 +345,30 @@ export function PackList({ subject, grade, onEdit, onAssign, onNew }: { subject?
   }
   return (
     <>
-      <PackFilterBar all={all} value={f} onChange={setF} meId={me?.id} shown={shown.length} />
+      <PackFilterBar all={all} value={f} onChange={setF} meId={me?.id} shown={shown.length} shareCount={mine.length} onShare={() => setSharing(mine)} />
       <ErrorNote error={del.error} />
       {!shown.length ? <Empty icon="search" title="Không có gói phù hợp">Bỏ bớt điều kiện lọc nhé.</Empty> : (
         <ul className="tc-list tc-card tc-card--flush qp-list" data-testid="qp-list">
-          {shown.map((p) => (
+          {shown.map((p) => { const own = canEditBank(me, bankOwnerOf(p)); return (
             <li key={p.id} className="qp-row" data-testid="qp-row">
               <div className="qp-row__main">
-                <strong>{p.title}</strong>
+                <span className="tc-row tc-wrap"><strong>{p.title}</strong><ShareBadge owner={bankOwnerOf(p)} name={p.createdByName} shared={p.shared} meId={me?.id} /></span>
                 <span className="tc-row tc-wrap qp-row__chips">
                   {p.topics.map((t) => <button key={t} type="button" className={cx('tc-chip qp-chipbtn', f.topic === t && 'is-on')} title="Lọc theo mạch này" onClick={() => setF({ ...f, topic: f.topic === t ? '' : t })}>{t}</button>)}
                 </span>
                 <span className="tc-small tc-muted">
                   {SUBJECTS[p.subject]?.name} · Lớp {p.grade} · {p.itemIds.length} câu{p.assigned ? ` · đã giao ${p.assigned} lần` : ' · chưa giao'}
-                  {p.createdByName ? ` · ${p.createdBy === me?.id ? 'của tôi' : p.createdByName}` : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
+                  {p.createdBy && p.createdBy === me?.id ? ' · của tôi' : ''}{p.updatedAt ? ` · ${relTime(p.updatedAt)}` : ''}
                 </span>
                 {p.note ? <span className="tc-small tc-muted qp-row__note">{p.note}</span> : null}
               </div>
               <span className="tc-row qp-row__acts">
                 <Btn size="sm" kind="primary" icon="check" onClick={() => onAssign(p)} data-testid="qp-assign">Giao</Btn>
+                {own ? <>
                 <Btn size="sm" icon="pencil" onClick={() => onEdit(p)} data-testid="qp-edit">Sửa</Btn>
+                <Btn size="sm" icon="team" onClick={() => setSharing([p])} data-testid="qp-share">Chia sẻ</Btn>
                 <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá gói ${p.title}`} disabled={!!p.assigned} title={p.assigned ? 'Gói đang được giao — xoá bài giao trước' : 'Xoá gói (câu hỏi vẫn còn trong ngân hàng)'} onClick={() => setAsk(p.id)} />
+                </> : <Btn size="sm" icon="eye" onClick={() => setView(p)} data-testid="qp-view">Xem</Btn>}
               </span>
               {ask === p.id ? (
                 <div className="tc-w100">
@@ -361,10 +376,47 @@ export function PackList({ subject, grade, onEdit, onAssign, onNew }: { subject?
                 </div>
               ) : null}
             </li>
-          ))}
+          ); })}
         </ul>
       )}
+      {sharing ? <ShareDialog kind="goi" title={sharing.length === 1 ? `Chia sẻ gói “${sharing[0].title}”` : undefined} rows={sharing.map((p) => ({ id: p.id, owner: bankOwnerOf(p), shared: p.shared }))} onClose={() => setSharing(null)} onDone={(text) => { setSharing(null); onDone(text); }} /> : null}
+      {view ? <PackViewDialog pack={view} onClose={() => setView(null)} onAssign={() => { setView(null); onAssign(view); }} /> : null}
     </>
+  );
+}
+
+/** Xem gói thầy cô khác chia sẻ: đủ câu, gợi ý, lời giải; không sửa. */
+export function PackViewDialog({ pack, onClose, onAssign }: { pack: QPack; onClose: () => void; onAssign: () => void }) {
+  const q = useItemsByIds(pack.itemIds);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Dialog open full title={pack.title} onClose={onClose} footer={<>
+      <span className="tc-small tc-muted qp-foot">{pack.createdByName ? `Gói của ${pack.createdByName}` : 'Gói của thầy/cô khác'}: thầy/cô giao và dùng được, chỉ người soạn mới sửa, xoá.</span>
+      <Btn onClick={onClose}>Đóng</Btn>
+      <Btn kind="primary" icon="check" onClick={onAssign}>Giao gói này</Btn>
+    </>}>
+      <p className="tc-small tc-muted">{SUBJECTS[pack.subject]?.name} · Lớp {pack.grade} · {pack.itemIds.length} câu · {pack.topics.join(', ')}{pack.note ? ` · ${pack.note}` : ''}</p>
+      <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      {q.isLoading ? <Loading /> : (
+        <ol className="qp-items" data-testid="qp-view-items">
+          {pack.itemIds.map((id, i) => {
+            const it = q.data?.[id];
+            return (
+              <li key={id} className={cx(open === id && 'is-open')}>
+                <div className="qp-items__row">
+                  <b className="qp-items__no">{i + 1}</b>
+                  {it ? <TypeBadge type={it.type} /> : null}
+                  <button type="button" className="qp-items__text" disabled={!it} onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>
+                    {it ? shorten(it.prompt.text, 110) : <span className="tc-muted">Câu không còn trong ngân hàng</span>}
+                  </button>
+                </div>
+                {open === id && it ? <div className="qp-items__preview"><ItemPreview item={it} compact /><HintExplain item={it} /></div> : null}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Dialog>
   );
 }
 

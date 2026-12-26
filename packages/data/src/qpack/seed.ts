@@ -8,7 +8,7 @@ const by = { createdBy: 'u-thayquang', createdByName: 'Thầy Quang' };
 
 export const QPACK_SEED: QPack[] = [
   {
-    ...by, id: 'qp-toan5-stp', title: 'Số thập phân — ôn tập', subject: 'toan', grade: 5,
+    ...by, shared: true, id: 'qp-toan5-stp', title: 'Số thập phân — ôn tập', subject: 'toan', grade: 5,
     topics: ['Số thập phân', 'Các phép tính với số thập phân'],
     itemIds: ['it-toan5-doc-stp', 'it-toan5-hang-stp', 'it-toan5-so-sanh-stp', 'it-toan5-sap-xep-stp', 'it-toan5-lam-tron-stp',
       'it-toan5-cong-stp', 'it-toan5-tru-stp', 'it-toan5-nhan-stp', 'it-toan5-nhan-100', 'it-toan5-so-do-stp'],

@@ -40,6 +40,9 @@
 .qb-tabs { margin-bottom: 2px; }
 .qb-flags { display: inline-flex; gap: 4px; margin-left: 6px; }
 .qb-flag { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; border: 1px solid var(--p-line); color: var(--p-muted); }
+.qb-flag.is-shared { border-color: var(--tc-ok, #15803d); color: var(--tc-ok, #15803d); }
+.qb-flag--other { font-weight: 500; }
+.share-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .qb-flag.is-warn { border-color: var(--tc-warn, #b45309); color: var(--tc-warn, #b45309); }
 
 /* Trang theo dõi bài giao gói câu hỏi */

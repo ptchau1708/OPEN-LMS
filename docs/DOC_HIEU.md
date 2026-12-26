@@ -62,7 +62,8 @@ Theo dõi bài giao → xem bài làm của từng em: bài đọc hiện ở đ
 
 - SQL 29 (`supabase/migrations/20261204000001_v2_doc_hieu.sql`, cần SQL 28): bảng `v2.passages`
   (`item_ids text[]` theo thứ tự, `glossary jsonb`, `genre`, `topics`), RLS bật, không ai đọc / ghi thẳng bảng.
-  RPC: `passage_list`, `passage_get`, `passage_save`, `passage_delete` (thầy/cô; sửa bài của mình, quản trị sửa mọi bài),
+  RPC: `passage_list`, `passage_get`, `passage_save`, `passage_delete` (thầy/cô; sửa bài của mình, quản trị sửa mọi bài;
+  từ SQL 45 bài đọc để riêng cho người soạn đến khi bấm **Chia sẻ**, xem `docs/CHIA_SE_CAU_HOI.md`),
   `passages_for_items` (mọi người dùng đã đăng nhập — bài đọc không có đáp án, không trả người tạo / ghi chú; ≤ 300 câu).
 - Chấm điểm không đổi (Edge Function `grade` chấm từng câu như cũ).
 - Demo: `packages/data/src/dochieu/demo.ts`; bài đọc mẫu “Mùa gặt ở quê em” (lớp 5, 6 câu — câu 6 "Trả lời viết") và “Hạt mưa” (thơ, lớp 3, 3 câu);

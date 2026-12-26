@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { fitSubjectToGrade, skillShort, SUBJECTS, type Grade, type ItemBase, type ItemType, type QPack, type SubjectId } from '@openedu/contracts';
+import { canEditBank, fitSubjectToGrade, skillShort, SUBJECTS, type Grade, type ItemBase, type ItemType, type QPack, type SubjectId } from '@openedu/contracts';
 import { useCurrentUser, useDataSource, useItems } from '@openedu/data';
 import type { DraftItem } from '@openedu/data/import';
 import { Btn, Dialog, DraftNote, ErrorNote, Field, Loading, Seg } from '../../components/common';
@@ -157,6 +157,12 @@ function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
         if (upd.length) {
           const full = new Map((await ds.getItems(upd)).map((it) => [it.id, it]));
           r = lib.importXlsx(bytes, def, all.map((it) => full.get(it.id) ?? it));
+          const me = await ds.getCurrentUser();
+          const owner = new Map(all.map((it) => [it.id, it.ownerId]));
+          const mine = r.drafts.filter((d) => !d.updatesExisting || canEditBank(me, owner.get(d.item.id)));
+          const skipped = r.drafts.length - mine.length;
+          if (skipped && !mine.length) throw new Error('Các câu trong tệp là của thầy/cô khác: chỉ dùng, không sửa được.');
+          if (skipped) r = { ...r, drafts: mine, warnings: [...r.warnings, `Bỏ qua ${skipped} dòng là câu của thầy/cô khác (chỉ dùng, không sửa được).`] };
         }
         if (!r.drafts.length) throw new Error('Tệp Excel không có dòng câu hỏi nào. Thầy/cô kiểm tra lại trang "Câu hỏi" nhé.');
         onDrafts(r.drafts, [`Đọc ${r.drafts.length} dòng từ "${f.name}".`, ...r.warnings]);

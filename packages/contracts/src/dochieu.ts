@@ -73,13 +73,15 @@ export interface Passage {
   note?: string;
   createdBy?: string;
   createdByName?: string;
+  /** Đã chia sẻ cho cả trường (SQL 45). undefined: máy chủ chưa có chức năng chia sẻ. */
+  shared?: boolean;
   createdAt?: string;
   updatedAt?: string;
   /** Số gói câu hỏi có câu của bài đọc này (GV). */
   packs?: number;
 }
 
-export type PassageInput = Omit<Passage, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'packs' | 'modelAudioUrl' | 'imageUrl'> & { id?: string };
+export type PassageInput = Omit<Passage, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'packs' | 'shared' | 'modelAudioUrl' | 'imageUrl'> & { id?: string };
 
 /** Ảnh minh hoạ trong kho doc-to (SQL 37): `anh/<id thầy cô>/<tệp>`. */
 export const PASSAGE_IMAGE_PREFIX = 'anh/';

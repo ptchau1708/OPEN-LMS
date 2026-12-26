@@ -4,6 +4,7 @@
  * Dùng cho quản trị ở lần cài đầu trên Supabase (kho câu hỏi trống). Chế độ demo đã có sẵn nội dung nên không cần.
  */
 import type { DataSource } from '@openedu/contracts';
+import { getBankSource } from '../bank/source';
 
 export interface ImportProgress { done: number; total: number; label: string }
 export interface ImportReport { items: number; lessons: number; rubrics: number; failed: { id: string; error: string }[] }
@@ -27,10 +28,13 @@ export async function importSampleContent(ds: DataSource, ownerId: string, onPro
   const step = (label: string) => { done++; onProgress?.({ done, total, label }); };
   const fail = (id: string, e: unknown) => rep.failed.push({ id, error: e instanceof Error ? e.message : String(e) });
 
+  const savedIds: string[] = [];
   await pool(seed.items, 4, async (it) => {
-    try { await ds.saveItem(it); rep.items++; } catch (e) { fail(it.id, e); }
+    try { savedIds.push((await ds.saveItem(it)).id); rep.items++; } catch (e) { fail(it.id, e); }
     step('Câu hỏi');
   });
+  // Bộ mẫu để cả trường dùng. Máy chủ chưa chạy SQL 45 thì ai cũng thấy sẵn.
+  try { await (await getBankSource(ds)).share('cau', savedIds, true); } catch { /* quản trị chia sẻ lại được ở Ngân hàng câu hỏi */ }
   // Bài giảng sau câu hỏi (slide tham chiếu câu hỏi).
   for (const l of lessons) {
     try { await ds.saveLesson(l); rep.lessons++; } catch (e) { fail(l.id, e); }

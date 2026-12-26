@@ -44,6 +44,7 @@ export function fromPackJson(r: Row): QPack {
     ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),
     ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}), ...(r.updatedAt ? { updatedAt: String(r.updatedAt) } : {}),
     ...(r.assigned !== undefined ? { assigned: num(r.assigned) } : {}),
+    ...(typeof r.shared === 'boolean' ? { shared: r.shared } : {}),
   };
 }
 

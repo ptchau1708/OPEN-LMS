@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { MASCOTS, SUBJECTS, type ContentPackage, type GameKind, type Item, type Lesson, type MascotId, type Slide, type SlideLayout } from '@openedu/contracts';
+import { canEditBank, MASCOTS, SUBJECTS, type ContentPackage, type GameKind, type Item, type Lesson, type MascotId, type Slide, type SlideLayout } from '@openedu/contracts';
 import { Mascot, Media } from '@openedu/ui';
 import { EMBED_PROVIDER_LABEL, toEmbed } from '@openedu/lesson-player';
 import { isUploadedMedia, useImagePick } from '@openedu/activity-engine/media';
-import { useStudents } from '@openedu/data';
+import { useCurrentUser, useStudents } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, Field, Seg } from '../../components/common';
 import { TypeBadge } from '../../components/items';
@@ -69,6 +69,7 @@ export interface SlidePanelProps {
 }
 
 export function SlidePanel({ lesson, slide, items, packages, classId, onChange, onPickItem, onNewItem, onEditItem, onImportPackage }: SlidePanelProps) {
+  const me = useCurrentUser().data;
   const up = (patch: Partial<Slide>) => {
     const next = { ...slide, ...patch } as Slide;
     (Object.keys(patch) as (keyof Slide)[]).forEach((k) => { if (next[k] === undefined || next[k] === '') delete next[k]; });
@@ -147,7 +148,7 @@ export function SlidePanel({ lesson, slide, items, packages, classId, onChange, 
               <p>{shorten(item.prompt.text, 140)}</p>
               <span className="tc-muted tc-small">{SUBJECTS[item.subject]?.name} · Lớp {item.grade}{item.key ? '' : ' · chưa có đáp án'}</span>
               <div className="tc-row tc-wrap">
-                <Btn size="sm" kind="primary" icon="pencil" onClick={() => onEditItem(item)}>Sửa hoạt động</Btn>
+                {canEditBank(me, item.ownerId) ? <Btn size="sm" kind="primary" icon="pencil" onClick={() => onEditItem(item)}>Sửa hoạt động</Btn> : <span className="tc-small tc-muted">Của thầy/cô khác: chỉ dùng, không sửa.</span>}
                 <Btn size="sm" onClick={() => onPickItem('slide')}>Đổi</Btn>
                 <Btn size="sm" kind="ghost" onClick={() => up({ itemId: undefined, item: undefined })}>Bỏ</Btn>
               </div>

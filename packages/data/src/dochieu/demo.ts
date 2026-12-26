@@ -8,7 +8,7 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 import { compressWorkImage } from '../workImage';
 
 export const DK = { meta: 'dochieu.meta', passages: 'dochieu.passages' } as const;
-const SEED_V = 4;
+const SEED_V = 5;
 const friendly = (m: string) => Object.assign(new Error(m), { friendly: true });
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
@@ -45,14 +45,14 @@ export class DemoDocHieuService implements DocHieuService {
   }
   private withPacks(s: KVStorage, p: Passage): Passage {
     const packs = readJson<{ itemIds: string[] }[]>(s, 'qpack.packs', []);
-    return { ...clone(p), packs: packs.filter((k) => k.itemIds.some((id) => p.itemIds.includes(id))).length };
+    return { ...clone(p), shared: !!p.shared, packs: packs.filter((k) => k.itemIds.some((id) => p.itemIds.includes(id))).length };
   }
 
   async list(f: PassageFilter = {}): Promise<Passage[]> {
-    await this.staff();
+    const me = await this.staff();
     const { s } = await this.kv();
     return this.all(s)
-      .filter((p) => (!f.grade || p.grade === f.grade) && (!f.subject || p.subject === f.subject))
+      .filter((p) => (me.role === 'admin' || p.shared || !p.createdBy || p.createdBy === me.id) && (!f.grade || p.grade === f.grade) && (!f.subject || p.subject === f.subject))
       .map((p) => this.withPacks(s, p))
       .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   }
@@ -87,7 +87,7 @@ export class DemoDocHieuService implements DocHieuService {
       ...(input.note?.trim() ? { note: input.note.trim() } : {}),
       ...(input.background?.trim() ? { background: input.background.replace(/\r/g, '').trim() } : {}),
       ...(input.warmup ? { warmup: true } : {}),
-      createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? iso, updatedAt: iso,
+      createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? iso, updatedAt: iso, shared: !!old?.shared,
     };
     const ev = cleanEvidence({ ...out, evidence: input.evidence });
     if (Object.keys(ev).length) out.evidence = ev;

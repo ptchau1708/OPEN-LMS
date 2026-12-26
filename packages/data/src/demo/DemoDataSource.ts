@@ -477,9 +477,36 @@ export class DemoDataSource implements DataSource {
     this.put(K.courses, courses);
   }
 
+  /** Người đang đăng nhập (kể cả khi chưa tải hồ sơ đầy đủ); chưa đăng nhập: undefined. */
+  private signedIn(): Profile | undefined {
+    const s = this.get<{ userId: string } | null>(K.session, null);
+    return s ? this.findUser(s.userId) : undefined;
+  }
+  /** Câu nằm trong gói / bài đọc đã chia sẻ của chính người soạn câu (như cột shared_by_pack trên máy chủ). */
+  private withSharing(list: Item[]): Item[] {
+    const boxes = ['qpack.packs', 'dochieu.passages'].flatMap((k) => this.get<{ itemIds: string[]; createdBy?: string; shared?: boolean }[]>(k, [])).filter((b) => b.shared && b.createdBy);
+    const by = new Set(boxes.flatMap((b) => b.itemIds.map((id) => `${b.createdBy}|${id}`)));
+    return list.map((it) => {
+      if (!it.ownerId) return it;
+      return { ...it, shared: !!it.shared, ...(by.has(`${it.ownerId}|${it.id}`) ? { sharedByPack: true } : {}) };
+    });
+  }
+  /** Câu người đang đăng nhập thấy được: câu mẫu, câu của mình, câu đã chia sẻ; HS thêm câu của thầy cô dạy mình; quản trị thấy hết. */
+  private openItems(list: Item[]): Item[] {
+    const me = this.signedIn();
+    if (!me || me.role === 'admin') return this.withSharing(list);
+    const teach = me.role === 'teacher' ? undefined : this.get<ClassInfo[]>(K.classes, []).filter((c) => (me.role === 'student' ? c.id === me.classId : true));
+    return this.withSharing(list).filter((it) => !it.ownerId || it.shared || it.sharedByPack || it.ownerId === me.id || !!teach?.some((c) => teachesClass(c, it.ownerId!)));
+  }
+  /** Chỉ người soạn và quản trị sửa, xoá được câu (câu mẫu không có người soạn: ai cũng sửa được trong bản dùng thử). */
+  private canEditItem(it: Item): boolean {
+    const me = this.signedIn();
+    return !me || !it.ownerId || me.role === 'admin' || it.ownerId === me.id;
+  }
+
   async listItems(filter: ItemFilter = {}): Promise<Item[]> {
     await this.ready();
-    const list = Object.values(this.itemsMap()).filter(
+    const list = this.openItems(Object.values(this.itemsMap())).filter(
       (it) =>
         (!filter.subject || it.subject === filter.subject) &&
         (!filter.grade || it.grade === filter.grade) &&
@@ -491,7 +518,8 @@ export class DemoDataSource implements DataSource {
 
   async getItem(id: string): Promise<Item | null> {
     await this.ready();
-    return clone(this.itemsMap()[id] ?? null);
+    const it = this.itemsMap()[id];
+    return it ? clone(this.withSharing([it])[0]) : null;
   }
 
   async getItems(ids: string[]): Promise<Item[]> {
@@ -504,22 +532,38 @@ export class DemoDataSource implements DataSource {
       seen.add(id);
       out.push(map[id]);
     }
-    return clone(out);
+    return clone(this.withSharing(out));
   }
 
   async saveItem(item: Item): Promise<Item> {
     await this.ready();
     const map = this.itemsMap();
-    const saved = { ...item, id: item.id || uid('it'), updatedAt: this.now().toISOString() } as Item;
+    // Người soạn và chia sẻ không lấy từ câu gửi lên (bản nhân bản mang theo của câu gốc).
+    const { ownerId: _o, shared: _s, sharedByPack: _p, ...rest } = item;
+    void _o; void _s; void _p;
+    const old = item.id ? map[item.id] : undefined;
+    if (old && !this.canEditItem(old)) throw new Error('Câu này của thầy/cô khác nên chỉ dùng, không sửa được.');
+    const me = this.signedIn();
+    const owner = old ? old.ownerId : me?.role === 'teacher' || me?.role === 'admin' ? me.id : undefined;
+    const saved = { ...rest, id: item.id || uid('it'), updatedAt: this.now().toISOString(), ...(owner ? { ownerId: owner, shared: old?.shared ?? false } : {}) } as Item;
     map[saved.id] = saved;
     this.put(K.items, map);
     this.invalidateMastery();
     return clone(saved);
   }
 
+  /** Nạp câu mẫu (không có người soạn, ai cũng thấy). */
+  async seedItems(items: Item[]): Promise<void> {
+    await this.ready();
+    const map = this.itemsMap();
+    for (const it of items) map[it.id] ??= clone(it);
+    this.put(K.items, map);
+  }
+
   async deleteItem(id: string): Promise<void> {
     await this.ready();
     const map = this.itemsMap();
+    if (map[id] && !this.canEditItem(map[id])) throw new Error('Thầy/cô chỉ xoá được câu do mình soạn. Câu của thầy/cô khác chỉ để dùng.');
     delete map[id];
     this.put(K.items, map);
     this.invalidateMastery();
@@ -531,7 +575,7 @@ export class DemoDataSource implements DataSource {
     const out: PlaceResult = { done: [], denied: [] };
     for (const r of rows) {
       const it = map[r.id];
-      if (!it) { out.denied.push(r.id); continue; }
+      if (!it || !this.canEditItem(it)) { out.denied.push(r.id); continue; }
       map[r.id] = { ...it, subject: r.subject, grade: r.grade, difficulty: r.difficulty, skill: r.skill, tags: r.tags, skills: r.skills, updatedAt: this.now().toISOString() } as Item;
       out.done.push(r.id);
     }

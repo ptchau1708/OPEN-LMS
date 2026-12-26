@@ -33,6 +33,11 @@
 .tc-paper__grid li.has-ans { background: #eef4fd; border-color: #8aa4d6; }
 .tc-paper__grid li.is-ok { background: #e6f6ec; border-color: #1f8a4c; }
 .tc-paper__grid li.is-bad { background: #fdecec; border-color: #c43c3c; }
+@media (prefers-color-scheme: dark) {
+  .tc-gamemode.is-active, .tc-paper__grid li.has-ans { background: var(--p-accent-soft); border-color: var(--p-accent); }
+  .tc-paper__grid li.is-ok { background: var(--tc-ok-soft); border-color: var(--tc-ok); }
+  .tc-paper__grid li.is-bad { background: var(--tc-danger-soft); border-color: var(--p-danger); }
+}
 .tc-paper__no { min-width: 1.8em; font-weight: 800; text-align: center; }
 .tc-paper__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tc-paper__letters { display: flex; gap: 2px; }

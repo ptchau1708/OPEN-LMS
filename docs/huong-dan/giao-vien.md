@@ -65,7 +65,7 @@
 |---|---|---|---|
 | | Tổng quan | Việc hôm nay | [2](#2-tổng-quan-tìm-nhanh-cài-đặt) |
 | Dạy học | Bài giảng | Soạn bài nhiều trang, nhập gói HTML5 | [4](#4-bài-giảng) |
-|  | Ngân hàng câu hỏi | Câu hỏi dùng chung, gói câu hỏi | [5](#5-ngân-hàng-câu-hỏi), [6](#6-gói-câu-hỏi) |
+|  | Ngân hàng câu hỏi | Câu hỏi, gói câu hỏi; chia sẻ cho thầy cô trong trường | [5](#5-ngân-hàng-câu-hỏi), [6](#6-gói-câu-hỏi) |
 |  | Đọc hiểu | Bài đọc + câu hỏi Tiếng Việt | [7](#7-đọc-hiểu) |
 |  | Ôn thi | Luyện kiểu Trạng Nguyên / VioEdu | [8](#8-ôn-thi) |
 |  | Trang học | Trang web nhỏ của lớp | [10](#10-trang-học) |
@@ -116,7 +116,8 @@ Mẹo: lớp 1–2 nên ≤ 6 slide, mỗi slide một ý; hoạt động có gi
 Bài đã xuất bản có nút **Classroom** để đăng lên Google Classroom (mục [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom)).
 
 ## 5. Ngân hàng câu hỏi
-Câu hỏi dùng chung cho bài giảng, gói câu hỏi, đề kiểm tra, đố vui, đấu trường. Lọc theo môn, lớp, dạng, học kì, mạch kiến thức, kĩ năng.
+Câu hỏi dùng cho bài giảng, gói câu hỏi, đề kiểm tra, đố vui, đấu trường. Lọc theo môn, lớp, dạng, học kì, mạch kiến thức, kĩ năng.
+Câu thầy/cô soạn, nhập lên **chỉ mình thầy/cô thấy**; muốn thầy cô khác cùng dùng thì bấm **Chia sẻ** ([xem bên dưới](#chia-sẻ-cho-thầy-cô-trong-trường)).
 Danh sách hiện 40 câu đầu, bấm **Xem thêm** để hiện tiếp. Trên điện thoại, ô lọc nằm sau nút **Lọc**, các nút ít dùng nằm sau nút **Thêm**.
 
 ![Ngân hàng câu hỏi](img/gv-19-ngan-hang.png)
@@ -149,8 +150,22 @@ Mẹo viết đề Word: mỗi câu bắt đầu `Câu 1:`; lựa chọn `A.` `B
 3. Bấm **Chuyển**. Nhầm thì bấm **Hoàn tác** ngay trên thông báo.
 
 Chỉ chỗ xếp thay đổi; đề bài, đáp án, gói câu hỏi và bài đã giao giữ nguyên. Đổi riêng một câu: bấm bút chì, chọn **Học kì**, **Kĩ năng**
-ở đầu khung sửa. Câu của thầy/cô khác thì bấm **Nhân bản** để có bản riêng rồi chuyển. Câu chưa ghi học kì được xếp tạm theo tên gói
+ở đầu khung sửa. Câu của thầy/cô khác chỉ để dùng, không chuyển được. Câu chưa ghi học kì được xếp tạm theo tên gói
 (tên có "HK1", "HK2" hoặc "học kì 1", "học kì 2"). Khi nhập tệp: Word ghi dòng `Học kì: 2` ở đầu tệp, Excel điền cột **Học kì**.
+
+### Chia sẻ cho thầy cô trong trường
+Câu, gói, bài đọc mặc định để riêng. Chia sẻ thì thầy cô khác thấy và **dùng được, không sửa, không xoá được**.
+
+![Chia sẻ câu hỏi](img/gv-35-chia-se-cau-hoi.png)
+
+- **Một câu**: bấm vào câu → **Chia sẻ**. **Nhiều câu**: tích chọn → **Chia sẻ**.
+- **Gói câu hỏi**: thẻ *Gói câu hỏi* → **Chia sẻ** trên dòng của gói, hoặc lọc rồi bấm **Chia sẻ n gói đang hiện**. Câu và bài đọc trong gói đi theo.
+- **Bài đọc**: mục *Đọc hiểu* → **Chia sẻ** trên thẻ bài đọc.
+- Đổi ý: bấm **Chia sẻ** lần nữa, chọn **Chỉ mình tôi**. Bài đã giao, gói, đề đang dùng câu đó vẫn chạy.
+- Tìm câu được chia sẻ: ô lọc **Câu của ai** → *Câu của thầy/cô khác* hoặc tên người soạn. Tích câu, hoặc mở câu rồi bấm **Chọn để dùng**.
+- Học sinh cùng khối có thể gặp câu đã chia sẻ khi tự luyện ở Đấu trường; câu sắp cho kiểm tra thì khoan chia sẻ.
+
+App báo *cần chạy tệp SQL 45* thì nhờ quản trị. Chi tiết: `docs/CHIA_SE_CAU_HOI.md`.
 
 **Mức độ** mỗi câu: M1 Nhận biết · M2 Kết nối · M3 Vận dụng — dùng khi ra đề theo ma trận.
 **Danh mục kĩ năng** (nút trên đầu trang hoặc thanh bên): yêu cầu cần đạt để gắn vào câu hỏi và vẽ bản đồ kiến thức.
@@ -163,8 +178,8 @@ Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) đ�
 - Khi nhập nhiều câu (mục 5): ô **Lưu thành một gói câu hỏi** bật sẵn → đặt tên, mạch → *Lưu n câu + gói câu hỏi*.
   Tệp Excel/Word ghi sẵn dòng `Tên gói:` thì một tệp tạo được nhiều gói.
 - Từ câu có sẵn: thẻ **Câu hỏi** → tích câu → **Tạo gói / giao cho học sinh** → sắp thứ tự, bỏ / thêm câu → *Lưu gói*.
-- Thẻ **Gói câu hỏi**: lọc theo môn, lớp, mạch, người tạo, đã giao hay chưa; *Giao*, *Sửa*, *Xoá* (gói đang giao không xoá
-  được; xoá gói không xoá câu).
+- Thẻ **Gói câu hỏi**: lọc theo môn, lớp, mạch, người tạo, đã giao hay chưa; *Giao*, *Sửa*, *Chia sẻ*, *Xoá* (gói đang giao không xoá
+  được; xoá gói không xoá câu). Gói thầy cô khác chia sẻ: *Giao*, *Xem*.
 
 **Giao gói** (Giao bài → *Gói câu hỏi*) — thêm các cài đặt riêng:
 
@@ -193,7 +208,7 @@ Bài đọc và câu hỏi đọc hiểu Tiếng Việt, để riêng, không l�
 3. Đề Word cũ có đoạn văn đứng trước câu hỏi: máy tự lấy đoạn đó làm bài đọc.
 
 **Thẻ bài đọc** ghi số câu theo mức (M1–M3) và theo **kĩ năng đọc**: *Tìm thông tin · Suy luận · Hiểu ý, tổng hợp ·
-Đánh giá, liên hệ*. Máy nhắc khi lệch (vd quá nhiều câu tìm thông tin). Nút: **Tạo gói & giao** · **Xem như HS** · **Sửa** · **In** (bản giấy).
+Đánh giá, liên hệ*. Máy nhắc khi lệch (vd quá nhiều câu tìm thông tin). Nút: **Tạo gói & giao** · **Xem như HS** · **Sửa** · **Chia sẻ** · **In** (bản giấy).
 
 **Phần thêm khi soạn bài đọc** (không bắt buộc, mở từng mục gập):
 - **Em cần biết** (kiến thức nền) · **Khởi động từ ngữ** (HS nối từ khó với nghĩa trước khi đọc).
@@ -568,6 +583,7 @@ hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được tr�
 - **Phụ huynh thấy gì?** Chỉ con mình, và chỉ những mục lớp cho xem (thẻ *Phụ huynh thấy gì*): sao, tiến độ, điểm danh,
   thi đua, bài viết **đã duyệt**, TT27 **đã chốt**, thông báo của thầy/cô.
 - **Gửi thông báo mà "tới 0 phụ huynh"?** Lớp chưa có phụ huynh liên kết: **Phụ huynh → Liên kết tài khoản → Tạo mã liên kết**.
+- **Không thấy câu, gói của đồng nghiệp?** Người soạn chưa chia sẻ. Nhờ thầy/cô đó bấm **Chia sẻ** ở Ngân hàng câu hỏi (mục [5](#5-ngân-hàng-câu-hỏi)).
 - **Thầy/cô mở một mục mà app báo *Quản trị chưa mở mục này*?** Quản trị đã tắt mục đó với giáo viên. Nhờ quản trị mở ở *Phân quyền → Giáo viên*.
 - **Trang báo lỗi ngay sau khi app vừa cập nhật?** Bấm **Tải lại** trên thông báo lỗi.
 - **Hỗ trợ**: nhóm Zalo "OPEN-EDU — Hỗ trợ GV", hoặc quản trị trường.

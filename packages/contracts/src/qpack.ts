@@ -27,9 +27,11 @@ export interface QPack {
   updatedAt?: string;
   /** Số lần đã giao (danh sách của thầy/cô). */
   assigned?: number;
+  /** Đã chia sẻ cho cả trường (SQL 45). undefined: máy chủ chưa có chức năng chia sẻ. */
+  shared?: boolean;
 }
 
-export type QPackInput = Omit<QPack, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'assigned'> & { id?: string };
+export type QPackInput = Omit<QPack, 'id' | 'createdBy' | 'createdByName' | 'createdAt' | 'updatedAt' | 'assigned' | 'shared'> & { id?: string };
 
 export const QPACK_MAX_ITEMS = 100;
 export const QPACK_MAX_TOPICS = 3;

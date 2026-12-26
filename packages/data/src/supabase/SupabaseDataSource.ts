@@ -529,7 +529,7 @@ export class SupabaseDataSource implements DataSource {
     // RLS chặn (câu của người khác / bộ mẫu chung) → không lỗi nhưng không xoá dòng nào.
     if (Array.isArray(data) && data.length === 0) {
       const { data: still } = await sb.from('items').select('id').eq('id', id).maybeSingle();
-      if (still) throw new Error('Thầy/cô chỉ xoá được câu do mình tạo. Câu của thầy/cô khác hoặc bộ câu mẫu chung: bấm “Nhân bản” để có bản riêng rồi sửa.');
+      if (still) throw new Error('Thầy/cô chỉ xoá được câu do mình soạn. Câu của thầy/cô khác chỉ để dùng.');
     }
   }
 

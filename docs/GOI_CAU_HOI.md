@@ -29,6 +29,9 @@ Gói câu hỏi = **một tên** (chủ đề / bài / nhóm bài) + **1–3 m�
   danh mục được báo để chọn lại), bỏ tích để không tạo gói đó, *Sửa tên, mạch*. Câu không ghi tên gói dùng ô
   “Lưu … thành một gói” như trước. Bấm *Lưu n câu + k gói câu hỏi*.
 
+### Chia sẻ
+Gói để riêng cho người tạo; bấm **Chia sẻ** thì thầy cô khác giao và xem được, không sửa, không xoá (`docs/CHIA_SE_CAU_HOI.md`, SQL 45).
+
 ### Lọc khi ngân hàng nhiều
 - Thẻ **Gói câu hỏi**: môn, lớp (bộ lọc chung) + tìm theo tên / mạch / ghi chú / người tạo, mạch kiến thức (bấm chip mạch ở
   một gói cũng lọc), người tạo (gói của tôi / từng thầy cô), đang được giao / chưa giao, số câu (dưới 10 · 10–20 · 21–40 · trên 40),

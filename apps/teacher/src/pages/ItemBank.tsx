@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '@openedu/ui';
-import { hintLeak, uid, SKILL_BY_CODE, skillShort, subjectInGrade, subjectOptionsFor, type ItemPlace, type PlaceResult, type QPack } from '@openedu/contracts';
+import { canEditBank, hintLeak, uid, SKILL_BY_CODE, skillShort, subjectInGrade, subjectOptionsFor, type ItemPlace, type PlaceResult, type QPack } from '@openedu/contracts';
 import { ACTIVITY_TYPES, SUBJECTS, type Grade, type Item, type ItemType, type SubjectId } from '@openedu/contracts';
-import { itemTerm, itemTopics, qpackTopicsFor, skillsFitting, TERM_LABEL, termsFromPacks, termTagOf, useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, usePassages, useQPacks, useSaveItem, useSetItemPlaces, withPlace, withTermTag, type Term } from '@openedu/data';
+import { itemTerm, itemTopics, qpackTopicsFor, skillsFitting, TERM_LABEL, termsFromPacks, termTagOf, useBankAuthors, useBankUsage, useCurrentUser, useDataSource, useDeleteItem, useItems, useLessons, usePassages, useQPacks, useSaveItem, useSetItemPlaces, withPlace, withTermTag, type Term } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Btn, ConfirmBar, Empty, ErrorNote, FoldBtn, Loading, PageHead, Seg } from '../components/common';
 import { HintExplain, PackDialog, PackList } from './qpack/packs';
 import { SampleContent } from './admin/Admin';
 import { ItemPreview, ItemStudio, newItemOfType, TypeBadge, TypePickerDialog } from '../components/items';
+import { ShareBadge, ShareDialog, usedByOthers } from '../components/share';
 import { cx, relTime, shorten } from '../lib/format';
 import { exportBankXlsx, QuickAddDialog } from './itembank/QuickAdd';
 import { MoveDialog } from './itembank/MoveDialog';
@@ -50,11 +51,13 @@ export default function ItemBank() {
   const [topic, setTopic] = useState('');
   const [help, setHelp] = useState<'' | 'full' | 'no-hint' | 'no-expl'>('');
   const [inPack, setInPack] = useState('');
+  // Câu của ai: của tôi (đã chia sẻ / để riêng), thầy cô khác chia sẻ, hoặc mã một thầy cô.
+  const [whose, setWhose] = useState<'' | 'me' | 'me-shared' | 'me-private' | 'others' | string>('');
   // Điện thoại: ô lọc sau nút "Lọc", nút ít dùng sau nút "Thêm".
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actsOpen, setActsOpen] = useState(false);
   const [shown, setShown] = useState(FIRST_ROWS);
-  useEffect(() => { setShown(FIRST_ROWS); }, [subject, grade, type, search, term, topic, skill, help, inPack]);
+  useEffect(() => { setShown(FIRST_ROWS); }, [subject, grade, type, search, term, topic, skill, help, inPack, whose]);
   // load: đang tải / không tải được câu đầy đủ → chưa hiện xem trước, chưa cho sửa.
   const [open, setOpen] = useState<{ item: Item; mode: 'view' | 'edit'; isNew?: boolean; load?: 'busy' | { error: unknown } } | null>(null);
   const [typePick, setTypePick] = useState(false);
@@ -70,6 +73,9 @@ export default function ItemBank() {
   const [bulkDel, setBulkDel] = useState<null | 'ask' | { done: number; total: number; failed: string[] }>(null);
   const me = useCurrentUser().data;
   const [arena, setArena] = useState(false);
+  const [sharing, setSharing] = useState<Item[] | null>(null);
+  const authors = useBankAuthors();
+  const canEdit = (it: Item) => canEditBank(me, it.ownerId);
   const myClasses = useClasses(me && me.role !== 'admin' ? me.id : undefined).data ?? [];
   const ds = useDataSource();
   const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -118,11 +124,17 @@ export default function ItemBank() {
       && (!topic || itemTopics(it).includes(topic))
       && (!skill || (skill === 'none' ? !it.skills?.length : !!it.skills?.includes(skill)))
       && (!help || (help === 'full' ? !!it.hint?.trim() && !!it.explanation?.trim() : help === 'no-hint' ? !it.hint?.trim() : !it.explanation?.trim()))
-      && (!inPack || (inPack === 'none' ? !packOf.has(it.id) : (packOf.get(it.id) ?? []).includes(inPack))));
+      && (!inPack || (inPack === 'none' ? !packOf.has(it.id) : (packOf.get(it.id) ?? []).includes(inPack)))
+      && (!whose || (whose === 'others' ? !!it.ownerId && it.ownerId !== me?.id : whose.startsWith('me') ? it.ownerId === me?.id && (whose === 'me' || (!!it.shared || !!it.sharedByPack) === (whose === 'me-shared')) : it.ownerId === whose)));
     return grade ? f : byFocus(f, focus, (it) => it.grade);
-  }, [bank, grade, focus, term, packTerms, topic, skill, help, inPack, packOf]);
+  }, [bank, grade, focus, term, packTerms, topic, skill, help, inPack, packOf, whose, me?.id]);
+  const otherAuthors = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const it of bank ?? []) if (it.ownerId && it.ownerId !== me?.id) n.set(it.ownerId, (n.get(it.ownerId) ?? 0) + 1);
+    return [...n].map(([id, count]) => ({ id, count, name: authors.nameOf(id) ?? 'Thầy/cô khác' })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  }, [bank, me?.id, authors]);
   const hiddenPicked = useMemo(() => { const seen = new Set(list.map((it) => it.id)); return picked.filter((id) => !seen.has(id)).length; }, [list, picked]);
-  const more = [term, topic, skill, help, inPack].filter(Boolean).length;
+  const more = [term, topic, skill, help, inPack, whose].filter(Boolean).length;
   const moreFilters = more > 0;
   const filterLabel = [grade ? `Lớp ${grade}` : 'Mọi lớp', subject && SUBJECTS[subject].name, type && ACTIVITY_TYPES.find((t) => t.type === type)?.label].filter(Boolean).join(', ')
     + (moreFilters ? ` +${more}` : '');
@@ -133,6 +145,14 @@ export default function ItemBank() {
     const now = new Map((q.data ?? []).map((it) => [it.id, it]));
     return picked.map((id) => now.get(id) ?? seen.current.get(id)).filter((x): x is Item => !!x);
   };
+  // Câu của thầy cô khác chỉ để dùng: xoá, chuyển, chia sẻ chỉ tính câu của mình.
+  const editPicked = picked.length ? pickedItems().filter(canEdit) : [];
+  const lockedPicked = picked.length ? pickedItems().length - editPicked.length : 0;
+  const shownIds = bulkDel === 'ask' && hiddenPicked ? new Set(list.map((it) => it.id)) : null;
+  const hiddenEdit = shownIds ? editPicked.filter((it) => !shownIds.has(it.id)).length : 0;
+  const delUsage = useBankUsage('cau', rowDel ? [rowDel] : confirm && open ? [open.item.id] : bulkDel === 'ask' ? editPicked.map((it) => it.id) : []);
+  const usedText = usedByOthers(delUsage.data);
+  const usedWarn = usedText ? ` ${usedText}, xoá thì chỗ đó mất câu.` : '';
 
   const close = () => { setOpen(null); setConfirm(false); save.reset(); };
   const doSave = () => open && save.mutate(open.item, { onSuccess: (it) => setOpen({ item: it, mode: 'view' }) });
@@ -157,6 +177,8 @@ export default function ItemBank() {
   const duplicate = (it: Item) => {
     const copy = JSON.parse(JSON.stringify(it)) as Item;
     delete copy.updatedAt;
+    // Bản sao là câu mới của mình, để riêng.
+    delete copy.ownerId; delete copy.shared; delete copy.sharedByPack;
     // Câu gốc xếp học kì theo tên gói: bản sao chưa nằm trong gói nào nên ghi luôn học kì.
     const t = itemTerm(it, packTerms);
     if (t) copy.tags = withTermTag(copy.tags, t);
@@ -202,7 +224,7 @@ export default function ItemBank() {
     const gone = new Set(plan.next.filter((p) => ok.has(p.id) && ((subject && p.subject !== subject) || (grade && p.grade !== grade))).map((p) => p.id));
     if (gone.size) setPicked((p) => p.filter((id) => !gone.has(id)));
     setToast({
-      text: `Đã chuyển ${r.done.length} câu${what ? ` (${what})` : ''}.${r.denied.length ? ` ${r.denied.length} câu không chuyển được vì là câu của thầy/cô khác hoặc bộ câu mẫu chung; bấm “Nhân bản” để có bản riêng.` : ''}`,
+      text: `Đã chuyển ${r.done.length} câu${what ? ` (${what})` : ''}.${r.denied.length ? ` ${r.denied.length} câu không chuyển được vì không do thầy/cô soạn.` : ''}`,
       error: r.denied.length > 0,
       ...(r.done.length ? { undo: plan.before.filter((b) => ok.has(b.id)) } : {}),
     });
@@ -241,7 +263,7 @@ export default function ItemBank() {
 
   return (
     <div className={cx('tc-page tc-bank', open && 'has-drawer')}>
-      <PageHead title="Ngân hàng câu hỏi" sub="Câu hỏi dùng chung cho bài giảng, luyện tập, lớp trực tiếp. Gom câu thành gói để giao cho học sinh ôn." actions={<>
+      <PageHead title="Ngân hàng câu hỏi" sub="Câu thầy/cô soạn chỉ mình thầy/cô thấy; bấm Chia sẻ để thầy cô trong trường cùng dùng. Gom câu thành gói để giao cho học sinh ôn." actions={<>
         <FoldBtn open={actsOpen} onToggle={() => setActsOpen((o) => !o)} testId="qb-acts">Thêm</FoldBtn>
         <div className={cx('tc-fold', actsOpen && 'is-open')}>
         <Link className="tc-btn tc-btn--ghost" to="/ki-nang" title="Xem, thêm, sửa, xoá kĩ năng; xuất danh mục kĩ năng ra Excel" data-testid="qb-skills"><Icon name="puzzle" size={16} /><span>Danh mục kĩ năng</span></Link>
@@ -294,11 +316,20 @@ export default function ItemBank() {
             <option value="none">Chưa thuộc gói nào</option>
             {(packs.data ?? []).filter((p) => (!subject || p.subject === subject) && (!grade || p.grade === grade)).map((p) => <option key={p.id} value={p.id}>Gói: {p.title}</option>)}
           </select>
-          {moreFilters ? <Btn size="sm" kind="ghost" icon="close" onClick={() => { setTerm(''); setTopic(''); setSkill(''); setHelp(''); setInPack(''); }}>Bỏ lọc thêm</Btn> : null}
+          <select className="tc-input" value={whose} onChange={(e) => setWhose(e.target.value)} aria-label="Câu của ai" data-testid="qb-filter-owner">
+            <option value="">Câu của mọi người</option>
+            <option value="me">Câu của tôi</option>
+            <option value="me-shared">Câu tôi đã chia sẻ</option>
+            <option value="me-private">Câu tôi để riêng</option>
+            <option value="others">Câu của thầy/cô khác</option>
+            {whose && !whose.startsWith('me') && whose !== 'others' && !otherAuthors.some((a) => a.id === whose) ? <option value={whose}>{authors.nameOf(whose) ?? 'Thầy/cô khác'}</option> : null}
+            {otherAuthors.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.count})</option>)}
+          </select>
+          {moreFilters ? <Btn size="sm" kind="ghost" icon="close" onClick={() => { setTerm(''); setTopic(''); setSkill(''); setHelp(''); setInPack(''); setWhose(''); }}>Bỏ lọc thêm</Btn> : null}
         </div>
       ) : null}
       {view === 'packs' ? (
-        <PackList subject={subject || undefined} grade={grade || undefined} onAssign={(p) => nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`)} onEdit={(p) => setPack({ pack: p })} onNew={() => setView('items')} />
+        <PackList subject={subject || undefined} grade={grade || undefined} onAssign={(p) => nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`)} onEdit={(p) => setPack({ pack: p })} onNew={() => setView('items')} onDone={(text) => setToast({ text })} />
       ) : null}
       {view === 'items' && list.length ? (
         <div className="tc-qbbar" data-testid="qb-bar">
@@ -308,19 +339,23 @@ export default function ItemBank() {
             {hiddenPicked ? <span className="tc-small tc-warn" role="status" data-testid="qb-hidden-picked">{hiddenPicked} câu không hiện vì bộ lọc</span> : null}
             <Btn size="sm" kind="ghost" onClick={() => setPicked([])}>Bỏ chọn</Btn>
             <span className="tc-ebar__spacer" />
-            <Btn kind="danger" icon="trash" disabled={!!bulkDel} onClick={() => setBulkDel('ask')} data-testid="qb-del-picked">Xoá {picked.length} câu</Btn>
+            {lockedPicked ? <span className="tc-small tc-muted" data-testid="qb-locked-picked">{lockedPicked} câu của thầy/cô khác: chỉ dùng</span> : null}
+            {editPicked.length ? <>
+            <Btn kind="danger" icon="trash" disabled={!!bulkDel} onClick={() => setBulkDel('ask')} data-testid="qb-del-picked">Xoá {editPicked.length} câu</Btn>
+            <Btn icon="team" disabled={!!bulkDel} onClick={() => setSharing(editPicked)} data-testid="qb-share" title="Cho thầy cô trong trường cùng dùng, hoặc để riêng">Chia sẻ</Btn>
             <Btn icon="next" disabled={!!bulkDel} onClick={() => setMoving(true)} data-testid="qb-move" title="Đổi học kì, kĩ năng, môn, lớp hoặc mức độ của các câu đã chọn">Chuyển kĩ năng, học kì</Btn>
+            </> : null}
             <Btn icon="trophy" disabled={!me || !myClasses.length} onClick={() => setArena(true)} data-testid="qb-arena" title="Thêm câu vào bộ câu Đấu trường của lớp (Đấu 1–1, Leo tháp) hoặc mở giải đấu loại trực tiếp">Đưa vào Đấu trường</Btn>
             <Btn icon="play" disabled={!me} onClick={() => setPlay(true)} data-testid="qb-play" title="Thi đua trực tiếp trên lớp: kiểu Kahoot, Quizizz hoặc thẻ giấy">Chơi trực tiếp</Btn>
             <Btn kind="primary" icon="check" disabled={!me} onClick={() => setPack({ items: pickedItems() })} data-testid="qb-assign" title="Gom các câu đã chọn thành một gói (tên chủ đề / bài, mạch kiến thức) rồi giao cho học sinh ôn luyện">Tạo gói / giao cho học sinh ({picked.length} câu)</Btn>
-          </> : <span className="tc-muted tc-small">Tích ô trước mỗi câu để gom thành gói giao cho học sinh, chuyển kĩ năng, học kì, chơi trực tiếp hoặc xoá nhiều câu.</span>}
+          </> : <span className="tc-muted tc-small">Tích ô trước mỗi câu để gom thành gói giao cho học sinh, chia sẻ, chuyển kĩ năng, học kì, chơi trực tiếp hoặc xoá nhiều câu.</span>}
           {bulkDel === 'ask' ? (
             <div className="tc-w100">
               <ConfirmBar
-                text={`Xoá ${picked.length} câu đã chọn?${hiddenPicked ? ` Trong đó ${hiddenPicked} câu đang bị bộ lọc ẩn đi.` : ''}${picked.some((id) => usage[id]) ? ` Có ${picked.filter((id) => usage[id]).length} câu đang dùng trong bài giảng — slide đó sẽ báo thiếu câu hỏi.` : ''} Không hoàn tác được.`}
-                confirmLabel={`Xoá ${picked.length} câu`}
+                text={`Xoá ${editPicked.length} câu đã chọn?${lockedPicked ? ` ${lockedPicked} câu của thầy/cô khác giữ nguyên.` : ''}${hiddenEdit ? ` Trong đó ${hiddenEdit} câu đang bị bộ lọc ẩn đi.` : ''}${usedWarn}${editPicked.some((it) => usage[it.id]) ? ` Có ${editPicked.filter((it) => usage[it.id]).length} câu đang dùng trong bài giảng — slide đó sẽ báo thiếu câu hỏi.` : ''} Không hoàn tác được.`}
+                confirmLabel={`Xoá ${editPicked.length} câu`}
                 onCancel={() => setBulkDel(null)}
-                onConfirm={() => void deleteMany([...picked])}
+                onConfirm={() => void deleteMany(editPicked.map((it) => it.id))}
               />
             </div>
           ) : bulkDel ? <span className="tc-small" role="status">Đang xoá {bulkDel.done}/{bulkDel.total}…</span> : null}
@@ -344,21 +379,22 @@ export default function ItemBank() {
                 <span className="tc-listrow__main">{shorten(it.prompt.text, 120)}</span>
                 <span className="tc-muted tc-small tc-listrow__meta">
                   {SUBJECTS[it.subject]?.name} · Lớp {it.grade}{itemTerm(it, packTerms) ? ` · HK${itemTerm(it, packTerms)}` : ''}{it.skills?.length ? <span title={it.skills.map(skillShort).join(' · ')}> · {shorten(skillShort(it.skills[0]), 34)}{it.skills.length > 1 ? ` +${it.skills.length - 1}` : ''}</span> : null}{usage[it.id] ? ` · ${usage[it.id].length} bài` : ''}
-                  {it.hint?.trim() || it.explanation?.trim() ? (
+                  {it.hint?.trim() || it.explanation?.trim() || it.ownerId !== undefined ? (
                     <span className="qb-flags">
+                      <ShareBadge owner={it.ownerId} name={authors.nameOf(it.ownerId)} shared={it.shared} sharedByPack={it.sharedByPack} meId={me?.id} />
                       {it.hint?.trim() ? <span className={cx('qb-flag', hintLeak(it) && 'is-warn')} title={hintLeak(it) ? 'Gợi ý có thể đang lộ đáp án' : 'Có hướng dẫn / gợi ý cách làm'}>Gợi ý</span> : null}
                       {it.explanation?.trim() ? <span className="qb-flag" title="Có đáp án / lời giải chi tiết">Lời giải</span> : null}
                     </span>
                   ) : null}
                 </span>
               </button>
-              <span className="tc-qbrow__acts">
+              {canEdit(it) ? <span className="tc-qbrow__acts">
                 <Btn size="sm" kind="ghost" icon="pencil" title="Sửa câu này" aria-label={`Sửa câu: ${shorten(it.prompt.text, 50)}`} onClick={() => void openFull(it, 'edit')} data-testid="qb-row-edit" />
                 <Btn size="sm" kind="ghost" icon="trash" title="Xoá câu này" aria-label={`Xoá câu: ${shorten(it.prompt.text, 50)}`} onClick={() => setRowDel(rowDel === it.id ? null : it.id)} data-testid="qb-row-del" />
-              </span>
+              </span> : null}
               {rowDel === it.id ? (
                 <div className="tc-qbrow__confirm">
-                  <ConfirmBar text={usage[it.id] ? `Câu này đang dùng trong ${usage[it.id].length} bài giảng — xoá thì slide đó báo thiếu câu hỏi. Vẫn xoá?` : 'Xoá câu hỏi này? Không hoàn tác được.'} confirmLabel="Xoá" busy={del.isPending} onCancel={() => setRowDel(null)} onConfirm={() => deleteOne(it)} />
+                  <ConfirmBar text={`${usage[it.id] ? `Câu này đang dùng trong ${usage[it.id].length} bài giảng — xoá thì slide đó báo thiếu câu hỏi. Vẫn xoá?` : 'Xoá câu hỏi này? Không hoàn tác được.'}${usedWarn}`} confirmLabel="Xoá" busy={del.isPending} onCancel={() => setRowDel(null)} onConfirm={() => deleteOne(it)} />
                 </div>
               ) : null}
             </li>
@@ -394,6 +430,8 @@ export default function ItemBank() {
                   {open.item.skills?.length ? <><dt>Kĩ năng</dt><dd>{open.item.skills.map((c) => skillShort(c)).join('; ')}</dd></> : null}
                   {open.item.skill ? <><dt>Yêu cầu cần đạt</dt><dd>{open.item.skill}</dd></> : null}
                   <dt>Dùng trong</dt><dd>{usage[open.item.id]?.join(', ') || 'Chưa dùng trong bài giảng nào'}</dd>
+                  {open.item.ownerId !== undefined && !open.isNew ? <><dt>Người soạn</dt><dd data-testid="qb-author">{open.item.ownerId === null ? 'Bộ câu chung' : open.item.ownerId === me?.id ? 'Tôi' : authors.nameOf(open.item.ownerId) ?? 'Thầy/cô khác'}</dd></> : null}
+                  {open.item.shared !== undefined ? <><dt>Ai dùng được</dt><dd>{open.item.shared ? 'Thầy cô cả trường' : open.item.sharedByPack ? 'Thầy cô cả trường (theo gói đã chia sẻ)' : open.item.ownerId === me?.id ? 'Chỉ mình tôi' : 'Chỉ người soạn'}</dd></> : null}
                   {open.item.updatedAt ? <><dt>Cập nhật</dt><dd>{relTime(open.item.updatedAt)}</dd></> : null}
                 </dl>
               </>
@@ -416,12 +454,19 @@ export default function ItemBank() {
           </div>
           <footer className="tc-drawer__foot">
             {open.mode === 'view' ? (
-              confirm ? (
-                <ConfirmBar text={usage[open.item.id] ? `Đang dùng trong ${usage[open.item.id].length} bài giảng — xóa thì slide đó báo thiếu câu hỏi. Vẫn xóa?` : 'Xóa hoạt động này?'} busy={del.isPending} onCancel={() => setConfirm(false)} onConfirm={() => del.mutate(open.item.id, { onSuccess: close })} />
+              !canEdit(open.item) ? (
+                <>
+                  <span className="tc-small tc-muted">{open.item.ownerId === null ? 'Câu của bộ chung: thầy/cô dùng được, chỉ quản trị sửa, xoá.' : 'Câu của thầy/cô khác: chỉ dùng, không sửa, không xoá được.'}</span>
+                  <span className="tc-ebar__spacer" />
+                  <Btn kind="primary" icon="check" onClick={() => { setPicked((p) => (p.includes(open.item.id) ? p : [...p, open.item.id])); close(); }} data-testid="qb-use" title="Chọn câu này rồi gom gói, giao bài, chơi trực tiếp">Chọn để dùng</Btn>
+                </>
+              ) : confirm ? (
+                <ConfirmBar text={`${usage[open.item.id] ? `Đang dùng trong ${usage[open.item.id].length} bài giảng — xóa thì slide đó báo thiếu câu hỏi. Vẫn xóa?` : 'Xóa hoạt động này?'}${usedWarn}`} busy={del.isPending} onCancel={() => setConfirm(false)} onConfirm={() => del.mutate(open.item.id, { onSuccess: close })} />
               ) : (
                 <>
                   <Btn kind="danger" icon="trash" onClick={() => setConfirm(true)}>Xóa</Btn>
                   <span className="tc-ebar__spacer" />
+                  <Btn icon="team" disabled={!!open.load} onClick={() => setSharing([open.item])} data-testid="qb-share-one">Chia sẻ</Btn>
                   <Btn disabled={!!open.load} onClick={() => duplicate(open.item)} title="Tạo một câu mới giống hệt câu này để sửa">Nhân bản câu này</Btn>
                   <Btn kind="primary" icon="pencil" disabled={!!open.load} onClick={() => setOpen({ ...open, mode: 'edit' })}>Sửa</Btn>
                 </>
@@ -438,7 +483,8 @@ export default function ItemBank() {
       ) : null}
       {play && me ? <GameSetupDialog user={me} items={pickedItems()} onClose={() => setPlay(false)} /> : null}
       {arena && me ? <ArenaPoolDialog classes={myClasses} items={pickedItems()} onClose={() => setArena(false)} onDone={(text) => { setArena(false); setToast({ text }); }} /> : null}
-      {moving ? <MoveDialog items={pickedItems()} onClose={() => setMoving(false)} onMoved={moved} /> : null}
+      {sharing ? <ShareDialog kind="cau" rows={sharing.map((it) => ({ id: it.id, owner: it.ownerId, shared: it.shared, sharedByPack: it.sharedByPack }))} onClose={() => setSharing(null)} onDone={(text, x) => { setSharing(null); setToast({ text }); setOpen((o) => (o && x.ids.includes(o.item.id) ? { ...o, item: { ...o.item, shared: x.on } as Item } : o)); }} /> : null}
+      {moving ? <MoveDialog items={editPicked} onClose={() => setMoving(false)} onMoved={moved} /> : null}
       {pack ? <PackDialog items={pack.items} pack={pack.pack} onClose={() => setPack(null)} onSaved={packSaved} /> : null}
       <QuickAddDialog
         open={quick}

@@ -281,7 +281,7 @@ export default function LessonEditor({ user }: { user: Profile }) {
         title={editing?.isNew ? 'Soạn hoạt động mới' : 'Sửa hoạt động'}
         full
         footer={<>
-          {!editing?.isNew ? <span className="tc-muted tc-small">Hoạt động trong ngân hàng dùng chung — sửa ở đây sẽ đổi ở mọi bài dùng nó.</span> : <span className="tc-muted tc-small">Hoạt động sẽ được lưu vào ngân hàng và gắn vào slide này.</span>}
+          {!editing?.isNew ? <span className="tc-muted tc-small">Hoạt động nằm trong ngân hàng: sửa ở đây sẽ đổi ở mọi bài dùng nó.</span> : <span className="tc-muted tc-small">Hoạt động sẽ được lưu vào ngân hàng và gắn vào slide này.</span>}
           {editing && !editing.isNew ? <Btn onClick={() => setEditing({ item: { ...editing.item, id: uid('it') }, isNew: true })}>Tạo bản sao để sửa riêng</Btn> : null}
           <Btn onClick={() => setEditing(null)}>Hủy</Btn>
           <Btn kind="primary" onClick={() => void saveEditing()} disabled={saveItem.isPending}>{saveItem.isPending ? 'Đang lưu…' : 'Lưu hoạt động'}</Btn>

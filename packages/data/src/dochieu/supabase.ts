@@ -51,6 +51,7 @@ export function fromPassageJson(r: Row): Passage {
     ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),
     ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}), ...(r.updatedAt ? { updatedAt: String(r.updatedAt) } : {}),
     ...(r.packs !== undefined ? { packs: num(r.packs) } : {}),
+    ...(typeof r.shared === 'boolean' ? { shared: r.shared } : {}),
   };
 }
 

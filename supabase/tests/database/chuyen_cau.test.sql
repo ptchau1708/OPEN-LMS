@@ -34,7 +34,7 @@ select lives_ok($$ insert into v2.item_skills (item_id, skill_code, position) va
 select lives_ok($$ insert into v2.item_skills (item_id, skill_code, position) values ('q45-1', 'QA5.THU.MOI', 0)
   on conflict (item_id, skill_code) do update set position = excluded.position $$, 'gắn lại lần nữa không lỗi trùng');
 select lives_ok($$ delete from v2.item_skills where item_id in ('q45-1', 'q45-2') and skill_code not in ('QA5.THU.MOI') $$, 'bỏ kĩ năng cũ');
-select is((select string_agg(item_id || '=' || skill_code, ',' order by item_id) from v2.item_skills where item_id like 'q45-%'), 'q45-1=QA5.THU.MOI,q45-2=QA5.THU.MOI,q45-b=QA5.THU.CU', 'kĩ năng đúng, câu của người khác còn nguyên');
+select is((select string_agg(item_id || '=' || skill_code, ',' order by item_id) from v2.item_skills where item_id like 'q45-%'), 'q45-1=QA5.THU.MOI,q45-2=QA5.THU.MOI', 'kĩ năng đúng (câu riêng của người khác thì không thấy)');
 select is((select string_agg(subject || '|' || grade || '|' || difficulty || '|' || array_to_string(tags, ' '), ',' order by id) from v2.items where id in ('q45-1', 'q45-2')), 'khoa-hoc|5|van-dung|hk:2,khoa-hoc|5|van-dung|hk:2', 'môn, lớp, mức độ, học kì mới');
 select is((select string_agg(key ->> 'correct', ',' order by item_id) from v2.item_keys where item_id in ('q45-1', 'q45-2')), '["a"],["b"]', 'đáp án còn nguyên');
 select is((select prompt ->> 'text' from v2.items where id = 'q45-1'), 'Câu 1', 'đề bài còn nguyên');
@@ -51,7 +51,7 @@ select set_config('request.jwt.claims', '{"sub":"00000045-0000-0000-0000-0000000
 with u as (update v2.items set tags = '{hk:2}' where id like 'q45-%' returning id) select is(count(*)::int, 0, 'học sinh không đổi được câu') from u;
 select throws_ok($$ insert into v2.item_skills (item_id, skill_code, position) values ('q45-1', 'QA5.THU.CU', 0) $$, '42501', null, 'học sinh không gắn được kĩ năng');
 reset role;
-select is((select array_to_string(tags, ' ') from v2.items where id = 'q45-b'), 'hk:1', 'câu của thầy B không đổi');
+select is((select array_to_string(i.tags, ' ') || '|' || s.skill_code from v2.items i join v2.item_skills s on s.item_id = i.id where i.id = 'q45-b'), 'hk:1|QA5.THU.CU', 'câu của thầy B không đổi');
 
 select * from finish();
 rollback;

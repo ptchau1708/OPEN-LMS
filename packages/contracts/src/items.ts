@@ -189,6 +189,12 @@ export interface ItemBase<T extends ItemType = ItemType> {
   stars?: number;
   tags?: string[];
   updatedAt?: string;
+  /** Người soạn; null: bộ chung không có chủ. Chỉ thầy cô đọc được (SQL 45). */
+  ownerId?: string | null;
+  /** Đã chia sẻ cho cả trường. */
+  shared?: boolean;
+  /** Nằm trong gói / bài đọc đã chia sẻ của người soạn câu. */
+  sharedByPack?: boolean;
 }
 
 export type Item = { [K in ItemType]: ItemBase<K> }[ItemType];

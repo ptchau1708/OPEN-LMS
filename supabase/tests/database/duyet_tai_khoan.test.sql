@@ -91,6 +91,7 @@ select throws_ok($$select v2.signup_gate('mang-a')$$, 'P0001', null, 'lượt th
 select lives_ok($$select v2.signup_gate('mang-b')$$, 'mạng khác không bị ảnh hưởng');
 
 -- ---------- 2 + 3. Khối lớp, đề thi ----------
+select set_config('request.jwt.claims', '{"sub":"00003900-0000-0000-0000-000000000002","role":"authenticated"}', true);
 insert into v2.exams (id, title, subject, grade, class_id, open_at, close_at, status, paper, created_by) values
   ('dk-de', 'Kiểm tra', 'toan', 4, 'dk-4a', now() - interval '1 hour', now() + interval '1 hour', 'published',
    '{"A":[{"id":"s1","itemId":"dk-i1","points":10}],"B":[]}', '00003900-0000-0000-0000-000000000002');

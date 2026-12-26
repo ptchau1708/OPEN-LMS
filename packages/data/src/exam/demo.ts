@@ -81,7 +81,7 @@ export class DemoExamService implements ExamService {
     const meta = readJson<{ v: number; base: string } | null>(s, KX.meta, null);
     if (meta && meta.v === SEED_V && meta.base === base) return;
     const { EXAM_EXTRA_ITEMS, MATRIX_TOAN4_CK1, SEED_MATRICES } = await import('./seed');
-    for (const it of EXAM_EXTRA_ITEMS) if (!(await this.ds.getItem(it.id))) await this.ds.saveItem(it);
+    await this.demo().seedItems(EXAM_EXTRA_ITEMS);
     writeJson(s, KX.matrices, clone(SEED_MATRICES));
     const bank = await this.ds.listItems({ subject: 'toan', grade: 4 });
     const { paper } = generatePaper(MATRIX_TOAN4_CK1, bank, { seed: 20261215 });

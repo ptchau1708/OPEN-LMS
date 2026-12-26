@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ACTIVITY_TYPES, SUBJECTS, uid, type AnyResponse, type Grade, type Item, type ItemType, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
 import { ActivityView, ItemEditor, sampleItem, scoreItem } from '@openedu/activity-engine';
 import { Icon, KidShell } from '@openedu/ui';
-import { useFullItem, useItems } from '@openedu/data';
+import { useBankAuthors, useCurrentUser, useFullItem, useItems } from '@openedu/data';
 import { Btn, Dialog, Empty, ErrorNote, Loading, Seg } from './common';
 import { cx, shorten, TYPE_ICON, typeLabel } from '../lib/format';
 import { useFocusGrade } from '../lib/focusGrade';
@@ -101,6 +101,8 @@ export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: 
   const [type, setType] = useState<ItemType | ''>(initialType ?? '');
   const [sel, setSel] = useState<Item | null>(null);
   const full = useFullItem(sel?.id).item;
+  const me = useCurrentUser().data;
+  const authors = useBankAuthors({ enabled: open });
   const q = useItems({ ...(sub ? { subject: sub } : {}), ...(gr ? { grade: gr } : {}), ...(type ? { type } : {}), ...(search.trim() ? { search: search.trim() } : {}) });
   return (
     <Dialog
@@ -134,7 +136,7 @@ export function ItemPickerDialog({ open, onClose, onPick, grade, subject, type: 
                   <button type="button" className={cx('tc-listrow', sel?.id === it.id && 'is-active')} onClick={() => setSel(it)}>
                     <TypeBadge type={it.type} />
                     <span className="tc-listrow__main">{shorten(it.prompt.text, 110)}</span>
-                    <span className="tc-muted tc-small">{SUBJECTS[it.subject]?.name} · Lớp {it.grade}</span>
+                    <span className="tc-muted tc-small">{SUBJECTS[it.subject]?.name} · Lớp {it.grade}{it.ownerId && it.ownerId !== me?.id ? ` · ${authors.nameOf(it.ownerId) ?? 'Thầy/cô khác'}` : ''}</span>
                   </button>
                 </li>
               ))}

@@ -26,6 +26,7 @@ export * from './qpack';
 export * from './dochieu';
 export * from './readingMode';
 export * from './access';
+export * from './bank';
 
 /** Tạo id ngắn, đủ duy nhất cho client (demo). */
 export function uid(prefix = ''): string {

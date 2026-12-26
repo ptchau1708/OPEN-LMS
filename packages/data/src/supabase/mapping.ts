@@ -125,7 +125,12 @@ export function fromItem(r: Row): Item {
     stars: pick<number>(r, 'stars'),
     tags: pick<string[]>(r, 'tags'),
     updatedAt: optStr(r, 'updatedAt'),
+    shared: pick<boolean>(r, 'shared'),
+    sharedByPack: pick<boolean>(r, 'sharedByPack') || undefined,
   }) as unknown as Item;
+  // Câu không có chủ vẫn phải phân biệt với "máy chủ không gửi người soạn" (HS, SQL cũ).
+  const owner = r.owner_id !== undefined ? r.owner_id : r.ownerId;
+  if (owner !== undefined) item.ownerId = owner === null ? null : String(owner);
   return restoreChoiceMisconceptions(item);
 }
 
@@ -150,6 +155,8 @@ function restoreChoiceMisconceptions(it: Item): Item {
 export function toItemJson(it: Item): Row {
   const j = JSON.parse(JSON.stringify(it)) as Row;
   delete j.skills;
+  // Người soạn và chia sẻ do máy chủ giữ (bank_share), không ghi theo câu.
+  delete j.ownerId; delete j.shared; delete j.sharedByPack;
   const moved: Record<string, string> = {};
   for (const list of choiceLists((j.payload ?? {}) as Row))
     for (const c of list) {

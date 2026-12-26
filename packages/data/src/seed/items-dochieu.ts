@@ -190,7 +190,7 @@ export const PASSAGE_SEED: Passage[] = [
     itemIds: ['dh-tv3-mua-1', 'dh-tv3-mua-2', 'dh-tv3-mua-3'],
   },
   {
-    id: 'ps-tv5-vong-doi-ech', title: 'Vòng đời của ếch', genre: 'thong-tin', subject: 'tieng-viet', grade: 5, topics: ['Đọc'],
+    id: 'ps-tv5-vong-doi-ech', title: 'Vòng đời của ếch', genre: 'thong-tin', subject: 'tieng-viet', grade: 5, topics: ['Đọc'], createdBy: 'u-thayquang', createdByName: 'Thầy Quang',
     body: [
       'Ếch là loài vật sống được cả dưới nước và trên cạn. Từ một quả trứng nhỏ, ếch phải trải qua nhiều giai đoạn mới trở thành ếch trưởng thành.',
       'Đầu tiên, ếch mẹ đẻ trứng thành từng đám dưới nước. Trứng ếch tròn, mềm, có lớp nhầy trong suốt bao quanh để bảo vệ.',

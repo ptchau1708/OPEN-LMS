@@ -30,6 +30,9 @@
     --tc-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); --tc-shadow-pop: 0 16px 40px -10px rgba(0, 0, 0, 0.7); --tc-stage: #0a0d19; --tc-bezel: #000000; --tc-on-accent: #0e1120;
     --tc-lv-vung: #5ba3f0; --tc-lv-vung-ink: #06182d; --tc-lv-dang: #24456b; --tc-lv-dang-ink: #cfe3fa;
     --tc-lv-canon: #e8892b; --tc-lv-canon-2: #b9631a; --tc-lv-canon-ink: #1f0e00; --tc-lv-chua: #1a2038; --tc-lv-chua-ink: #6c7397;
+    /* tên cũ còn dùng kèm màu sáng dự phòng: chế độ tối phải có giá trị, không thì chữ nhạt trên nền trắng */
+    --tc-surface: var(--p-surface); --tc-line: var(--p-line); --tc-accent: var(--p-accent); --tc-accent-soft: var(--p-accent-soft);
+    --tc-danger: var(--p-danger); --tc-bg: var(--p-bg); --tc-muted: var(--p-muted);
   }
 }
 

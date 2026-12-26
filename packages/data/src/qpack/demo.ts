@@ -42,7 +42,7 @@ import { applyItemGrades, qpackGrade } from './scoring';
 import { getDocHieuService } from '../dochieu/service';
 import { QK, type QAttempt, qpackTaskInfoFrom } from './store';
 
-const SEED_V = 3;
+const SEED_V = 4;
 const GRACE_MS = 30_000;
 const UNGRADED = new Set(['DRAW', 'RECORD_READ', 'POLL']);
 /** Dạng thầy/cô chấm (tính điểm, chờ chấm). */
@@ -210,12 +210,12 @@ export class DemoQPackService implements QPackService {
 
   /* ---------------- thầy/cô: gói ---------------- */
   async list(filter: { subject?: string; grade?: number } = {}): Promise<QPack[]> {
-    await this.staff();
+    const me = await this.staff();
     const { s } = await this.kv();
     const asgs = readJson<Assignment[]>(s, 'assignments', []).filter((a) => a.targetType === 'qpack');
     return this.packs(s)
-      .filter((p) => (!filter.subject || p.subject === filter.subject) && (!filter.grade || p.grade === filter.grade))
-      .map((p) => ({ ...clone(p), assigned: asgs.filter((a) => a.targetId === p.id).length }))
+      .filter((p) => (me.role === 'admin' || p.shared || !p.createdBy || p.createdBy === me.id) && (!filter.subject || p.subject === filter.subject) && (!filter.grade || p.grade === filter.grade))
+      .map((p) => ({ ...clone(p), shared: !!p.shared, assigned: asgs.filter((a) => a.targetId === p.id).length }))
       .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   }
   async get(id: string): Promise<QPack> {
@@ -232,13 +232,15 @@ export class DemoQPackService implements QPackService {
     if (found.length !== new Set(input.itemIds).size) throw friendly('Có câu hỏi không còn trong ngân hàng.');
     const list = this.packs(s);
     const old = input.id ? list.find((x) => x.id === input.id) : undefined;
+    const closed = me.role === 'admin' ? 0 : found.filter((i) => i.ownerId && i.ownerId !== me.id && !i.shared && !i.sharedByPack && !old?.itemIds.includes(i.id)).length;
+    if (closed) throw friendly(`Có ${closed} câu là câu riêng của thầy/cô khác (chưa chia sẻ) nên không dùng được.`);
     if (input.id && !old) throw friendly('Không tìm thấy gói câu hỏi này.');
     if (old && old.createdBy && old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô tạo gói này mới sửa được.');
     const iso = now.toISOString();
     const out: QPack = {
       id: old?.id ?? uid('qp'), title: input.title.trim(), subject: input.subject, grade: input.grade, topics: [...input.topics], itemIds: [...input.itemIds],
       ...(input.note?.trim() ? { note: input.note.trim() } : {}),
-      createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? iso, updatedAt: iso,
+      createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? iso, updatedAt: iso, shared: !!old?.shared,
     };
     writeJson(s, QK.packs, [...list.filter((x) => x.id !== out.id), out]);
     return clone(out);

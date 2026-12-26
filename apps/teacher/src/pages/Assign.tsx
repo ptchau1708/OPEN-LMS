@@ -78,7 +78,7 @@ export default function Assign({ user }: { user: Profile }) {
   const targets = kind === 'lesson' ? byFocus(lessons.data ?? [], (clsGrade ?? focus) as Grade, (l) => l.grade).map((l) => ({ id: l.id, title: l.title, sub: `Lớp ${l.grade} · ${l.slides.length} slide${l.status === 'draft' ? ' · nháp' : ''}` }))
     : kind === 'qpack' ? byFocus(qpacks.data ?? [], (clsGrade ?? focus) as Grade, (p) => p.grade)
       .filter((p) => p.id === targetId || !packQ.trim() || foldVi([p.title, ...p.topics, SUBJECTS[p.subject]?.name ?? '', p.note ?? ''].join(' ')).includes(foldVi(packQ.trim())))
-      .map((p) => ({ id: p.id, title: p.title, sub: `${SUBJECTS[p.subject]?.name ?? ''} ${p.grade} · ${p.itemIds.length} câu · ${p.topics.join(', ')}` }))
+      .map((p) => ({ id: p.id, title: p.title, sub: `${SUBJECTS[p.subject]?.name ?? ''} ${p.grade} · ${p.itemIds.length} câu · ${p.topics.join(', ')}${p.createdBy && p.createdBy !== user.id && p.createdByName ? ` · của ${p.createdByName}` : ''}` }))
       : (pkgs.data ?? []).map((p) => ({ id: p.id, title: p.title, sub: p.kind.toUpperCase() }));
   const pack = kind === 'qpack' ? qpacks.data?.find((p) => p.id === targetId) : undefined;
   // Chọn gói → thời gian gợi ý theo số câu.
