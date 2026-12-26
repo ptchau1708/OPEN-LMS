@@ -13,7 +13,8 @@
  * và mã gợi ý khi làm sai THUẦN packages/data/src/hint/*.ts sang supabase/functions/_shared/hint/ (Edge Function `ai-gateway`),
  * và nền tảng LTI 1.3 THUẦN packages/data/src/lti/*.ts sang supabase/functions/_shared/lti/ (Edge Function `lti`),
  * và thông báo đẩy THUẦN packages/data/src/webpush/*.ts sang supabase/functions/_shared/webpush/ (Edge Function `push`),
- * và Google Tasks THUẦN packages/data/src/gtasks/*.ts sang supabase/functions/_shared/gtasks/ (Edge Function `google-tasks`).
+ * và Google Tasks THUẦN packages/data/src/gtasks/*.ts sang supabase/functions/_shared/gtasks/ (Edge Function `google-tasks`),
+ * và kho bài nộp Google Drive THUẦN packages/data/src/gdrive/*.ts sang supabase/functions/_shared/gdrive/ (Edge Function `nop-bai`).
  *
  * Nguồn:
  *   packages/activity-engine/src/scoring.ts, src/types/<TYPE>/score.ts, src/shared/text.ts, src/shared/shuffle.ts
@@ -46,7 +47,9 @@ const PUSH = path.join(ROOT, 'packages', 'data', 'src', 'webpush');
 const PUSH_OUT = path.join(ROOT, 'supabase', 'functions', '_shared', 'webpush');
 const GTASKS = path.join(ROOT, 'packages', 'data', 'src', 'gtasks');
 const GTASKS_OUT = path.join(ROOT, 'supabase', 'functions', '_shared', 'gtasks');
-const OUT_DIRS = [OUT, MASTERY_OUT, ASSESS_OUT, HINT_OUT, LTI_OUT, PUSH_OUT, GTASKS_OUT];
+const GDRIVE = path.join(ROOT, 'packages', 'data', 'src', 'gdrive');
+const GDRIVE_OUT = path.join(ROOT, 'supabase', 'functions', '_shared', 'gdrive');
+const OUT_DIRS = [OUT, MASTERY_OUT, ASSESS_OUT, HINT_OUT, LTI_OUT, PUSH_OUT, GTASKS_OUT, GDRIVE_OUT];
 const CONTRACT_BASE = ['items', 'subjects', 'mascots'];
 const CHECK_ONLY = process.argv.includes('--check');
 
@@ -68,6 +71,7 @@ function destFor(src) {
   if (src.startsWith(LTI + path.sep)) return path.join(LTI_OUT, path.relative(LTI, src));
   if (src.startsWith(PUSH + path.sep)) return path.join(PUSH_OUT, path.relative(PUSH, src));
   if (src.startsWith(GTASKS + path.sep)) return path.join(GTASKS_OUT, path.relative(GTASKS, src));
+  if (src.startsWith(GDRIVE + path.sep)) return path.join(GDRIVE_OUT, path.relative(GDRIVE, src));
   return null;
 }
 
@@ -123,7 +127,7 @@ async function main() {
     const p = path.join(ENGINE, 'shared', f);
     if (isFile(p)) entries.push(p);
   }
-  for (const dir of [MASTERY, ASSESS, HINT, LTI, PUSH, GTASKS]) {
+  for (const dir of [MASTERY, ASSESS, HINT, LTI, PUSH, GTASKS, GDRIVE]) {
     if (!existsSync(dir)) continue;
     for (const f of (await fs.readdir(dir)).sort()) {
       if (f.endsWith('.ts') && !f.endsWith('.test.ts')) entries.push(path.join(dir, f));
@@ -190,7 +194,7 @@ async function main() {
           errors.push(`${rel(src)}: import "${spec}" là .tsx — mã chấm điểm phải thuần (không React/DOM)`);
           return full;
         }
-        if (![ENGINE, CONTRACTS, MASTERY, ASSESS, HINT, LTI, PUSH, GTASKS].some((d) => r.startsWith(d + path.sep))) {
+        if (![ENGINE, CONTRACTS, MASTERY, ASSESS, HINT, LTI, PUSH, GTASKS, GDRIVE].some((d) => r.startsWith(d + path.sep))) {
           errors.push(`${rel(src)}: import "${spec}" ra ngoài gói`);
           return full;
         }
@@ -308,7 +312,7 @@ async function main() {
   for (const p of changes.written) console.log(`  ${verb}   ${rel(p)}`);
   for (const p of changes.removed) console.log(`  ${CHECK_ONLY ? 'cần xóa' : 'đã xóa'}   ${rel(p)}`);
   console.log(
-    `sync-scoring: ${outputs.size} file → ${rel(OUT)}, ${rel(MASTERY_OUT)}, ${rel(ASSESS_OUT)}, ${rel(HINT_OUT)}, ${rel(LTI_OUT)}, ${rel(PUSH_OUT)}, ${rel(GTASKS_OUT)} ` +
+    `sync-scoring: ${outputs.size} file → ${rel(OUT)}, ${rel(MASTERY_OUT)}, ${rel(ASSESS_OUT)}, ${rel(HINT_OUT)}, ${rel(LTI_OUT)}, ${rel(PUSH_OUT)}, ${rel(GTASKS_OUT)}, ${rel(GDRIVE_OUT)} ` +
       `(${changes.written.length} ${verb}, ${changes.unchanged.length} không đổi, ${changes.removed.length} ${CHECK_ONLY ? 'cần xóa' : 'đã xóa'})`,
   );
   if (CHECK_ONLY && (changes.written.length || changes.removed.length)) {

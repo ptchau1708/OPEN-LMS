@@ -28,6 +28,11 @@ test('Google Classroom chỉ mở cho app giáo viên khi có VITE_GOOGLE_CLIENT
   assert.doesNotMatch(buildCsp(env, { app: 'learner' }), /accounts\.google\.com/);
   assert.doesNotMatch(buildCsp({ VITE_SUPABASE_URL: 'https://abc.supabase.co' }, { app: 'teacher' }), /accounts\.google\.com/);
 });
+test('Nộp bài: app học sinh và giáo viên gửi thẳng được tệp lên Google Drive, app trình chiếu thì không', () => {
+  const env = { VITE_SUPABASE_URL: 'https://abc.supabase.co' };
+  for (const app of ['learner', 'teacher']) assert.match(buildCsp(env, { app }), /connect-src [^;]*https:\/\/www\.googleapis\.com/);
+  assert.doesNotMatch(buildCsp(env, { app: 'present' }), /googleapis/);
+});
 test('danh sách nhúng trùng với lesson-player/embed.ts', () => {
   const src = readFileSync(new URL('../packages/lesson-player/src/embed.ts', import.meta.url), 'utf8');
   const block = /EMBED_FRAME_ORIGINS = \[([\s\S]*?)\]/.exec(src)[1];

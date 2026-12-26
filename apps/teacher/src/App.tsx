@@ -67,6 +67,8 @@ const ArenaHome = lazy(() => import('./pages/arena/ArenaHome'));
 const CupDetail = lazy(() => import('./pages/arena/CupDetail'));
 const CupTv = lazy(() => import('./pages/arena/CupTv'));
 const Certificates = lazy(() => import('./pages/arena/Certificates'));
+const NopBai = lazy(() => import('./pages/nopbai/NopBai'));
+const HopNopBai = lazy(() => import('./pages/nopbai/HopNopBai'));
 const Waiting = lazy(() => import('./pages/Waiting'));
 const AdminSignups = lazy(() => import('./pages/admin/Signups'));
 const ForcedChange = lazy(() => import('./pages/Password').then((m) => ({ default: m.ForcedChange })));
@@ -115,6 +117,8 @@ export function App() {
         <Route path="on-thi/:id" element={<Suspense fallback={<Loading />}><OnThiDetail user={user} /></Suspense>} />
         <Route path="thao-luan" element={<Suspense fallback={<Loading />}><DiscussList user={user} /></Suspense>} />
         <Route path="thao-luan/:id" element={<Suspense fallback={<Loading />}><DiscussBoard user={user} /></Suspense>} />
+        <Route path="nop-bai" element={<Suspense fallback={<Loading />}><NopBai user={user} /></Suspense>} />
+        <Route path="nop-bai/:id" element={<Suspense fallback={<Loading />}><HopNopBai user={user} /></Suspense>} />
         <Route path="truc-tiep/the-giay" element={<Suspense fallback={<Loading />}><PaperCards user={user} /></Suspense>} />
         <Route path="truc-tiep/:sessionId" element={<Suspense fallback={<Loading />}><LiveControl user={user} /></Suspense>} />
         <Route path="bai-viet" element={<Suspense fallback={<Loading />}><WorkTasks user={user} /></Suspense>} />

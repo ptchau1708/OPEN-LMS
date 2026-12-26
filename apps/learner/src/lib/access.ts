@@ -5,6 +5,7 @@ const RULES: [RegExp, StudentFeature][] = [
   [/^\/choi(\/|$)/, 'dau-truong'],
   [/^\/hoc\/?$/, 'ban-do'],
   [/^\/on-thi(\/|$)/, 'on-thi'],
+  [/^\/nop-bai(\/|$)/, 'nop-bai'],
   [/^\/thao-luan(\/|$)/, 'thao-luan'],
   [/^\/(ung-dung|trang)(\/|$)/, 'ung-dung'],
   [/^\/vuon-lop(\/|$)/, 'vuon-lop'],

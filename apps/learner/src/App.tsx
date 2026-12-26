@@ -55,6 +55,8 @@ const LtiAuth = lazy(() => import('./pages/connect/LtiAuth'));
 const LtiApps = lazy(() => import('./pages/connect/LtiApps'));
 const DiscussHome = lazy(() => import('./pages/discuss/Discuss').then((m) => ({ default: m.DiscussHome })));
 const DiscussRoom = lazy(() => import('./pages/discuss/Discuss'));
+const NopBaiHome = lazy(() => import('./pages/nopbai/NopBai').then((m) => ({ default: m.NopBaiHome })));
+const NopBaiPage = lazy(() => import('./pages/nopbai/NopBai'));
 const PageView = lazy(() => import('./pages/connect/PageView'));
 const NotifyPage = lazy(() => import('./pages/notify/NotifyPage'));
 const ParentChat = lazy(() => import('./pages/parent/ParentChat'));
@@ -118,6 +120,8 @@ export function App() {
             <Route path="lop" element={<LiveJoin />} />
             <Route path="lop/:sessionId" element={<LiveRoom />} />
             <Route path="ung-dung" element={<LtiApps />} />
+            <Route path="nop-bai" element={<NopBaiHome />} />
+            <Route path="nop-bai/:id" element={<NopBaiPage />} />
             <Route path="thao-luan" element={<DiscussHome />} />
             <Route path="thao-luan/:id" element={<DiscussRoom />} />
             <Route path="ung-dung/:appId" element={<PageView />} />

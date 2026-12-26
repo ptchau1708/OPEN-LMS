@@ -34,7 +34,7 @@
 - Bấm nút loa 🔊 để bạn đồng hành đọc lời nhắn cho em nghe.
 - **Nhiệm vụ hôm nay**: các bài thầy/cô giao. Mỗi bài ghi số trang, khoảng bao nhiêu phút, **còn mấy ngày**.
   Nhãn **Mới** là bài vừa giao. Bấm ▶ để học.
-- Bên dưới có các ô: **Leo tháp**, **Vào lớp trực tiếp**, **Ôn thi**, **Vườn lớp em**, **Thảo luận**, **Ứng dụng học**
+- Bên dưới có các ô: **Leo tháp**, **Vào lớp trực tiếp**, **Ôn thi**, **Vườn lớp em**, **Thảo luận**, **Nộp bài**, **Ứng dụng học**
   (khi thầy/cô đã làm trang cho lớp).
 - 🔔 **Chuông** góc trên: bài mới, bài đã chấm, lời khen của thầy/cô…
 - Thanh dưới cùng có 5 mục: **Nhà · Học · Chơi · Quà · Tôi**.
@@ -84,6 +84,17 @@
 3. Bấm **Nộp**. Thầy/cô chấm và duyệt xong, em thấy **mức T / H / C**, điểm và lời nhận xét. Thầy/cô cũng có thể **trả lại**
    kèm lời nhắn để em sửa.
 - Các bài viết đã nộp xem ở **Tôi → Bài viết của em**.
+
+### Nộp ảnh, PDF, ghi âm vào hộp
+<img src="img/hs-12-nop-bai.png" alt="Trang nộp bài" width="240" align="right">
+
+1. Trang Nhà → **Nộp bài** (số trên ô là số hộp đang chờ em) → chọn hộp **đang mở**.
+2. Bấm **Chụp ảnh**, **Chọn tệp có sẵn** hoặc **Ghi âm**. Chọn nhầm thì bấm ✕ để bỏ.
+3. Viết lời nhắn nếu muốn, rồi bấm **Gửi bài**. Đợi tới khi thấy chữ **Đã nộp!** mới tắt trang.
+- Mất mạng giữa chừng? Các tệp vẫn còn, em bấm **Gửi lại**.
+- Gửi nhầm thì **Gỡ bài này** khi hộp còn mở. Hộp đã đóng thì em nhờ thầy/cô mở lại.
+
+<br clear="right">
 
 ## 7. Vào lớp trực tiếp
 <img src="img/hs-08-vao-lop.png" alt="Nhập mã vào lớp" width="240" align="right">

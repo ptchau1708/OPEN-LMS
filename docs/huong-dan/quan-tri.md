@@ -69,6 +69,14 @@ giáo viên**: số lớp, HS, bài nộp, dung lượng, lần tải lên gần
 **Sao lưu dữ liệu**: bấm **Tải bản sao lưu** mỗi tuần (mục [5](#5-sao-lưu--khôi-phục)).
 Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu trữ* tải bài về máy rồi **Xoá ảnh, giữ kết quả**.
 
+**Google Drive chứa bài nộp**: ảnh, PDF, ghi âm gửi vào *Hộp nộp bài* nằm ở một tài khoản Google của trường, không chiếm chỗ trên Supabase.
+
+![Google Drive chứa bài nộp](img/qt-07-google-drive.png)
+
+- Cài một lần theo `docs/NOP_BAI.md` (bật Google Drive API, SQL 46, hàm `nop-bai`), rồi bấm **Nối Google Drive** và chọn tài khoản làm kho.
+- Bấm **Gửi thử một tệp** sau khi nối, và mỗi khi giáo viên báo học sinh không gửi được bài.
+- **Đừng xoá hay chuyển tệp bằng tay trong Drive**, app sẽ không mở được bài. Thẻ báo Google không còn cho dùng kho thì bấm **Nối lại Google Drive**, chọn đúng tài khoản cũ.
+
 ### 2.4 Năm học & kì
 ![Năm học & kì](img/qt-04-nam-hoc.png)
 
@@ -169,7 +177,8 @@ Báo cáo đối soát (`tools/migrate-v1/reports/reconcile-*.md`) so số lư�
 - App HS Android/iOS đóng gói cho cửa hàng: `apps/learner/resources/README.md` (quyền camera, chính sách cửa hàng cho trẻ em).
 
 ## 9. Google (Tasks, Classroom)
-Một **OAuth client** Google dùng chung cho Google Classroom (Xuất / nhập dữ liệu) và Google Tasks (Tổng quan GV).
+Một **OAuth client** Google dùng chung cho Google Classroom (Xuất / nhập dữ liệu), Google Tasks (Tổng quan GV) và Google Drive chứa bài nộp
+(mục [2.3](#23-lưu-trữ)).
 Cài một lần cho cả trường:
 1. Google Cloud: bật **Google Tasks API** (và Classroom API nếu dùng), tạo OAuth client *Web application*.
 2. Vercel: biến `VITE_GOOGLE_CLIENT_ID` cho app giáo viên, rồi Redeploy.
@@ -198,6 +207,8 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Nút sửa tên ở trang Lớp học báo cần SQL 43 | Chạy `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` trong SQL Editor |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
 | Nút Chia sẻ câu hỏi, gói báo cần SQL 45 | Chạy `supabase/migrations/20261226000001_v2_chia_se_cau_hoi.sql` trong SQL Editor (`docs/CHIA_SE_CAU_HOI.md`) |
+| Hộp nộp bài báo cần SQL 46 | Chạy `supabase/migrations/20261226000002_v2_nop_bai.sql` trong SQL Editor (`docs/NOP_BAI.md`) |
+| HS không gửi được bài vào hộp | **Lưu trữ → Google Drive chứa bài nộp**: xem còn *Đã nối* không, còn chỗ không, rồi **Gửi thử một tệp** |
 | GV báo không còn thấy câu, gói của đồng nghiệp | Đúng như thiết kế từ SQL 45: câu để riêng cho đến khi người soạn bấm **Chia sẻ**. Quản trị thấy hết và chia sẻ hộ được |
 | GV báo mất một mục trên thanh bên, HS báo mất một ô | Xem **Phân quyền**: mục đó có đang tắt không |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |

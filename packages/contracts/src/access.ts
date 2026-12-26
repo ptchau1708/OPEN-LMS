@@ -10,10 +10,11 @@ export interface AccessRule { who: AccessWho; id: string; key: string; allow: bo
 
 export interface AccessFeature<K extends string = string> { key: K; label: string; /** Tắt thì chuyện gì xảy ra. */ text: string }
 
-export type StudentFeature = 'dau-truong' | 'on-thi' | 'thao-luan' | 'vuon-lop' | 'cua-hang' | 'ung-dung' | 'ban-do' | 'ai';
+export type StudentFeature = 'dau-truong' | 'on-thi' | 'nop-bai' | 'thao-luan' | 'vuon-lop' | 'cua-hang' | 'ung-dung' | 'ban-do' | 'ai';
 export const STUDENT_FEATURES: AccessFeature<StudentFeature>[] = [
   { key: 'dau-truong', label: 'Đấu trường', text: 'Leo tháp, Đấu 1–1, giải đấu và bảng xếp hạng.' },
   { key: 'on-thi', label: 'Ôn thi tự luyện', text: 'Em tự chọn bài luyện. Bài ôn thi thầy/cô giao vẫn làm được.' },
+  { key: 'nop-bai', label: 'Nộp bài', text: 'Gửi ảnh, PDF, âm thanh vào hộp nộp bài thầy/cô mở. Bài đã nộp vẫn còn.' },
   { key: 'thao-luan', label: 'Thảo luận', text: 'Đọc và viết trong phòng thảo luận của lớp.' },
   { key: 'ung-dung', label: 'Ứng dụng học', text: 'Cả góc Ứng dụng học: trang học của lớp và mọi ứng dụng ngoài.' },
   { key: 'ban-do', label: 'Bản đồ tự học', text: 'Em tự mở bài học trên bản đồ. Bài thầy/cô giao vẫn làm được.' },
@@ -24,7 +25,7 @@ export const STUDENT_FEATURES: AccessFeature<StudentFeature>[] = [
 
 export type TeacherFeature =
   | 'bai-giang' | 'ngan-hang' | 'doc-hieu' | 'truc-tiep' | 'on-thi' | 'trang-hoc' | 'ung-dung-rieng' | 'thao-luan'
-  | 'de-kiem-tra' | 'bai-viet' | 'phu-huynh' | 'diem-danh' | 'tt27' | 'thi-dua' | 'dau-truong' | 'vuon-lop' | 'bao-cao' | 'xuat-nhap' | 'ai';
+  | 'de-kiem-tra' | 'bai-viet' | 'nop-bai' | 'phu-huynh' | 'diem-danh' | 'tt27' | 'thi-dua' | 'dau-truong' | 'vuon-lop' | 'bao-cao' | 'xuat-nhap' | 'ai';
 export const TEACHER_FEATURES: AccessFeature<TeacherFeature>[] = [
   { key: 'ung-dung-rieng', label: 'Tự thêm ứng dụng', text: 'Trang Ứng dụng của tôi. Ứng dụng đã thêm vẫn chạy; muốn dừng thì tắt ở Ứng dụng kết nối.' },
   { key: 'trang-hoc', label: 'Trang học', text: 'Thêm trang web, trang nội dung cho lớp.' },
@@ -36,6 +37,7 @@ export const TEACHER_FEATURES: AccessFeature<TeacherFeature>[] = [
   { key: 'on-thi', label: 'Ôn thi', text: 'Tạo và giao bài ôn thi.' },
   { key: 'de-kiem-tra', label: 'Đề kiểm tra', text: 'Ma trận, ra đề và xem kết quả.' },
   { key: 'bai-viet', label: 'Bài viết', text: 'Tạo đề tập làm văn. Bài đã nộp vẫn chấm được.' },
+  { key: 'nop-bai', label: 'Nộp bài', text: 'Tạo và mở hộp nộp bài. Bài đã nhận vẫn xem được.' },
   { key: 'thao-luan', label: 'Thảo luận', text: 'Mở phòng thảo luận cho lớp.' },
   { key: 'dau-truong', label: 'Đấu trường', text: 'Cài đặt Đấu trường và mở giải đấu.' },
   { key: 'thi-dua', label: 'Thi đua', text: 'Ghi điểm khen, nhắc nhở.' },

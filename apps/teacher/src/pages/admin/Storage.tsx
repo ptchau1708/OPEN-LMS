@@ -9,6 +9,7 @@ import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead } from '../../comp
 import { fmtDateTime, relTime } from '../../lib/format';
 import { downloadBytes, errText, loadImportLib, todayStamp } from '../itembank/lib';
 import { BackupCard } from './Backup';
+import { DriveCard } from './Drive';
 import '../../styles/admin.css';
 
 type SortKey = 'totalBytes' | 'submissionBytes' | 'discussionBytes' | 'students' | 'submissions' | 'name';
@@ -58,6 +59,7 @@ export default function AdminStorage() {
       </>} />
       <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       {msg ? <div className="tc-alert tc-alert--info" role="status">{msg}</div> : null}
+      <DriveCard />
       <BackupCard />
       {q.isLoading ? <Loading label="Đang tính dung lượng…" /> : !r ? null : (
         <>

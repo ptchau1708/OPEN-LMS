@@ -81,6 +81,15 @@ export async function requireCaller(req: Request): Promise<Caller> {
   return { id: p.id, role: p.role, grade: p.grade, name: p.name ?? '' };
 }
 
+/** Client chạy bằng quyền của chính người gọi (schema v2, RLS và auth.uid() như trong app). Gọi sau requireCaller. */
+export function callerClient(req: Request) {
+  return createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
+    db: { schema: 'v2' },
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 export function isStaff(c: Caller): boolean {
   return c.role === 'teacher' || c.role === 'admin';
 }

@@ -28,8 +28,11 @@ export function isPdf(f: File): boolean {
   return f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 }
 
-/** Đọc PDF, vẽ từng trang (cạnh dài ≈ 2000 px) thành ảnh JPEG. `onPage(i, n)` báo tiến độ. */
-export async function pdfToImages(file: File, onPage?: (page: number, pages: number) => void): Promise<File[]> {
+/**
+ * Đọc PDF, vẽ từng trang (cạnh dài ≈ 2000 px) thành ảnh JPEG. `onPage(i, n)` báo tiến độ.
+ * opts.onImage: nhận từng trang ngay khi vẽ xong (không gom lại); trả false thì dừng. opts.max: chỉ lấy bấy nhiêu trang đầu.
+ */
+export async function pdfToImages(file: File, onPage?: (page: number, pages: number) => void, opts: { max?: number; onImage?: (img: File) => boolean } = {}): Promise<File[]> {
   const lib = await loadPdfLib();
   let doc: PDFDocumentProxy;
   try {
@@ -38,12 +41,12 @@ export async function pdfToImages(file: File, onPage?: (page: number, pages: num
     const m = e instanceof Error ? e.message : '';
     throw new Error(/password/i.test(m) ? `Tệp “${file.name}” có mật khẩu — thầy/cô bỏ mật khẩu rồi tải lại.` : `Không đọc được tệp PDF “${file.name}”.`);
   }
-  const n = Math.min(doc.numPages, PDF_MAX_PAGES);
+  const n = Math.min(doc.numPages, opts.max ?? PDF_MAX_PAGES);
   const base = file.name.replace(/\.pdf$/i, '');
   const out: File[] = [];
   try {
     for (let i = 1; i <= n; i++) {
-      onPage?.(i, n);
+      onPage?.(i, opts.max ? doc.numPages : n);
       const page = await doc.getPage(i);
       const v1 = page.getViewport({ scale: 1 });
       const scale = Math.min(3, 2000 / Math.max(v1.width, v1.height));
@@ -59,8 +62,9 @@ export async function pdfToImages(file: File, onPage?: (page: number, pages: num
       const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
       page.cleanup();
       if (!blob) throw new Error('Máy không đổi được trang PDF thành ảnh.');
-      out.push(new File([blob], `${base}-trang-${i}.jpg`, { type: 'image/jpeg' }));
+      const img = new File([blob], `${base}-trang-${i}.jpg`, { type: 'image/jpeg' });
       canvas.width = canvas.height = 0;
+      if (!opts.onImage) out.push(img); else if (!opts.onImage(img)) break;
     }
   } finally {
     void doc.destroy();

@@ -76,6 +76,7 @@
 | Giao và chấm | Giao bài | Giao bài giảng, gói câu hỏi, gói HTML5 | [15](#15-giao-bài) |
 |  | Báo cáo bài giao | Kết quả bài giao theo ngày/tuần/tháng/kì | [16](#16-báo-cáo-bài-giao) |
 |  | Bài viết · Chấm bài | Giao bài viết, AI chấm, duyệt | [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) |
+|  | Hộp nộp bài | HS gửi ảnh, PDF, ghi âm; tệp nằm ở Google Drive | [19](#hộp-nộp-bài) |
 |  | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
 |  | Đề kiểm tra | Ma trận, ra đề, in đề, làm trực tuyến | [17](#17-đề-kiểm-tra) |
 |  | Tiêu chí chấm | Rubric cho bài viết | [9](#9-tiêu-chí-chấm-rubric) |
@@ -419,6 +420,23 @@ Mở từ **Chấm bài → Bài nộp & lưu trữ** hoặc thanh bên.
   sinh**, **Lời nhắn cho phụ huynh** → **Tải lên bảng chấm** → xem trước → *Lưu & duyệt* cho nhiều em một lần.
   Em chưa nộp trên máy → *Tạo bài trên giấy & chấm*. Đừng sửa cột *Mã bài nộp*, *Mã học sinh*.
 - **Xoá nhiều bài** (tích chọn): **Xoá ảnh, giữ kết quả** (nhẹ dung lượng; nên tải về máy trước) hoặc **Xoá hẳn** (không hoàn tác).
+
+### Hộp nộp bài
+Nơi học sinh gửi **ảnh, PDF, ghi âm** cho thầy/cô. Tệp nằm ở Google Drive của trường. Khác với *Bài viết*: ở đây chưa có phần chấm điểm.
+
+![Hộp nộp bài](img/gv-36-hop-nop-bai.png)
+
+1. **Hộp nộp bài** → **Tạo hộp** → đặt tên, viết lời dặn, chọn môn, loại tệp nhận, gắn nhãn để dễ tìm → **Lưu và mở hộp**.
+2. Chọn lúc mở và lúc đóng (15 phút, 45 phút, hết ngày, ngày giờ khác hoặc *Khi tôi đóng*) → **Mở hộp**. Học sinh chỉ gửi được khi hộp đang mở.
+3. Bấm tên hộp để xem ai đã nộp, ai chưa. Bấm vào bài để xem, xoay ảnh, nghe, tải về; phím ← → để sang bài khác.
+4. **Mở lại** bao nhiêu lần cũng được: chọn **Vài em** khi chỉ nhận bù. Mỗi lần mở là một đợt, bài đợt trước vẫn còn.
+
+![Trong một hộp](img/gv-37-trong-hop.png)
+
+- **Tìm bài đã nộp**: gõ tên em, tên hộp, nhãn hay lời nhắn, không cần dấu; lọc theo loại tệp, môn, nhãn, ngày.
+- **Chia sẻ link** để gửi thẳng địa chỉ hộp cho lớp. **Cất đi** khi dùng xong cho gọn, bài vẫn còn.
+- Tắt với một em hay cả lớp: **Phân quyền** → *Nộp bài*. Nên xin phép phụ huynh trước khi nhận ảnh, giọng nói của các em (mẫu trong `docs/NOP_BAI.md`).
+- App báo *trường chưa nối kho lưu bài* thì nhờ quản trị nối Google Drive.
 
 ## 20. Nhận xét TT27
 1. **Nhận xét TT27** → chọn lớp, kì (**GK1, CK1, GK2, CN**). Nút **Môn hiển thị**: tích các môn mình dạy.

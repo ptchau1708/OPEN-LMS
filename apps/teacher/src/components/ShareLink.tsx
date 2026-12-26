@@ -10,9 +10,10 @@ import { cx, fmtDateTime } from '../lib/format';
 import { learnerBase } from '../lib/env';
 
 /** Loại bài → đường dẫn trong app học sinh. */
-export type ShareKind = 'lesson' | 'package' | 'qpack' | 'exam' | 'onthi' | 'work';
-const PATH: Record<ShareKind, string> = { lesson: 'bai', package: 'goi', qpack: 'goi-cau-hoi', exam: 'kiem-tra', onthi: 'on-thi/giao', work: 'bai-viet' };
-const KIND_WORD: Record<ShareKind, string> = { lesson: 'bài học', package: 'bài học', qpack: 'bài luyện', exam: 'bài kiểm tra', onthi: 'bài ôn thi', work: 'bài viết' };
+export type ShareKind = 'lesson' | 'package' | 'qpack' | 'exam' | 'onthi' | 'work' | 'drop';
+const PATH: Record<ShareKind, string> = { lesson: 'bai', package: 'goi', qpack: 'goi-cau-hoi', exam: 'kiem-tra', onthi: 'on-thi/giao', work: 'bai-viet', drop: 'nop-bai' };
+const KIND_WORD: Record<ShareKind, string> = { lesson: 'bài học', package: 'bài học', qpack: 'bài luyện', exam: 'bài kiểm tra', onthi: 'bài ôn thi', work: 'bài viết', drop: 'bài cần nộp' };
+const DO_WORD = (k: ShareKind) => (k === 'drop' ? 'nộp bài' : `làm ${KIND_WORD[k]}`);
 
 /** Link mở thẳng bài trong app học sinh. `id`: id bài giao (gói câu hỏi, ôn thi) hoặc id nội dung (bài giảng, đề, bài viết). */
 export function assignLink(kind: ShareKind, id: string): string {
@@ -37,7 +38,7 @@ export function groupMessage(s: ShareInfo, link: string): string {
     `📚 ${s.title}`,
     s.dueAt ? `⏰ Hạn nộp: ${fmtDateTime(s.dueAt)}` : '',
     s.note ? `📝 ${s.note}` : '',
-    `👉 Các em bấm vào link để làm ${KIND_WORD[s.kind]}:`,
+    `👉 Các em bấm vào link để ${DO_WORD(s.kind)}:`,
     link,
     'Nếu máy hỏi, em đăng nhập bằng tài khoản OPEN-EDU của em rồi sẽ vào thẳng bài.',
   ].filter(Boolean).join('\n');
@@ -53,7 +54,7 @@ export function personalMessage(s: ShareInfo, link: string, st: Profile, to: 'hs
     s.dueAt ? `⏰ Hạn nộp: ${fmtDateTime(s.dueAt)}` : '',
     `👉 Link vào bài: ${link}`,
     st.username ? `Tên đăng nhập của em: ${st.username}` : '',
-    to === 'ph' ? 'Phụ huynh giúp em mở link trên điện thoại / máy tính và để em tự làm bài nhé. Cảm ơn phụ huynh!' : 'Em làm xong nhớ bấm Nộp bài nhé!',
+    to === 'ph' ? 'Phụ huynh giúp em mở link trên điện thoại / máy tính và để em tự làm bài nhé. Cảm ơn phụ huynh!' : s.kind === 'drop' ? 'Em chọn tệp xong nhớ bấm Gửi bài nhé!' : 'Em làm xong nhớ bấm Nộp bài nhé!',
   ].filter(Boolean).join('\n');
 }
 

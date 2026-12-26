@@ -46,7 +46,7 @@ export function jsonResponse(body: unknown, status: number, extra: Record<string
   });
 }
 
-/** Bọc handler: preflight, chỉ POST, bắt lỗi → JSON. */
+/** Bọc handler: preflight, chỉ POST, bắt lỗi → JSON. Handler trả Response (vd một tệp) thì giữ nguyên, chỉ thêm CORS. */
 export function serveJson(handler: (req: Request) => Promise<unknown>): void {
   Deno.serve(async (req: Request): Promise<Response> => {
     const cors = corsHeaders(req);
@@ -56,6 +56,10 @@ export function serveJson(handler: (req: Request) => Promise<unknown>): void {
     }
     try {
       const body = await handler(req);
+      if (body instanceof Response) {
+        for (const [k, v] of Object.entries(cors)) body.headers.set(k, v);
+        return body;
+      }
       return jsonResponse(body, 200, cors);
     } catch (e) {
       if (e instanceof HttpError) {

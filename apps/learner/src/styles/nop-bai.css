@@ -1,0 +1,56 @@
+/* ---------- Nộp bài (HS), docs/NOP_BAI.md ---------- */
+.ln-nb-list, .ln-nb-body { display: grid; gap: 12px; max-width: 760px; margin: 0 auto; padding: 0 12px 24px; }
+.ln-nb-list .ln-h2, .ln-nb-body .ln-h2 { margin: 6px 0 0; }
+.ln-nb-none { margin: 0; padding: 14px; font-weight: 700; color: var(--k-sub); }
+.ln-nb-box { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 0; border-radius: 20px; background: var(--k-card); box-shadow: 0 4px 0 var(--k-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ln-nb-box:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--k-line); }
+.ln-nb-box:focus-visible, .ln-nb-ways button:focus-visible, .ln-nb-thumbs button:focus-visible, .ln-nb-x:focus-visible, .ln-nb-link:focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+.ln-nb-box__ic { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--k-bg); color: var(--k-sub); }
+.ln-nb-box.is-mo .ln-nb-box__ic { background: var(--k-ok-soft); color: var(--k-ok-dark); }
+.ln-nb-box__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.ln-nb-box__text strong { font-size: 1.15rem; }
+.ln-nb-box__text small { font-size: var(--k-fs-small); color: var(--k-sub); font-weight: 700; }
+.ln-nb-box__go { flex: none; padding: 10px 16px; border-radius: 999px; background: var(--k-ok-dark); color: #fff; font-weight: 800; }
+.ln-nb-state { display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin: 0; padding: 8px 14px; border-radius: 999px; background: var(--k-try-soft); font-weight: 800; }
+.ln-nb-state.is-mo { background: var(--k-ok-soft); color: var(--k-ok-dark); }
+.ln-nb-note { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 18px; background: var(--k-card); box-shadow: 0 3px 0 var(--k-line); }
+.ln-nb-note p { flex: 1; min-width: 0; margin: 0; font-size: 1.1rem; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln-nb-hint { margin: 0; padding: 14px; border-radius: 16px; background: var(--k-star-soft, #fff4cc); font-weight: 700; }
+.ln-nb-compose { display: grid; gap: 12px; padding: 16px; border-radius: 22px; background: var(--k-card); box-shadow: 0 4px 0 var(--k-line); }
+.ln-nb-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.ln-nb-ways button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 116px; padding: 12px 8px; border: 3px dashed var(--k-line); border-radius: 18px; background: var(--k-bg); color: inherit; font: inherit; cursor: pointer; }
+.ln-nb-ways button strong { font-size: 1.08rem; }
+.ln-nb-ways button small { font-size: var(--k-fs-small); color: var(--k-sub); }
+.ln-nb-ways button:disabled { opacity: .6; cursor: default; }
+.ln-nb-ways .is-rec { border-style: solid; border-color: #d64545; color: #b42335; }
+.ln-nb-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ln-nb-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px; border-radius: 16px; background: var(--k-bg); }
+.ln-nb-files img, .ln-nb-fic { flex: none; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--k-card); }
+.ln-nb-fic { display: grid; place-items: center; }
+.ln-nb-files audio { flex: 1 1 220px; min-width: 0; max-width: 100%; }
+.ln-nb-files__name { flex: 1 1 90px; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.ln-nb-x { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--k-card); color: inherit; cursor: pointer; }
+.ln-nb-msg { display: grid; gap: 6px; font-weight: 700; }
+.ln-nb-msg textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 3px solid var(--k-line); border-radius: 14px; background: var(--k-card); color: inherit; font: inherit; resize: vertical; }
+.ln-nb-msg textarea:focus { outline: none; border-color: var(--k-focus); }
+.ln-nb-err { margin: 0; color: #b42335; font-weight: 800; }
+.ln-nb-done { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px; border-radius: 16px; background: var(--k-ok-soft); color: var(--k-ok-dark); font-size: 1.15rem; font-weight: 800; }
+.ln-nb-prog { position: relative; min-height: 56px; border-radius: 18px; background: var(--k-bg); overflow: hidden; display: grid; place-items: center; font-weight: 800; }
+.ln-nb-prog i { position: absolute; inset: 0 auto 0 0; background: var(--k-ok-soft); transition: width .25s; }
+.ln-nb-prog span { position: relative; padding: 8px 12px; text-align: center; }
+.ln-nb-sent { display: grid; gap: 10px; }
+.ln-nb-turn { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: var(--k-card); box-shadow: 0 3px 0 var(--k-line); }
+.ln-nb-turn header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.ln-nb-turn p { margin: 0; overflow-wrap: anywhere; }
+.ln-nb-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ln-nb-thumbs button { display: grid; place-items: center; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 14px; background: var(--k-bg); color: var(--k-sub); overflow: hidden; cursor: pointer; }
+.ln-nb-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.ln-nb-link { justify-self: start; min-height: 44px; padding: 4px 6px; border: 0; background: none; color: var(--k-sub); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ln-nb-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 700; }
+.ln-nb-view { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 72px 16px 16px; background: rgba(16, 22, 42, .82); }
+.ln-nb-view img { max-width: 100%; max-height: calc(100vh - 100px); border-radius: 14px; background: #fff; }
+.ln-nb-view audio { width: min(100%, 480px); }
+.ln-nb-view__x { position: absolute; top: 12px; right: 12px; }
+.ln-nb-view__wait { color: #fff; font-weight: 800; }
+.ln-nb-view .ln-nb-err { padding: 14px; border-radius: 14px; background: #fff; }
+@media (prefers-reduced-motion: reduce) { .ln-nb-prog i { transition: none; } }

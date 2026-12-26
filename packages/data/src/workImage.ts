@@ -12,7 +12,7 @@ function hasDom(): boolean {
   return typeof document !== 'undefined' && typeof Image !== 'undefined';
 }
 
-function blobToDataUrl(b: Blob): Promise<string> {
+export function blobToDataUrl(b: Blob): Promise<string> {
   if (typeof FileReader !== 'undefined') {
     return new Promise((resolve, reject) => {
       const r = new FileReader();

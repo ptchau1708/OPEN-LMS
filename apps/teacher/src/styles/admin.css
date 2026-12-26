@@ -150,3 +150,11 @@
 .ad-slip--card svg { background: #fff; border-radius: 4px; }
 .ad-slip--card .ad-slip__lead { font-size: 17px; }
 @media (max-width: 480px) { .ad-cardlist li { flex-direction: column; align-items: stretch; gap: 0; padding: 4px 12px 8px; } .ad-cardlist li > span { text-align: left; padding-left: 28px; } .ad-cardlist label { min-height: 36px; } }
+
+/* Google Drive chứa bài nộp (pages/admin/Drive.tsx) */
+.ad-drive { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.ad-drive h2, .ad-drive p { margin: 0; }
+.ad-drive__facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.ad-drive__facts dt { font-size: 13px; color: var(--p-muted); }
+.ad-drive__facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ad-drive__bar { display: block; width: min(100%, 420px); }

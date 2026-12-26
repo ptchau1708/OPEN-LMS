@@ -21,6 +21,7 @@ Mỗi dòng có ba nút:
 | Đấu trường | Hết Leo tháp, Đấu 1–1, giải đấu; thẻ **Chơi** ẩn đi |
 | Ôn thi tự luyện | Em không tự chọn bài. **Bài ôn thi thầy/cô giao vẫn làm được** |
 | Thảo luận | Em không đọc, không viết trong phòng, không nhận thông báo của phòng |
+| Nộp bài | Em không thấy hộp nộp bài, không gửi được bài vào hộp. Bài đã nộp vẫn còn ở phía thầy/cô |
 | Ứng dụng học | Ẩn cả góc: trang học và mọi ứng dụng ngoài |
 | Bản đồ tự học | Thẻ **Học** ẩn đi. **Bài được giao vẫn làm được** |
 | Vườn lớp, Tủ đồ | Ẩn trang; em vẫn nhận sao và xu |

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
-import type { RemediationSet, Task } from '@openedu/contracts';
-import { discussionState, MAX_REMEDIATION_TASKS, remediationTask, useClass, useDiscussions, useMyAccess, useOpenApps, usePassport, useRemediationSets, useTodayTasks, useWallet } from '@openedu/data';
+import { dropTodo, type RemediationSet, type Task } from '@openedu/contracts';
+import { discussionState, MAX_REMEDIATION_TASKS, remediationTask, useClass, useDiscussions, useMyAccess, useMyDrops, useOpenApps, usePassport, useRemediationSets, useTodayTasks, useWallet } from '@openedu/data';
 import { Button, Card, Confetti, Icon, Mascot, ProgressBar, SpeakButton, StarCount, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, Avatar, EmptyState, ErrorState } from '../components/Common';
@@ -51,6 +51,7 @@ export default function Home() {
   const writeLeft = writing.filter((x) => x.state === 'todo' || x.state === 'redo').length;
   const apps = useOpenApps(me.classId);
   const ltiCount = apps.toolList.length + apps.pageList.length;
+  const drops = useMyDrops(me.role === 'student' && !!me.classId && can('nop-bai'), false).data?.boxes ?? [];
   const openDisc = (useDiscussions(me.classId).data ?? []).filter((d) => discussionState(d) === 'open').length;
 
   let line = '';
@@ -137,6 +138,7 @@ export default function Home() {
             {me.role === 'student' && can('on-thi') && <QuickTile icon="scroll" label="Ôn thi" color="var(--k-navy)" onClick={() => { sfx.tap(); nav('/on-thi'); }} testId="home-onthi" />}
             {me.classId && can('vuon-lop') && <QuickTile icon="sprout" label="Vườn lớp em" color="var(--k-ok)" onClick={() => { sfx.tap(); nav('/vuon-lop'); }} />}
             {me.classId && can('thao-luan') && <QuickTile icon="team" label="Thảo luận" color="var(--k-sky)" count={openDisc} onClick={() => { sfx.tap(); nav('/thao-luan'); }} testId="home-discuss" />}
+            {drops.length > 0 && <QuickTile icon="upload" label="Nộp bài" color="#c2540a" count={drops.filter(dropTodo).length} countLabel="hộp đang chờ em nộp" onClick={() => { sfx.tap(); nav('/nop-bai'); }} testId="home-nop-bai" />}
             {ltiCount > 0 && <QuickTile icon="puzzle" label="Ứng dụng học" color="var(--k-sea)" onClick={() => { sfx.tap(); nav('/ung-dung'); }} testId="home-lti" />}
           </div>
         ) : null}
@@ -146,12 +148,12 @@ export default function Home() {
   );
 }
 
-function QuickTile({ icon, label, color, count, onClick, testId }: { icon: IconName; label: string; color: string; count?: number; onClick: () => void; testId?: string }) {
+function QuickTile({ icon, label, color, count, countLabel = 'phòng đang mở', onClick, testId }: { icon: IconName; label: string; color: string; count?: number; countLabel?: string; onClick: () => void; testId?: string }) {
   return (
     <button type="button" className="ln-quick__tile" style={{ ['--q' as string]: color } as CSSProperties} onClick={onClick} data-testid={testId}>
       <span className="ln-quick__icon" aria-hidden="true"><Icon name={icon} size={26} /></span>
       <span className="ln-quick__label">{label}</span>
-      {count ? <span className="ln-quick__count" aria-label={`${count} phòng đang mở`}>{count}</span> : null}
+      {count ? <span className="ln-quick__count" aria-label={`${count} ${countLabel}`}>{count}</span> : null}
     </button>
   );
 }

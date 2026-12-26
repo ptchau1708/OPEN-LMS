@@ -78,6 +78,8 @@ Phụ huynh chỉ thấy **con mình**, và chỉ những mục lớp cho xem. M
 ## 6. Câu hỏi thường gặp
 - **Chưa thấy con trong tài khoản?** Kiểm tra lại mã liên kết, hoặc nhắn **GVCN** cấp mã mới.
 - **Không thấy bài viết / TT27 của con?** Thầy/cô chưa duyệt hoặc chưa chốt. Phụ huynh sẽ nhận thông báo khi có.
+- **Ảnh, ghi âm con nộp ở *Nộp bài* lưu ở đâu?** Ở tài khoản Google Drive do nhà trường quản lí, không công khai. Con, thầy cô dạy lớp và quản trị trường xem được. Không
+  muốn con nộp theo cách này, hoặc muốn xoá bài: nhắn **GVCN**.
 - **Con quên mật khẩu?** Nhắn GVCN in phiếu mới. Con không cần tự đổi mật khẩu.
 - **Máy dùng chung trong nhà?** Tin thông báo ghi kèm tên người nhận. Đăng xuất thì máy thôi nhận thông báo của tài khoản đó.
 - **An toàn**: nhà trường **không bao giờ hỏi mật khẩu** qua điện thoại hay tin nhắn. Không gửi mật khẩu cho người khác.

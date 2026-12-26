@@ -64,6 +64,7 @@ export const NAV: NavItem[] = [
   { group: 'giao', to: '/de-kiem-tra', feature: 'de-kiem-tra', label: 'Đề kiểm tra', icon: 'check', color: C.red, match: /^\/de-kiem-tra/, keywords: 'kiem tra ma tran ra de' },
   { group: 'giao', to: '/bai-viet', feature: 'bai-viet', label: 'Bài viết', icon: 'pencil', color: C.orange, match: /^\/bai-viet/, keywords: 'tap lam van viet doan' },
   { group: 'giao', to: '/cham-bai', label: 'Chấm bài', icon: 'eye', color: C.amber, match: /^\/cham-bai/, badge: 'review', keywords: 'duyet bai cham ai' },
+  { group: 'giao', to: '/nop-bai', feature: 'nop-bai', label: 'Hộp nộp bài', icon: 'image', color: C.cyan, match: /^\/nop-bai/, keywords: 'nop bai hop nop bai anh pdf mp3 am thanh ghi am google drive thu bai tim bai' },
   { group: 'giao', to: '/bai-nop', label: 'Bài nộp & lưu trữ', icon: 'upload', color: C.slate, match: /^\/bai-nop/, keywords: 'tai bai lam ca lop xoa bai nop bang cham dung luong luu tru zip' },
   { group: 'giao', to: '/rubric', label: 'Tiêu chí chấm', icon: 'settings', color: C.slate, keywords: 'rubric thang diem' },
   { group: 'lop', to: '/lop', label: 'Lớp học', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so' },

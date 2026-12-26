@@ -62,6 +62,8 @@ export function buildCsp(env, opts = {}) {
   // Google Classroom (docs/CAU_NOI_VNEDU_CLASSROOM.md): chỉ app giáo viên, chỉ khi có VITE_GOOGLE_CLIENT_ID.
   const google = opts.app === 'teacher' && !!(env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
   if (google) connect.push('https://accounts.google.com', 'https://classroom.googleapis.com');
+  // Nộp bài: tệp của học sinh đi thẳng lên Google Drive của trường; ở trang quản trị là lần gửi thử (docs/NOP_BAI.md).
+  if (supa && (opts.app === 'learner' || opts.app === 'teacher')) connect.push('https://www.googleapis.com');
   connect.push(...extra('CSP_EXTRA_CONNECT'));
   // Trang được phép nhúng do GV / quản trị quản lí trong app (v2.embed_sites) nên khung nhúng mở cho mọi https;
   // app tự kiểm danh sách trước khi tạo khung. EMBED_FRAME_ORIGINS chỉ còn là danh sách có sẵn.
