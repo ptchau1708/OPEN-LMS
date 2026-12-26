@@ -6,6 +6,7 @@ import { Layout } from './components/Layout';
 import { FocusGradeProvider } from './lib/focusGrade';
 import { MediaUploadProvider } from '@openedu/activity-engine/media';
 import { Empty, Loading } from './components/common';
+import { useSiteApply } from './components/Site';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Lessons } from './pages/Lessons';
@@ -70,11 +71,17 @@ const Certificates = lazy(() => import('./pages/arena/Certificates'));
 const NopBai = lazy(() => import('./pages/nopbai/NopBai'));
 const HopNopBai = lazy(() => import('./pages/nopbai/HopNopBai'));
 const Waiting = lazy(() => import('./pages/Waiting'));
+const QuanTri = lazy(() => import('./pages/admin/quantri/BangQuanTri'));
+const NoiDung = lazy(() => import('./pages/admin/quantri/NoiDung'));
+const GiaoDien = lazy(() => import('./pages/admin/quantri/GiaoDien'));
+const DanhMuc = lazy(() => import('./pages/admin/quantri/DanhMuc'));
+const NhatKy = lazy(() => import('./pages/admin/quantri/NhatKy'));
 const AdminSignups = lazy(() => import('./pages/admin/Signups'));
 const ForcedChange = lazy(() => import('./pages/Password').then((m) => ({ default: m.ForcedChange })));
 
 export function App() {
   const me = useCurrentUser();
+  useSiteApply();
   const staff = !me.data?.approval && (me.data?.role === 'teacher' || me.data?.role === 'admin');
   useEmbedOriginsSync(setEmbedOrigins, staff);
   const uploader = useMediaUploader();
@@ -149,6 +156,11 @@ export function App() {
         <Route path="trang-hoc" element={<Suspense fallback={<Loading />}><ClassPages user={user} /></Suspense>} />
         <Route path="ung-dung-cua-toi" element={user.role === 'admin' ? <Navigate to="/quan-tri/ung-dung" replace /> : <Suspense fallback={<Loading />}><ConnectApps mine /></Suspense>} />
         <Route path="xuat-nhap" element={<Suspense fallback={<Loading />}><BridgePage user={user} /></Suspense>} />
+        <Route path="quan-tri" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><QuanTri /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/noi-dung" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><NoiDung /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/giao-dien" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><GiaoDien /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/danh-muc" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><DanhMuc /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/nhat-ky" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><NhatKy /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/lop" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminClasses /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminUsers /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/duyet-tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminSignups /></Suspense> : <AdminOnly />} />

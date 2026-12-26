@@ -1,11 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+// Danh sách câu chữ của hai app cho trang Quản trị → Giao diện → Sửa chữ.
+// @ts-expect-error tệp .mjs không có khai báo kiểu
+import { chuGoc } from '../../tools/chu-goc.mjs';
 
 export default defineConfig({
   envDir: '../..',
   plugins: [
     react(),
+    chuGoc(),
     // Cài lên điện thoại / máy tính như một app (Màn hình chính) + nhận thông báo đẩy (oe-sw-push.js, SQL 23).
     // Chỉ lưu sẵn trang chính + icon (nhẹ); mã JS tải qua mạng như bình thường (app giáo viên cần mạng).
     VitePWA({

@@ -39,7 +39,7 @@ export default function AdminUsers() {
   const homeless = everyone.filter((u) => u.role === 'student' && !u.classId).length;
   const cls = classes.find((c) => c.id === classId) ?? (classId === NONE ? undefined : classes[0]);
   const finding = search.trim().length > 0;
-  const rows = everyone.filter((u) => u.role === tab && (finding
+  const rows = everyone.filter((u) => (u.role === tab || (tab === 'teacher' && u.role === 'admin')) && (finding
     ? matchesSearch(`${u.name} ${u.username ?? ''}`, search)
     : tab !== 'student' || (cls ? u.classId === cls.id : !u.classId)))
     .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
@@ -85,7 +85,7 @@ export default function AdminUsers() {
                 {rows.map((u) => (
                   <tr key={u.id} className={cx(u.locked && 'is-locked', picked.has(u.id) && 'is-picked')} data-testid={`user-${u.username ?? u.id}`}>
                     {tab === 'student' ? <td className="ad-pick"><input type="checkbox" aria-label={`Chọn ${u.name}`} checked={picked.has(u.id)} onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(u.id)) n.delete(u.id); else n.add(u.id); return n; })} /></td> : null}
-                    <td>{u.name}{u.locked ? <> <span className="tc-chip tc-chip--warn">Đang khoá</span></> : null}</td>
+                    <td>{u.name}{u.role === 'admin' ? <> <span className="tc-chip">Quản trị</span></> : null}{u.locked ? <> <span className="tc-chip tc-chip--warn">Đang khoá</span></> : null}</td>
                     <td><code className="ad-code">{u.username}</code></td>
                     {tab === 'student' && finding ? <td>{u.className ?? <span className="tc-muted">Chưa xếp lớp</span>}</td> : null}
                     {tab === 'teacher' ? <td>{[...(u.classIds ?? []).map((id) => className(id)), ...(u.coClassIds ?? []).map((id) => className(id) && `${className(id)} (cùng dạy)`)].filter(Boolean).join(', ') || <span className="tc-muted">–</span>}</td> : null}

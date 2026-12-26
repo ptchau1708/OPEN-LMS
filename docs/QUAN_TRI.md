@@ -1,0 +1,62 @@
+# Trang quản trị (SQL 47)
+
+Quản trị trường sửa được giao diện, chữ, thực đơn, nội dung, người dùng của cả hai app ngay trên màn hình, không cần đụng tới mã nguồn.
+Đổi nhầm thì **Hoàn tác**; xoá nhầm thì **Khôi phục** từ thùng rác.
+
+App giáo viên, đăng nhập tài khoản quản trị → nhóm **Quản trị** cuối thanh bên → **Bảng quản trị**.
+Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) mục 2.
+
+## Sửa được gì, ở đâu
+| Muốn sửa | Trang |
+|---|---|
+| Tên ứng dụng, logo, dòng chữ nhỏ, màu hai app, lời nhắn trang đăng nhập | **Giao diện → Tên, logo, màu** |
+| Dòng tin đầu trang cho học sinh, giáo viên, phụ huynh, trang đăng nhập; hẹn giờ hiện và tắt | **Giao diện → Bảng tin** |
+| Thanh bên app giáo viên: đổi tên, xếp lại, ẩn, đổi nhóm, thêm nhóm, thêm liên kết | **Giao diện → Thực đơn giáo viên** |
+| Thanh dưới và các ô ở góc lớp của học sinh; thêm ô mở trang web khác | **Giao diện → Trang nhà học sinh** |
+| Một câu chữ bất kì trên màn hình | **Giao diện → Sửa chữ** |
+| Bài giảng, câu hỏi, gói, bài đọc, đề, bài giao, bài viết, trang học, thảo luận, hộp nộp bài… của mọi thầy cô | **Nội dung toàn trường** |
+| Món đồ (tên, giá, bán hay không); huy hiệu (tên, cách nhận, mốc, trao hay không) | **Cửa hàng, huy hiệu** |
+| Tài khoản: tên, lớp, khoá, mật khẩu, **vai trò giáo viên ↔ quản trị** | **Tài khoản** |
+| Lớp, chủ nhiệm, thầy cô cùng dạy | **Quản lí lớp** |
+| Ai được dùng chức năng, ứng dụng nào | **Phân quyền** ([PHAN_QUYEN.md](PHAN_QUYEN.md)) |
+| Môn, mạch, kĩ năng | **Danh mục kĩ năng** |
+| Năm học, học kì, tên môn | **Năm học & kì** |
+| Xem ai đã đổi gì, hoàn tác, khôi phục, xem lỗi app | **Nhật ký, thùng rác** |
+
+## Quy tắc
+- **Ẩn khác với khoá.** Ẩn một mục trên thực đơn chỉ cho gọn: vẫn mở được bằng Ctrl+K hoặc bằng địa chỉ. Muốn khoá hẳn thì dùng *Phân quyền*.
+- Bảng quản trị và các mục nhóm Quản trị không ẩn được; *Nhà* và *Tôi* ở app học sinh cũng vậy, để không ai bị kẹt.
+- Địa chỉ trong mục tự thêm phải bắt đầu bằng `https://` (hoặc `/` nếu là trang trong app).
+- **Sửa chữ** khớp nguyên cả cụm: đổi "Nộp bài" không làm thay đổi "Nộp bài viết". Câu có tên hoặc số ở giữa được app ghép từ nhiều mảnh, chép đúng mảnh chữ
+  đang thấy rồi thêm bằng tay. Nội dung thầy cô soạn thì sửa ở trang soạn.
+- Đổi giá: học sinh đã đổi quà rồi không bị trừ thêm. Ngừng bán hoặc thôi trao: em đã có vẫn giữ.
+- Quản trị xem và sửa được cả câu hỏi, gói thầy cô để riêng.
+- Máy đang mở app thấy giao diện mới sau vài phút, hoặc ngay khi tải lại trang.
+
+## Xoá, khôi phục
+- Xoá ở *Nội dung toàn trường* đưa cả mục và dữ liệu đi kèm (lượt học, bài kiểm tra, ý kiến…) vào thùng rác **60 ngày**. App nói rõ sẽ xoá theo những gì trước khi xoá.
+- Khôi phục trả lại đủ như cũ, giữ nguyên mã nên liên kết cũ vẫn mở được.
+- Hộp nộp bài còn bài trên Google Drive, tiêu chí đang dùng để chấm: không xoá được cho tới khi gỡ phần đó.
+- Xoá ở các trang soạn của giáo viên vẫn như trước, **không** qua thùng rác.
+- Nhật ký giữ 400 ngày. Mục đã được sửa tiếp sau đó thì không hoàn tác đè lên, app báo để thầy/cô sửa tay.
+
+## Không làm ở đây
+| Việc | Làm ở đâu |
+|---|---|
+| Thêm chức năng mới, đổi cách tính điểm | Sửa mã nguồn |
+| Tên, biểu tượng app đã cài trên điện thoại | Cố định là OPEN-EDU (nằm trong bản dựng) |
+| Xoá hẳn tài khoản | Khoá tài khoản; cần xoá hẳn thì vào Supabase → Authentication |
+| Tin nhắn riêng phụ huynh – giáo viên | Không hiện ở trang quản trị |
+| Sửa thẳng từng bảng dữ liệu | Supabase → Table Editor |
+
+## Cài đặt
+Supabase → **SQL Editor** → dán `supabase/migrations/20261227000001_v2_trang_quan_tri.sql` (**SQL 47**) → **Run**. Cần SQL 1–46. Chạy lại được.
+Chưa chạy thì hai app vẫn chạy như trước, chỉ các trang quản trị mới báo cần SQL 47. Không cần triển khai lại hàm máy chủ.
+
+## Bên trong
+- `v2.site_settings` (khoá: `brand`, `banners`, `menuGv`, `menuHs`, `words`; cửa hàng và huy hiệu ghi thẳng vào `shop_items`, `badges`), `v2.admin_log` (nhật ký kèm gói khôi phục).
+  Hai bảng không đọc, ghi trực tiếp được; mọi việc qua hàm `admin_*`, hàm nào cũng kiểm vai trò quản trị.
+- `site_info()` là phần hai app đọc. Người chưa đăng nhập chỉ nhận tên, logo, màu, bảng tin của trang đăng nhập và phần sửa chữ. Mỗi vai trò chỉ nhận bảng tin gửi cho mình.
+- Danh sách loại nội dung và cột sửa nhanh: `v2_private.content_kinds()` trong SQL, `CONTENT_KINDS` trong `packages/contracts/src/site.ts`. Thêm loại mới thì thêm cả hai (có kiểm thử đối chiếu).
+- Câu chữ cho *Sửa chữ* lấy tự động từ mã nguồn lúc dựng app: `tools/chu-goc.mjs`. Việc thay chữ: `packages/data/src/site/words.ts`. Vùng có `data-chu-goc` không bị thay.
+- Kiểm thử: `supabase/tests/database/quan_tri.test.sql`, `packages/data/src/__tests__/site.test.ts`, `e2e/quan-tri.spec.ts`, `tools/chu-goc.test.mjs`.

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Profile } from '@openedu/contracts';
-import { handoffTo, useClasses, useDataSource, useDemoUsers, useSignIn, useSignOut } from '@openedu/data';
+import { handoffTo, useClasses, useDataSource, useDemoUsers, useSignIn, useSignOut, useSite } from '@openedu/data';
 import { learnerBase } from '../lib/env';
 import { Avatar, Btn, ErrorNote, Field } from '../components/common';
-import { Brand } from '../components/Layout';
+import { Banners, Brand } from '../components/Site';
 
 const QUICK = ['cothu', 'colan', 'cohoa', 'thaynam', 'admin'];
 
 export function Login({ wrongRole }: { wrongRole: Profile | null }) {
   const ds = useDataSource();
   const signIn = useSignIn();
+  const note = useSite().brand?.loginNote?.trim();
   const signOut = useSignOut();
   const demo = useDemoUsers();
   const classes = useClasses();
@@ -30,7 +31,9 @@ export function Login({ wrongRole }: { wrongRole: Profile | null }) {
     <div className="tc-app theme-pro tc-login">
       <div className="tc-login__card">
         <Brand />
+        <Banners who="dang-nhap" />
         <h1>Đăng nhập</h1>
+        {note ? <p className="tc-login__note" data-testid="login-note">{note}</p> : null}
         <p className="tc-muted">Soạn bài giảng tương tác, giao bài và điều khiển lớp học trực tiếp.</p>
         <p className="tc-muted">Có thể đăng nhập ở <a href={learnerBase()}>trang đăng nhập chung</a> — hệ thống tự chuyển đúng chỗ.</p>
         {wrongRole && moving ? (

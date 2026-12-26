@@ -1,9 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
-import { isDemoMode, useClasses, useCurrentUser, useDemoUsers, useSignIn } from '@openedu/data';
+import { brandName, isDemoMode, useClasses, useCurrentUser, useDemoUsers, useSignIn, useSite } from '@openedu/data';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { Avatar, LoadingScreen } from '../components/Common';
+import { Banners } from '../components/SiteBits';
 import { errText } from '../lib/util';
 import { takeFrom } from '../lib/deepLink';
 
@@ -15,6 +16,8 @@ export default function Login() {
   const loc = useLocation();
   // Link bài thầy/cô gửi: đăng nhập xong vào thẳng bài (nhớ cả khi trang tải lại).
   const [from] = useState(() => takeFrom(loc.state));
+  const brand = useSite().brand;
+  const name = brandName(brand);
   const demo = isDemoMode();
   const signIn = useSignIn();
   const [showForm, setShowForm] = useState(!demo);
@@ -38,14 +41,16 @@ export default function Login() {
   return (
     <div className="ln-login">
       <header className="ln-login__hero">
-        <div className="ln-login__mascot"><Mascot id="nghe" mood="wave" size={150} animate title="Nghé Tí" /></div>
+        <div className="ln-login__mascot">{brand?.logo ? <img className="ln-login__logo" src={brand.logo} alt="" /> : <Mascot id="nghe" mood="wave" size={150} animate title="Nghé Tí" />}</div>
         <div>
-          <h1 className="ln-logo" aria-label="OPEN-EDU">
-            {'OPEN-EDU'.split('').map((c, i) => <span key={i} style={{ color: `var(${LOGO_COLORS[i % LOGO_COLORS.length]})` }}>{c}</span>)}
+          <h1 className={`ln-logo${name.length > 10 ? ' ln-logo--dai' : ''}`} aria-label={name}>
+            {[...name.normalize('NFC')].map((c, i) => (c === ' ' ? ' ' : <span key={i} style={{ color: `var(${LOGO_COLORS[i % LOGO_COLORS.length]})` }}>{c}</span>))}
           </h1>
-          <p className="ln-login__sub">Góc học tập của em</p>
+          <p className="ln-login__sub">{brand?.tagHs?.trim() || 'Góc học tập của em'}</p>
         </div>
       </header>
+      <Banners who="dang-nhap" />
+      {brand?.loginNote?.trim() ? <p className="ln-login__note" data-testid="login-note">{brand.loginNote}</p> : null}
 
       {demo && !showForm && <DemoPicker onPick={(u) => go(u.username ?? '', '123456', u.id)} busyId={busyId} />}
 

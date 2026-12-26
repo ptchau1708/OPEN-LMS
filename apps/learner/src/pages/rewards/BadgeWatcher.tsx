@@ -3,16 +3,16 @@
  * Tải lười từ App.tsx. Chờ màn mở khóa linh vật / bài học xong mới hiện.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { BADGE_BY_ID, BADGE_CATEGORIES, type UserBadge } from '@openedu/contracts';
-import { useCurrentUser, useEvaluateBadges, useMarkBadgesSeen, useWallet } from '@openedu/data';
+import { BADGE_CATEGORIES, badgeRows, type SiteBadgeRow, type UserBadge } from '@openedu/contracts';
+import { useCurrentUser, useEvaluateBadges, useMarkBadgesSeen, useSite, useWallet } from '@openedu/data';
 import { BadgeArt, Button, Confetti, Icon, SpeakButton, sfx } from '@openedu/ui';
 import { useUi } from '../../lib/store';
 import { resolveSettings } from '../../lib/util';
 import '@openedu/ui/rewards.css';
 import '../../styles/rewards.css';
 
-export function badgeView(b: UserBadge) {
-  const def = BADGE_BY_ID[b.badgeId];
+export function badgeView(b: UserBadge, set?: SiteBadgeRow[]) {
+  const def = badgeRows(set).find((d) => d.id === b.badgeId);
   const cat = BADGE_CATEGORIES.find((c) => c.id === (def?.category ?? 'cua-co'));
   return {
     title: b.title ?? def?.title ?? 'Huy hiệu',
@@ -28,6 +28,7 @@ export default function BadgeWatcher() {
   const me = useCurrentUser().data;
   const isStudent = me?.role === 'student';
   const stars = useWallet(isStudent ? me?.id : undefined).data?.stars;
+  const set = useSite().badges;
   const evaluate = useEvaluateBadges();
   const seen = useMarkBadgesSeen();
   const hold = useUi((s) => s.holdUnlocks);
@@ -47,7 +48,7 @@ export default function BadgeWatcher() {
   const cur = !hold && !mascotQueue ? queue[0] : undefined;
   useEffect(() => { if (cur) sfx.fanfare(); }, [cur?.id]);
   if (!cur || !me) return null;
-  const v = badgeView(cur);
+  const v = badgeView(cur, set);
   const reduced = resolveSettings(me).reducedMotion;
   const close = () => { seen.mutate({ userId: me.id, ids: [cur.id] }); setQueue((q) => q.slice(1)); };
   const teacher = cur.badgeId === 'cua-co';

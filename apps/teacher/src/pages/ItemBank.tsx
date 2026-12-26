@@ -160,6 +160,23 @@ export default function ItemBank() {
    * Mở câu trong danh sách. Danh sách không kèm đáp án nên tải câu đầy đủ trước; không tải được thì báo lỗi,
    * KHÔNG mở khung sửa — sửa câu thiếu đáp án rồi lưu là mất đáp án cũ.
    */
+  // ?cau=…, ?sua-goi=…: mở thẳng một câu, một gói để sửa (vd từ Quản trị → Nội dung toàn trường).
+  const wantItem = params.get('cau');
+  const wantPack = params.get('sua-goi');
+  const dropParam = (k: string) => setParams((p) => { const n = new URLSearchParams(p); n.delete(k); return n; }, { replace: true });
+  useEffect(() => {
+    if (!wantItem) return;
+    dropParam('cau');
+    void ds.getItem(wantItem).then((it) => (it ? setOpen({ item: it, mode: 'edit' }) : setToast({ text: 'Không tìm thấy câu này. Có thể câu vừa bị xoá.', error: true })), () => setToast({ text: 'Chưa mở được câu này. Thầy/cô thử lại nhé.', error: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantItem]);
+  useEffect(() => {
+    if (!wantPack || !packs.data) return;
+    dropParam('sua-goi');
+    const p = packs.data.find((x) => x.id === wantPack);
+    if (p) setPack({ pack: p }); else setToast({ text: 'Không tìm thấy gói này. Có thể gói vừa bị xoá.', error: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantPack, packs.data]);
   const openFull = async (it: Item, mode: 'view' | 'edit') => {
     setConfirm(false);
     save.reset();

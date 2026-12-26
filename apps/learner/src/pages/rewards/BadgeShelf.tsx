@@ -1,7 +1,7 @@
 /** Kệ huy hiệu (trang Tôi): huy hiệu đã có sáng màu; chưa có hiện xám + gợi ý cách đạt. */
 import { useState } from 'react';
-import { BADGES, BADGE_CATEGORIES, type BadgeDef, type UserBadge } from '@openedu/contracts';
-import { useBadgeShelf } from '@openedu/data';
+import { BADGE_CATEGORIES, badgeRows, type BadgeDef, type UserBadge } from '@openedu/contracts';
+import { useBadgeShelf, useSite } from '@openedu/data';
 import { BadgeArt, Icon, ProgressBar, Sheet, SpeakButton, sfx } from '@openedu/ui';
 import { badgeView } from './BadgeWatcher';
 import { dayLabel } from '../../lib/util';
@@ -12,6 +12,7 @@ type Open = { kind: 'earned'; b: UserBadge } | { kind: 'locked'; d: BadgeDef; va
 
 export default function BadgeShelf({ userId }: { userId: string }) {
   const q = useBadgeShelf(userId);
+  const set = useSite().badges;
   const [open, setOpen] = useState<Open | null>(null);
   if (q.isPending) return <div className="ln-skeleton-list"><i /><i /></div>;
   if (q.isError || !q.data) return <p className="k-muted">Chưa tải được huy hiệu. Em thử lại sau nhé.</p>;
@@ -19,17 +20,19 @@ export default function BadgeShelf({ userId }: { userId: string }) {
   const byId = new Map(earned.map((b) => [b.badgeId, b]));
   const prog = new Map(q.data.progress.map((p) => [p.badgeId, p]));
   const teacher = earned.filter((b) => b.badgeId === 'cua-co');
-  const count = BADGES.filter((d) => byId.has(d.id)).length;
+  // Huy hiệu quản trị đã tắt chỉ còn hiện với em đã nhận.
+  const defs = badgeRows(set).filter((d) => d.active || byId.has(d.id));
+  const count = defs.filter((d) => byId.has(d.id)).length;
 
   return (
     <div className="ln-shelf">
-      <p className="ln-shelf__count"><Icon name="trophy" size={22} /> <span>Em có <strong>{count + teacher.length}</strong> huy hiệu · còn {BADGES.length - count} huy hiệu đang chờ em</span></p>
+      <p className="ln-shelf__count"><Icon name="trophy" size={22} /> <span>Em có <strong>{count + teacher.length}</strong> huy hiệu · còn {defs.length - count} huy hiệu đang chờ em</span></p>
       {teacher.length > 0 && (
         <div className="ln-shelf__row">
           <h3 className="ln-shelf__cat" style={{ color: BADGE_CATEGORIES[7].color }}>Huy hiệu của thầy/cô</h3>
           <div className="ln-shelf__grid">
             {teacher.map((b) => {
-              const v = badgeView(b);
+              const v = badgeView(b, set);
               return (
                 <button key={b.id} type="button" className="ln-shelf__item is-on" onClick={() => { sfx.tap(); setOpen({ kind: 'earned', b }); }}>
                   <BadgeArt glyph={v.glyph} color={v.color} tier={v.tier} size={76} />
@@ -42,7 +45,7 @@ export default function BadgeShelf({ userId }: { userId: string }) {
       )}
       {BADGE_CATEGORIES.filter((c) => c.id !== 'cua-co').map((c) => {
         // Huy hiệu đã có xếp trước; trên điện thoại mỗi kệ là một hàng vuốt ngang.
-        const list = BADGES.filter((d) => d.category === c.id).sort((x, y) => Number(byId.has(y.id)) - Number(byId.has(x.id)));
+        const list = defs.filter((d) => d.category === c.id).sort((x, y) => Number(byId.has(y.id)) - Number(byId.has(x.id)));
         const got = list.filter((d) => byId.has(d.id)).length;
         return (
         <div key={c.id} className="ln-shelf__row">
@@ -64,9 +67,9 @@ export default function BadgeShelf({ userId }: { userId: string }) {
         </div>
         );
       })}
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.kind === 'earned' ? badgeView(open.b).title : open ? 'Huy hiệu đang chờ em' : ''}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.kind === 'earned' ? badgeView(open.b, set).title : open ? 'Huy hiệu đang chờ em' : ''}>
         {open?.kind === 'earned' && (() => {
-          const v = badgeView(open.b);
+          const v = badgeView(open.b, set);
           return (
             <div className="ln-badge-detail">
               <BadgeArt glyph={v.glyph} color={v.color} tier={v.tier} size={150} />

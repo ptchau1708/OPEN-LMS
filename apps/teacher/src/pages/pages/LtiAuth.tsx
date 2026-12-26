@@ -9,7 +9,7 @@ import { useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { useLtiAuthorize, useSignOut } from '@openedu/data';
 import { Btn, ErrorNote, Loading } from '../../components/common';
-import { Brand } from '../../components/Layout';
+import { Brand } from '../../components/Site';
 import { dropAllDrafts } from '../../lib/draft';
 
 const KEEP = ['scope', 'response_type', 'response_mode', 'prompt', 'client_id', 'redirect_uri', 'login_hint', 'lti_message_hint', 'state', 'nonce'];

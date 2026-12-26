@@ -7,9 +7,9 @@ import { useNavigate } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
 import type { Profile } from '@openedu/contracts';
 import { SUBJECTS } from '@openedu/contracts';
-import { useDataSource, useLessons, useMyAccess } from '@openedu/data';
+import { useDataSource, useLessons, useMyAccess, useSite } from '@openedu/data';
 import { Icon, type IconName } from '@openedu/ui';
-import { C, NAV, NAV_GROUPS, fold, pathOpen, tint } from '../lib/nav';
+import { buildNav, C, NAV, NAV_GROUPS, fold, pathOpen, tint } from '../lib/nav';
 import { useClasses } from '../lib/focusGrade';
 import { useTodayWork } from '../lib/todayWork';
 import { cx } from '../lib/format';
@@ -50,6 +50,7 @@ export function CommandPalette({ user, open, onClose }: { user: Profile; open: b
   const listRef = useRef<HTMLUListElement>(null);
   const work = useTodayWork();
   const { can } = useMyAccess();
+  const menu = useSite().menuGv;
   const classes = useClasses(user.role === 'admin' ? undefined : user.id);
   const clsList = useMemo(() => (open ? (classes.data ?? []).slice(0, 8) : []), [open, classes.data]);
   const studentQs = useQueries({ queries: clsList.map((c) => ({ queryKey: ['students', c.id] as const, queryFn: () => ds.listStudents(c.id), enabled: open })) });
@@ -73,8 +74,10 @@ export function CommandPalette({ user, open, onClose }: { user: Profile; open: b
     if (w.attendanceTodo) todo.push({ id: 'w-att', group: 'Việc cần làm', label: 'Điểm danh hôm nay', icon: 'clock', to: '/diem-danh', hay: 'diem danh hom nay' });
     out.push(...todo);
     ACTIONS.forEach((a) => out.push({ id: `a-${a.to}`, group: 'Thao tác nhanh', label: a.label, icon: a.icon, to: a.to, hay: fold(`${a.label} ${a.keywords}`) }));
-    NAV.forEach((i) => {
-      const section = NAV_GROUPS.find((g) => g.id === i.group)?.label ?? '';
+    // Tên mục theo thực đơn quản trị đặt; mục đã ẩn khỏi thanh bên vẫn tìm được ở đây.
+    const shown = buildNav(menu);
+    [...shown.items.filter((i) => !i.ext), ...NAV.filter((n) => !shown.items.some((i) => i.to === n.to))].forEach((i) => {
+      const section = [...shown.groups, ...NAV_GROUPS].find((g) => g.id === i.group)?.label ?? '';
       if (user.role === 'admin' ? i.teacher : i.admin) return;
       out.push({ id: `p-${i.to}`, group: 'Trang', label: i.label, sub: section || undefined, icon: i.icon, color: i.color, to: i.to, hay: fold(`${i.label} ${i.keywords ?? ''} ${section}`) });
     });
@@ -82,7 +85,7 @@ export function CommandPalette({ user, open, onClose }: { user: Profile; open: b
     studentQs.forEach((sq, i) => (sq.data ?? []).forEach((s) => out.push({ id: `s-${s.id}`, group: 'Học sinh', label: s.name, sub: `Lớp ${clsList[i]?.name ?? ''}`, icon: 'user', color: C.cyan, to: `/hoc-sinh/${s.id}`, hay: fold(`${s.name} hoc sinh ${clsList[i]?.name ?? ''}`) })));
     (lessons.data ?? []).slice(0, 200).forEach((l) => out.push({ id: `l-${l.id}`, group: 'Bài giảng', label: l.title, sub: `${(SUBJECTS[l.subject] ?? SUBJECTS.khac).name} · lớp ${l.grade}`, icon: 'book', color: C.indigo, to: `/bai-giang/${l.id}`, hay: fold(`${l.title} ${(SUBJECTS[l.subject] ?? SUBJECTS.khac).name} lop ${l.grade}`) }));
     return out.filter((e) => pathOpen(e.to, can));
-  }, [open, work.total, clsList, studentQs, lessons.data, user.role, can]);
+  }, [open, work.total, clsList, studentQs, lessons.data, user.role, can, menu]);
 
   const results = useMemo(() => {
     const f = fold(q);

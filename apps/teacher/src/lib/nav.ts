@@ -3,7 +3,7 @@
  * Mỗi mục có một màu riêng — dùng cho ô biểu tượng trên thanh bên và ô biểu tượng ở đầu trang.
  * Dùng chung cho thanh bên, đầu trang (PageHead) và ô tìm nhanh (Ctrl+K).
  */
-import type { TeacherFeature } from '@openedu/contracts';
+import { arrangeMenu, type SiteMenuGv, type TeacherFeature } from '@openedu/contracts';
 import type { IconName } from '@openedu/ui';
 
 export interface NavItem {
@@ -15,8 +15,10 @@ export interface NavItem {
   end?: boolean;
   /** Mẫu đường dẫn để tô sáng mục (trang con). */
   match?: RegExp;
-  /** Nhóm trên thanh bên; không có = luôn hiện trên cùng. */
-  group?: NavGroupId;
+  /** Nhóm trên thanh bên; không có = luôn hiện trên cùng. Quản trị thêm được nhóm mới (docs/QUAN_TRI.md). */
+  group?: string;
+  /** Mục quản trị tự thêm, mở trang web khác. */
+  ext?: boolean;
   admin?: boolean;
   /** Mục chỉ dành cho giáo viên (quản trị có trang riêng tương đương). */
   teacher?: boolean;
@@ -79,6 +81,11 @@ export const NAV: NavItem[] = [
   { group: 'vui', to: '/vuon-lop', feature: 'vuon-lop', label: 'Vườn lớp & huy hiệu', icon: 'star', color: C.lime, keywords: 'huy hieu sao vuon' },
   { group: 'bao-cao', to: '/bao-cao', feature: 'bao-cao', label: 'Báo cáo', icon: 'map', color: C.sky, match: /^\/bao-cao(?!-bai-giao)/, keywords: 'bao cao truong khoi' },
   { group: 'bao-cao', to: '/xuat-nhap', feature: 'xuat-nhap', label: 'Xuất / nhập dữ liệu', icon: 'upload', color: C.slate, keywords: 'excel vnedu classroom xuat nhap' },
+  { group: 'quan-tri', to: '/quan-tri', label: 'Bảng quản trị', icon: 'home', color: C.sky, end: true, admin: true, keywords: 'quan tri admin bang dieu khien control tong quan toan quyen' },
+  { group: 'quan-tri', to: '/quan-tri/noi-dung', label: 'Nội dung toàn trường', icon: 'book', color: C.indigo, admin: true, keywords: 'quan tri sua xoa bai giang cau hoi goi bai giao de cua moi giao vien' },
+  { group: 'quan-tri', to: '/quan-tri/giao-dien', label: 'Giao diện', icon: 'image', color: C.pink, admin: true, keywords: 'quan tri ten logo mau thuong hieu bang tin thuc don menu sua chu trang nha' },
+  { group: 'quan-tri', to: '/quan-tri/danh-muc', label: 'Cửa hàng, huy hiệu', icon: 'gift', color: C.amber, admin: true, keywords: 'quan tri gia xu mon do huy hieu moc danh muc' },
+  { group: 'quan-tri', to: '/quan-tri/nhat-ky', label: 'Nhật ký, thùng rác', icon: 'clock', color: C.teal, admin: true, keywords: 'quan tri lich su hoan tac khoi phuc thung rac loi app' },
   { group: 'quan-tri', to: '/quan-tri/duyet-tai-khoan', label: 'Duyệt tài khoản', icon: 'check', color: C.green, admin: true, badge: 'signups', keywords: 'quan tri duyet dang ky nguoi moi cho duyet' },
   { group: 'quan-tri', to: '/quan-tri/lop', label: 'Quản lí lớp', icon: 'team', color: C.indigo, admin: true, keywords: 'quan tri tao lop' },
   { group: 'quan-tri', to: '/quan-tri/tai-khoan', label: 'Tài khoản', icon: 'user', color: C.indigo, admin: true, keywords: 'quan tri tai khoan mat khau' },
@@ -86,6 +93,24 @@ export const NAV: NavItem[] = [
   { group: 'quan-tri', to: '/quan-tri/cai-dat', label: 'Năm học & kì', icon: 'settings', color: C.slate, admin: true, keywords: 'nam hoc hoc ki' },
   { group: 'quan-tri', to: '/quan-tri/ung-dung', label: 'Ứng dụng kết nối', icon: 'puzzle', color: C.violet, admin: true, keywords: 'lti ung dung ngoai' },
 ];
+
+/** Mục luôn phải có trên thanh bên: Tổng quan và nhóm Quản trị (ẩn mất thì không vào sửa lại được). */
+export const navKeep = (to: string): boolean => to === '/' || to.startsWith('/quan-tri');
+/** Thanh bên sau khi áp phần quản trị đặt: tên, thứ tự, nhóm, mục ẩn, mục tự thêm. */
+export function buildNav(m: SiteMenuGv | undefined): { groups: { id: string; label: string }[]; items: NavItem[] } {
+  const own = (m?.groups ?? []).filter((g) => !NAV_GROUPS.some((x) => x.id === g.id)).map((g) => ({ id: g.id, label: g.label ?? '' }));
+  const groups = arrangeMenu([...NAV_GROUPS, ...own], m?.groups).map(({ id, label }) => ({ id: id as string, label }));
+  const has = new Set(groups.map((g) => g.id));
+  const moved = new Map((m?.items ?? []).map((i) => [i.id, i.group]));
+  const links = (m?.links ?? []).filter((l) => !l.hidden).map((l): NavItem & { id: string } => ({ id: l.id, to: l.url, label: l.label, icon: l.icon ?? 'star', color: C.slate, group: l.group, ext: /^https?:/i.test(l.url) }));
+  const items = arrangeMenu([...NAV.map((n) => ({ ...n, id: n.to })), ...links], m?.items, navKeep)
+    .filter((n) => !n.hidden)
+    .map(({ id, hidden: _h, ...n }): NavItem => {
+      const g = navKeep(id) ? n.group : moved.get(id) ?? n.group;
+      return { ...n, group: n.to === '/' ? undefined : g && has.has(g) ? g : 'day' };
+    });
+  return { groups, items };
+}
 
 /** Mục đang xem theo đường dẫn (mục khớp dài nhất). */
 export function navFor(path: string): NavItem | undefined {

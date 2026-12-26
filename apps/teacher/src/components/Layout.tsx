@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { Icon, type IconName } from '@openedu/ui';
 import { legacyAppUrl, useDataSource, useMyAccess, useNotifications, usePushSync, useSignOut, useSignupCount } from '@openedu/data';
+import { Banners, Brand } from './Site';
 import { Avatar, Empty } from './common';
 import { NotifyBell } from './NotifyBell';
 import { useFocusGrade } from '../lib/focusGrade';
@@ -25,15 +26,6 @@ function flipSide(v: 'full' | 'mini'): 'full' | 'mini' {
   return next;
 }
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-
-export function Brand() {
-  return (
-    <span className="tc-brand">
-      <span className="tc-brand__mark" aria-hidden="true">OE</span>
-      <span className="tc-brand__text"><strong>OPEN-EDU</strong><small>Dành cho giáo viên</small></span>
-    </span>
-  );
-}
 
 export function Layout({ user }: { user: Profile }) {
   return <TodayWorkProvider user={user}><Shell user={user} /></TodayWorkProvider>;
@@ -151,6 +143,7 @@ function Shell({ user }: { user: Profile }) {
       </header>
       {menu ? <div className="tc-side-scrim" onClick={() => setMenu(false)} /> : null}
       <main className="tc-main">
+        {editor ? null : <Banners who="gv" />}
         {navOpen(here, can) ? <Outlet /> : (
           <div className="tc-page" data-testid="feature-off">
             <Empty icon="lock" title={`Quản trị chưa mở mục ${here?.label ?? 'này'} cho thầy/cô`}>

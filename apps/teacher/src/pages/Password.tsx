@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { newPasswordProblem, PASSWORD_MIN, useChangePassword, useSignOut } from '@openedu/data';
 import { Btn, ErrorNote, Field, PageHead } from '../components/common';
-import { Brand } from '../components/Layout';
+import { Brand } from '../components/Site';
 
 function ChangeForm({ forced, onDone }: { forced?: boolean; onDone: () => void }) {
   const [current, setCurrent] = useState('');

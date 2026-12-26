@@ -3,9 +3,10 @@ create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 select plan(6);
 -- Ngoại lệ: get_class_garden_tv (màn hình TV, tự kiểm tra khóa bí mật của lớp — garden_tv.test.sql),
--- find_live_screen / live_screen (TV lớp trực tiếp, kiểm tra mã lớp, không kèm đáp án — live_screen.test.sql).
-select is((select count(*)::int from pg_proc p where p.pronamespace = 'v2'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('get_class_garden_tv', 'find_live_screen', 'live_screen')),
-  0, 'không hàm v2 nào gọi được khi chưa đăng nhập (trừ màn hình TV: Vườn lớp có khóa, lớp trực tiếp theo mã)');
+-- find_live_screen / live_screen (TV lớp trực tiếp, kiểm tra mã lớp, không kèm đáp án — live_screen.test.sql),
+-- site_info (tên, logo, bảng tin cho trang đăng nhập; không có dữ liệu người dùng — quan_tri.test.sql).
+select is((select count(*)::int from pg_proc p where p.pronamespace = 'v2'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('get_class_garden_tv', 'find_live_screen', 'live_screen', 'site_info')),
+  0, 'không hàm v2 nào gọi được khi chưa đăng nhập (trừ màn hình TV: Vườn lớp có khóa, lớp trực tiếp theo mã, phần giao diện chung)');
 select ok((select count(*) from pg_proc p where p.pronamespace = 'v2'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')) >= 100,
   'người đã đăng nhập vẫn giữ quyền gọi hàm');
 select is((select count(*)::int from pg_class c where c.relnamespace = 'v2'::regnamespace and c.relkind = 'r' and not c.relrowsecurity),

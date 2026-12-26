@@ -16,6 +16,7 @@ import '../styles/parent.css';
 import '../styles/parent5.css';
 import { ParentWeek } from './parent/ParentWeek';
 import { ParentInbox } from './parent/ParentInbox';
+import { Banners } from '../components/SiteBits';
 import { NotifyBell } from '../components/NotifyBell';
 import '../styles/notify.css';
 
@@ -131,6 +132,7 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
           {parent ? <AccountMenu onSignOut={exit} /> : <Button variant="secondary" onClick={exit}>{onExitLabel ?? 'Đăng xuất'}</Button>}
         </div>
       </header>
+      {parent ? <Banners who="ph" /> : null}
 
       {parent && siblings && siblings.length > 1 && (
         <div className="ln-pp-kids" role="tablist" aria-label="Chọn con">

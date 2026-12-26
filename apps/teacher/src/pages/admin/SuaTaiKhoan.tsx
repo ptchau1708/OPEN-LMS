@@ -1,8 +1,8 @@
 /** Hộp sửa một tài khoản: họ tên, lớp, khoá / mở khoá (docs/QUAN_LI_TAI_KHOAN.md). */
 import { useState } from 'react';
 import type { ClassInfo, SchoolUser } from '@openedu/contracts';
-import { useSaveUser, useSetLock } from '@openedu/data';
-import { Btn, Dialog, ErrorNote, Field } from '../../components/common';
+import { useAdminDo, useCurrentUser, useSaveUser, useSetLock } from '@openedu/data';
+import { Btn, ConfirmBar, Dialog, ErrorNote, Field } from '../../components/common';
 
 export function EditUserDialog({ user, classes, onClose }: { user: SchoolUser; classes: ClassInfo[]; onClose: () => void }) {
   const save = useSaveUser();
@@ -29,6 +29,7 @@ export function EditUserDialog({ user, classes, onClose }: { user: SchoolUser; c
             </select>
           </Field>
         ) : null}
+        {!pupil && user.role !== 'parent' && !user.locked ? <RoleRow user={user} /> : null}
         <div className="ad-lockbox">
           {user.locked ? <UnlockRow user={user} onDone={onClose} /> : (
             <><span className="tc-small">{pupil ? 'Em chuyển trường?' : user.role === 'teacher' ? 'Thầy/cô nghỉ dạy?' : 'Không dùng tài khoản này nữa?'}</span><Btn size="sm" kind="danger" icon="lock" onClick={() => setLocking(true)} data-testid="user-lock-open">Khoá tài khoản…</Btn></>
@@ -36,6 +37,24 @@ export function EditUserDialog({ user, classes, onClose }: { user: SchoolUser; c
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** Đổi vai trò giáo viên ↔ quản trị (SQL 47). */
+function RoleRow({ user }: { user: SchoolUser }) {
+  const me = useCurrentUser().data;
+  const act = useAdminDo();
+  const [role, setRole] = useState(user.role);
+  const [ask, setAsk] = useState(false);
+  const admin = role === 'admin';
+  const next = admin ? 'teacher' : 'admin';
+  if (me?.id === user.id) return <p className="tc-small tc-muted">Vai trò: quản trị trường. Muốn thôi quản trị thì nhờ một quản trị khác đổi giúp.</p>;
+  return (
+    <div className="ad-lockbox">
+      <ErrorNote error={act.error} />
+      {ask ? <ConfirmBar text={admin ? `${user.name} thôi làm quản trị, chỉ còn quyền giáo viên?` : `Cho ${user.name} làm quản trị? Quản trị xem, sửa, xoá được mọi thứ của trường.`} confirmLabel="Đổi" busy={act.busy} onCancel={() => setAsk(false)} onConfirm={() => void act.run('Đã đổi vai trò.', (s) => s.setRole(user.id, next), false).then((ok) => { setAsk(false); if (ok) setRole(next); })} />
+        : <><span className="tc-small">Vai trò: <strong data-testid="user-role">{admin ? 'Quản trị trường' : 'Giáo viên'}</strong></span><Btn size="sm" icon="user" onClick={() => setAsk(true)} data-testid="user-role-open">{admin ? 'Thôi quản trị' : 'Cho làm quản trị'}</Btn></>}
+    </div>
   );
 }
 

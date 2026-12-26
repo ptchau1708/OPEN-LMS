@@ -8,9 +8,9 @@
  *   - Hỗ trợ đọc: "Em cần biết" (kiến thức nền), khởi động từ ngữ, bằng chứng từng câu (đoạn + câu trích),
  *     kĩ năng đọc từng câu (Tìm thông tin · Suy luận · Hiểu ý, tổng hợp · Đánh giá, liên hệ) + nhắc khi bộ câu lệch.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FluencyField, GuideField, ImageField, OrganizerField, SimpleField, type Dot2State, type PassageImage } from './Dot2Fields';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   bankOwnerOf,
   canEditBank,
@@ -53,7 +53,7 @@ import {
   type PassageLength,
   type QPack,
 } from '@openedu/contracts';
-import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useCurrentUser, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
+import { itemLevel, levelCounts, qpackResolveTopics, setItemLevel, useCurrentUser, useDataSource, getDocHieuService, useDeleteItem, useDeletePassage, useItemsByIds, usePassages, useSaveItem, useSavePassage } from '@openedu/data';
 import { assistFromSetup, PassageView, ReadingGate } from '@openedu/activity-engine/reading';
 import { KidShell } from '@openedu/ui';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
@@ -126,6 +126,16 @@ export default function DocHieu() {
   const [toast, setToast] = useState<string | null>(null);
   const [sharing, setSharing] = useState<Passage | null>(null);
   const me = useCurrentUser().data;
+  // ?bai=…: mở thẳng một bài đọc để sửa (vd từ Quản trị → Nội dung toàn trường).
+  const ds = useDataSource();
+  const [sp, setSp] = useSearchParams();
+  const want = sp.get('bai');
+  useEffect(() => {
+    if (!want) return;
+    setSp({}, { replace: true });
+    void getDocHieuService(ds).get(want).then(setEdit, () => setToast('Không tìm thấy bài đọc này. Có thể bài vừa bị xoá.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [want]);
 
   const all = useMemo(() => list.data ?? [], [list.data]);
   const shown = useMemo(() => {

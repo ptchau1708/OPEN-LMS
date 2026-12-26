@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import type { MascotId } from '@openedu/contracts';
-import { isChunkLoadError, useMyAccess } from '@openedu/data';
+import { arrangeMenu, type MascotId } from '@openedu/contracts';
+import { isChunkLoadError, useMyAccess, useSite } from '@openedu/data';
 import { Button, Icon, Mascot, TabBar, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { pathOpen } from '../lib/access';
@@ -83,10 +83,12 @@ const TABS: { id: string; path: string; label: string; icon: IconName; color: st
 export function AppTabs({ active }: { active: string }) {
   const nav = useNavigate();
   const { can } = useMyAccess();
+  // Quản trị đổi tên, thứ tự, ẩn bớt nút (docs/QUAN_TRI.md); Nhà và Tôi luôn còn để em không bị kẹt.
+  const tabs = arrangeMenu(TABS, useSite().menuHs?.tabs, (id) => id === 'home' || id === 'me').filter((t) => !t.hidden && pathOpen(t.path, can));
   return (
     <TabBar
       active={active}
-      items={TABS.filter((t) => pathOpen(t.path, can)).map((t) => ({ id: t.id, label: t.label, color: t.color, icon: <Icon name={t.icon} /> }))}
+      items={tabs.map((t) => ({ id: t.id, label: t.label, color: t.color, icon: <Icon name={t.icon} /> }))}
       onSelect={(id) => { sfx.tap(); const t = TABS.find((x) => x.id === id); if (t) nav(t.path); }}
     />
   );

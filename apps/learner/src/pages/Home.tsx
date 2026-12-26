@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
-import { dropTodo, type RemediationSet, type Task } from '@openedu/contracts';
-import { discussionState, MAX_REMEDIATION_TASKS, remediationTask, useClass, useDiscussions, useMyAccess, useMyDrops, useOpenApps, usePassport, useRemediationSets, useTodayTasks, useWallet } from '@openedu/data';
+import { arrangeMenu, dropTodo, type RemediationSet, type Task } from '@openedu/contracts';
+import { discussionState, MAX_REMEDIATION_TASKS, remediationTask, useClass, useDiscussions, useMyAccess, useMyDrops, useOpenApps, usePassport, useRemediationSets, useSite, useTodayTasks, useWallet } from '@openedu/data';
 import { Button, Card, Confetti, Icon, Mascot, ProgressBar, SpeakButton, StarCount, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, Avatar, EmptyState, ErrorState } from '../components/Common';
@@ -10,6 +10,8 @@ import { isReviewTask, remPath, remStage } from '../lib/remediation';
 import { useWorkItems, WorkTaskCard } from '../components/WorkCards';
 import { NotifyBell } from '../components/NotifyBell';
 import { KiteSky } from '../components/KiteSky';
+import { Banners, isWeb, openUrl } from '../components/SiteBits';
+import { pathOpen } from '../lib/access';
 
 const DownloadAssigned = lazy(() => import('../offline/DownloadButtons').then((m) => ({ default: m.DownloadAssignedButton })));
 import { workPath } from '../lib/work';
@@ -54,6 +56,19 @@ export default function Home() {
   const drops = useMyDrops(me.role === 'student' && !!me.classId && can('nop-bai'), false).data?.boxes ?? [];
   const openDisc = (useDiscussions(me.classId).data ?? []).filter((d) => discussionState(d) === 'open').length;
 
+  // Các ô ở góc lớp: quản trị đổi tên, thứ tự, ẩn bớt, thêm ô mở trang khác (docs/QUAN_TRI.md).
+  const menu = useSite().menuHs;
+  const hs = me.role === 'student';
+  const inClass = !!me.classId;
+  const tiles = arrangeMenu<Tile>([
+    { id: 'on-thi', label: 'Ôn thi', icon: 'scroll', color: 'var(--k-navy)', url: '/on-thi', on: hs && can('on-thi'), testId: 'home-onthi' },
+    { id: 'vuon-lop', label: 'Vườn lớp em', icon: 'sprout', color: 'var(--k-ok)', url: '/vuon-lop', on: inClass && can('vuon-lop') },
+    { id: 'thao-luan', label: 'Thảo luận', icon: 'team', color: 'var(--k-sky)', url: '/thao-luan', on: inClass && can('thao-luan'), count: openDisc, testId: 'home-discuss' },
+    { id: 'nop-bai', label: 'Nộp bài', icon: 'upload', color: '#c2540a', url: '/nop-bai', on: drops.length > 0, count: drops.filter(dropTodo).length, countLabel: 'hộp đang chờ em nộp', testId: 'home-nop-bai' },
+    { id: 'ung-dung', label: 'Ứng dụng học', icon: 'puzzle', color: 'var(--k-sea)', url: '/ung-dung', on: ltiCount > 0, testId: 'home-lti' },
+    ...(menu?.links ?? []).map((l): Tile => ({ id: l.id, label: l.label, icon: l.icon ?? 'star', color: 'var(--k-sky-deep)', url: l.url, on: !l.hidden && (isWeb(l.url) || pathOpen(l.url, can)), testId: 'home-link' })),
+  ], menu?.tiles).filter((t) => t.on && !t.hidden);
+
   let line = '';
   if (tasksQ.isPending) line = 'Mình đang xem hôm nay có gì nhé…';
   else if (!work.length) line = mapOn ? 'Hôm nay chưa có bài mới. Mình đi phiêu lưu trên bản đồ nhé!' : 'Hôm nay chưa có bài mới. Em nghỉ ngơi nhé!';
@@ -77,6 +92,7 @@ export default function Home() {
           <NotifyBell />
         </div>
       </header>
+      <Banners who="hs" />
 
       <KiteSky
         done={done}
@@ -133,22 +149,15 @@ export default function Home() {
           </span>
           <span className="ln-live-card__go" aria-hidden="true"><Icon name="next" size={24} /></span>
         </button>
-        {me.classId || ltiCount > 0 || me.role === 'student' ? (
-          <div className="ln-quick">
-            {me.role === 'student' && can('on-thi') && <QuickTile icon="scroll" label="Ôn thi" color="var(--k-navy)" onClick={() => { sfx.tap(); nav('/on-thi'); }} testId="home-onthi" />}
-            {me.classId && can('vuon-lop') && <QuickTile icon="sprout" label="Vườn lớp em" color="var(--k-ok)" onClick={() => { sfx.tap(); nav('/vuon-lop'); }} />}
-            {me.classId && can('thao-luan') && <QuickTile icon="team" label="Thảo luận" color="var(--k-sky)" count={openDisc} onClick={() => { sfx.tap(); nav('/thao-luan'); }} testId="home-discuss" />}
-            {drops.length > 0 && <QuickTile icon="upload" label="Nộp bài" color="#c2540a" count={drops.filter(dropTodo).length} countLabel="hộp đang chờ em nộp" onClick={() => { sfx.tap(); nav('/nop-bai'); }} testId="home-nop-bai" />}
-            {ltiCount > 0 && <QuickTile icon="puzzle" label="Ứng dụng học" color="var(--k-sea)" onClick={() => { sfx.tap(); nav('/ung-dung'); }} testId="home-lti" />}
-          </div>
-        ) : null}
+        {tiles.length ? <div className="ln-quick">{tiles.map((t) => <QuickTile key={t.id} t={t} onClick={() => { sfx.tap(); openUrl(t.url, nav); }} />)}</div> : null}
       </section>
       <AppTabs active="home" />
     </div>
   );
 }
 
-function QuickTile({ icon, label, color, count, countLabel = 'phòng đang mở', onClick, testId }: { icon: IconName; label: string; color: string; count?: number; countLabel?: string; onClick: () => void; testId?: string }) {
+interface Tile { id: string; label: string; icon: IconName; color: string; url: string; on: boolean; count?: number; countLabel?: string; testId?: string }
+function QuickTile({ t: { icon, label, color, count, countLabel = 'phòng đang mở', testId }, onClick }: { t: Tile; onClick: () => void }) {
   return (
     <button type="button" className="ln-quick__tile" style={{ ['--q' as string]: color } as CSSProperties} onClick={onClick} data-testid={testId}>
       <span className="ln-quick__icon" aria-hidden="true"><Icon name={icon} size={26} /></span>

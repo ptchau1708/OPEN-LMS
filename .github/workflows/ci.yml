@@ -26,7 +26,7 @@ jobs:
       - name: Kiểm thử trình chạy ETL (hàm thuần)
         run: node --test tools/migrate-v1/test/lib.test.mjs
       - name: Cấu hình bảo mật trình duyệt (CSP)
-        run: node --test tools/make-headers.test.mjs
+        run: node --test tools/make-headers.test.mjs tools/chu-goc.test.mjs
       - run: pnpm build                     # learner, teacher, present
       - name: Ngân sách — chunk chính app học sinh ≤ 170 KB gzip
         run: node tools/check-budget.mjs --dist apps/learner/dist --budget 170

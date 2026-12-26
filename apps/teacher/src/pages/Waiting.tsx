@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Profile } from '@openedu/contracts';
 import { useApprovalWatch, useSignOut } from '@openedu/data';
 import { Btn } from '../components/common';
-import { Brand } from '../components/Layout';
+import { Brand } from '../components/Site';
 
 export default function Waiting({ user }: { user: Profile }) {
   const out = useSignOut();

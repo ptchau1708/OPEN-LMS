@@ -3,7 +3,9 @@
  * thêm một khóa `rewards6`. Tự làm mới khi bộ dữ liệu mẫu được nạp lại (so `meta.seededAt`).
  */
 import {
+  badgeRows,
   SHOP_ITEM_BY_ID,
+  shopRows,
   TEACHER_BADGE_GLYPHS,
   TEACHER_BADGE_ID,
   uid,
@@ -16,6 +18,7 @@ import {
   type RewardsSource,
   type SetGardenGoalInput,
   type ShopState,
+  type Site,
   type SubjectId,
   type UserBadge,
 } from '@openedu/contracts';
@@ -89,6 +92,12 @@ export class DemoRewardsSource implements RewardsSource {
     return this.ds.getCurrentUser();
   }
 
+  /** Tên, giá, mốc quản trị đã đổi (trang Quản trị → Danh mục). */
+  private async site(): Promise<Site> {
+    const { storage } = await (this.ds as DemoDataSource).schoolKv();
+    return readJson<{ site?: Site }>(storage, 'site', {}).site ?? {};
+  }
+
   /* ---------- huy hiệu ---------- */
   private async stats(userId: string) {
     const [events, rewards, logs, lessons] = await Promise.all([
@@ -106,7 +115,7 @@ export class DemoRewardsSource implements RewardsSource {
   async getBadgeShelf(userId: string): Promise<BadgeShelf> {
     const { store } = await this.kv();
     const st = await this.stats(userId);
-    return { earned: store.badges.filter((b) => b.userId === userId).sort((a, b) => b.earnedAt.localeCompare(a.earnedAt)), progress: badgeProgress(st) };
+    return { earned: store.badges.filter((b) => b.userId === userId).sort((a, b) => b.earnedAt.localeCompare(a.earnedAt)), progress: badgeProgress(st, badgeRows((await this.site()).badges)) };
   }
 
   async evaluateBadges(userId: string): Promise<UserBadge[]> {
@@ -114,7 +123,7 @@ export class DemoRewardsSource implements RewardsSource {
     const { store, now, save } = await this.kv();
     const mine = store.badges.filter((b) => b.userId === userId);
     const first = !store.evaluated.includes(userId);
-    const fresh = newlyEarnedBadges(st, mine.map((b) => b.badgeId));
+    const fresh = newlyEarnedBadges(st, mine.map((b) => b.badgeId), badgeRows((await this.site()).badges).filter((d) => d.active));
     if (fresh.length || first) {
       for (const id of fresh) store.badges.push({ id: uid('ub'), userId, badgeId: id, earnedAt: now.toISOString(), seen: first });
       if (first) store.evaluated.push(userId);
@@ -182,11 +191,11 @@ export class DemoRewardsSource implements RewardsSource {
 
   async buyItem(userId: string, itemId: string): Promise<ShopState> {
     const { store, save } = await this.kv();
-    const item = SHOP_ITEM_BY_ID[itemId];
+    const item = shopRows((await this.site()).shop).find((i) => i.id === itemId && i.active);
     const w = await this.ds.getWallet(userId);
     const c = checkPurchase(w.coins, item, store.owned[userId] ?? []);
     if (!c.ok) throw fail(c.reason === 'poor' ? `Em cần thêm ${c.need} xu nữa nhé. Học thêm để nhận sao và xu!` : c.reason === 'owned' ? 'Em đã có món này rồi.' : 'Không tìm thấy món đồ này.');
-    await this.ds.award(purchaseEntry(userId, item));
+    await this.ds.award(purchaseEntry(userId, item!));
     store.owned[userId] = [...(store.owned[userId] ?? []), itemId];
     save(store);
     return this.shopOf(userId, store);

@@ -1024,3 +1024,20 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
   .tc-qbrow__pick, .tc-qbbar input[type="checkbox"] { width: 24px; height: 24px; }
   .tc-nav__link, .tc-side .tc-nav__section.tc-nav__toggle { min-height: 44px; }
 }
+
+/* Bảng tin, logo quản trị đặt (docs/QUAN_TRI.md) */
+.tc-brand__logo { flex: none; width: 34px; height: 34px; object-fit: contain; border-radius: 8px; background: #fff; }
+.tc-brand__text strong { overflow: hidden; text-overflow: ellipsis; }
+.tc-news { max-width: 1240px; margin: 0 auto; padding: 14px 28px 0; display: grid; gap: 8px; }
+.tc-news__row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--p-accent-soft); color: var(--p-ink); overflow-wrap: anywhere; }
+.tc-news__row > span { flex: 1; min-width: 0; }
+.tc-news__row > svg { flex: none; margin-top: 2px; color: var(--p-accent); }
+.tc-news__row--nhac { background: var(--tc-warn-soft); }
+.tc-news__row--nhac > svg { color: var(--tc-warn); }
+.tc-news__row--vui { background: var(--tc-ok-soft); }
+.tc-news__row--vui > svg { color: var(--tc-ok); }
+.tc-news__row button { flex: none; border: 0; background: none; color: var(--p-muted); cursor: pointer; padding: 4px; min-width: 28px; min-height: 28px; }
+.tc-login__card .tc-news { padding: 0; margin: 10px 0 0; width: 100%; }
+.tc-login__note { white-space: pre-line; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 10px; background: var(--tc-surface-2); }
+@media (max-width: 720px) { .tc-news { padding: 12px 14px 0; } }
+@media print { .tc-news { display: none; } }

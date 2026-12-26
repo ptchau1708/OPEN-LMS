@@ -24,6 +24,41 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 
 ## 2. Các trang Quản trị trong app
 Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên (bấm tên nhóm để mở hoặc thu lại).
+Năm mục đầu (Bảng quản trị, Nội dung toàn trường, Giao diện, Cửa hàng – huy hiệu, Nhật ký) cần chạy **SQL 47**: `docs/QUAN_TRI.md`.
+
+### Bảng quản trị
+![Bảng quản trị](img/qt-08-bang-quan-tri.png)
+
+Trang mở đầu của quản trị: việc đang chờ xử lí, con số toàn trường, danh sách **sửa gì ở đâu** và các thay đổi gần đây.
+
+### Giao diện
+![Giao diện](img/qt-09-giao-dien.png)
+
+- **Tên, logo, màu**: đổi rồi nhìn khung *Xem trước*, vừa ý thì bấm **Lưu**. *Lời nhắn ở trang đăng nhập* hợp để ghi cách lấy lại mật khẩu.
+- **Bảng tin**: *Thêm bảng tin* → viết nội dung → chọn ai thấy → đặt giờ hiện, giờ tắt nếu cần → **Lưu**. Giáo viên bấm × thì bảng tin thôi hiện trên máy đó.
+- **Thực đơn giáo viên**: bấm vào số mục để mở một nhóm. Sửa tên ngay trong ô, mũi tên để đưa lên xuống, **Ẩn**, đổi nhóm, **Thêm mục** mở trang web khác.
+- **Trang nhà học sinh**: làm tương tự với thanh dưới và các ô ở góc lớp.
+- **Sửa chữ**: chọn app → gõ vài chữ đang thấy trên màn hình (không cần dấu) → viết câu mới → **Lưu**.
+
+Ẩn chỉ cho gọn, vẫn tìm được bằng Ctrl+K. Muốn khoá hẳn một chức năng thì dùng [Phân quyền](#26-phân-quyền). **Về bản gốc** trả lại như lúc đầu.
+
+### Nội dung toàn trường
+![Nội dung toàn trường](img/qt-10-noi-dung.png)
+
+- Chọn loại (bài giảng, câu hỏi, gói, đề, bài giao, thảo luận…), tìm theo tên hoặc người soạn, lọc theo thầy cô, khối, lớp.
+- **Sửa** để đổi nhanh tên, khối, môn, hạn nộp…; **Mở trang soạn** để sửa đầy đủ.
+- Tích nhiều mục để **Chia sẻ**, **Để riêng**, **Giao cho thầy cô…** (thầy cô nghỉ dạy, chuyển trường) hoặc **Xoá** một lượt.
+- Trước khi xoá, app nói rõ xoá theo bao nhiêu lượt học, bài làm. Mục đã xoá nằm trong thùng rác 60 ngày.
+
+### Cửa hàng, huy hiệu
+Đổi tên, giá món đồ; bỏ tích **Bán** để ngừng bán. Huy hiệu: đổi tên, dòng cách nhận, **Mốc**, bỏ tích **Trao** để thôi trao. Em đã có thì vẫn giữ.
+
+### Nhật ký, thùng rác
+![Nhật ký](img/qt-11-nhat-ky.png)
+
+- **Nhật ký**: ai đã đổi gì, lúc nào, trước và sau ra sao. Bấm **Hoàn tác** để trả về như trước.
+- **Thùng rác**: **Khôi phục** (đủ cả bài làm của học sinh) hoặc **Xoá hẳn**.
+- **Lỗi app**: lỗi hai app tự gửi về. Cần nhờ sửa phần mềm thì chụp danh sách này gửi kèm.
 
 ### 2.0 Duyệt tài khoản
 ![Duyệt tài khoản](img/qt-06-duyet-tai-khoan.png)
@@ -50,6 +85,7 @@ Cài đặt và chi tiết: `docs/DUYET_TAI_KHOAN.md` (cần chạy **SQL 39**).
 
 - Chọn *Học sinh* / *Giáo viên* / *Phụ huynh*. Ô **Tìm** tìm trong toàn trường.
 - **Sửa**: sửa tên gõ sai, chuyển lớp, **Khoá tài khoản** (học sinh chuyển trường, giáo viên nghỉ dạy). Dữ liệu cũ vẫn còn, mở khoá được.
+- **Cho một giáo viên làm quản trị**: thẻ *Giáo viên* → **Sửa** → **Cho làm quản trị** (cần SQL 47). Nên có ít nhất hai quản trị. Không ai tự đổi vai trò của chính mình.
 - GVCN tự sửa được tên học sinh lớp mình ở *Lớp học* → nút **bút chì** (cần SQL 43).
 - **Chuyển nhiều em**: tích các em → chọn lớp ở thanh hiện ra → **Chuyển**.
 - **Thẻ QR**: làm thẻ đăng nhập cho học sinh lớp 1, lớp 2 rồi in. Em quét thẻ là vào học.
@@ -144,6 +180,7 @@ Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhậ
 | Hằng tuần | Dashboard → Reports: dung lượng CSDL (< 500 MB), lượt gọi Edge Functions (< 500 000/tháng), Realtime; trang **Lưu trữ** |
 | Hằng tuần (nghỉ hè/Tết) | Mở app ít nhất 1 lần — project gói Free bị tạm dừng sau 7 ngày không dùng |
 | Hằng tháng | `select v2.monthly_cleanup();` (nếu chưa bật `pg_cron`) |
+| Hằng tuần | **Bảng quản trị**: xem *Cần xử lí* |
 | Đầu học kì / năm học | **Năm học & kì**: đổi kì đánh giá; **Quản lí lớp**: lớp mới, GVCN; kiểm tra hạn mức AI (`AI_DAILY_LIMIT_*`) |
 | Trước kì TT27 | Nhắc GV **Chốt chính thức** đúng hạn; *Báo cáo* xem tỉ lệ TT27 đã chốt; in bản in TT27 |
 
@@ -208,9 +245,12 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
 | Nút Chia sẻ câu hỏi, gói báo cần SQL 45 | Chạy `supabase/migrations/20261226000001_v2_chia_se_cau_hoi.sql` trong SQL Editor (`docs/CHIA_SE_CAU_HOI.md`) |
 | Hộp nộp bài báo cần SQL 46 | Chạy `supabase/migrations/20261226000002_v2_nop_bai.sql` trong SQL Editor (`docs/NOP_BAI.md`) |
+| Bảng quản trị, Giao diện, Nội dung toàn trường báo cần SQL 47 | Chạy `supabase/migrations/20261227000001_v2_trang_quan_tri.sql` trong SQL Editor (`docs/QUAN_TRI.md`) |
+| Đổi giao diện xong mà máy khác chưa thấy | Tải lại trang; để yên thì vài phút sau tự đổi |
+| Lỡ xoá, lỡ sửa ở trang quản trị | **Nhật ký, thùng rác** → *Khôi phục* / *Hoàn tác* |
 | HS không gửi được bài vào hộp | **Lưu trữ → Google Drive chứa bài nộp**: xem còn *Đã nối* không, còn chỗ không, rồi **Gửi thử một tệp** |
 | GV báo không còn thấy câu, gói của đồng nghiệp | Đúng như thiết kế từ SQL 45: câu để riêng cho đến khi người soạn bấm **Chia sẻ**. Quản trị thấy hết và chia sẻ hộ được |
-| GV báo mất một mục trên thanh bên, HS báo mất một ô | Xem **Phân quyền**: mục đó có đang tắt không |
+| GV báo mất một mục trên thanh bên, HS báo mất một ô | Xem **Phân quyền** (đang tắt?) và **Giao diện → Thực đơn giáo viên / Trang nhà học sinh** (đang ẩn?) |
 | Phụ huynh không thấy con | Thiếu liên kết phụ huynh – con (GVCN tạo mã ở *Phụ huynh → Liên kết tài khoản*) |
 | Link bài gửi qua Zalo trỏ sai địa chỉ | Thiếu `VITE_LEARNER_URL` ở dự án Vercel giáo viên |
 | HS thấy sao "nhảy" khi thí điểm | GV còn ghi thi đua ở app cũ (xem `docs/CUTOVER.md` mục 3) |

@@ -3,8 +3,8 @@
  * Bấm một món để thử ngay trên linh vật; mua (máy chủ kiểm tra số xu) rồi mặc / tháo.
  */
 import { useMemo, useState, type CSSProperties } from 'react';
-import { MASCOT_BY_ID, OUTFIT_SLOTS, SHOP_ITEMS, type MascotId, type Outfit, type OutfitSlot, type ShopItem } from '@openedu/contracts';
-import { usePassport, useBuyItem, useEquipItem, useShop } from '@openedu/data';
+import { MASCOT_BY_ID, OUTFIT_SLOTS, shopRows, type MascotId, type Outfit, type OutfitSlot, type ShopItem } from '@openedu/contracts';
+import { usePassport, useBuyItem, useEquipItem, useShop, useSite } from '@openedu/data';
 import { Button, DressedMascot, Icon, OutfitItemArt, sfx } from '@openedu/ui';
 import { AppTabs, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { useUi } from '../../lib/store';
@@ -24,6 +24,7 @@ export default function Shop() {
   const me = useMe();
   const shop = useShop(me.id);
   const pp = usePassport(me.id).data;
+  const stock = useSite().shop;
   const buy = useBuyItem();
   const equip = useEquipItem();
   const toast = useUi((s) => s.toast);
@@ -106,7 +107,7 @@ export default function Shop() {
             ))}
           </div>
           <div className="ln-shop__items">
-            {SHOP_ITEMS.filter((i) => i.slot === slot).map((it) => {
+            {shopRows(stock).filter((i) => i.slot === slot && (i.active || owned(i.id))).map((it) => {
               const have = owned(it.id), on = s.outfit[it.slot] === it.id;
               return (
                 <button key={it.id} type="button" className={`ln-item${sel?.id === it.id ? ' is-sel' : ''}${have ? ' is-owned' : ''}`} onClick={() => pick(it)}

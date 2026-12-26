@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { Profile, Role } from '@openedu/contracts';
-import { CatalogGate, handoffTo, useCurrentUser, useMyAccess, useSignOut } from '@openedu/data';
+import { CatalogGate, handoffTo, useCurrentUser, useMyAccess, useSignOut, useSite } from '@openedu/data';
 import { pathOpen } from './lib/access';
 import { rememberFrom } from './lib/deepLink';
 import { Button, Icon, KidShell, Mascot, setSoundEnabled } from '@openedu/ui';
 import { ErrorState, LoadingScreen, NotOpen, Toasts } from './components/Common';
 import { UnlockCelebration } from './components/UnlockCelebration';
 import { NotifyWatch } from './components/NotifyBell';
+import { useSiteApply } from './components/SiteBits';
 import { StarFly } from './components/StarFly';
 import { MeContext, resolveSettings, teacherUrl } from './lib/util';
 import Home from './pages/Home';
@@ -65,6 +66,7 @@ export function App() {
   const me = useCurrentUser().data ?? null;
   const s = resolveSettings(me);
   useEffect(() => { setSoundEnabled(s.sound); }, [s.sound]);
+  useSiteApply(useSite());
   // Cửa sổ /ket-noi (app ngoài mở): không hiện màn chúc mừng che mất màn xin phép.
   const path = useLocation().pathname;
   const quiet = path === '/ket-noi' || path === '/lti/auth' || path === '/vao-the';
