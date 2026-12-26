@@ -1,4 +1,4 @@
-import type { AnyResponse, Grade, Item, ItemType, ScoreResult } from './items';
+import type { AnyResponse, Grade, Item, ItemBase, ItemType, ScoreResult } from './items';
 import type { ContentPackage, Course, Lesson, LessonInfo, LessonProgress } from './lessons';
 import type { LiveChannel, LiveRole, LiveSessionInfo } from './live';
 import type { MascotId } from './mascots';
@@ -23,6 +23,26 @@ export interface ItemFilter {
   type?: ItemType;
   search?: string;
 }
+
+/**
+ * Chỗ xếp đầy đủ của một câu trong ngân hàng. Ghi đè cả chỗ xếp (không phải phần thay đổi)
+ * nên hoàn tác chỉ là ghi lại bản cũ.
+ */
+export interface ItemPlace {
+  id: string;
+  subject: SubjectId;
+  grade: Grade;
+  difficulty?: ItemBase['difficulty'];
+  /** Thẻ của câu, gồm học kì `hk:1` / `hk:2`. */
+  tags: string[];
+  /** Kĩ năng dạng chữ tự do (câu cũ). */
+  skill?: string;
+  /** Mã kĩ năng, mục đầu là kĩ năng chính. */
+  skills: string[];
+}
+
+/** denied: câu không được phép đổi (của thầy/cô khác, bộ mẫu chung) hoặc không còn. */
+export interface PlaceResult { done: string[]; denied: string[] }
 
 /** Kết quả cộng thưởng sau khi trả lời / hoàn thành. */
 export interface AwardResult {
@@ -142,6 +162,8 @@ export interface DataSource {
   getItems(ids: string[]): Promise<Item[]>;
   saveItem(item: Item): Promise<Item>;
   deleteItem(id: string): Promise<void>;
+  /** Đổi chỗ xếp (môn, lớp, học kì, kĩ năng, mức độ) nhiều câu một lần; đề bài và đáp án giữ nguyên. */
+  setItemPlaces(rows: ItemPlace[]): Promise<PlaceResult>;
   listCourses(filter?: { subject?: SubjectId; grade?: Grade }): Promise<Course[]>;
   listPackages(): Promise<ContentPackage[]>;
   getPackage(id: string): Promise<ContentPackage | null>;

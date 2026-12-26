@@ -1,7 +1,7 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cleanEvidence, hintLeak, itemSkill, PASSAGE_GENRE_LABEL, TEXT_STRUCTURE_LABEL, passageError, passageWords, qpackError, quoteBlock, READING_SKILL_LABEL, type Grade, type Item, type ItemBase, type Passage, type PassageEvidence, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
-import { qpackResolveTopics, useDataSource, useItems, useSavePassage, useSaveQPack } from '@openedu/data';
+import { qpackResolveTopics, useDataSource, useItems, useSavePassage, useSaveQPack, withTermTag, type Term } from '@openedu/data';
 import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
 import { ItemPreview, ItemStudio, TypeBadge } from '../../components/items';
@@ -102,10 +102,12 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
   const [skipDup, setSkipDup] = useState(true);
   const [detail, setDetail] = useState<Row | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
+  // Lưu xong câu thì còn lưu các gói / bài đọc: chưa xong mà đóng trang là mất gói, nên vẫn tính là đang lưu.
+  const [packing, setPacking] = useState<{ done: number; total: number } | null>(null);
   // Môn / lớp chung của các câu (đọc từ đề hoặc mặc định) → hiện sẵn ở hàng "Đặt cho … câu đã chọn".
-  const [bulk, setBulk] = useState<{ subject: SubjectId | ''; grade: Grade | 0; difficulty: ItemBase['difficulty'] | ''; skills: string[] }>(() => {
+  const [bulk, setBulk] = useState<{ subject: SubjectId | ''; grade: Grade | 0; difficulty: ItemBase['difficulty'] | ''; term: Term | 0; skills: string[] }>(() => {
     const one = <T,>(vals: T[]): T | undefined => (vals.length && vals.every((v) => v === vals[0]) ? vals[0] : undefined);
-    return { subject: one(drafts.map((d) => d.item.subject)) ?? '', grade: one(drafts.map((d) => d.item.grade)) ?? 0, difficulty: '', skills: [] };
+    return { subject: one(drafts.map((d) => d.item.subject)) ?? '', grade: one(drafts.map((d) => d.item.grade)) ?? 0, difficulty: '', term: 0, skills: [] };
   });
   const bulkSubject = bulk.subject || focusRowSubject(drafts, focus);
   const focusGrade = useFocusGrade().grade;
@@ -128,7 +130,13 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
   const selectedPending = pending.filter((r) => r.selected);
   const blocked = selectedPending.length - toSave.length;
   const focusRow = rows.find((r) => r.d.rowId === focus) ?? null;
-  const busy = !!progress && progress.done < progress.total;
+  const busy = !!packing || (!!progress && progress.done < progress.total);
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent): void => { e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [busy]);
   const anyDemo = rows.some((r) => r.d.demo);
 
   const patch = (rowId: string, fn: (d: Draft) => Draft): void => setRows((rs) => rs.map((r) => (r.d.rowId === rowId ? { ...r, d: fn(r.d), error: undefined } : r)));
@@ -143,6 +151,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
       if (bulk.subject) it.subject = bulk.subject;
       if (bulk.grade) it.grade = bulk.grade;
       if (bulk.difficulty) it.difficulty = bulk.difficulty;
+      if (bulk.term) it.tags = withTermTag(it.tags, bulk.term);
       if (bulk.skills.length) it.skills = [...new Set([...(it.skills ?? []), ...bulk.skills])];
       return { ...r, d: { ...r.d, item: it } };
     }));
@@ -165,11 +174,18 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
     }
     return asPack && looseRows.length ? qpackError({ ...packDraft, itemIds: ['x'] }) : null;
   })();
-  const save = async (): Promise<void> => {
-    const list = rows.filter(canSave);
-    if (!list.length || packBad) return;
+  /** Gói, bài đọc chưa lưu được (mất mạng…) dù câu đã lưu — cho bấm lưu lại. */
+  const packsLeft = [...Object.entries(passages).filter(([key, ps]) => !ps.saved && rows.some((r) => r.saved && r.d.passage?.key === key)), ...liveGroups.filter((g) => g.on && !g.saved && groupRows(g.key).some((r) => r.saved)), ...(asPack && !pack && looseRows.some((r) => r.saved) ? [null] : [])].length;
+  const save = async (onlyPacks = false): Promise<void> => {
+    const list = onlyPacks ? [] : rows.filter(canSave);
+    if ((!list.length && !onlyPacks) || packBad) return;
     const savedId = new Map(rows.filter((r) => r.saved).map((r) => [r.d.rowId, r.d.item.id] as const));
-    setProgress({ done: 0, total: list.length, failed: 0 });
+    const groupsOn = groups.filter((g) => g.on && !(onlyPacks && g.saved));
+    const passagesOn = Object.entries(passages).filter(([, ps]) => !(onlyPacks && ps.saved));
+    const packTotal = passagesOn.length + groupsOn.length + (asPack && looseRows.length ? 1 : 0);
+    if (packTotal) setPacking({ done: 0, total: packTotal });
+    const packDone = (): void => setPacking((p) => (p ? { ...p, done: p.done + 1 } : p));
+    if (!onlyPacks) setProgress({ done: 0, total: list.length, failed: 0 });
     let i = 0;
     let done = 0;
     let failed = 0;
@@ -206,10 +222,10 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
         return p;
       } catch { return undefined; /* lỗi hiện ở savePack.error */ }
     };
-    for (const [key, ps] of Object.entries(passages)) {
+    for (const [key, ps] of passagesOn) {
       const its = rows.filter((r) => r.d.passage?.key === key);
       const ids = [...new Set([...(ps.saved?.itemIds ?? []), ...its.map((r) => savedId.get(r.d.rowId)).filter((x): x is string => !!x)])];
-      if (!ids.length) continue;
+      if (!ids.length) { packDone(); continue; }
       const base = packDraftFor(its.map((r) => r.d.item));
       try {
         const p = await savePassage.mutateAsync({
@@ -229,16 +245,18 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
         });
         setPassages((m) => ({ ...m, [key]: { ...m[key]!, saved: p } }));
       } catch { /* lỗi hiện ở savePassage.error */ }
+      packDone();
     }
-    for (const g of groups) {
-      if (!g.on) continue;
+    for (const g of groupsOn) {
       const p = await put(g.saved, g.draft, idsOf(groupRows(g.key)));
       if (p) patchGroup(g.key, (x) => ({ ...x, saved: p }));
+      packDone();
     }
     if (asPack) {
       const p = await put(pack, packDraft, idsOf(looseRows));
       if (p) setPack(p);
     }
+    setPacking(null);
     onSaved?.(done - failed, saved);
   };
   const savedPacks = [...liveGroups.map((g) => g.saved).filter((x): x is QPack => !!x), ...(pack ? [pack] : [])];
@@ -257,12 +275,17 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
           <span className="tc-small tc-muted tc-qb-footnote">
             {progress ? (
               <span className="tc-row" role="status">
-                <span className="tc-progress tc-qb-progress"><i style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} /></span>
-                {busy ? `Đang lưu ${progress.done}/${progress.total}…` : `Đã lưu ${progress.total - progress.failed}/${progress.total} câu${progress.failed ? ` — ${progress.failed} câu lỗi (xem dòng đỏ)` : ''}.`}
+                <span className="tc-progress tc-qb-progress"><i style={{ width: `${Math.round((packing && progress.done >= progress.total ? packing.done / packing.total : progress.done / progress.total) * 100)}%` }} /></span>
+                {progress.done < progress.total ? `Đang lưu ${progress.done}/${progress.total}…` : packing ? `Đã lưu câu. Đang lưu ${Object.keys(passages).length ? 'bài đọc / gói' : 'gói'} ${Math.min(packing.done + 1, packing.total)}/${packing.total} — chưa đóng trang.` : `Đã lưu ${progress.total - progress.failed}/${progress.total} câu${progress.failed ? ` — ${progress.failed} câu lỗi (xem dòng đỏ)` : ''}.`}
               </span>
             ) : blocked > 0 ? `${blocked} câu đã chọn chưa lưu được (thiếu đáp án / cần xem lại${skipDup ? ' / trùng' : ''}).` : 'Chỉ câu "Sẵn sàng" mới lưu được.'}
           </span>
-          {allSaved ? (
+          {allSaved && !busy && packsLeft && !packBad ? (
+            <>
+              <Btn onClick={onClose} data-testid="qb-done">Đóng</Btn>
+              <Btn kind="primary" icon="check" onClick={() => void save(true)} data-testid="qb-pack-retry">Lưu lại {packsLeft} {Object.keys(passages).length ? 'bài đọc / gói' : 'gói'} chưa lưu được</Btn>
+            </>
+          ) : allSaved && !busy ? (
             savedPacks.length === 1 && onAssignPack ? <>
               <Btn onClick={onClose} data-testid="qb-done">Xong</Btn>
               <Btn kind="primary" icon="check" onClick={() => onAssignPack(savedPacks[0]!)} data-testid="qb-pack-assign">Giao gói “{savedPacks[0]!.title}” cho học sinh</Btn>
@@ -352,10 +375,13 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
             <select className="tc-input tc-input--sm" aria-label="Mức độ cho các câu đã chọn" value={bulk.difficulty ?? ''} onChange={(e) => setBulk({ ...bulk, difficulty: e.target.value as ItemBase['difficulty'] | '' })}>
               <option value="">Mức độ…</option>{DIFF.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
             </select>
+            <select className="tc-input tc-input--sm" aria-label="Học kì cho các câu đã chọn" value={bulk.term} onChange={(e) => setBulk({ ...bulk, term: Number(e.target.value) as Term | 0 })}>
+              <option value={0}>Học kì…</option><option value={1}>Học kì 1</option><option value={2}>Học kì 2</option>
+            </select>
             {bulkSubject ? (
               <SkillPicker subject={bulkSubject} grade={bulkGrade} value={bulk.skills} onChange={(skills) => setBulk({ ...bulk, skills })} compact />
             ) : null}
-            <Btn size="sm" onClick={applyBulk} disabled={!selectedPending.length || (!bulk.subject && !bulk.grade && !bulk.difficulty && !bulk.skills.length)}>Áp dụng</Btn>
+            <Btn size="sm" onClick={applyBulk} disabled={!selectedPending.length || (!bulk.subject && !bulk.grade && !bulk.difficulty && !bulk.term && !bulk.skills.length)}>Áp dụng</Btn>
             <span className="tc-ebar__spacer" />
             <Btn size="sm" kind="ghost" onClick={() => setAll(true)}>Chọn tất cả</Btn>
             <Btn size="sm" kind="ghost" onClick={() => setAll(false)}>Bỏ chọn</Btn>

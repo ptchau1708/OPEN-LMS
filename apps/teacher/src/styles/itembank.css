@@ -69,7 +69,8 @@
 .tc-qb-raw pre { white-space: pre-wrap; font-size: 13px; background: var(--tc-surface-2); padding: 6px 8px; border-radius: 6px; margin: 4px 0 0; max-height: 160px; overflow: auto; }
 .tc-qb-footnote { margin-right: auto; }
 .tc-qb-progress { width: 140px; }
-.tc-bank__toast { margin-bottom: 10px; }
+.tc-bank__toast { margin-bottom: 10px; position: sticky; top: 8px; z-index: 6; }
+.tc-bank__toast > span:first-child { flex: 1; }
 
 @media (max-width: 900px) {
   .tc-qb-cols, .tc-qb-review { grid-template-columns: 1fr; }
@@ -94,6 +95,11 @@
 .tc-qb-group.is-on { border-color: var(--p-accent); }
 .tc-qb-group.is-bad { border-color: var(--tc-warn); }
 .tc-qb-group__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Tên gói dài thì xuống dòng, không đẩy nút "Sửa tên, mạch" ra ngoài khung trên máy hẹp */
+.tc-qb-pack, .tc-qb-groups, .tc-qb-grouplist, .tc-qb-group { grid-template-columns: minmax(0, 1fr); }
+.tc-qb-group__head > .tc-switch { min-width: 0; max-width: 100%; }
+.tc-qb-group__head > .tc-switch > input { flex: none; }
+.tc-qb-group__head > .tc-switch > strong { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .tc-qb-pack .tc-qb-groups + .tc-switch { margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--p-line); }
 
 /* Soát câu: bài đọc (đọc hiểu) đứng trước các câu của nó */
@@ -104,3 +110,15 @@
 .tc-qb-passage__form { display: grid; gap: 8px; }
 .tc-qb-passage__form textarea { resize: vertical; line-height: 1.5; }
 .tc-qb-row.is-in-passage { border-left: 4px solid var(--p-accent); }
+
+/* khung sửa câu: học kì, kĩ năng */
+.tc-qbplace { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--p-line); border-radius: 10px; }
+.tc-qbplace .tc-row { gap: 6px; }
+/* điện thoại: thanh thao tác nằm dưới thanh đầu trang và gọn lại để còn chỗ xem câu; dòng phụ của câu được xuống hàng */
+@media (max-width: 760px) {
+  .tc-bank .tc-qbbar, .tc-bank .tc-bank__toast { top: 58px; }
+  .tc-bank .tc-qbbar { gap: 6px; padding: 6px 8px; }
+  .tc-bank .tc-qbbar .tc-btn { padding: 0 9px; font-size: 13px; }
+  .tc-bank .tc-qbbar .tc-ebar__spacer { display: none; }
+  .tc-bank .tc-listrow__meta { white-space: normal; flex: 1 1 100%; }
+}

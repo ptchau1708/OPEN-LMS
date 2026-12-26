@@ -12,6 +12,7 @@ import type {
   HintInput,
   Item,
   ItemFilter,
+  ItemPlace,
   LearningEvent,
   Lesson,
   LessonFilter,
@@ -346,6 +347,20 @@ export function useSaveItem() {
   return useMutation({
     mutationFn: (it: Item) => ds.saveItem(it),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['items'] });
+      void qc.invalidateQueries({ queryKey: ['itemsByIds'] });
+    },
+  });
+}
+
+/** Đổi chỗ xếp (môn, lớp, học kì, kĩ năng, mức độ) nhiều câu một lần. */
+export function useSetItemPlaces() {
+  const ds = useDataSource();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (rows: ItemPlace[]) => ds.setItemPlaces(rows),
+    // Lỗi giữa chừng vẫn có thể đã đổi được một phần: luôn đọc lại.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['items'] });
       void qc.invalidateQueries({ queryKey: ['itemsByIds'] });
     },

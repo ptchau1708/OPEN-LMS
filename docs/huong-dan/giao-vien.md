@@ -116,7 +116,7 @@ Mẹo: lớp 1–2 nên ≤ 6 slide, mỗi slide một ý; hoạt động có gi
 Bài đã xuất bản có nút **Classroom** để đăng lên Google Classroom (mục [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom)).
 
 ## 5. Ngân hàng câu hỏi
-Câu hỏi dùng chung cho bài giảng, gói câu hỏi, đề kiểm tra, đố vui, đấu trường. Lọc theo môn, lớp, dạng, mạch kiến thức.
+Câu hỏi dùng chung cho bài giảng, gói câu hỏi, đề kiểm tra, đố vui, đấu trường. Lọc theo môn, lớp, dạng, học kì, mạch kiến thức, kĩ năng.
 Danh sách hiện 40 câu đầu, bấm **Xem thêm** để hiện tiếp. Trên điện thoại, ô lọc nằm sau nút **Lọc**, các nút ít dùng nằm sau nút **Thêm**.
 
 ![Ngân hàng câu hỏi](img/gv-19-ngan-hang.png)
@@ -141,6 +141,16 @@ Mẹo viết đề Word: mỗi câu bắt đầu `Câu 1:`; lựa chọn `A.` `B
 
 **Dùng câu đã chọn** (tích ô đầu mỗi câu): **Tạo gói / giao cho học sinh** (mục [6](#6-gói-câu-hỏi)) ·
 **Chơi trực tiếp** (mục [12](#12-đố-vui-trực-tiếp)) · **Đưa vào Đấu trường** (mục [13](#13-đấu-trường)).
+
+**Chuyển câu sang kĩ năng hoặc học kì khác** (khi chương trình, SGK thay đổi hoặc muốn xếp lại):
+
+1. Lọc cho hiện đúng những câu cần chuyển, tích ô từng câu hoặc **Chọn tất cả câu đang hiện**. Đổi bộ lọc rồi tích tiếp cũng được, câu đã tích trước vẫn giữ.
+2. Bấm **Chuyển kĩ năng, học kì**, chọn chỗ mới: học kì, môn, lớp, kĩ năng, mức độ. Ô nào để *Giữ nguyên* thì không đổi.
+3. Bấm **Chuyển**. Nhầm thì bấm **Hoàn tác** ngay trên thông báo.
+
+Chỉ chỗ xếp thay đổi; đề bài, đáp án, gói câu hỏi và bài đã giao giữ nguyên. Đổi riêng một câu: bấm bút chì, chọn **Học kì**, **Kĩ năng**
+ở đầu khung sửa. Câu của thầy/cô khác thì bấm **Nhân bản** để có bản riêng rồi chuyển. Câu chưa ghi học kì được xếp tạm theo tên gói
+(tên có "HK1", "HK2" hoặc "học kì 1", "học kì 2"). Khi nhập tệp: Word ghi dòng `Học kì: 2` ở đầu tệp, Excel điền cột **Học kì**.
 
 **Mức độ** mỗi câu: M1 Nhận biết · M2 Kết nối · M3 Vận dụng — dùng khi ra đề theo ma trận.
 **Danh mục kĩ năng** (nút trên đầu trang hoặc thanh bên): yêu cầu cần đạt để gắn vào câu hỏi và vẽ bản đồ kiến thức.

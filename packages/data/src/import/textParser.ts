@@ -12,6 +12,7 @@
  *  - khối không hiểu được → giữ nguyên chữ, đánh dấu "cần xem lại"
  */
 import { parseEvidence, parseReadingSkill, withSkillTag, type Grade, type Item, type ItemBase, type PassageEvidence, type ReadingSkill, type SubjectId } from '@openedu/contracts';
+import { parseTerm, withTermTag, type Term } from '../items/xep';
 import { promptKey } from './dedupe';
 import { detectDocMeta, nearestGradeFor, parseDifficulty, parseGrade, parseSkills, parseSubject } from './meta';
 import { isTypedBlock, parseTypedBlock } from './typedBlock';
@@ -328,8 +329,8 @@ function draft(item: Item, source: DraftSource, raw: string, extra: Partial<Draf
   return { rowId: newRowId(), item, source, notes: [], raw, ...extra };
 }
 
-/** Dòng khai báo riêng của một câu: "Môn: …", "Lớp: …", "Mã kĩ năng: …", "Mức độ: …" (phải có dấu hai chấm). */
-const BLOCK_FIELD = /^(môn(?:\s*học)?|lớp|khối|mã\s*k[iỹĩy]\s*năng|k[iỹĩy]\s*năng|mã\s*yccđ|yccđ|mức\s*độ)\s*[:：]\s*(.+)$/i;
+/** Dòng khai báo riêng của một câu: "Môn: …", "Lớp: …", "Mã kĩ năng: …", "Mức độ: …", "Học kì: …" (phải có dấu hai chấm). */
+const BLOCK_FIELD = /^(học\s*k[iìíỳỹy]|môn(?:\s*học)?|lớp|khối|mã\s*k[iỹĩy]\s*năng|k[iỹĩy]\s*năng|mã\s*yccđ|yccđ|mức\s*độ)\s*[:：]\s*(.+)$/i;
 /** Đọc hiểu: "Kĩ năng đọc: Suy luận", "Bằng chứng: đoạn 2 — “…”" (phải có dấu hai chấm). */
 const READ_FIELD = /^(k[iỹĩy]\s*năng\s*đọc|quá\s*trình\s*đọc|bằng\s*chứng|căn\s*cứ)\s*[:：]\s*(.+)$/i;
 
@@ -340,6 +341,7 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
   let bSubject: SubjectId | undefined;
   let bGrade: Grade | undefined;
   let bDiff: ItemBase['difficulty'] | undefined;
+  let bTerm: Term | undefined;
   let bSkillRaw = '';
   let bRead: ReadingSkill | undefined;
   let bEvidence: PassageEvidence | undefined;
@@ -360,7 +362,8 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
     if (!fd) return;
     const k = fd[1].toLowerCase().normalize('NFC');
     const v = fd[2].trim();
-    if (k.startsWith('môn')) { bSubject = parseSubject(v); if (!bSubject) fieldNotes.push(`Không hiểu môn «${v}»`); }
+    if (k.startsWith('học')) { bTerm = parseTerm(v); if (!bTerm) fieldNotes.push(`Không hiểu học kì «${v}» (ghi 1 hoặc 2)`); }
+    else if (k.startsWith('môn')) { bSubject = parseSubject(v); if (!bSubject) fieldNotes.push(`Không hiểu môn «${v}»`); }
     else if (k.startsWith('lớp') || k.startsWith('khối')) { bGrade = parseGrade(v); if (!bGrade) fieldNotes.push(`Không hiểu lớp «${v}»`); }
     else if (k.startsWith('mức')) { bDiff = parseDifficulty(v); if (!bDiff) fieldNotes.push(`Không hiểu mức độ «${v}»`); }
     else bSkillRaw = bSkillRaw ? `${bSkillRaw}; ${v}` : v;
@@ -477,7 +480,8 @@ function parseBlock(b: Block, answers: Map<number, string>, d0: ImportDefaults, 
     if (bSkills?.codes.length) it.skills = bSkills.codes;
     else if (d.skills?.length && !it.skills?.length) it.skills = [...d.skills];
     if (bRead) it.tags = withSkillTag(it.tags, bRead);
-    const given = { ...(bDiff ?? difficulty ? { difficulty: true } : {}), ...(bSubject ? { subject: true } : {}), ...(bGrade ? { grade: true } : {}) };
+    if (bTerm ?? d.term) it.tags = withTermTag(it.tags, bTerm ?? d.term);
+    const given = { ...(bTerm ? { term: true } : {}), ...(bDiff ?? difficulty ? { difficulty: true } : {}), ...(bSubject ? { subject: true } : {}), ...(bGrade ? { grade: true } : {}) };
     const notes = [...fieldNotes, ...(extra.notes ?? [])];
     return draft(it, source, raw, { ...(Object.keys(given).length ? { given } : {}), ...(bEvidence ? { evidence: bEvidence } : {}), ...extra, notes });
   };
@@ -557,17 +561,32 @@ const PACK_LINE = /^(?:tên\s*gói(?:\s*câu\s*hỏi)?|gói\s*câu\s*hỏi)\s*[:
 const TOPIC_LINE = /^(?:mạch\s*kiến\s*thức|mạch\s*nội\s*dung|mạch)\s*[:：]\s*(\S.*)$/i;
 const GUIDE_TITLE = /^mẫu (?:nhập câu hỏi|gói câu hỏi|đọc hiểu)/i;
 
+const TERM_LINE = /^(?:học\s*k[iìíỳỹy]|hk)\s*[:：]\s*(\S.*)$/i;
+/** Dòng "Học kì: 2" ở phần đầu tệp / đầu gói (trước câu đầu tiên). */
+function headTerm(lines: readonly string[]): Term | undefined {
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (Q_WORD.test(l) || Q_NUM.test(l)) return undefined;
+    const m = l.match(TERM_LINE);
+    if (m) return parseTerm(m[1]);
+  }
+  return undefined;
+}
+
 /**
  * Đọc đề dạng chữ. Có dòng "Tên gói:" → chia thành từng gói (mỗi câu mang DraftItem.pack); "Mạch kiến thức:" gắn mạch cho gói.
  * Môn / lớp ghi ở đầu một gói vẫn áp cho các gói sau (tới khi ghi lại).
  */
-export function parseQuestionText(text: string, defaults: ImportDefaults = DEFAULT_IMPORT, source: DraftSource = 'text'): ParseTextResult {
+export function parseQuestionText(text: string, given: ImportDefaults = DEFAULT_IMPORT, source: DraftSource = 'text'): ParseTextResult {
+  let defaults = given;
   let lines: string[];
   try {
     lines = cleanText(text);
   } catch {
     return parseWithPassages(String(text ?? ''), null, defaults, source);
   }
+  const term = headTerm(lines);
+  if (term) defaults = { ...given, term };
   if (!lines.some((l) => PACK_LINE.test(l.trim()) || TOPIC_LINE.test(l.trim()))) return parseWithPassages(text, lines, defaults, source);
   try {
     const head: string[] = [];
@@ -611,6 +630,8 @@ export function parseQuestionText(text: string, defaults: ImportDefaults = DEFAU
       if (m.subject || m.grade) carry({ drafts: [], answerTableCount: 0, detected: { ...(m.subject ? { subject: m.subject } : {}), ...(m.grade ? { grade: m.grade } : {}) } });
     }
     for (const sg of segs) {
+      const packTerm = headTerm(sg.lines);
+      if (packTerm) d = { ...d, term: packTerm };
       const r = parseWithPassages(sg.lines.join('\n'), sg.lines, d, source);
       const pack: DraftPack = { title: sg.pack.title, topics: sg.pack.topics.length ? sg.pack.topics : [...new Set(docTopics)] };
       drafts.push(...r.drafts.map((x) => ({ ...x, pack })));

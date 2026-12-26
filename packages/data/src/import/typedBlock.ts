@@ -23,6 +23,7 @@
  * Dòng chung (mọi dạng): Hướng dẫn: / Gợi ý: (cách làm), Lời giải: / Giải thích: (nhiều dòng được), Mức độ:, Môn:, Lớp:, Mã kĩ năng:
  */
 import { ACTIVITY_TYPES, parseEvidence, parseReadingSkill, uid, withSkillTag, type Choice, type Item, type ItemType } from '@openedu/contracts';
+import { parseTerm, withTermTag } from '../items/xep';
 import { foldVietnamese } from '../text';
 import { parseDifficulty, parseGrade, parseSkills, parseSubject } from './template';
 import { resolveChoiceAnswer } from './textParser';
@@ -74,7 +75,7 @@ export const TYPE_LINE = /^(?:dạng|loại)(?:\s+câu(?:\s+hỏi)?)?\s*[:：]\s
 export const isTypedBlock = (lines: string[]): boolean => lines.some((l) => TYPE_LINE.test(l.trim()));
 
 type Field =
-  | 'answer' | 'hint' | 'expl' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'passage' | 'bank' | 'listen' | 'lang'
+  | 'answer' | 'hint' | 'expl' | 'difficulty' | 'subject' | 'grade' | 'term' | 'skills' | 'unit' | 'passage' | 'bank' | 'listen' | 'lang'
   | 'sentence' | 'seconds' | 'sticks' | 'clock' | 'choices' | 'regions' | 'colors' | 'note' | 'extra'
   | 'sample' | 'criteria' | 'minWords' | 'readSkill' | 'evidence';
 const FIELDS: [Field, string[]][] = [
@@ -84,6 +85,7 @@ const FIELDS: [Field, string[]][] = [
   ['difficulty', ['muc do', 'muc']],
   ['subject', ['mon', 'mon hoc']],
   ['grade', ['lop', 'khoi']],
+  ['term', ['hoc ki', 'hoc ky', 'hk']],
   ['skills', ['ma ki nang', 'ma ky nang', 'ki nang', 'ky nang', 'yccd', 'ma yccd']],
   ['unit', ['don vi']],
   ['passage', ['doan van', 'doan doc', 'bai doc', 'van ban', 'noi dung doc']],
@@ -139,7 +141,8 @@ function scan(lines: string[]): Parsed {
       last = null;
       continue;
     }
-    const g = l.match(GROUP);
+    // "Hộp bánh dài 20 cm … khoảng:" ở ngay đầu câu là đề bài, không phải một nhóm để xếp thẻ
+    const g = p.prompt.length || p.kind ? l.match(GROUP) : null;
     if (g) {
       p.groups.push({ label: g[1].trim(), items: g[2].split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean) });
       last = null;
@@ -226,6 +229,8 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
   const difficulty = F.difficulty ? parseDifficulty(F.difficulty) : undefined;
   if (F.subject && !subject) notes.push(`Không hiểu môn «${F.subject}»`);
   if (F.grade && !grade) notes.push(`Không hiểu lớp «${F.grade}»`);
+  const term = F.term ? parseTerm(F.term) : undefined;
+  if (F.term && !term) notes.push(`Không hiểu học kì «${F.term}» (ghi 1 hoặc 2)`);
   if (F.difficulty && !difficulty) notes.push(`Không hiểu mức độ «${F.difficulty}»`);
   const d: ImportDefaults = { ...d0, subject: subject ?? d0.subject, grade: grade ?? d0.grade };
   const prompt = p.prompt.join('\n').trim();
@@ -456,6 +461,7 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
   if (sk.unknown.length) notes.push(`Kĩ năng không có trong danh mục: ${sk.unknown.join(', ')}`);
   if (sk.codes.length) item.skills = sk.codes;
   else if (d0.skills?.length) item.skills = [...d0.skills];
+  if (term ?? d0.term) item.tags = withTermTag(item.tags, term ?? d0.term);
   if (F.hint) item.hint = F.hint;
   if (F.expl) item.explanation = F.expl;
   // đọc hiểu: kĩ năng đọc (tag kn:…) + bằng chứng trong bài đọc
@@ -471,6 +477,6 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
     rowId: newRowId(), item, source, notes, raw,
     ...(evidence ? { evidence } : {}),
     ...(review ? { review } : {}),
-    given: { ...(subject ? { subject: true } : {}), ...(grade ? { grade: true } : {}), ...(difficulty ? { difficulty: true } : {}) },
+    given: { ...(subject ? { subject: true } : {}), ...(grade ? { grade: true } : {}), ...(difficulty ? { difficulty: true } : {}), ...(term ? { term: true } : {}) },
   };
 }

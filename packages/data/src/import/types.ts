@@ -6,6 +6,7 @@ import {
   cleanOrganizer, ORGANIZER_LIMITS, PASSAGE_BACKGROUND_MAX, uid, type GlossEntry, type Grade, type Item, type ItemBase, type PassageEvidence, type PassageGenre,
   type SubjectId, type TextOrganizer, type TraitSide,
 } from '@openedu/contracts';
+import type { Term } from '../items/xep';
 
 export type DraftStatus = 'ready' | 'missing-answer' | 'review';
 export type DraftSource = 'text' | 'xlsx' | 'docx' | 'ai' | 'manual';
@@ -26,7 +27,7 @@ export interface DraftItem {
   /** true: kết quả mẫu của chế độ demo (không phải AI thật). */
   demo?: boolean;
   /** Trường GV/tệp đã ghi rõ — thao tác "đặt cho tất cả" vẫn ghi đè, nhưng mặc định của hộp thoại thì không. */
-  given?: { subject?: boolean; grade?: boolean; difficulty?: boolean };
+  given?: { subject?: boolean; grade?: boolean; difficulty?: boolean; term?: boolean };
   /** Gói câu hỏi ghi trong tệp (dòng "Tên gói:" / cột Tên gói) — màn hình soát tạo gói theo tên này. */
   pack?: DraftPack;
   /** Bài đọc (đọc hiểu) của câu: dòng "Bài đọc:" / đoạn văn trước Câu 1 / cột Mã bài đọc. Các câu cùng `key` chung một bài đọc. */
@@ -224,6 +225,8 @@ export interface ImportDefaults {
   subject: SubjectId;
   difficulty?: ItemBase['difficulty'];
   skills?: string[];
+  /** Học kì chung của cả tệp / gói (dòng "Học kì: 2" ở đầu). */
+  term?: Term;
 }
 
 export const DEFAULT_IMPORT: ImportDefaults = { grade: 5, subject: 'toan' };

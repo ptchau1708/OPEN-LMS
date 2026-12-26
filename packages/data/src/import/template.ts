@@ -3,6 +3,7 @@
  * Thuần (không đụng DOM). Cột — xem TEMPLATE_COLUMNS và docs/PHASE7_QUESTION_BANK.md.
  */
 import { parseEvidence, parseReadingSkill, SUBJECTS, SUBJECT_LIST, subjectGradeNote, uid, withSkillTag, type Choice, type Item } from '@openedu/contracts';
+import { parseTerm, termTagOf, withTermTag } from '../items/xep';
 import { foldVietnamese } from '../text';
 import { resolveChoiceAnswer } from './textParser';
 import { DIFFICULTY_LABEL, isTrueFalse, letterId, makeMcq, makeShort, makeTrueFalse, newRowId, splitTopics, type DraftItem, type DraftPack, type DraftPassage, type ImportDefaults } from './types';
@@ -22,7 +23,7 @@ export const KIND_LABEL: Record<TemplateKind, string> = {
   TRUE_FALSE: 'Đúng – Sai',
 };
 
-type Col = 'kind' | 'prompt' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'answer' | 'hint' | 'explanation' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'id' | 'pack' | 'topics'
+type Col = 'kind' | 'prompt' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'answer' | 'hint' | 'explanation' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'id' | 'pack' | 'topics' | 'term'
   | 'passage' | 'readSkill' | 'evidence';
 const OPT_COLS: Col[] = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -46,6 +47,7 @@ export const TEMPLATE_COLUMNS: { col: Col; header: string; width: number; aliase
   { col: 'id', header: 'Mã câu (không sửa)', width: 20, aliases: ['ma cau', 'ma cau khong sua', 'ma', 'id'] },
   { col: 'pack', header: 'Tên gói', width: 30, aliases: ['ten goi', 'goi', 'goi cau hoi', 'ten goi cau hoi', 'chu de', 'ten bai', 'bai hoc'] },
   { col: 'topics', header: 'Mạch kiến thức', width: 34, aliases: ['mach kien thuc', 'mach', 'mach noi dung'] },
+  { col: 'term', header: 'Học kì', width: 8, aliases: ['hoc ki', 'hoc ky', 'hk', 'ki', 'ky'] },
 ];
 
 /** Cột đọc hiểu (mẫu Excel đọc hiểu — trang "Câu hỏi"): đọc được ở mọi tệp có các cột này. */
@@ -173,6 +175,8 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
     const difficulty = parseDifficulty(get('difficulty'));
     if (get('subject') && !subject) notes.push(`Không hiểu môn «${get('subject')}»`);
     if (get('grade') && !grade) notes.push(`Không hiểu lớp «${get('grade')}»`);
+    const term = get('term') ? parseTerm(get('term')) : undefined;
+    if (get('term') && !term) notes.push(`Không hiểu học kì «${get('term')}» (ghi 1 hoặc 2)`);
     if (get('difficulty') && !difficulty) notes.push(`Không hiểu mức độ «${get('difficulty')}»`);
     const d: ImportDefaults = { ...defaults, grade: grade ?? defaults.grade, subject: subject ?? defaults.subject };
     const sk = parseSkills(get('skills'), { subject: d.subject, grade: d.grade });
@@ -244,6 +248,8 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
       updatesExisting = true;
     } else if (get('id')) notes.push('Mã câu không có trong ngân hàng — sẽ lưu thành câu mới');
 
+    if (term ?? defaults.term) item.tags = withTermTag(item.tags, term ?? defaults.term);
+
     // Đọc hiểu: bài đọc của câu, kĩ năng đọc, bằng chứng
     let passage: DraftPassage | undefined;
     const pcode = get('passage');
@@ -265,7 +271,7 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
       ...(passage ? { passage } : {}), ...(passage && ev ? { evidence: ev } : {}),
       ...(review ? { review } : {}),
       ...(updatesExisting ? { updatesExisting } : {}),
-      given: { ...(subject ? { subject: true } : {}), ...(grade ? { grade: true } : {}), ...(difficulty ? { difficulty: true } : {}) },
+      given: { ...(subject ? { subject: true } : {}), ...(grade ? { grade: true } : {}), ...(difficulty ? { difficulty: true } : {}), ...(term ? { term: true } : {}) },
       ...(curPack ? { pack: curPack } : {}),
     });
   }
@@ -337,6 +343,7 @@ export function itemToRow(item: Item, withId = true): XlsxCell[] | null {
     subject: SUBJECTS[item.subject]?.name ?? '',
     grade: item.grade,
     skills: (item.skills ?? []).join(', '),
+    term: termTagOf(item) || '',
     ...(withId ? { id: item.id } : {}),
   };
   const setOpts = (texts: string[]): void => texts.forEach((t, i) => { cell[OPT_COLS[i]] = t; });
@@ -387,6 +394,7 @@ const GUIDE: XlsxCell[][] = [
   ['Mã câu (không sửa)', 'Chỉ có khi xuất từ ngân hàng. Giữ nguyên để khi tải lên, câu đó được CẬP NHẬT thay vì tạo câu mới. Câu mới thì bỏ trống.'],
   ['Tên gói', 'Tải lên là tạo luôn GÓI CÂU HỎI để giao cho học sinh. Ghi tên gói (chủ đề / bài / nhóm bài) ở dòng ĐẦU của gói; các dòng dưới để trống là cùng gói. Một tệp có nhiều gói: ghi tên gói mới ở câu đầu của gói đó. Bỏ trống cả cột: chỉ lưu câu (vẫn tạo gói được ở màn hình soát).'],
   ['Mạch kiến thức', 'Mạch của gói, 1 đến 3 mạch, ngăn bằng dấu chấm phẩy (;). Ghi đúng tên mạch như trang "Danh mục kĩ năng" (cột Mạch / chủ đề), ví dụ: Số thập phân; Các phép tính với số thập phân. Ghi ở dòng có Tên gói.'],
+  ['Học kì', '1 hoặc 2: học kì dạy nội dung của câu, để lọc và chuyển câu trong ngân hàng. Bỏ trống: chưa xếp học kì (hoặc theo tên gói có ghi "HK1", "HK2").'],
 ];
 
 const PACK_EX = 'Bài 12. Số thập phân — ôn tập (ví dụ)';
@@ -430,6 +438,7 @@ function questionSheet(rows: XlsxCell[][]): XlsxSheet {
       { col: col('difficulty'), values: Object.values(DIFFICULTY_LABEL) },
       { col: col('subject'), values: SUBJECT_LIST.map((s) => s.name) },
       { col: col('grade'), values: ['1', '2', '3', '4', '5'] },
+      { col: col('term'), values: ['1', '2'] },
     ],
   };
 }
@@ -474,7 +483,7 @@ export function importXlsx(data: Uint8Array, defaults: ImportDefaults, bank: Ite
 
 /* ---------------- mẫu Excel đọc hiểu ---------------- */
 const DH_PACK = 'Đọc hiểu tuần 12 (ví dụ)';
-/** Câu ví dụ của bài BD1 (cột: TEMPLATE_COLUMNS rồi READING_COLUMNS). */
+/** Câu ví dụ của bài BD1: ô theo TEMPLATE_COLUMNS (thiếu cột cuối thì để trống), ba ô cuối theo READING_COLUMNS. */
 const DOCHIEU_EXAMPLES: XlsxCell[][] = [
   ['Trắc nghiệm', 'Chợ quê bắt đầu đông vui vào lúc nào?', 'Lúc trời vừa hửng sáng', 'Lúc giữa trưa', 'Lúc chiều tối', '', '', '', 'A',
     'Đọc câu đầu tiên của bài.', 'Đoạn 1 viết "Trời vừa hửng sáng, con đường … đã rộn ràng tiếng nói cười". Chọn A.',
@@ -490,6 +499,12 @@ const DOCHIEU_EXAMPLES: XlsxCell[][] = [
     'Vận dụng', 'Tiếng Việt', 4, '', '', '', '', '', 'BD1', 'Hiểu ý, tổng hợp', 'đoạn 4'],
 ];
 
+/** Chèn ô trống để ba cột đọc hiểu luôn thẳng tiêu đề, kể cả khi TEMPLATE_COLUMNS có thêm cột. */
+const readingRow = (r: XlsxCell[]): XlsxCell[] => {
+  const base = r.slice(0, -READING_COLUMNS.length);
+  return [...HEADERS.map((_, i) => base[i] ?? ''), ...r.slice(-READING_COLUMNS.length)];
+};
+
 /** Mẫu Excel đọc hiểu: trang "Bài đọc" (1 bài ví dụ đủ ba mức + sơ đồ ý) + trang "Câu hỏi" (4 câu của bài) + trang "Hướng dẫn". */
 export function buildDocHieuTemplateXlsx(): Uint8Array {
   const q = questionSheet(DOCHIEU_EXAMPLES);
@@ -497,7 +512,7 @@ export function buildDocHieuTemplateXlsx(): Uint8Array {
   return writeXlsx([
     passageSheet(),
     {
-      ...q, rows: [[...HEADERS, ...READING_COLUMNS.map((c) => c.header)], ...DOCHIEU_EXAMPLES], widths: ALL_COLUMNS.map((t) => t.width),
+      ...q, rows: [[...HEADERS, ...READING_COLUMNS.map((c) => c.header)], ...DOCHIEU_EXAMPLES.map(readingRow)], widths: ALL_COLUMNS.map((t) => t.width),
       lists: [...(q.lists ?? []), { col: col('readSkill'), values: ['Tìm thông tin', 'Suy luận', 'Hiểu ý, tổng hợp', 'Đánh giá, liên hệ'] }],
     },
     { name: 'Hướng dẫn', rows: PASSAGE_SHEET_GUIDE, widths: [26, 110], headerRows: 0 },

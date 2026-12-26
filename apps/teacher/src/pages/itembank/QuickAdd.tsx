@@ -219,7 +219,7 @@ function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
       ) : (
       <div className="tc-stack tc-qb-help">
         <h3>Mẫu Excel</h3>
-        <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, <b>Hướng dẫn / gợi ý cách làm</b>, <b>Lời giải chi tiết</b> (Alt + Enter để xuống dòng trong ô), Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>, <b>Tên gói</b>, <b>Mạch kiến thức</b>. Ghi Tên gói là tải lên thành gói câu hỏi luôn (một tệp nhiều gói được). Mẫu có sẵn một gói ví dụ 6 câu, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (mã kĩ năng, mạch kiến thức các môn, lớp 1–5).</p>
+        <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, <b>Hướng dẫn / gợi ý cách làm</b>, <b>Lời giải chi tiết</b> (Alt + Enter để xuống dòng trong ô), Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>, <b>Tên gói</b>, <b>Mạch kiến thức</b>, Học kì. Ghi Tên gói là tải lên thành gói câu hỏi luôn (một tệp nhiều gói được). Mẫu có sẵn một gói ví dụ 6 câu, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (mã kĩ năng, mạch kiến thức các môn, lớp 1–5).</p>
         <div className="tc-row tc-wrap">
           <Btn icon="upload" onClick={() => downloadBytes(lib.buildTemplateXlsx(), 'mau-ngan-hang-cau-hoi.xlsx', XLSX_MIME)} data-testid="qb-template">Tải mẫu Excel</Btn>
           <Btn kind="ghost" icon="upload" onClick={() => downloadBytes(lib.buildSkillsXlsx({ withHidden: false }), 'danh-muc-ki-nang.xlsx', XLSX_MIME)} data-testid="qb-skills-xlsx">Tải danh mục kĩ năng</Btn>
@@ -302,6 +302,7 @@ function PastePane({ lib, def, onDrafts, mode }: PaneProps) {
           <li><code>Gợi ý:</code> / <code>Hướng dẫn:</code> (gợi ý cách làm, không ghi đáp án) và <code>Lời giải:</code> / <code>Giải thích:</code> (lời giải chi tiết, viết nhiều dòng được)</li>
           <li>Môn, lớp ở đầu đề: tiêu đề <code>ĐỀ … MÔN TOÁN – LỚP 3</code>, <code>Toán 3</code> hoặc dòng <code>Môn: …</code> <code>Lớp: 5</code></li>
           <li>Kĩ năng: dòng <code>Mã kĩ năng: …</code> ở đầu đề (cả đề) hoặc dưới từng câu — ghi mã hoặc đúng tên kĩ năng (<a href="/ki-nang" target="_blank" rel="noreferrer">xem danh mục</a>)</li>
+          <li>Học kì: dòng <code>Học kì: 2</code> ở đầu đề (cả đề) hoặc dưới từng câu</li>
           <li>Dòng <code>Môn:</code> <code>Lớp:</code> <code>Mức độ:</code> dưới một câu → riêng câu đó</li>
         </ul>
         <p className="tc-small tc-muted">Đoạn không hiểu được vẫn giữ lại, đánh dấu "Cần xem lại".</p>

@@ -188,7 +188,7 @@ function subjectNumberGrade(f: string): Grade | undefined {
   return undefined;
 }
 
-const FIELD = /^(môn(?:\s*học)?|lớp|khối(?:\s*lớp)?|mã\s*k[iỹĩy]\s*năng|k[iỹĩy]\s*năng|yccđ|mã\s*yccđ)\s*[:：]\s*(.+)$/i;
+const FIELD = /^(học\s*k[iìíỳỹy]|môn(?:\s*học)?|lớp|khối(?:\s*lớp)?|mã\s*k[iỹĩy]\s*năng|k[iỹĩy]\s*năng|yccđ|mã\s*yccđ)\s*[:：]\s*(.+)$/i;
 
 /**
  * Đọc môn / lớp / kĩ năng ở PHẦN ĐẦU đề (trước câu 1). Chỉ xét ~12 dòng đầu, bỏ qua đoạn bài đọc dài.
@@ -206,7 +206,9 @@ export function detectDocMeta(lines: string[]): DocMeta {
     if (fd) {
       const key = fold(fd[1]);
       const val = fd[2].trim();
-      if (key.startsWith('mon')) {
+      if (key.startsWith('hoc k')) {
+        // Học kì của cả đề: bộ đọc lấy riêng (headTerm); ở đây chỉ đánh dấu để dòng này không lẫn vào bài đọc.
+      } else if (key.startsWith('mon')) {
         const s = parseSubject(val) ?? phraseSubject(fold(val), true);
         if (s) out.subject = s;
         const g = phraseGrade(fold(val));

@@ -30,10 +30,11 @@ export function CommentInput({ value, onChange, scope, level, onFocus, onBlur, o
   const [typing, setTyping] = useState(false);
   const frag = typing ? (value.split(/[.!?;\n]/).pop() ?? '') : '';
   const sugg = useMemo(() => {
-    if (!open) return [];
+    // Vừa gõ trọn một câu (sau dấu chấm chưa có gì) → thu lại, kẻo danh sách che nút ngay dưới ô. Bấm vào ô thì hiện lại.
+    if (!open || (typing && value.trim() && !frag.trim())) return [];
     const have = foldVietnamese(value);
     return suggestComments(bank, scope, { level, typed: frag, limit: 12 }).filter((c) => !have.includes(foldVietnamese(c.text))).slice(0, 6);
-  }, [open, bank, scope, level, frag, value]);
+  }, [open, typing, bank, scope, level, frag, value]);
 
   useEffect(() => {
     if (!open) return;

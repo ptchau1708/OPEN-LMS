@@ -54,6 +54,7 @@ test('TT27: chọn môn hiển thị, ngân hàng nhận xét gợi ý, nhập c
   await bulk.getByLabel('Môn áp dụng').selectOption('toan');
   await bulk.getByRole('radiogroup', { name: 'Mức cho các em đã chọn' }).getByRole('radio', { name: 'T' }).click();
   await bulk.getByLabel('Nhận xét môn cho các em đã chọn').fill('Em nắm vững bảng nhân.');
+  await expect(page.locator('.tc-sugg')).toHaveCount(0); // gõ trọn câu rồi thì gợi ý thu lại, không che nút Áp dụng
   await bulk.getByRole('button', { name: 'Áp dụng nhận xét môn' }).click();
   await expect(page.getByLabel('Nhận xét Toán của Phương Thảo')).toHaveValue('Em nắm vững bảng nhân.');
   await expect(page.getByRole('radiogroup', { name: 'Phương Thảo · Toán' }).getByRole('radio', { name: 'T' })).toHaveAttribute('aria-checked', 'true');

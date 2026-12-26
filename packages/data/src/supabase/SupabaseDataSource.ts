@@ -29,6 +29,8 @@ import {
   type Grade,
   type Item,
   type ItemFilter,
+  type ItemPlace,
+  type PlaceResult,
   type ClassActivity,
   type EventFilter,
   type LearningEvent,
@@ -132,6 +134,8 @@ import { SupabaseScreenChannel } from './SupabaseScreenChannel';
 
 const SUBMISSION_SELECT = '*, work_tasks(title, subject, rubric_id), ai_grades(data), grade_reviews(*), student:profiles!submissions_student_id_fkey(name)';
 const BUCKET = 'submissions';
+/** Số câu ghi một lần khi chuyển kĩ năng, học kì (mã câu nằm trong địa chỉ yêu cầu nên không gửi quá dài). */
+const PLACE_BATCH = 100;
 /** Số câu mỗi lần gọi get_items (máy chủ chặn trên 300). */
 const GET_ITEMS_MAX = 200;
 
@@ -454,7 +458,8 @@ export class SupabaseDataSource implements DataSource {
     if (filter.subject) q = q.eq('subject', filter.subject);
     if (filter.grade) q = q.eq('grade', filter.grade);
     if (filter.type) q = q.eq('type', filter.type);
-    const { data, error } = await readRows(3000, (a, b) => q.range(a, b));
+    // Ngân hàng một khối có thể vài nghìn câu; vượt trần thì các câu cũ nhất biến mất mà không báo.
+    const { data, error } = await readRows(12_000, (a, b) => q.range(a, b));
     if (error) fail(error, 'Không tải được ngân hàng câu hỏi');
     let list = data.map(fromItem);
     if (filter.search) {
@@ -526,6 +531,43 @@ export class SupabaseDataSource implements DataSource {
       const { data: still } = await sb.from('items').select('id').eq('id', id).maybeSingle();
       if (still) throw new Error('Thầy/cô chỉ xoá được câu do mình tạo. Câu của thầy/cô khác hoặc bộ câu mẫu chung: bấm “Nhân bản” để có bản riêng rồi sửa.');
     }
+  }
+
+  /**
+   * Ghi thẳng các cột chỗ xếp (không qua save_item: danh sách không kèm đáp án, và khỏi gửi lại cả đề).
+   * Câu cùng một chỗ xếp ghi chung một lần. RLS chỉ cho sửa câu của mình (quản trị: mọi câu): câu khác vào `denied`.
+   */
+  async setItemPlaces(rows: ItemPlace[]): Promise<PlaceResult> {
+    const sb = await this.db();
+    const done = new Set<string>();
+    const groups = <K,>(list: ItemPlace[], keyOf: (r: ItemPlace) => K): [K, string[]][] => {
+      const m = new Map<string, [K, string[]]>();
+      for (const r of list) {
+        const v = keyOf(r);
+        const k = JSON.stringify(v);
+        const g = m.get(k);
+        if (g) g[1].push(r.id); else m.set(k, [v, [r.id]]);
+      }
+      return [...m.values()].flatMap(([v, ids]) => Array.from({ length: Math.ceil(ids.length / PLACE_BATCH) }, (_, i): [K, string[]] => [v, ids.slice(i * PLACE_BATCH, (i + 1) * PLACE_BATCH)]));
+    };
+    for (const [v, ids] of groups(rows, (r) => ({ subject: r.subject, grade: r.grade, difficulty: r.difficulty ?? null, skill: r.skill ?? null, tags: r.tags }))) {
+      const { data, error } = await sb.from('items').update(v).in('id', ids).select('id');
+      if (error) fail(error, 'Không chuyển được câu hỏi');
+      for (const r of (data ?? []) as Row[]) done.add(String(r.id));
+    }
+    // Thêm kĩ năng mới trước rồi mới bỏ kĩ năng cũ: đứt mạng giữa chừng thì câu thừa kĩ năng chứ không mất.
+    for (const [codes, ids] of groups(rows.filter((r) => done.has(r.id)), (r) => r.skills)) {
+      // Mã chưa có trong danh mục của app: không thêm mới, nhưng câu đang có thì cũng không xoá.
+      const known = codes.filter((c) => SKILL_BY_CODE[c]);
+      if (known.length) {
+        const add = await sb.from('item_skills').upsert(ids.flatMap((id) => known.map((c, i) => ({ item_id: id, skill_code: c, position: i }))), { onConflict: 'item_id,skill_code' });
+        if (add.error) fail(add.error, 'Đã đổi môn, lớp, học kì nhưng chưa đổi được kĩ năng');
+      }
+      const old = sb.from('item_skills').delete().in('item_id', ids);
+      const del = await (codes.length ? old.not('skill_code', 'in', `(${codes.map((c) => `"${c}"`).join(',')})`) : old);
+      if (del.error) fail(del.error, 'Đã gắn kĩ năng mới nhưng chưa bỏ được kĩ năng cũ');
+    }
+    return { done: rows.filter((r) => done.has(r.id)).map((r) => r.id), denied: rows.filter((r) => !done.has(r.id)).map((r) => r.id) };
   }
 
   async listCourses(filter: { subject?: SubjectId; grade?: Grade } = {}): Promise<Course[]> {

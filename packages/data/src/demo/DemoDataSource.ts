@@ -28,6 +28,8 @@ import {
   type Grade,
   type Item,
   type ItemFilter,
+  type ItemPlace,
+  type PlaceResult,
   type ItemType,
   type ClassActivity,
   type EventFilter,
@@ -521,6 +523,21 @@ export class DemoDataSource implements DataSource {
     delete map[id];
     this.put(K.items, map);
     this.invalidateMastery();
+  }
+
+  async setItemPlaces(rows: ItemPlace[]): Promise<PlaceResult> {
+    await this.ready();
+    const map = this.itemsMap();
+    const out: PlaceResult = { done: [], denied: [] };
+    for (const r of rows) {
+      const it = map[r.id];
+      if (!it) { out.denied.push(r.id); continue; }
+      map[r.id] = { ...it, subject: r.subject, grade: r.grade, difficulty: r.difficulty, skill: r.skill, tags: r.tags, skills: r.skills, updatedAt: this.now().toISOString() } as Item;
+      out.done.push(r.id);
+    }
+    this.put(K.items, map);
+    this.invalidateMastery();
+    return out;
   }
 
   async listCourses(filter: { subject?: SubjectId; grade?: Grade } = {}): Promise<Course[]> {
