@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isChunkLoadError, reloadForNewVersion, toClientError } from '../clientErrors';
+import { installClientErrorHandlers, isChunkLoadError, isNetworkNoise, readClientErrors, reloadForNewVersion, toClientError } from '../clientErrors';
 import { createQueryClient } from '../react';
 
 /** Trình duyệt giả: đếm số lần tải lại trang. */
@@ -46,6 +46,30 @@ describe('clientErrors', () => {
     const other = vi.fn(async () => { throw new Error('Mất kết nối'); });
     await qc.fetchQuery({ queryKey: ['b'], queryFn: other, retryDelay: 0 }).catch(() => undefined);
     expect([other.mock.calls.length, reload.mock.calls.length]).toEqual([2, 1]);
+  });
+  it('không tải được sw.js vì mạng hay bị chặn thì không ghi; sw.js hỏng thật và lỗi khác vẫn ghi', () => {
+    const sw = (why: string, verb = 'register') => new TypeError(`Failed to ${verb} a ServiceWorker for scope ('https://x/') with script ('https://x/sw.js'): ${why}`);
+    expect(isNetworkNoise(sw('An unknown error occurred when fetching the script.'))).toBe(true);
+    expect(isNetworkNoise(sw('An unknown error occurred when fetching the script.', 'update'))).toBe(true);
+    expect(isNetworkNoise(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNetworkNoise(sw('A bad HTTP response code (404) was received when fetching the script.'))).toBe(false);
+    expect(isNetworkNoise(sw("The script has an unsupported MIME type ('text/html')."))).toBe(false);
+    expect(isNetworkNoise(sw('ServiceWorker script evaluation failed'))).toBe(false);
+    expect(isNetworkNoise(new Error('An unknown error occurred when fetching the script.'))).toBe(false);
+    expect(isNetworkNoise(undefined)).toBe(false);
+
+    // Qua đúng chỗ app bắt lỗi bị bỏ rơi.
+    const store = new Map<string, string>();
+    const on = new Map<string, (e: unknown) => void>();
+    vi.stubGlobal('window', { addEventListener: (k: string, f: (e: unknown) => void) => void on.set(k, f) });
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    installClientErrorHandlers('teacher');
+    const reject = (reason: unknown) => on.get('unhandledrejection')!({ reason });
+    reject(sw('An unknown error occurred when fetching the script.'));
+    expect(readClientErrors()).toHaveLength(0);
+    reject(sw('A bad HTTP response code (404) was received when fetching the script.'));
+    reject(new Error("Cannot read properties of undefined (reading 'id')"));
+    expect(readClientErrors().map((e) => e.message.slice(0, 11))).toEqual(['Cannot read', 'Failed to r']);
   });
   it('cắt ngắn và không ném lỗi với giá trị lạ', () => {
     const e = toClientError('learner', new Error('x'.repeat(2000)), 'at Component');

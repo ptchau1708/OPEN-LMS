@@ -17,6 +17,17 @@ export function isChunkLoadError(err: unknown): boolean {
   return /ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script failed|error loading dynamically|disallowed MIME type|valid JavaScript MIME type/i.test(m);
 }
 
+/**
+ * Không phải lỗi phần mềm: mất mạng (hàng đợi offline đã lo), hoặc trình duyệt không tải được sw.js vì mạng hay vì
+ * môi trường chặn service worker (khung trình duyệt nhúng). App vẫn chạy bình thường, chỉ thiếu phần dùng offline.
+ * sw.js hỏng thật (404, sai kiểu tệp, lỗi khi chạy) có câu báo khác nên vẫn được ghi lại.
+ */
+export function isNetworkNoise(err: unknown): boolean {
+  const m = String((err as Error | undefined)?.message ?? err ?? '');
+  return /Failed to fetch|NetworkError|Load failed|network/i.test(m)
+    || /ServiceWorker.*unknown error occurred when fetching the script/i.test(m);
+}
+
 const RELOAD_KEY = 'openedu:reloaded-for-update';
 /** Không tải lại lần nữa trong khoảng này (tránh tải lại liên tục nếu lỗi không phải do bản cũ). */
 const RELOAD_GAP_MS = 30_000;
@@ -77,8 +88,7 @@ export function installClientErrorHandlers(app: ClientApp): void {
   window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault(); });
   window.addEventListener('unhandledrejection', (e) => {
     if (isChunkLoadError(e.reason)) { reloadForNewVersion(); return; }
-    // Mất mạng không phải lỗi phần mềm — hàng đợi offline đã lo.
-    if (/Failed to fetch|NetworkError|Load failed|network/i.test(String((e.reason as Error | undefined)?.message ?? e.reason ?? ''))) return;
+    if (isNetworkNoise(e.reason)) return;
     reportClientError(app, e.reason);
   });
 }
