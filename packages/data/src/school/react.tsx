@@ -1,7 +1,7 @@
 /** Hook React Query cho Phase 5 (khóa bắt đầu bằng 'school'). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import type { CreateTeacherInput, Grade, LockInput, ParentRegisterInput, ReportRange, Role, SaveClassInput, SaveUserInput, SchoolSettings, SchoolSource, SignupDecision, SignupInput, SignupStatus, SubjectId } from '@openedu/contracts';
+import type { ClassSeats, CreateTeacherInput, Grade, LockInput, ParentRegisterInput, ReportRange, Role, SaveClassInput, SaveUserInput, SchoolSettings, SchoolSource, SignupDecision, SignupInput, SignupStatus, SubjectId } from '@openedu/contracts';
 import { qk, useCurrentUser, useDataSource } from '../react';
 import { getSchoolSource } from './source';
 
@@ -17,6 +17,7 @@ export const schoolKeys = {
   signups: (status: SignupStatus) => ['school', 'signups', status] as const,
   signupCount: ['school', 'signups', 'count'] as const,
   removed: (classId?: string) => ['school', 'removed', classId] as const,
+  seats: (classId?: string) => ['school', 'seats', classId] as const,
   loginCardsAll: ['school', 'loginCards'] as const,
   loginCards: (classId: string) => ['school', 'loginCards', classId] as const,
 };
@@ -149,6 +150,16 @@ export function useRestoreToClass() {
   const s = useSchoolSource();
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { classId: string; studentIds: string[] }) => s.restoreToClass(v.classId, v.studentIds), onSuccess: () => void qc.invalidateQueries() });
+}
+/* ---- sơ đồ chỗ ngồi (SQL 50) ---- */
+export function useClassSeats(classId?: string) {
+  const s = useSchoolSource();
+  return useQuery({ queryKey: schoolKeys.seats(classId), queryFn: () => s.getClassSeats(classId as string), enabled: !!classId, retry: false });
+}
+export function useSaveClassSeats() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { classId: string; doc: ClassSeats }) => s.saveClassSeats(v.classId, v.doc), onSuccess: (d, v) => qc.setQueryData(schoolKeys.seats(v.classId), d) });
 }
 export function useSetLock() {
   const s = useSchoolSource();

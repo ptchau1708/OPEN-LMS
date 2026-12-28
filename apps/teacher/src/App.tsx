@@ -23,6 +23,7 @@ const PaperCards = lazy(() => import('./pages/live/PaperCards'));
 const DiscussList = lazy(() => import('./pages/discuss/DiscussList'));
 const DiscussBoard = lazy(() => import('./pages/discuss/DiscussBoard'));
 const DiscussTv = lazy(() => import('./pages/discuss/DiscussTv'));
+const SoDoLop = lazy(() => import('./pages/lop/SoDoLop'));
 const Heatmap = lazy(() => import('./pages/Heatmap'));
 const SkillCatalog = lazy(() => import('./pages/SkillCatalog'));
 const KnowledgeRedirect = lazy(() => import('./pages/Heatmap').then((m) => ({ default: m.KnowledgeRedirect })));
@@ -112,6 +113,7 @@ export function App() {
         <Route path="lop" element={<Suspense fallback={<Loading />}><Classes user={user} /></Suspense>} />
         <Route path="kien-thuc" element={<Suspense fallback={<Loading />}><KnowledgeRedirect user={user} /></Suspense>} />
         <Route path="ki-nang" element={<Suspense fallback={<Loading />}><SkillCatalog user={user} /></Suspense>} />
+        <Route path="lop/:classId/so-do" element={<Suspense fallback={<Loading />}><SoDoLop user={user} /></Suspense>} />
         <Route path="lop/:classId/ban-do-kien-thuc" element={<Suspense fallback={<Loading />}><Heatmap user={user} /></Suspense>} />
         <Route path="hoc-sinh" element={<Suspense fallback={<Loading />}><Students user={user} /></Suspense>} />
         <Route path="hoc-sinh/:studentId" element={<Suspense fallback={<Loading />}><StudentProfile user={user} /></Suspense>} />

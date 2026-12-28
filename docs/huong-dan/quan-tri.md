@@ -249,6 +249,8 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Trang Tổng quan của GV tải chậm khi trường học nhiều | Chạy SQL 41: `supabase/migrations/20261223000001_v2_tong_quan_nhanh.sql` (`docs/TOC_DO.md`) |
 | Nút sửa tên ở trang Lớp học báo cần SQL 43 | Chạy `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` trong SQL Editor |
 | Nút xoá học sinh ở trang Lớp học báo cần SQL 49 | Chạy `supabase/migrations/20261228000002_v2_xoa_hoc_sinh_khoi_lop.sql` trong SQL Editor (`docs/QUAN_LI_TAI_KHOAN.md`) |
+| Trang Sơ đồ lớp báo cần SQL 50 | Chạy `supabase/migrations/20261229000001_v2_so_do_lop.sql` trong SQL Editor (`docs/SO_DO_LOP.md`) |
+| Nút Rút lại ở trang Giao bài báo cần SQL 51 | Chạy `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
 | Nút Chia sẻ câu hỏi, gói báo cần SQL 45 | Chạy `supabase/migrations/20261226000001_v2_chia_se_cau_hoi.sql` trong SQL Editor (`docs/CHIA_SE_CAU_HOI.md`) |
 | Hộp nộp bài báo cần SQL 46 | Chạy `supabase/migrations/20261226000002_v2_nop_bai.sql` trong SQL Editor (`docs/NOP_BAI.md`) |

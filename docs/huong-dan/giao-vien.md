@@ -356,6 +356,17 @@ Bài ôn thi nhiều vòng giao ở **Ôn thi → Giao bài ôn** (mục 8). Bà
   lượt cũ vẫn giữ.
 - **Sửa**: đổi hạn, cài đặt. Bên dưới là trạng thái từng em (*Chưa làm*, *Đang làm*, *Xong*…).
 
+**Rút lại bài đã giao**
+- Bấm **Rút lại**: học sinh, phụ huynh thôi thấy bài, app thôi nhắc hạn. Bài làm, điểm và báo cáo vẫn giữ. Bấm nhầm thì bấm **Hiện lại** ngay trên dòng báo.
+- Bài đã rút nằm ở mục **Đã rút lại** cuối danh sách. Ở đó thầy/cô vẫn xem **Báo cáo** / **Theo dõi**, **Sửa** hạn nộp, rồi bấm **Hiện lại cho HS**.
+- Em đang làm dở gói câu hỏi lúc thầy/cô rút vẫn nộp được nếu chưa rời trang. Em mở link cũ thì thấy *Thầy/cô đã rút bài này lại*.
+- Chỉ rút của vài em: **Sửa** → *Chọn từng em* → bỏ em đó ra.
+- Nút **thùng rác** là xoá hẳn, không lấy lại được: báo cáo của bài giao mất, **gói câu hỏi thì bài làm và điểm mất theo**.
+- App báo *cần chạy tệp SQL 51* thì nhờ quản trị. Bài ôn thi, bài viết, đề kiểm tra và hộp nộp bài chưa có nút này.
+
+**Học sinh thấy bài đến khi nào?** Từ giờ **Mở lúc**, bài nằm ở *Nhiệm vụ hôm nay* cho đến khi thầy/cô rút lại hoặc xoá. Bài chưa xong
+xếp trên theo hạn nộp, bài đã xong xuống cuối. Quá hạn bài vẫn hiện; chọn *Khóa bài* thì em không làm được nữa.
+
 ## 16. Báo cáo bài giao
 **Báo cáo bài giao** → chọn lớp, đợt **Ngày / Tuần / Tháng / Học kì** → các bài mở trong đợt; bấm một bài để xem từng em,
 câu sai nhiều, giao lại. **Xuất Excel** 4 trang: Tổng hợp, Điểm theo học sinh, Chi tiết, Câu hỏi.
@@ -474,6 +485,20 @@ Nơi học sinh gửi **ảnh, PDF, ghi âm** cho thầy/cô. Tệp nằm ở Go
 - Thầy/cô bộ môn được quản trị thêm vào lớp cũng thấy lớp ở đây và dạy bình thường. Thêm, xoá học sinh, sửa tên, cấp mật khẩu, thẻ QR là việc của GVCN.
 - **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
 - **Bản đồ kiến thức** của lớp: mục 22.
+
+### Sơ đồ chỗ ngồi
+Ở **Lớp học** bấm **Sơ đồ lớp**. Lần đầu app xếp sẵn theo tên, thầy/cô chỉnh lại rồi bấm **Lưu sơ đồ**.
+
+![Sơ đồ chỗ ngồi của lớp](img/gv-40-so-do-lop.png)
+
+- **Đổi chỗ**: chạm một em rồi chạm chỗ mới; chỗ đó có bạn thì hai em đổi cho nhau. Trên máy tính kéo thả cũng được.
+- **Phòng học**: chọn *Số dãy*, *Bàn mỗi dãy*, *Mỗi bàn* 1 em, 2 em, nhóm 4, nhóm 6. Chỗ nào không kê bàn thì bấm **Bớt bàn**.
+- **Xếp nhanh**: *Theo tên*, *Theo tổ*, *Ngẫu nhiên*. **Đổi dãy** chuyển mỗi dãy sang một dãy, **Lùi bàn** lùi mỗi em một bàn, hợp để đổi chỗ hằng tuần.
+- **Ghim chỗ này**: chạm em → **Ghim chỗ này**. Em cần ngồi gần bảng sẽ ở yên khi xếp nhanh hay đổi dãy.
+- **Thêm sơ đồ**: tối đa 5 sơ đồ một lớp, ví dụ *Ngày thường*, *Học nhóm*, *Kiểm tra*.
+- **Nhìn từ bục giảng**: lật sơ đồ theo hướng thầy/cô đứng. **In** ra một tờ A4 ngang, **Toàn màn hình** để chiếu cho lớp.
+- GVCN và quản trị sửa; thầy/cô cùng dạy xem, in, chiếu. Học sinh, phụ huynh không thấy sơ đồ.
+- App báo *cần chạy tệp SQL 50* thì nhờ quản trị. Chi tiết: `docs/SO_DO_LOP.md`.
 
 ### Linh vật của học sinh
 Bấm **Linh vật** ở ô của em:

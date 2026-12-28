@@ -148,6 +148,7 @@ export default function Classes({ user }: { user: Profile }) {
       <PageHead title="Lớp học" sub="Danh sách học sinh và tổ thi đua dùng trong lớp trực tiếp." actions={<>
         {cls && mine ? <Btn kind="primary" icon="plus" onClick={() => setAddOpen(true)}>Thêm học sinh</Btn> : null}
         {cls && mine && roster.length ? <Btn onClick={() => setCardsOpen(true)} data-testid="roster-cards">Thẻ QR</Btn> : null}
+        {cls ? <Link className="tc-btn" to={`/lop/${cls.id}/so-do`} data-testid="open-so-do">Sơ đồ lớp</Link> : null}
         {cls ? <Link className="tc-btn" to={`/lop/${cls.id}/ban-do-kien-thuc`}>Bản đồ kiến thức</Link> : null}
         <Seg label="Chọn lớp" value={cls?.id ?? ''} onChange={(v) => setParams({ c: v })} options={classes.data.map((c) => ({ value: c.id, label: `Lớp ${c.name}` }))} />
       </>} />

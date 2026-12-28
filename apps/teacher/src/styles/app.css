@@ -518,6 +518,10 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-assign { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
 .tc-assigncard { display: flex; flex-direction: column; gap: 8px; }
 .tc-assigncard p { margin: 0; }
+/* Báo vừa rút / vừa hiện lại: bám đầu màn hình, danh sách dài vẫn thấy */
+.tc-assignpulled { position: sticky; top: 8px; z-index: 6; flex-wrap: wrap; }
+@media (max-width: 760px) { .tc-assignpulled { top: 60px; } }
+.tc-assigngone > summary { cursor: pointer; padding: 10px 4px; font-weight: 600; }
 .tc-pickstudents { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tc-pickstudents button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-size: 13px; cursor: pointer; }
 .tc-pickstudents button[aria-pressed="true"] { border-color: var(--p-accent); background: var(--p-accent-soft); color: var(--p-accent); }

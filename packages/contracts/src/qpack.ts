@@ -247,6 +247,8 @@ export interface QPackReport {
   pack: Pick<QPack, 'id' | 'title' | 'subject' | 'grade' | 'topics' | 'itemIds'>;
   settings: QPackSettings;
   dueAt?: string | null;
+  /** Bài đang được rút lại (SQL 51). */
+  withdrawnAt?: string;
   students: QPackReportRow[];
   /** Tỉ lệ đúng từng câu (lần làm tốt nhất của mỗi em). */
   itemStats: { itemId: string; type: ItemType; done: number; correct: number }[];

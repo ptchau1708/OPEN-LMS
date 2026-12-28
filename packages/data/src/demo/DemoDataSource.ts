@@ -624,7 +624,7 @@ export class DemoDataSource implements DataSource {
     if (filter.classId) list = list.filter((a) => a.classId === filter.classId);
     if (filter.studentId) {
       const u = this.findUser(filter.studentId);
-      list = list.filter((a) => (a.studentIds.length ? a.studentIds.includes(filter.studentId as string) : !!u?.classId && a.classId === u.classId));
+      list = list.filter((a) => !a.withdrawnAt && (a.studentIds.length ? a.studentIds.includes(filter.studentId as string) : !!u?.classId && a.classId === u.classId));
     }
     return clone([...list].sort((a, b) => b.openAt.localeCompare(a.openAt)));
   }
@@ -634,6 +634,7 @@ export class DemoDataSource implements DataSource {
     const s = this.get<{ userId: string } | null>(K.session, null);
     const a = this.get<Assignment[]>(K.assignments, []).find((x) => x.id === assignmentId);
     if (!s || !a) return;
+    if (a.withdrawnAt) throw friendly('Thầy/cô đã rút bài này lại.');
     if (a.latePolicy === 'lock' && a.dueAt && Date.parse(a.dueAt) < this.now().getTime()) throw friendly('Bài này đã hết hạn nộp. Em hỏi thầy/cô nhé.');
     if (a.targetType !== 'lesson') return;
     const key = `${s.userId}|${a.targetId}`;
@@ -654,6 +655,18 @@ export class DemoDataSource implements DataSource {
     const old = list[i]!;
     const next: Assignment = { ...old, title: a.title, studentIds: a.studentIds ?? [], openAt: a.openAt, ...(a.latePolicy ? { latePolicy: a.latePolicy } : {}), ...(a.qpack ? { qpack: a.qpack } : {}) };
     if (a.dueAt) next.dueAt = a.dueAt; else delete next.dueAt;
+    list[i] = next;
+    this.put(K.assignments, list);
+    return clone(next);
+  }
+
+  async withdrawAssignment(id: string, on: boolean): Promise<Assignment> {
+    await this.ready();
+    const list = this.get<Assignment[]>(K.assignments, []);
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    const next = { ...list[i]! };
+    if (!on) delete next.withdrawnAt; else next.withdrawnAt ??= this.now().toISOString();
     list[i] = next;
     this.put(K.assignments, list);
     return clone(next);
@@ -1057,7 +1070,7 @@ export class DemoDataSource implements DataSource {
         passport: await this.getPassport(userId),
         masteries: this.masteriesFor([userId])[userId],
         items: this.itemLikes(),
-        assignments: this.get<Assignment[]>(K.assignments, []),
+        assignments: this.get<Assignment[]>(K.assignments, []).filter((a) => !a.withdrawnAt),
         lessons: this.lessonsMap(),
         progress: Object.values(this.progressMap()).filter((p) => p.userId === userId),
         events,

@@ -33,7 +33,7 @@ export default function LessonPage() {
     ds.startAssignment(assignmentId)
       .then(() => qc.invalidateQueries({ queryKey: ['progress'] }))
       .then(() => { if (live) setGate('ok'); })
-      .catch((e: unknown) => { if (live) setGate(/hết hạn/.test(errText(e, '')) ? { error: errText(e, '') } : 'ok'); });
+      .catch((e: unknown) => { if (live) setGate(/hết hạn|đã rút/.test(errText(e, '')) ? { error: errText(e, '') } : 'ok'); });
     return () => { live = false; };
   }, [assignmentId, ds, qc]);
   const me = useMe();

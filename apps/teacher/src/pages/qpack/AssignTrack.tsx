@@ -84,7 +84,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
         sub={`Gói “${r.pack.title}” · ${SUBJECTS[r.pack.subject]?.name ?? ''} lớp ${r.pack.grade} · ${r.pack.itemIds.length} câu · mạch: ${r.pack.topics.join(', ')} · ${qpackSettingsText(r.settings)}${r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : ''}`}
         actions={<>
           <Btn icon="back" onClick={() => nav('/giao-bai')}>Giao bài</Btn>
-          <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />
+          {r.withdrawnAt ? <span className="tc-chip" data-testid="qp-withdrawn">Đã rút, học sinh không thấy</span> : <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />}
           <Btn icon="upload" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
         </>}
       />

@@ -355,7 +355,7 @@ export class DemoQPackService implements QPackService {
     });
     return {
       assignmentId, title: a.title, pack: { id: p.id, title: p.title, subject: p.subject, grade: p.grade, topics: [...p.topics], itemIds: [...p.itemIds] },
-      settings: { ...a.qpack }, dueAt: a.dueAt ?? null, students,
+      settings: { ...a.qpack }, dueAt: a.dueAt ?? null, ...(a.withdrawnAt ? { withdrawnAt: a.withdrawnAt } : {}), students,
       itemStats: p.itemIds.map((id) => ({ itemId: id, type: stats.get(id)!.type, done: stats.get(id)!.done, correct: stats.get(id)!.correct })),
     };
   }
@@ -382,6 +382,7 @@ export class DemoQPackService implements QPackService {
     const me = await this.me();
     if (me.role !== 'student') throw friendly('Trang này dành cho học sinh.');
     const a = this.asg(s, assignmentId);
+    if (a.withdrawnAt) throw friendly('Thầy/cô đã rút bài này lại.');
     if (!assignmentAppliesTo(a, me)) throw friendly('Không tìm thấy bài được giao này.');
     return { me, a };
   }

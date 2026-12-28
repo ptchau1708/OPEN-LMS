@@ -116,6 +116,8 @@ export interface Assignment {
   round?: number;
   /** Cài đặt khi giao gói câu hỏi (targetType 'qpack'). */
   qpack?: QPackSettings;
+  /** Đã rút lại (SQL 51): học sinh, phụ huynh không thấy; bài làm và điểm còn nguyên, hiện lại được. */
+  withdrawnAt?: string;
 }
 
 export interface Wallet {

@@ -3,6 +3,7 @@
  * Tách khỏi DataSource: app lấy `SchoolSource` qua `getSchoolSource()` / hook trong `@openedu/data`.
  */
 import type { SubjectOverrides } from './subjects';
+import type { ClassSeats } from './sodo';
 import type { Grade } from './items';
 import type { SubjectId } from './subjects';
 import type { StudentWorkEntry, Tt27Level } from './assess';
@@ -360,6 +361,11 @@ export interface SchoolSource {
   listRemovedStudents(classId: string): Promise<RemovedStudent[]>;
   /** Đưa em đã xoá trở lại lớp; teamId = tổ cũ nếu tổ còn. */
   restoreToClass(classId: string, studentIds: string[]): Promise<{ id: string; teamId?: string }[]>;
+
+  /* ---- sơ đồ chỗ ngồi (SQL 50): GV của lớp xem; GV chủ nhiệm, quản trị sửa ---- */
+  /** null = lớp chưa có sơ đồ. */
+  getClassSeats(classId: string): Promise<ClassSeats | null>;
+  saveClassSeats(classId: string, doc: ClassSeats): Promise<ClassSeats>;
 
   /* ---- thẻ QR đăng nhập (SQL 42): GV chủ nhiệm, quản trị ---- */
   issueLoginCards(studentIds: string[]): Promise<LoginCard[]>;

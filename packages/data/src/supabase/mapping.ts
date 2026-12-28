@@ -249,13 +249,16 @@ export function toPackageRow(p: ContentPackage): Row {
 
 /* ---------- assignments ---------- */
 export function fromAssignment(r: Row): Assignment {
+  // Bài đã rút (SQL 51): cột student_ids chỉ còn dấu '{da-rut}', danh sách thật nằm trong withdrawn.
+  const out = r.withdrawn && typeof r.withdrawn === 'object' ? (r.withdrawn as { at?: unknown; studentIds?: unknown }) : null;
   return compact({
     id: str(r, 'id'),
     targetType: str(r, 'targetType') as Assignment['targetType'],
     targetId: str(r, 'targetId'),
     title: str(r, 'title'),
     classId: str(r, 'classId'),
-    studentIds: arr<string>(r, 'studentIds'),
+    studentIds: out ? (Array.isArray(out.studentIds) ? out.studentIds.map(String) : []) : arr<string>(r, 'studentIds'),
+    withdrawnAt: out ? String(out.at ?? '') || new Date(0).toISOString() : undefined,
     openAt: str(r, 'openAt'),
     dueAt: optStr(r, 'dueAt'),
     createdBy: str(r, 'createdBy'),

@@ -153,7 +153,7 @@ export class SupabaseQPackService implements QPackService {
     return {
       assignmentId: String(j.assignmentId), title: String(j.title ?? ''),
       pack: { id: String(p.id), title: String(p.title ?? ''), subject: p.subject as QPack['subject'], grade: num(p.grade) as QPack['grade'], topics: ((p.topics ?? []) as unknown[]).map(String), itemIds: ((p.itemIds ?? []) as unknown[]).map(String) },
-      settings: fromSettings(j.settings), dueAt: j.dueAt ? String(j.dueAt) : null,
+      settings: fromSettings(j.settings), dueAt: j.dueAt ? String(j.dueAt) : null, ...(j.withdrawnAt ? { withdrawnAt: String(j.withdrawnAt) } : {}),
       students: ((j.students ?? []) as Row[]).map((r) => ({
         studentId: String(r.studentId), name: String(r.name ?? ''), attempts: num(r.attempts), attemptsLeft: left(r.attemptsLeft), extra: num(r.extra),
         ...(r.best !== undefined && r.best !== null ? { best: num(r.best) } : {}), ...(r.last !== undefined && r.last !== null ? { last: num(r.last), lastAt: String(r.lastAt ?? '') } : {}),

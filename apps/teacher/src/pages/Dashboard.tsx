@@ -328,7 +328,7 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
             <div className="db-hbars">
               {asg.map(({ a, total, done, late }) => (
                 <HBar key={a.id} max={total} value={done} cls={done >= total && total ? 'db-bar--ok' : late ? 'db-bar--warn' : undefined}
-                  label={<><strong>{a.title}</strong><small className="tc-muted">{a.dueAt ? `${late ? 'Đã hết hạn' : 'Hạn'} ${fmtDate(a.dueAt)}` : 'Không hạn'}</small></>}
+                  label={<><strong>{a.title}</strong><small className="tc-muted">{a.withdrawnAt ? 'Đã rút lại' : a.dueAt ? `${late ? 'Đã hết hạn' : 'Hạn'} ${fmtDate(a.dueAt)}` : 'Không hạn'}</small></>}
                   right={<>{done}<em>/{total}</em></>} />
               ))}
             </div>

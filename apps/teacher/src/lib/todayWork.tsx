@@ -57,7 +57,7 @@ function Probe({ cls, report, retryKey }: { cls: ClassInfo; report: (w: ClassWor
       parentUnread: (threads.data ?? []).reduce((n, t) => n + (t.unread || 0), 0),
       parentQueue: queue.data?.length ?? 0,
       attendanceTodo: isSchoolDay() && !att.isLoading && !att.isError && !(att.data ?? []).some((r) => r.date === day),
-      dueSoon: (asg.data ?? []).filter((a) => a.dueAt && new Date(a.dueAt).getTime() > now && new Date(a.dueAt).getTime() - now < 48 * 3_600_000).length,
+      dueSoon: (asg.data ?? []).filter((a) => !a.withdrawnAt && a.dueAt && new Date(a.dueAt).getTime() > now && new Date(a.dueAt).getTime() - now < 48 * 3_600_000).length,
       loading: subs.isLoading || att.isLoading,
       failed: (subs.isError && !subs.data) || (att.isError && !att.data),
     };

@@ -69,7 +69,7 @@ export const NAV: NavItem[] = [
   { group: 'giao', to: '/nop-bai', feature: 'nop-bai', label: 'Hộp nộp bài', icon: 'image', color: C.cyan, match: /^\/nop-bai/, keywords: 'nop bai hop nop bai anh pdf mp3 am thanh ghi am google drive thu bai tim bai' },
   { group: 'giao', to: '/bai-nop', label: 'Bài nộp & lưu trữ', icon: 'upload', color: C.slate, match: /^\/bai-nop/, keywords: 'tai bai lam ca lop xoa bai nop bang cham dung luong luu tru zip' },
   { group: 'giao', to: '/rubric', label: 'Tiêu chí chấm', icon: 'settings', color: C.slate, keywords: 'rubric thang diem' },
-  { group: 'lop', to: '/lop', label: 'Lớp học', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so' },
+  { group: 'lop', to: '/lop', label: 'Lớp học', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so so do lop cho ngoi ban ghe' },
   { group: 'lop', to: '/hoc-sinh', label: 'Hồ sơ học sinh', icon: 'user', color: C.cyan, match: /^\/hoc-sinh/, keywords: 'ho so hoc sinh' },
   { group: 'lop', to: '/phan-quyen', label: 'Phân quyền', icon: 'lock', color: C.slate, keywords: 'phan quyen chan an tat mo khoa chuc nang ung dung cho hoc sinh giao vien duoc phep' },
   { group: 'lop', to: '/phu-huynh', feature: 'phu-huynh', label: 'Phụ huynh', icon: 'parent', color: C.pink, match: /^\/phu-huynh/, badge: 'parents', keywords: 'phu huynh tin nhan thong bao lien ket' },

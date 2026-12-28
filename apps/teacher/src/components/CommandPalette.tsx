@@ -82,6 +82,7 @@ export function CommandPalette({ user, open, onClose }: { user: Profile; open: b
       out.push({ id: `p-${i.to}`, group: 'Trang', label: i.label, sub: section || undefined, icon: i.icon, color: i.color, to: i.to, hay: fold(`${i.label} ${i.keywords ?? ''} ${section}`) });
     });
     clsList.forEach((c) => out.push({ id: `c-${c.id}`, group: 'Lớp', label: `Lớp ${c.name}`, sub: `Khối ${c.grade} · bản đồ kiến thức`, icon: 'team', color: C.sky, to: `/lop/${c.id}/ban-do-kien-thuc`, hay: fold(`lop ${c.name} khoi ${c.grade}`) }));
+    clsList.forEach((c) => out.push({ id: `sd-${c.id}`, group: 'Lớp', label: `Sơ đồ lớp ${c.name}`, sub: 'Chỗ ngồi', icon: 'team', color: C.sky, to: `/lop/${c.id}/so-do`, hay: fold(`so do lop ${c.name} cho ngoi ban ghe`) }));
     studentQs.forEach((sq, i) => (sq.data ?? []).forEach((s) => out.push({ id: `s-${s.id}`, group: 'Học sinh', label: s.name, sub: `Lớp ${clsList[i]?.name ?? ''}`, icon: 'user', color: C.cyan, to: `/hoc-sinh/${s.id}`, hay: fold(`${s.name} hoc sinh ${clsList[i]?.name ?? ''}`) })));
     (lessons.data ?? []).slice(0, 200).forEach((l) => out.push({ id: `l-${l.id}`, group: 'Bài giảng', label: l.title, sub: `${(SUBJECTS[l.subject] ?? SUBJECTS.khac).name} · lớp ${l.grade}`, icon: 'book', color: C.indigo, to: `/bai-giang/${l.id}`, hay: fold(`${l.title} ${(SUBJECTS[l.subject] ?? SUBJECTS.khac).name} lop ${l.grade}`) }));
     return out.filter((e) => pathOpen(e.to, can));

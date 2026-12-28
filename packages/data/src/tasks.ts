@@ -65,7 +65,7 @@ export function buildTodayTasks(input: TodayTaskInput): Task[] {
   // Giao lại cùng một bài nhiều lượt: lượt MỚI NHẤT đã mở là việc của hôm nay.
   const ordered = [...input.assignments].sort((x, y) => (y.openAt ?? '').localeCompare(x.openAt ?? ''));
   for (const a of ordered) {
-    if (!assignmentAppliesTo(a, input.user)) continue;
+    if (a.withdrawnAt || !assignmentAppliesTo(a, input.user)) continue;
     if (a.openAt && new Date(a.openAt).getTime() > now.getTime()) continue;
     const locked = a.latePolicy === 'lock' && !!a.dueAt && new Date(a.dueAt).getTime() < now.getTime();
     const extra = { assignmentId: a.id, ...(locked ? { locked: true } : {}) };

@@ -454,6 +454,20 @@ export function useDeleteAssignment() {
   });
 }
 
+/** Rút lại / hiện lại bài đã giao (SQL 51). */
+export function useWithdrawAssignment() {
+  const ds = useDataSource();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => ds.withdrawAssignment(v.id, v.on),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['assignments'] });
+      void qc.invalidateQueries({ queryKey: ['todayTasks'] });
+      void qc.invalidateQueries({ queryKey: ['qpack', 'report'] });
+    },
+  });
+}
+
 export function useTodayTasks(userId?: string) {
   const ds = useDataSource();
   return useQuery({ queryKey: qk.todayTasks(userId), queryFn: () => ds.getTodayTasks(userId as string), enabled: !!userId });

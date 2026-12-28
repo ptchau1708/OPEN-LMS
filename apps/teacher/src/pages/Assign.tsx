@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DEFAULT_ASSIGNMENT_READING, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
-import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, usePassagesForItems, useQPackReport, useQPacks, useSaveAssignmentReading, useStudents, useUpdateAssignment } from '@openedu/data';
+import { fmtScore10, roundsOf, useAssignments, useCreateAssignment, useDeleteAssignment, useLessons, usePackages, usePassagesForItems, useQPackReport, useQPacks, useSaveAssignmentReading, useStudents, useUpdateAssignment, useWithdrawAssignment } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../lib/focusGrade';
 import { Avatar, Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { cx, duePast, dueProblem, fmtDateTime, toLocalInput } from '../lib/format';
@@ -72,6 +72,13 @@ export default function Assign({ user }: { user: Profile }) {
   const [editing, setEditing] = useState<Assignment | null>(null);
   const [delId, setDelId] = useState<string | null>(null);
   const del = useDeleteAssignment();
+  // Bài vừa rút / vừa hiện lại: báo ngay đầu danh sách, có nút làm ngược lại.
+  const pull = useWithdrawAssignment();
+  const [pulled, setPulled] = useState<Assignment | null>(null);
+  const [showGone, setShowGone] = useState(false);
+  const given = (list.data ?? []).filter((a) => !a.withdrawnAt);
+  const gone = (list.data ?? []).filter((a) => a.withdrawnAt);
+  const doPull = (a: Assignment, on: boolean) => { setDelId(null); pull.mutate({ id: a.id, on }, { onSuccess: setPulled }); };
   const reports = useAssignmentReports((list.data ?? []).filter((a) => a.targetType !== 'qpack'), students.data ?? [], lessons.data ?? []);
   const focus = useFocusGrade().grade;
   const clsGrade = classes.data?.find((c) => c.id === classId)?.grade;
@@ -109,6 +116,45 @@ export default function Assign({ user }: { user: Profile }) {
       },
     );
   };
+  const card = (a: Assignment) => {
+    const who = (students.data ?? []).filter((s) => !a.studentIds.length || a.studentIds.includes(s.id));
+    const overdue = a.dueAt && new Date(a.dueAt).getTime() < Date.now();
+    const out = !!a.withdrawnAt;
+    return (
+      <article key={a.id} className="tc-card tc-assigncard" data-testid="assign-card">
+        <header className="tc-row tc-wrap">
+          <span className="tc-chip">{KIND_LABEL[a.targetType]}</span>
+          <strong>{a.title}</strong>
+          {(a.round ?? 1) > 1 ? <span className="tc-chip tc-chip--ok">{roundLabel(a)}</span> : null}
+          {out ? <span className="tc-chip tc-chip--warn">Đã rút {fmtDateTime(a.withdrawnAt!)}</span> : null}
+          {a.latePolicy === 'lock' ? <span className="tc-chip" title="Quá hạn thì khóa bài">Khóa khi quá hạn</span> : null}
+          <span className="tc-ebar__spacer" />
+          {!out && shareOf(a) ? <ShareLinkButton info={{ ...shareOf(a)!, students: who, ...(a.targetType === 'qpack' && a.qpack ? { note: qpackSettingsText(a.qpack) } : {}) }} /> : null}
+          {!out && (a.targetType === 'lesson' || a.targetType === 'package') ? <ShareClassroomButton kind={a.targetType === 'package' ? 'package' : 'lesson'} id={a.targetId} title={a.title} compact /> : null}
+          <span className={cx('tc-small', overdue ? 'tc-warn' : 'tc-muted')}>Mở {fmtDateTime(a.openAt)}{a.dueAt ? ` · Hạn ${fmtDateTime(a.dueAt)}${overdue ? ' (đã quá hạn)' : ''}` : ''}</span>
+        </header>
+        <div className="tc-row tc-wrap">
+          <p className="tc-muted tc-small">{a.studentIds.length ? `${a.studentIds.length} học sinh được chọn` : 'Cả lớp'}{a.targetType === 'qpack' && a.qpack ? ` · ${qpackSettingsText(a.qpack)}` : ''}{reports.reports[a.id] ? ` · hoàn thành ${reports.reports[a.id]!.summary.completed}/${reports.reports[a.id]!.summary.assigned}${reports.reports[a.id]!.summary.avgPercent != null ? ` · điểm TB ${reports.reports[a.id]!.summary.avgPercent}%` : ''}` : ''}</p>
+          <span className="tc-ebar__spacer" />
+          {a.targetType === 'qpack' ? (
+            <Btn size="sm" icon="eye" onClick={() => nav(`/giao-bai/goi/${encodeURIComponent(a.id)}`)} data-testid="qp-track">Theo dõi</Btn>
+          ) : <>
+            <Btn size="sm" icon="eye" onClick={() => setDetail(a)} data-testid="assign-report">Báo cáo</Btn>
+            {out ? null : <Btn size="sm" icon="plus" onClick={() => setRetry(a)} data-testid="assign-retry">Giao lại</Btn>}
+          </>}
+          <Btn size="sm" icon="pencil" onClick={() => setEditing(a)} data-testid="assign-edit">Sửa</Btn>
+          {out
+            ? <Btn size="sm" kind="primary" disabled={pull.isPending} onClick={() => doPull(a, false)} data-testid="assign-show">Hiện lại cho HS</Btn>
+            : <Btn size="sm" disabled={pull.isPending} title="Ẩn bài với học sinh, giữ kết quả. Hiện lại lúc nào cũng được." onClick={() => doPull(a, true)} data-testid="assign-withdraw">Rút lại</Btn>}
+          <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đã giao ${a.title}`} onClick={() => setDelId(a.id)} data-testid="assign-delete" />
+        </div>
+        {delId === a.id ? <ConfirmBar text={`Xoá hẳn “${a.title}”? Không lấy lại được; ${a.targetType === 'qpack' ? 'bài làm và điểm của các em trong gói này cũng mất theo' : 'báo cáo của bài giao cũng mất (tiến độ học vẫn giữ trong hồ sơ em)'}.${out ? '' : ' Chỉ muốn ẩn với học sinh thì bấm Rút lại.'}`} busy={del.isPending} onCancel={() => setDelId(null)} onConfirm={() => del.mutate(a.id, { onSuccess: () => { setDelId(null); setPulled(null); setOk(`Đã xoá “${a.title}”.`); } })} /> : null}
+        {a.targetType === 'qpack' ? <QPackChips a={a} who={who} /> : <div className="tc-chips">{reports.reports[a.id] ? reports.reports[a.id]!.students.map((s) => <StudentChip key={s.studentId} s={s} profile={who.find((p) => p.id === s.studentId)} />) : who.map((s) => <span key={s.id} className="tc-chip tc-chip--student">{s.name}</span>)}</div>}
+      </article>
+    );
+  };
+  // Rút một lượt mà lớp còn lượt khác của cùng nội dung: học sinh vẫn thấy lượt kia.
+  const twin = pulled?.withdrawnAt ? given.find((x) => x.id !== pulled.id && x.targetType === pulled.targetType && x.targetId === pulled.targetId) : undefined;
   const selectedLesson = kind === 'lesson' ? lessonById[targetId] : undefined;
 
   return (
@@ -175,39 +221,23 @@ export default function Assign({ user }: { user: Profile }) {
 
         <section className="tc-stack">
           <h2>Bài đã giao{classes.data?.find((c) => c.id === classId) ? ` — lớp ${classes.data.find((c) => c.id === classId)?.name}` : ''}</h2>
-          <ErrorNote error={del.error} />
-          {list.isLoading ? <Loading /> : !list.data?.length ? <Empty icon="check" title="Lớp này chưa có bài được giao" /> : list.data.map((a) => {
-            const who = (students.data ?? []).filter((s) => !a.studentIds.length || a.studentIds.includes(s.id));
-            const overdue = a.dueAt && new Date(a.dueAt).getTime() < Date.now();
-            return (
-              <article key={a.id} className="tc-card tc-assigncard">
-                <header className="tc-row tc-wrap">
-                  <span className="tc-chip">{KIND_LABEL[a.targetType]}</span>
-                  <strong>{a.title}</strong>
-                  {(a.round ?? 1) > 1 ? <span className="tc-chip tc-chip--ok">{roundLabel(a)}</span> : null}
-                  {a.latePolicy === 'lock' ? <span className="tc-chip" title="Quá hạn thì khóa bài">Khóa khi quá hạn</span> : null}
-                  <span className="tc-ebar__spacer" />
-                  {shareOf(a) ? <ShareLinkButton info={{ ...shareOf(a)!, students: who, ...(a.targetType === 'qpack' && a.qpack ? { note: qpackSettingsText(a.qpack) } : {}) }} /> : null}
-                  {a.targetType === 'lesson' || a.targetType === 'package' ? <ShareClassroomButton kind={a.targetType === 'package' ? 'package' : 'lesson'} id={a.targetId} title={a.title} compact /> : null}
-                  <span className={cx('tc-small', overdue ? 'tc-warn' : 'tc-muted')}>Mở {fmtDateTime(a.openAt)}{a.dueAt ? ` · Hạn ${fmtDateTime(a.dueAt)}${overdue ? ' (đã quá hạn)' : ''}` : ''}</span>
-                </header>
-                <div className="tc-row tc-wrap">
-                  <p className="tc-muted tc-small">{a.studentIds.length ? `${a.studentIds.length} học sinh được chọn` : 'Cả lớp'}{a.targetType === 'qpack' && a.qpack ? ` · ${qpackSettingsText(a.qpack)}` : ''}{reports.reports[a.id] ? ` · hoàn thành ${reports.reports[a.id]!.summary.completed}/${reports.reports[a.id]!.summary.assigned}${reports.reports[a.id]!.summary.avgPercent != null ? ` · điểm TB ${reports.reports[a.id]!.summary.avgPercent}%` : ''}` : ''}</p>
-                  <span className="tc-ebar__spacer" />
-                  {a.targetType === 'qpack' ? (
-                    <Btn size="sm" icon="eye" onClick={() => nav(`/giao-bai/goi/${encodeURIComponent(a.id)}`)} data-testid="qp-track">Theo dõi</Btn>
-                  ) : <>
-                    <Btn size="sm" icon="eye" onClick={() => setDetail(a)} data-testid="assign-report">Báo cáo</Btn>
-                    <Btn size="sm" icon="plus" onClick={() => setRetry(a)} data-testid="assign-retry">Giao lại</Btn>
-                  </>}
-                  <Btn size="sm" icon="pencil" onClick={() => setEditing(a)} data-testid="assign-edit">Sửa</Btn>
-                  <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đã giao ${a.title}`} onClick={() => setDelId(a.id)} data-testid="assign-delete" />
-                </div>
-                {delId === a.id ? <ConfirmBar text={`Xoá bài đã giao “${a.title}”? Học sinh sẽ không thấy bài này nữa (kết quả đã làm vẫn giữ trong hồ sơ).`} busy={del.isPending} onCancel={() => setDelId(null)} onConfirm={() => del.mutate(a.id, { onSuccess: () => { setDelId(null); setOk(`Đã xoá “${a.title}”.`); } })} /> : null}
-                {a.targetType === 'qpack' ? <QPackChips a={a} who={who} /> : <div className="tc-chips">{reports.reports[a.id] ? reports.reports[a.id]!.students.map((s) => <StudentChip key={s.studentId} s={s} profile={who.find((p) => p.id === s.studentId)} />) : who.map((s) => <span key={s.id} className="tc-chip tc-chip--student">{s.name}</span>)}</div>}
-              </article>
-            );
-          })}
+          <ErrorNote error={del.error ?? pull.error} />
+          {pulled && pulled.classId === classId ? (
+            <div className="tc-alert tc-alert--ok tc-row tc-assignpulled" role="status" data-testid="assign-pulled">
+              <span>{pulled.withdrawnAt
+                ? <>Đã rút “{pulled.title}”. Học sinh không còn thấy bài, kết quả vẫn giữ.{twin ? ` Lớp còn “${twin.title}”${(twin.round ?? 1) > 1 ? ` (${roundLabel(twin)})` : ''} cùng nội dung đang giao, muốn ẩn hẳn thì rút cả bài đó.` : ''}</>
+                : <>Học sinh thấy lại “{pulled.title}”.{pulled.dueAt && new Date(pulled.dueAt).getTime() < Date.now() ? ' Hạn nộp đã qua, bấm Sửa để dời hạn.' : ''}</>}</span>
+              <Btn size="sm" disabled={pull.isPending} onClick={() => doPull(pulled, !pulled.withdrawnAt)} data-testid="assign-pull-undo">{pulled.withdrawnAt ? 'Hiện lại' : 'Rút lại'}</Btn>
+              <Btn size="sm" kind="ghost" icon="close" aria-label="Đóng thông báo" onClick={() => setPulled(null)} />
+            </div>
+          ) : null}
+          {list.isLoading ? <Loading /> : !given.length ? <Empty icon="check" title={gone.length ? 'Lớp này không còn bài nào đang giao' : 'Lớp này chưa có bài được giao'} /> : given.map(card)}
+          {gone.length ? (
+            <details className="tc-assigngone" open={showGone} onToggle={(e) => setShowGone(e.currentTarget.open)} data-testid="assign-gone">
+              <summary>Đã rút lại ({gone.length})</summary>
+              {showGone ? <div className="tc-stack">{gone.map(card)}</div> : null}
+            </details>
+          ) : null}
         </section>
       </div>
       {shareNew && justMade && shareOf(justMade) ? (

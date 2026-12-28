@@ -3,8 +3,11 @@
  * guardians, session…) và thêm guardianCodes, passwords, codeAttempts, school. Mẫu nạp lười lần đầu.
  */
 import {
+  cleanSeatPlan,
   MAX_CODE_ATTEMPTS_PER_DAY,
+  readClassSeats,
   schoolYearOf,
+  SEAT_MAX,
   teachesClass,
   uid,
   type AccountSlip,
@@ -12,6 +15,7 @@ import {
   type AttendanceRecord,
   type BackupTable,
   type ClassInfo,
+  type ClassSeats,
   type CreateTeacherInput,
   type Grade,
   type GradeHeatmap,
@@ -611,6 +615,27 @@ export class DemoSchoolSource implements SchoolSource {
     this.p(s, 'users', users);
     changed();
     return out.length;
+  }
+
+  /* ================= sơ đồ chỗ ngồi (SQL 50) ================= */
+  async getClassSeats(classId: string): Promise<ClassSeats | null> {
+    const { s } = await this.kv();
+    const v = this.viewer(s);
+    const cls = this.classes(s).find((c) => c.id === classId);
+    if (!cls || (v && v.role !== 'admin' && !(v.role === 'teacher' && teachesClass(cls, v.id)))) throw err('Chỉ giáo viên của lớp và quản trị xem được sơ đồ lớp.');
+    return readClassSeats(this.g<Record<string, ClassSeats>>(s, 'seatPlans', {})[classId]);
+  }
+  async saveClassSeats(classId: string, doc: ClassSeats): Promise<ClassSeats> {
+    const { s } = await this.kv();
+    const v = this.viewer(s);
+    const cls = this.classes(s).find((c) => c.id === classId);
+    if (!cls || (v && v.role !== 'admin' && !(v.role === 'teacher' && cls.teacherId === v.id))) throw err('Chỉ giáo viên chủ nhiệm và quản trị sửa được sơ đồ lớp.');
+    if (!doc.plans.length || doc.plans.length > SEAT_MAX.plans) throw err('Mỗi lớp có từ 1 đến 5 sơ đồ.');
+    const plans = doc.plans.map((p) => ({ ...cleanSeatPlan(p, cls.studentIds), name: p.name.trim().replace(/\s+/g, ' ') }));
+    if (plans.some((p) => !p.name || p.name.length > SEAT_MAX.name)) throw err('Tên sơ đồ dài từ 1 đến 40 kí tự.');
+    const saved: ClassSeats = { plans, active: plans.some((p) => p.id === doc.active) ? doc.active : plans[0]!.id, updatedAt: new Date().toISOString(), ...(v ? { byName: v.name } : {}) };
+    this.p(s, 'seatPlans', { ...this.g<Record<string, ClassSeats>>(s, 'seatPlans', {}), [classId]: saved });
+    return saved;
   }
 
   async listRemovedStudents(classId: string): Promise<RemovedStudent[]> {

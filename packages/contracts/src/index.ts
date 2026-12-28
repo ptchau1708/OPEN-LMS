@@ -42,3 +42,4 @@ export * from './storage';
 export * from './nopbai';
 export * from './site';
 export * from './danhmuc';
+export * from './sodo';

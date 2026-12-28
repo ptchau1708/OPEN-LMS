@@ -623,7 +623,7 @@ export class SupabaseDataSource implements DataSource {
       const { data: direct, error: e2 } = await sb.from('assignments').select('*').contains('student_ids', [filter.studentId]);
       if (e2) fail(e2, 'Không tải được bài được giao');
       for (const a of ((direct ?? []) as Row[]).map(fromAssignment)) out.set(a.id, a);
-      return [...out.values()].sort((a, b) => b.openAt.localeCompare(a.openAt));
+      return [...out.values()].filter((a) => !a.withdrawnAt).sort((a, b) => b.openAt.localeCompare(a.openAt));
     }
     let q = sb.from('assignments').select('*').order('open_at', { ascending: false });
     if (filter.classId) q = q.eq('class_id', filter.classId);
@@ -652,6 +652,14 @@ export class SupabaseDataSource implements DataSource {
     const sb = await this.db();
     const { error } = await sb.from('assignments').delete().eq('id', id);
     if (error) fail(error, 'Không xoá được bài đã giao');
+  }
+
+  async withdrawAssignment(id: string, on: boolean): Promise<Assignment> {
+    const sb = await this.db();
+    const { data, error } = await sb.rpc('assignment_withdraw', { p_id: id, p_on: on });
+    if (error && isMissingFunction(error)) throw new Error('Phần này cần chạy tệp SQL 51 trên Supabase trước.');
+    if (error) fail(error, on ? 'Chưa rút được bài' : 'Chưa hiện lại được bài');
+    return fromAssignment(data as Row);
   }
 
   async createAssignment(a: Omit<Assignment, 'id'>): Promise<Assignment> {

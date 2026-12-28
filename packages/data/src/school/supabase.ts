@@ -3,10 +3,12 @@
  * ⚠ CHƯA KIỂM THỬ với project thật (môi trường dựng mã không có mạng tới Supabase).
  */
 import {
+  readClassSeats,
   SKILL_BY_CODE,
   type AccountSlip,
   type BackupTable,
   type ClassReportRow,
+  type ClassSeats,
   type CreateTeacherInput,
   type DataSource,
   type Grade,
@@ -86,6 +88,7 @@ function fromUser(r: Row): SchoolUser {
   };
 }
 
+const NEED_SQL50 = 'Phần này cần chạy tệp SQL 50 trên Supabase trước.';
 const NEED_SQL49 = 'Phần này cần chạy tệp SQL 49 trên Supabase trước.';
 const NEED_SQL43 = 'Phần này cần chạy tệp SQL 43 trên Supabase trước.';
 const NEED_SQL42 = 'Phần này cần chạy tệp SQL 42 trên Supabase trước.';
@@ -340,6 +343,16 @@ export class SupabaseSchoolSource implements SchoolSource {
     return ((await this.rpcNew<Row[]>(NEED_SQL49, 'class_restore_students', { p_class: classId, p_students: studentIds }, 'Chưa đưa em trở lại lớp được')) ?? []).map((r) => ({
       id: String(r.id), ...(r.team_id ? { teamId: String(r.team_id) } : {}),
     }));
+  }
+
+  /* ---------- sơ đồ chỗ ngồi (SQL 50) ---------- */
+  async getClassSeats(classId: string): Promise<ClassSeats | null> {
+    return readClassSeats(await this.rpcNew<unknown>(NEED_SQL50, 'seat_plan_get', { p_class: classId }, 'Chưa tải được sơ đồ lớp'));
+  }
+  async saveClassSeats(classId: string, doc: ClassSeats): Promise<ClassSeats> {
+    const saved = readClassSeats(await this.rpcNew<unknown>(NEED_SQL50, 'seat_plan_save', { p_class: classId, p_doc: { plans: doc.plans, active: doc.active } }, 'Chưa lưu được sơ đồ lớp'));
+    if (!saved) throw new Error('Chưa lưu được sơ đồ lớp.');
+    return saved;
   }
 
   /* ---------- thẻ QR đăng nhập (SQL 42 + Edge Function school-admin) ---------- */

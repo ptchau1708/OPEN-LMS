@@ -172,11 +172,14 @@ export interface DataSource {
   savePackage(pkg: ContentPackage): Promise<ContentPackage>;
 
   /* ---- giao bài & học ---- */
+  /** Theo lớp: cả bài đã rút lại (withdrawnAt). Theo học sinh: chỉ bài em đang được giao. */
   listAssignments(filter: { classId?: string; studentId?: string }): Promise<Assignment[]>;
   /** Sửa bài đã giao (tên, học sinh, giờ mở, hạn nộp, nộp muộn). */
   updateAssignment(a: Assignment): Promise<Assignment>;
   /** Xoá bài đã giao (các lượt giao lại vẫn giữ, chỉ mất liên kết). */
   deleteAssignment(id: string): Promise<void>;
+  /** Rút lại (on) / hiện lại bài đã giao (SQL 51). Bài làm và điểm không đổi. */
+  withdrawAssignment(id: string, on: boolean): Promise<Assignment>;
   createAssignment(a: Omit<Assignment, 'id'>): Promise<Assignment>;
   getTodayTasks(userId: string): Promise<Task[]>;
   getProgress(userId: string, lessonId: string): Promise<LessonProgress | null>;

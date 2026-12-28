@@ -247,7 +247,7 @@ export default function AssignReportPage({ user }: { user: Profile }) {
               <thead><tr><th>Bài giao</th><th>Mở</th><th>Hạn</th><th>Hoàn thành</th><th>Muộn</th><th>Quá hạn</th><th>Điểm TB</th><th /></tr></thead>
               <tbody>{inRange.map((a) => { const r = rep.reports[a.id]; return (
                 <tr key={a.id}>
-                  <td><strong>{a.title}</strong>{(a.round ?? 1) > 1 ? <span className="tc-chip tc-small"> {roundLabel(a)}</span> : null}</td>
+                  <td><strong>{a.title}</strong>{(a.round ?? 1) > 1 ? <span className="tc-chip tc-small"> {roundLabel(a)}</span> : null}{a.withdrawnAt ? <span className="tc-chip tc-small">Đã rút</span> : null}</td>
                   <td className="tc-small">{fmtDateTime(a.openAt)}</td>
                   <td className="tc-small">{a.dueAt ? fmtDateTime(a.dueAt) : '—'}{a.latePolicy === 'lock' ? ' 🔒' : ''}</td>
                   <td>{r ? `${r.summary.completed}/${r.summary.assigned}` : '…'}</td>
