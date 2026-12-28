@@ -151,11 +151,14 @@ Lớp chơi **thẻ giấy** thì em không cần máy: xoay thẻ cho chữ đ�
 - **Hộ chiếu khám phá**: đủ sao thì gặp **bạn đồng hành** mới từ một nước khác.
 - **Xu**: mỗi sao là 1 xu. Dùng xu ở **Tủ đồ** để mua mũ, kính, khăn, phông nền cho bạn đồng hành.
   Cửa hàng **không dùng tiền thật**.
+- **Đặt tên, đổi màu lông**: ở **Tủ đồ**, bấm cây bút cạnh tên bạn ấy, hoặc mở phần **Màu lông**.
+- **Đồ cao cấp**: cánh, áo choàng, hào quang, đũa phép… Em học được nhiều sao thì lên hạng Đồng, Bạc, Vàng, Kim cương, Huyền thoại
+  và được mặc đồ của hạng đó, không mất xu. Thầy/cô cũng có thể tặng em.
 - **Kệ huy hiệu**: huy hiệu em đã có; huy hiệu xám là chưa có, bấm vào để biết cách nhận.
 - **Vườn lớp**: sao của cả lớp trong tuần tưới cây chung. Không có bảng xếp hạng, em chỉ thấy cây của mình và tổng lớp.
 - **Phần thưởng gần đây**: em nhận sao vì việc gì, lúc nào.
 
-<img src="img/hs-11-cua-hang.png" alt="Tủ đồ của bạn đồng hành" width="240">
+<img src="img/hs-11-cua-hang.png" alt="Tủ đồ của bạn đồng hành" width="240"> <img src="img/hs-13-do-cao-cap.png" alt="Đồ cao cấp" width="240">
 
 <br clear="right">
 

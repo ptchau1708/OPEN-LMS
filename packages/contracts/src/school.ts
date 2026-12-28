@@ -211,6 +211,16 @@ export interface SaveUserInput {
   classId?: string | null;
 }
 
+/** Học sinh đã xoá khỏi lớp, hiện chưa ở lớp nào (SQL 49). */
+export interface RemovedStudent {
+  id: string;
+  name: string;
+  username?: string;
+  /** ISO. */
+  removedAt: string;
+  byName?: string;
+}
+
 export interface LockInput {
   userId: string;
   locked: boolean;
@@ -345,6 +355,11 @@ export interface SchoolSource {
   /** Chuyển nhiều em sang lớp khác (null = ra khỏi lớp). Trả về số em. */
   moveStudents(studentIds: string[], classId: string | null): Promise<number>;
   setLock(input: LockInput): Promise<SchoolUser>;
+  /** Xoá học sinh khỏi lớp (SQL 49): GV chủ nhiệm, quản trị. Tài khoản và kết quả học giữ nguyên. Trả về số em. */
+  removeFromClass(classId: string, studentIds: string[]): Promise<number>;
+  listRemovedStudents(classId: string): Promise<RemovedStudent[]>;
+  /** Đưa em đã xoá trở lại lớp; teamId = tổ cũ nếu tổ còn. */
+  restoreToClass(classId: string, studentIds: string[]): Promise<{ id: string; teamId?: string }[]>;
 
   /* ---- thẻ QR đăng nhập (SQL 42): GV chủ nhiệm, quản trị ---- */
   issueLoginCards(studentIds: string[]): Promise<LoginCard[]>;

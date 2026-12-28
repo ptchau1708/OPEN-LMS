@@ -147,6 +147,9 @@ export interface Passport {
   unlocked: MascotId[];
   /** Linh vật đang đồng hành (hiện trên trang Hôm nay). */
   companion: MascotId;
+  /** Tên em đặt và màu lông của từng bạn (SQL 48; chưa chạy thì không có). */
+  names?: Partial<Record<MascotId, string>>;
+  skins?: Partial<Record<MascotId, string>>;
 }
 
 export type LearningVerb = 'started' | 'viewed' | 'answered' | 'completed' | 'joined' | 'awarded';

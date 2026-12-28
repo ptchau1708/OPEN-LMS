@@ -1,15 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { MASCOT_BY_ID, type Profile } from '@openedu/contracts';
+import { mascotName, rankMap, rankState, sortByVnName, type ClassMascot, type NameOrder, type Profile } from '@openedu/contracts';
 import type { AccountSlip, LoginCard } from '@openedu/contracts';
-import { generateStudentAccounts, parseNameList, useBulkCreateStudents, useDataSource, useSchoolUsers, useStudents } from '@openedu/data';
+import { foldVietnamese, generateStudentAccounts, parseNameList, useBulkCreateStudents, useClassMascots, useDataSource, useRemovedStudents, useRestoreToClass, useSchoolUsers, useSite, useStudents } from '@openedu/data';
+import { DressedMascot } from '@openedu/ui';
 import { useClasses } from '../lib/focusGrade';
 import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
 import { SlipSheet } from './admin/Slips';
 import { LoginCardsDialog, LoginCardSheet } from './admin/The';
 import { RenameStudentDialog, ResetPasswordDialog } from './admin/util';
+import { RemovedStudentsDialog, RemoveStudentsDialog } from './lop/XoaHocSinh';
 import { canPersistTeams, defaultTeams, MAX_TEAMS, MIN_TEAMS, persistTeams, TEAM_COLORS, teamsFor, useTeamsStore, type TeamDef } from '../lib/teams';
 import { cx } from '../lib/format';
+import '../styles/linh-vat.css';
+
+const LinhVatDialog = lazy(() => import('./lop/LinhVat').then((m) => ({ default: m.LinhVatDialog })));
+
+/** Cách xếp tên nhớ theo máy. */
+const ORDER_KEY = 'oe.lop.xep-ten';
+const readOrder = (): NameOrder => { try { return localStorage.getItem(ORDER_KEY) === 'ho' ? 'ho' : 'ten'; } catch { return 'ten'; } };
 
 export default function Classes({ user }: { user: Profile }) {
   const ds = useDataSource();
@@ -34,8 +43,19 @@ export default function Classes({ user }: { user: Profile }) {
   const [slips, setSlips] = useState<{ list: AccountSlip[]; title: string } | null>(null);
   const [cardsOpen, setCardsOpen] = useState(false);
   const [cards, setCards] = useState<LoginCard[] | null>(null);
+  const [order, setOrder] = useState<NameOrder>(readOrder);
+  const [find, setFind] = useState('');
+  const [mascotFor, setMascotFor] = useState<{ id: string; name: string } | null>(null);
+  const mascots = useClassMascots(cls?.id).data;
+  const ranks = rankMap(useSite().ranks);
   /** Việc cấp tài khoản: chỉ giáo viên chủ nhiệm và quản trị. */
   const mine = user.role === 'admin' || cls?.teacherId === user.id;
+  /** Xoá khỏi lớp: em đang hỏi, em vừa xoá (để hoàn tác), danh sách đã xoá. */
+  const [removing, setRemoving] = useState<{ id: string; name: string }[] | null>(null);
+  const [gone, setGone] = useState<{ classId: string; ids: string[]; text: string } | null>(null);
+  const [binOpen, setBinOpen] = useState(false);
+  const bin = useRemovedStudents(mine ? cls?.id : undefined).data ?? [];
+  const undo = useRestoreToClass();
   const names = useMemo(() => parseNameList(paste), [paste]);
   const preview = useMemo(() => (cls ? generateStudentAccounts(names, cls.name, (allUsers.data ?? []).map((u) => u.username ?? ''), (students.data?.length ?? 0) + 1) : []), [names, cls, allUsers.data, students.data]);
 
@@ -48,6 +68,8 @@ export default function Classes({ user }: { user: Profile }) {
     setBrush(padded[0]?.id ?? null);
     setMsg('');
     setPicked(new Set());
+    setFind('');
+    setGone(null);
     // chỉ nạp lại khi đổi lớp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cls?.id]);
@@ -76,7 +98,14 @@ export default function Classes({ user }: { user: Profile }) {
     edit(teams.map((t) => ({ ...t, studentIds: t.studentIds.filter((x) => !ids.has(x)).concat(t.id === teamId ? Array.from(ids) : []) })));
     setPicked(new Set());
   };
-  const roster = students.data ?? [];
+  const roster = useMemo(() => sortByVnName(students.data ?? [], order), [students.data, order]);
+  const needle = foldVietnamese(find);
+  const shown = needle ? roster.filter((s) => foldVietnamese(`${s.name} ${s.username ?? ''}`).includes(needle)) : roster;
+  const sortBy = (o: NameOrder) => { setOrder(o); try { localStorage.setItem(ORDER_KEY, o); } catch { /* máy không cho lưu */ } };
+  const pet = useMemo(() => new Map((mascots ?? []).map((m): [string, ClassMascot] => [m.userId, m])), [mascots]);
+  /** "Chọn tất cả" chỉ tính các em đang hiện khi đang tìm; em đã chọn trước đó vẫn giữ. */
+  const shownPicked = shown.filter((s) => picked.has(s.id)).length;
+  const pickShown = (on: boolean) => setPicked((p) => { const n = new Set(p); for (const s of shown) if (on) n.add(s.id); else n.delete(s.id); return n; });
   const unassigned = roster.filter((s) => !teamOf[s.id]).map((s) => s.id);
   const autoSplit = () => {
     const ids = (students.data ?? []).map((s) => s.id);
@@ -88,6 +117,25 @@ export default function Classes({ user }: { user: Profile }) {
     if (persist) {
       try { await persistTeams(ds, cls, teams); setMsg('Đã lưu tổ vào dữ liệu lớp.'); } catch (e) { setMsg(e instanceof Error ? e.message : 'Không lưu được.'); }
     } else setMsg('Đã lưu tổ trên máy này. Khi mở lớp trực tiếp, chọn “Chia đội → Theo tổ của lớp” để dùng.');
+  };
+
+  /** Sửa danh sách em trong tổ ở cả bản đang mở lẫn bản lưu trên máy này. */
+  const patchTeams = (fix: (t: TeamDef) => TeamDef) => {
+    setTeams((x) => x.map(fix));
+    if (cls && local[cls.id]) setLocal(cls.id, local[cls.id].map(fix));
+  };
+  const removed = (who: { id: string; name: string }[]) => {
+    const ids = new Set(who.map((w) => w.id));
+    setRemoving(null);
+    setPicked((p) => new Set([...p].filter((x) => !ids.has(x))));
+    patchTeams((t) => ({ ...t, studentIds: t.studentIds.filter((x) => !ids.has(x)) }));
+    undo.reset();
+    if (cls) setGone({ classId: cls.id, ids: [...ids], text: `Đã xoá ${who.length === 1 ? who[0].name : `${who.length} em`} khỏi lớp ${cls.name}.` });
+  };
+  const broughtBack = (rows: { id: string; teamId?: string }[]) => {
+    const ids = new Set(rows.map((r) => r.id));
+    patchTeams((t) => ({ ...t, studentIds: [...t.studentIds.filter((x) => !ids.has(x)), ...rows.filter((r) => r.teamId === t.id).map((r) => r.id)] }));
+    setGone(null);
   };
 
   if (slips) return <SlipSheet slips={slips.list} title={slips.title} onBack={() => setSlips(null)} />;
@@ -108,13 +156,31 @@ export default function Classes({ user }: { user: Profile }) {
           <section className="tc-card">
             <header className="tc-card__head">
               <h2>Lớp {cls.name} · {students.data?.length ?? cls.studentIds.length} học sinh</h2>
-              {roster.length ? (
+              {roster.length || bin.length ? (
                 <span className="tc-row tc-small">
-                  <label className="tc-row"><input type="checkbox" checked={picked.size > 0 && picked.size === roster.length} ref={(el) => { if (el) el.indeterminate = picked.size > 0 && picked.size < roster.length; }} onChange={(e) => setPicked(e.target.checked ? new Set(roster.map((x) => x.id)) : new Set())} data-testid="roster-pick-all" /> Chọn tất cả</label>
+                  {bin.length ? <Btn size="sm" kind="ghost" onClick={() => setBinOpen(true)} data-testid="roster-bin">Đã xoá ({bin.length})</Btn> : null}
+                  {roster.length ? <label className="tc-row"><input type="checkbox" checked={shownPicked > 0 && shownPicked === shown.length} ref={(el) => { if (el) el.indeterminate = shownPicked > 0 && shownPicked < shown.length; }} onChange={(e) => pickShown(e.target.checked)} disabled={!shown.length} data-testid="roster-pick-all" /> {needle ? `Chọn ${shown.length} em đang hiện` : 'Chọn tất cả'}</label> : null}
                   {unassigned.length ? <Btn size="sm" kind="ghost" onClick={() => setPicked(new Set(unassigned))}>Chọn {unassigned.length} em chưa có tổ</Btn> : null}
                 </span>
               ) : null}
             </header>
+            {roster.length > 1 ? (
+              <div className="lv-bar">
+                <input className="tc-input lv-bar__find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Tìm tên học sinh…" aria-label="Tìm học sinh trong lớp" data-testid="roster-find" />
+                <span className="lv-bar__sort"><span className="tc-small tc-muted">Xếp theo</span>
+                  <Seg<NameOrder> label="Xếp danh sách theo" value={order} onChange={sortBy} options={[{ value: 'ten', label: 'Tên' }, { value: 'ho', label: 'Họ' }]} /></span>
+                {needle ? <span className="tc-small tc-muted" role="status">Thấy {shown.length}/{roster.length} em</span> : null}
+              </div>
+            ) : null}
+            {gone && gone.classId === cls.id ? (
+              <div className={cx('tc-alert lv-gone', undo.error ? 'tc-alert--error' : 'tc-alert--ok')} role="status" data-testid="roster-gone">
+                <span>{undo.error ? `Chưa hoàn tác được. ${undo.error.message}` : gone.text}</span>
+                <span className="tc-row">
+                  <Btn size="sm" icon="retry" disabled={undo.isPending} onClick={() => undo.mutate({ classId: gone.classId, studentIds: gone.ids }, { onSuccess: broughtBack })} data-testid="roster-undo">{undo.isPending ? 'Đang đưa lại…' : 'Hoàn tác'}</Btn>
+                  <Btn size="sm" kind="ghost" onClick={() => setGone(null)}>Đóng</Btn>
+                </span>
+              </div>
+            ) : null}
             {picked.size > 0 && (
               <div className="tc-movebar" data-testid="team-movebar">
                 <strong>Đã chọn {picked.size} em · xếp vào:</strong>
@@ -124,6 +190,7 @@ export default function Classes({ user }: { user: Profile }) {
                 <span className="tc-row">
                   <Btn size="sm" onClick={() => moveMany(null)}>Bỏ khỏi tổ</Btn>
                   <Btn size="sm" kind="ghost" onClick={() => setPicked(new Set())}>Bỏ chọn</Btn>
+                  {mine ? <Btn size="sm" kind="danger" icon="trash" onClick={() => setRemoving(roster.filter((s) => picked.has(s.id)).map((s) => ({ id: s.id, name: s.name })))} data-testid="roster-remove-many">Xoá khỏi lớp</Btn> : null}
                 </span>
               </div>
             )}
@@ -131,24 +198,29 @@ export default function Classes({ user }: { user: Profile }) {
               <p className="tc-muted" style={{ padding: '0 16px 16px' }}>Lớp chưa có học sinh. {mine ? <>Bấm <strong>Thêm học sinh</strong> rồi dán danh sách họ tên để tạo tài khoản và in phiếu.</> : 'Giáo viên chủ nhiệm thêm học sinh vào lớp.'}</p>
             ) : (
               <ul className="tc-roster">
-                {(students.data ?? []).map((s) => {
+                {shown.map((s) => {
                   const t = teamOf[s.id];
+                  const m = pet.get(s.id);
+                  const rank = m ? rankState(m.stars, ranks).now : undefined;
                   return (
                     <li key={s.id} className={cx(picked.has(s.id) && 'is-picked')}>
                       <input type="checkbox" className="tc-rosterpick" checked={picked.has(s.id)} onChange={() => togglePick(s.id)} aria-label={`Chọn ${s.name}`} />
                       <button type="button" className={cx('tc-rostercard', brush && 'is-brush')} onClick={() => tap(s.id)} style={t ? { borderColor: t.color } : undefined} title={brush ? 'Chạm để xếp vào tổ đang chọn' : undefined}>
-                        <Avatar mascot={s.avatarMascot} color={s.avatarColor} size={44} />
-                        <span><strong>{s.name}</strong><small className="tc-muted">{s.username} · bạn {MASCOT_BY_ID[s.avatarMascot]?.name}</small></span>
+                        {m ? <span className="lv-face" style={{ background: s.avatarColor }}><DressedMascot id={m.companion} coat={m.skin} outfit={m.outfit} size={50} title="" /></span> : <Avatar mascot={s.avatarMascot} color={s.avatarColor} size={44} />}
+                        <span><strong>{s.name}</strong><small className="tc-muted">{s.username} · bạn {m ? m.name ?? mascotName(m.companion) : mascotName(s.avatarMascot)}</small>{m ? <small className="tc-muted">{m.stars} sao{rank ? ` · hạng ${rank.name}` : ''}</small> : null}</span>
                         {t ? <span className="tc-teamtag" style={{ background: t.color }}>{t.name}</span> : <span className="tc-muted tc-small">Chưa có tổ</span>}
                       </button>
                       <div className="tc-rosteracts">
                         <Link className="tc-btn tc-btn--sm" to={`/hoc-sinh/${s.id}`} aria-label={`Hồ sơ ${s.name}`}>Hồ sơ</Link>
+                        <Btn size="sm" onClick={() => setMascotFor({ id: s.id, name: s.name })} aria-label={`Linh vật của ${s.name}`} data-testid="roster-mascot">Linh vật</Btn>
                         {mine ? <Btn size="sm" icon="pencil" title="Sửa tên" onClick={() => setRenaming({ id: s.id, name: s.name, username: s.username })} aria-label={`Sửa tên ${s.name}`} data-testid="roster-rename" /> : null}
-                        {mine ? <Btn size="sm" onClick={() => setResetFor({ id: s.id, name: s.name })} aria-label={`Cấp lại mật khẩu ${s.name}`} data-testid="roster-reset-pw">Cấp lại mật khẩu</Btn> : null}
+                        {mine ? <Btn size="sm" onClick={() => setResetFor({ id: s.id, name: s.name })} aria-label={`Cấp lại mật khẩu ${s.name}`} title="Cấp lại mật khẩu" data-testid="roster-reset-pw">Mật khẩu</Btn> : null}
+                        {mine ? <Btn size="sm" icon="trash" className="lv-del" title="Xoá khỏi lớp" onClick={() => setRemoving([{ id: s.id, name: s.name }])} aria-label={`Xoá ${s.name} khỏi lớp`} data-testid="roster-remove" /> : null}
                       </div>
                     </li>
                   );
                 })}
+                {!shown.length ? <li className="tc-muted">Không có em nào khớp “{find.trim()}”.</li> : null}
               </ul>
             )}
           </section>
@@ -188,6 +260,9 @@ export default function Classes({ user }: { user: Profile }) {
         </div>
       ) : null}
       {cardsOpen && cls ? <LoginCardsDialog cls={cls} students={roster} onClose={() => setCardsOpen(false)} onIssued={(list) => { setCardsOpen(false); setCards(list); }} /> : null}
+      {mascotFor ? <Suspense fallback={null}><LinhVatDialog who={mascotFor} onClose={() => setMascotFor(null)} /></Suspense> : null}
+      {removing && cls ? <RemoveStudentsDialog cls={cls} who={removing} admin={user.role === 'admin'} onClose={() => setRemoving(null)} onDone={removed} /> : null}
+      {binOpen && cls ? <RemovedStudentsDialog cls={cls} list={bin} onClose={() => setBinOpen(false)} onBack={broughtBack} /> : null}
       {renaming ? <RenameStudentDialog who={renaming} onClose={() => setRenaming(null)} /> : null}
       {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} title={`Thêm học sinh vào lớp ${cls?.name ?? ''}`} wide

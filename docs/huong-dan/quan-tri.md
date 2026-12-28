@@ -53,6 +53,10 @@ Trang mở đầu của quản trị: việc đang chờ xử lí, con số toà
 ### Cửa hàng, huy hiệu
 Đổi tên, giá món đồ; bỏ tích **Bán** để ngừng bán. Huy hiệu: đổi tên, dòng cách nhận, **Mốc**, bỏ tích **Trao** để thôi trao. Em đã có thì vẫn giữ.
 
+**Đồ cao cấp** (cần SQL 48): đổi mốc sao của 5 hạng, tên món, bỏ tích **Dùng** để ẩn món. Nâng mốc thì em đã mặc món nào vẫn giữ món đó. Chi tiết: `docs/LINH_VAT.md`.
+
+![Đồ cao cấp](img/qt-12-do-cao-cap.png)
+
 ### Nhật ký, thùng rác
 ![Nhật ký](img/qt-11-nhat-ky.png)
 
@@ -87,6 +91,8 @@ Cài đặt và chi tiết: `docs/DUYET_TAI_KHOAN.md` (cần chạy **SQL 39**).
 - **Sửa**: sửa tên gõ sai, chuyển lớp, **Khoá tài khoản** (học sinh chuyển trường, giáo viên nghỉ dạy). Dữ liệu cũ vẫn còn, mở khoá được.
 - **Cho một giáo viên làm quản trị**: thẻ *Giáo viên* → **Sửa** → **Cho làm quản trị** (cần SQL 47). Nên có ít nhất hai quản trị. Không ai tự đổi vai trò của chính mình.
 - GVCN tự sửa được tên học sinh lớp mình ở *Lớp học* → nút **bút chì** (cần SQL 43).
+- GVCN tự xoá được học sinh khỏi lớp mình ở *Lớp học* → nút **thùng rác** (cần SQL 49). Em chuyển sang *Chưa xếp lớp*, dữ liệu còn nguyên.
+  Em chuyển trường thì thầy/cô quản trị vào **Sửa** → **Khoá tài khoản**.
 - **Chuyển nhiều em**: tích các em → chọn lớp ở thanh hiện ra → **Chuyển**.
 - **Thẻ QR**: làm thẻ đăng nhập cho học sinh lớp 1, lớp 2 rồi in. Em quét thẻ là vào học.
 - **Thêm học sinh**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
@@ -163,7 +169,7 @@ Tắt giọng đọc của máy chủ: đặt `AI_SPEAK` = `off`. Chi tiết: `d
 ## 3. Mật khẩu
 | Ai quên | Ai cấp lại | Ở đâu |
 |---|---|---|
-| Học sinh | GVCN hoặc quản trị | *Lớp học → Cấp lại mật khẩu* hoặc *Tài khoản → Học sinh → Cấp lại mật khẩu* → in phiếu |
+| Học sinh | GVCN hoặc quản trị | *Lớp học → Mật khẩu* hoặc *Tài khoản → Học sinh → Cấp lại mật khẩu* → in phiếu |
 | Phụ huynh | GVCN hoặc quản trị | *Phụ huynh → Liên kết tài khoản → Cấp lại mật khẩu* (mật khẩu tạm) |
 | Giáo viên | Quản trị | *Tài khoản → Giáo viên → Cấp lại mật khẩu* (mật khẩu tạm) |
 | Quản trị | Tự lấy lại qua thư | *Quên mật khẩu?* hoặc Supabase Dashboard → Authentication → Users |
@@ -242,10 +248,12 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Ứng dụng của tôi (app giáo viên) báo cần SQL 40 | Triển khai lại hàm `lti`, rồi chạy `supabase/migrations/20261222000002_v2_ung_dung_rieng.sql` (`docs/UNG_DUNG_RIENG.md`) |
 | Trang Tổng quan của GV tải chậm khi trường học nhiều | Chạy SQL 41: `supabase/migrations/20261223000001_v2_tong_quan_nhanh.sql` (`docs/TOC_DO.md`) |
 | Nút sửa tên ở trang Lớp học báo cần SQL 43 | Chạy `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` trong SQL Editor |
+| Nút xoá học sinh ở trang Lớp học báo cần SQL 49 | Chạy `supabase/migrations/20261228000002_v2_xoa_hoc_sinh_khoi_lop.sql` trong SQL Editor (`docs/QUAN_LI_TAI_KHOAN.md`) |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
 | Nút Chia sẻ câu hỏi, gói báo cần SQL 45 | Chạy `supabase/migrations/20261226000001_v2_chia_se_cau_hoi.sql` trong SQL Editor (`docs/CHIA_SE_CAU_HOI.md`) |
 | Hộp nộp bài báo cần SQL 46 | Chạy `supabase/migrations/20261226000002_v2_nop_bai.sql` trong SQL Editor (`docs/NOP_BAI.md`) |
 | Bảng quản trị, Giao diện, Nội dung toàn trường báo cần SQL 47 | Chạy `supabase/migrations/20261227000001_v2_trang_quan_tri.sql` trong SQL Editor (`docs/QUAN_TRI.md`) |
+| Linh vật, đồ cao cấp báo cần SQL 48 | Chạy `supabase/migrations/20261228000001_v2_linh_vat_cua_em.sql` trong SQL Editor (`docs/LINH_VAT.md`) |
 | Đổi giao diện xong mà máy khác chưa thấy | Tải lại trang; để yên thì vài phút sau tự đổi |
 | Lỡ xoá, lỡ sửa ở trang quản trị | **Nhật ký, thùng rác** → *Khôi phục* / *Hoàn tác* |
 | HS không gửi được bài vào hộp | **Lưu trữ → Google Drive chứa bài nộp**: xem còn *Đã nối* không, còn chỗ không, rồi **Gửi thử một tệp** |

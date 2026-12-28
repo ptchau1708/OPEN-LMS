@@ -25,6 +25,7 @@ import {
   type ParentRegisterInput,
   type Profile,
   type RedeemResult,
+  type RemovedStudent,
   type ReportRange,
   type Role,
   type SaveClassInput,
@@ -56,6 +57,8 @@ const DAY = 86_400_000;
 /** Mã mẫu: phụ huynh `phuhuynh4a` (bố Ngọc Lan) dùng để liên kết thêm con thứ hai — Bảo Chi lớp 2A. */
 export const DEMO_SIBLING_CODE = 'CHAU2A3K';
 export const DEMO_SIBLING_STUDENT = 'u-chi2a3';
+
+interface Removal { classId: string; userId: string; teamId?: string; by?: string; at: string }
 
 interface SchoolStore {
   settings: SchoolSettings;
@@ -572,6 +575,81 @@ export class DemoSchoolSource implements SchoolSource {
     this.p(s, 'users', users);
     changed();
     return picked.length;
+  }
+
+  /* ================= xoá khỏi lớp, đưa trở lại (SQL 49) ================= */
+  private homeroomOf(s: KVStorage, classId: string): ClassInfo {
+    const v = this.viewer(s);
+    const cls = this.classes(s).find((c) => c.id === classId);
+    if (!cls || (v && v.role !== 'admin' && !(v.role === 'teacher' && cls.teacherId === v.id))) throw err('Chỉ giáo viên chủ nhiệm và quản trị xoá được học sinh của lớp.');
+    return cls;
+  }
+  private removals(s: KVStorage): Removal[] {
+    return this.g<Removal[]>(s, 'classRemovals', []);
+  }
+
+  async removeFromClass(classId: string, studentIds: string[]): Promise<number> {
+    const { s, changed } = await this.kv();
+    this.homeroomOf(s, classId);
+    if (!studentIds.length) throw err('Chọn ít nhất một học sinh.');
+    const classes = this.classes(s);
+    const cls = classes.find((c) => c.id === classId)!;
+    const users = this.users(s);
+    const out = users.filter((u) => studentIds.includes(u.id) && u.role === 'student' && (u.classId === classId || cls.studentIds.includes(u.id)));
+    if (!out.length) throw err('Em này không còn trong lớp. Tải lại trang để xem danh sách mới.');
+    const ids = new Set(out.map((u) => u.id));
+    const by = this.viewer(s)?.id;
+    const at = new Date().toISOString();
+    this.p(s, 'classRemovals', [
+      ...this.removals(s).filter((r) => !(r.classId === classId && ids.has(r.userId))),
+      ...out.map((u): Removal => ({ classId, userId: u.id, teamId: cls.teams.find((t) => t.studentIds.includes(u.id))?.id, by, at })),
+    ]);
+    cls.studentIds = cls.studentIds.filter((x) => !ids.has(x));
+    for (const t of cls.teams) t.studentIds = t.studentIds.filter((x) => !ids.has(x));
+    for (const u of out) if (u.classId === classId) delete u.classId;
+    this.p(s, 'classes', classes);
+    this.p(s, 'users', users);
+    changed();
+    return out.length;
+  }
+
+  async listRemovedStudents(classId: string): Promise<RemovedStudent[]> {
+    const { s } = await this.kv();
+    this.homeroomOf(s, classId);
+    const users = new Map(this.users(s).map((u) => [u.id, u]));
+    return this.removals(s).filter((r) => r.classId === classId).reverse().flatMap((r) => {
+      const u = users.get(r.userId);
+      const by = r.by ? users.get(r.by)?.name : undefined;
+      return u && !u.classId ? [{ id: u.id, name: u.name, removedAt: r.at, ...(u.username ? { username: u.username } : {}), ...(by ? { byName: by } : {}) }] : [];
+    });
+  }
+
+  async restoreToClass(classId: string, studentIds: string[]): Promise<{ id: string; teamId?: string }[]> {
+    const { s, changed } = await this.kv();
+    this.homeroomOf(s, classId);
+    if (!studentIds.length) throw err('Chọn ít nhất một học sinh.');
+    const classes = this.classes(s);
+    const cls = classes.find((c) => c.id === classId)!;
+    const users = this.users(s);
+    const kept = this.removals(s);
+    const back = studentIds.map((id) => {
+      const r = kept.find((x) => x.classId === classId && x.userId === id);
+      const u = users.find((x) => x.id === id);
+      if (!r || !u) throw err('Không thấy em này trong danh sách đã xoá của lớp.');
+      if (u.classId) throw err(`${u.name} đang ở lớp ${classes.find((c) => c.id === u.classId)?.name ?? 'khác'}. Nhờ quản trị chuyển lớp cho em.`);
+      return { u, team: cls.teams.find((t) => t.id === r.teamId) };
+    });
+    for (const { u, team } of back) {
+      u.classId = cls.id;
+      u.grade = cls.grade;
+      if (!cls.studentIds.includes(u.id)) cls.studentIds.push(u.id);
+      if (team && !team.studentIds.includes(u.id)) team.studentIds.push(u.id);
+    }
+    this.p(s, 'classRemovals', kept.filter((r) => !(r.classId === classId && studentIds.includes(r.userId))));
+    this.p(s, 'classes', classes);
+    this.p(s, 'users', users);
+    changed();
+    return back.map(({ u, team }) => ({ id: u.id, ...(team ? { teamId: team.id } : {}) }));
   }
 
   async setLock(i: LockInput): Promise<SchoolUser> {

@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
-import { MASCOTS, type MascotMeta, type RewardEntry } from '@openedu/contracts';
+import { MASCOTS, mascotName, type MascotMeta, type RewardEntry } from '@openedu/contracts';
 import { nextUnlock, useMyAccess, usePassport, useRewards, useSetCompanion, useWallet } from '@openedu/data';
-import { BadgeArt, Button, Icon, Mascot, OutfitItemArt, Plant, ProgressBar, Sheet, SpeakButton, StarCount, sfx } from '@openedu/ui';
+import { BadgeArt, Button, DressedMascot, Icon, Mascot, OutfitItemArt, Plant, ProgressBar, Sheet, SpeakButton, StarCount, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, ErrorState, LoadingScreen } from '../components/Common';
 import { useUi } from '../lib/store';
@@ -35,7 +35,7 @@ export default function Passport() {
   const ratio = nextMeta ? (stars - prevStars) / Math.max(1, nextMeta.unlockStars - prevStars) : 1;
 
   const choose = (m: MascotMeta) => setCompanion.mutate({ userId: me.id, mascot: m.id }, {
-    onSuccess: () => { sfx.star(); toast(`${m.name} là bạn đồng hành mới của em!`, 'star'); setOpen(null); },
+    onSuccess: () => { sfx.star(); toast(`${mascotName(m.id, pp.data?.names)} là bạn đồng hành mới của em!`, 'star'); setOpen(null); },
     onError: () => toast('Chưa chọn được, em thử lại nhé!', 'try'),
   });
 
@@ -69,12 +69,12 @@ export default function Passport() {
               const on = unlocked.indexOf(m.id) >= 0;
               return (
                 <button key={m.id} type="button" className={`ln-stamp${on ? ' is-on' : ''}`} style={{ ['--mc' as string]: m.color, ['--tilt' as string]: `${((i % 3) - 1) * 1.5}deg` } as CSSProperties}
-                  onClick={() => { sfx.tap(); setOpen(m); }} aria-label={on ? `${m.name}, ${m.country}` : `Bạn chưa mở, còn ${m.unlockStars - stars} sao`}>
+                  onClick={() => { sfx.tap(); setOpen(m); }} aria-label={on ? `${mascotName(m.id, pp.data.names)}, ${m.country}` : `Bạn chưa mở, còn ${m.unlockStars - stars} sao`}>
                   {m.id === companion && <span className="ln-stamp__ribbon">Bạn đồng hành</span>}
-                  <span className="ln-stamp__art"><Mascot id={m.id} size={84} title="" /></span>
+                  <span className="ln-stamp__art"><DressedMascot id={m.id} coat={pp.data.skins?.[m.id]} size={84} title="" /></span>
                   {on ? (
                     <>
-                      <span className="ln-stamp__name">{m.name}</span>
+                      <span className="ln-stamp__name">{mascotName(m.id, pp.data.names)}</span>
                       <span className="ln-stamp__country">{m.country}</span>
                     </>
                   ) : (
@@ -113,11 +113,11 @@ export default function Passport() {
           )}
       </section>
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open && unlocked.indexOf(open.id) >= 0 ? open.name : 'Bạn bí mật'}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open && unlocked.indexOf(open.id) >= 0 ? mascotName(open.id, pp.data.names) : 'Bạn bí mật'}>
         {open && (unlocked.indexOf(open.id) >= 0 ? (
           <div className="ln-friend">
-            <div className="ln-friend__hero" style={{ ['--mc' as string]: open.color } as CSSProperties}><Mascot id={open.id} mood="wave" size={150} animate /></div>
-            <p className="ln-friend__from">{open.animal} đến từ <strong>{open.country}</strong></p>
+            <div className="ln-friend__hero" style={{ ['--mc' as string]: open.color } as CSSProperties}><DressedMascot id={open.id} coat={pp.data.skins?.[open.id]} mood="wave" size={150} animate /></div>
+            <p className="ln-friend__from">{pp.data.names?.[open.id] ? `${open.name} · ` : ''}{open.animal} đến từ <strong>{open.country}</strong></p>
             <div className="ln-friend__greet">
               <span><strong>{open.greeting}</strong> <span className="k-muted">nghĩa là “{open.greetingMeaning}”</span></span>
               <SpeakButton text={`${open.greeting} Nghĩa là ${open.greetingMeaning}`} label="Nghe lời chào" />

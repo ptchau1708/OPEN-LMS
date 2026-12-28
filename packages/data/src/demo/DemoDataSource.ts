@@ -914,14 +914,15 @@ export class DemoDataSource implements DataSource {
   async getPassport(userId: string): Promise<Passport> {
     await this.ready();
     const passports = this.get<Record<string, Passport>>(K.passports, {});
-    const pp = passports[userId] ?? { userId, unlocked: ['nghe'] as MascotId[], companion: 'nghe' as MascotId };
+    const pp: Passport = { names: {}, skins: {}, ...(passports[userId] ?? { userId, unlocked: ['nghe'], companion: 'nghe' }) };
     const total = computeWallet(userId, this.rewards(), this.now()).stars;
     const extra = newlyUnlockable(total, pp.unlocked);
+    const out: Passport = { ...pp, unlocked: [...pp.unlocked, ...extra] };
     if (extra.length || !passports[userId]) {
-      passports[userId] = { ...pp, unlocked: [...pp.unlocked, ...extra] };
+      passports[userId] = out;
       this.put(K.passports, passports);
     }
-    return clone(passports[userId]);
+    return clone(out);
   }
 
   async setCompanion(userId: string, mascot: MascotId): Promise<Passport> {
@@ -931,6 +932,11 @@ export class DemoDataSource implements DataSource {
     passports[userId] = { ...pp, companion: mascot };
     this.put(K.passports, passports);
     return clone(passports[userId]);
+  }
+  /** Lưu cả hộ chiếu (tên, màu lông của linh vật); DemoRewardsSource đã kiểm tra trước khi gọi. */
+  async savePassport(p: Passport): Promise<void> {
+    await this.ready();
+    this.put(K.passports, { ...this.get<Record<string, Passport>>(K.passports, {}), [p.userId]: p });
   }
 
   /* ================= thành thạo, lỗ hổng, hồ sơ ================= */

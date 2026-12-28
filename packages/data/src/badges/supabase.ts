@@ -7,7 +7,9 @@ import type {
   BadgeShelf,
   BadgeStats,
   ClassGarden,
+  ClassMascot,
   GrantTeacherBadgeInput,
+  MascotPatch,
   OutfitSlot,
   RewardsSource,
   SetGardenGoalInput,
@@ -18,6 +20,8 @@ import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { anonymizeGarden, assembleGarden, badgeProgress, type GardenRaw } from './rules';
 
 interface PgError { message: string; code?: string }
+/** Máy chủ chưa có hàm này (chưa chạy tệp SQL mới). */
+const missing = (e: PgError) => e.code === 'PGRST202' || e.code === '42883' || /schema cache|does not exist/i.test(e.message);
 function fail(e: PgError, vi: string): never {
   if (e.message && /[À-ỹ]/.test(e.message)) throw new Error(e.message);
   throw new Error(e.message ? `${vi} (${e.message})` : vi);
@@ -67,6 +71,25 @@ export class SupabaseRewardsSource implements RewardsSource {
   }
   async equipItem(_userId: string, slot: OutfitSlot, itemId: string | null): Promise<ShopState> {
     return this.rpc('equip_item', { p_slot: slot, p_item: itemId }, 'Chưa mặc được món này.');
+  }
+  private async rpc48<T>(fn: string, args: Record<string, unknown>, vi: string): Promise<T> {
+    const { data, error } = await (await this.clientP).rpc(fn, args);
+    if (error) { if (missing(error)) throw new Error('Cần chạy tệp SQL 48 trên Supabase để đổi tên, giao diện linh vật.'); fail(error, vi); }
+    return data as T;
+  }
+  async mascotOf(userId: string): Promise<ShopState> {
+    return this.rpc48('mascot_of', { p_user: userId }, 'Chưa mở được linh vật của em.');
+  }
+  async classMascots(classId: string): Promise<ClassMascot[] | null> {
+    const { data, error } = await (await this.clientP).rpc('class_mascots', { p_class: classId });
+    if (error) { if (missing(error)) return null; fail(error, 'Chưa tải được linh vật của lớp.'); }
+    return (data as ClassMascot[] | null) ?? [];
+  }
+  async saveMascot(userId: string, patch: MascotPatch): Promise<ShopState> {
+    return this.rpc48('mascot_save', { p_user: userId, p_patch: patch }, 'Chưa lưu được.');
+  }
+  async giftItem(userId: string, itemId: string, take = false): Promise<ShopState> {
+    return this.rpc48('mascot_gift', { p_user: userId, p_item: itemId, p_take: take }, take ? 'Chưa lấy lại được.' : 'Chưa tặng được.');
   }
   async getClassGarden(classId: string, opts: { display?: 'tv'; tvKey?: string } = {}): Promise<ClassGarden> {
     const raw = opts.tvKey

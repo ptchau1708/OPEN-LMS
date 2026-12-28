@@ -22,6 +22,7 @@ import {
   type ParentRegisterInput,
   type Profile,
   type RedeemResult,
+  type RemovedStudent,
   type ReportRange,
   type Role,
   type SaveClassInput,
@@ -85,6 +86,7 @@ function fromUser(r: Row): SchoolUser {
   };
 }
 
+const NEED_SQL49 = 'Phần này cần chạy tệp SQL 49 trên Supabase trước.';
 const NEED_SQL43 = 'Phần này cần chạy tệp SQL 43 trên Supabase trước.';
 const NEED_SQL42 = 'Phần này cần chạy tệp SQL 42 trên Supabase trước.';
 const NEED_SQL39 = 'Phần này cần chạy tệp SQL 39 trên Supabase trước.';
@@ -322,6 +324,22 @@ export class SupabaseSchoolSource implements SchoolSource {
   }
   async setLock(i: LockInput): Promise<SchoolUser> {
     return fromUser(await this.rpc42<Row>('admin_set_lock', { p_user: i.userId, p_locked: i.locked, p_reason: i.reason ?? '', p_leave: !!i.leave }, i.locked ? 'Chưa khoá được tài khoản' : 'Chưa mở khoá được tài khoản'));
+  }
+
+  /* ---------- xoá khỏi lớp, đưa trở lại (SQL 49) ---------- */
+  async removeFromClass(classId: string, studentIds: string[]): Promise<number> {
+    return num(await this.rpcNew<number>(NEED_SQL49, 'class_remove_students', { p_class: classId, p_students: studentIds }, 'Chưa xoá được học sinh'));
+  }
+  async listRemovedStudents(classId: string): Promise<RemovedStudent[]> {
+    return ((await this.rpcNew<Row[]>(NEED_SQL49, 'class_removed_students', { p_class: classId }, 'Chưa tải được danh sách đã xoá')) ?? []).map((r) => ({
+      id: String(r.id), name: String(r.name ?? ''), removedAt: String(r.removed_at),
+      ...(r.username ? { username: String(r.username) } : {}), ...(r.by_name ? { byName: String(r.by_name) } : {}),
+    }));
+  }
+  async restoreToClass(classId: string, studentIds: string[]): Promise<{ id: string; teamId?: string }[]> {
+    return ((await this.rpcNew<Row[]>(NEED_SQL49, 'class_restore_students', { p_class: classId, p_students: studentIds }, 'Chưa đưa em trở lại lớp được')) ?? []).map((r) => ({
+      id: String(r.id), ...(r.team_id ? { teamId: String(r.team_id) } : {}),
+    }));
   }
 
   /* ---------- thẻ QR đăng nhập (SQL 42 + Edge Function school-admin) ---------- */

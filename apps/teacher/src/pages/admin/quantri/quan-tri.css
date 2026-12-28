@@ -111,3 +111,9 @@
   .ad-users.qt-items .qt-items__name { flex: 1 1 calc(100% - 60px); }
   .qt-log__row { flex-wrap: wrap; }
 }
+
+/* đồ cao cấp: tên hạng + mốc sao trên một dòng */
+.qt-rank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.qt-rank__name { padding: 2px 12px; border-radius: 999px; color: #fff; font-size: 14px; }
+.qt-rank .qt-price { font-size: 14px; font-weight: 500; }
+.qt-rank .qt-price .tc-input { width: 84px; }

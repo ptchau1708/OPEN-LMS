@@ -35,7 +35,8 @@ export default function Home() {
   const nav = useNavigate();
   const tasksQ = useTodayTasks(me.id);
   const wallet = useWallet(me.id).data;
-  const companion = usePassport(me.id).data?.companion ?? me.avatarMascot;
+  const pp = usePassport(me.id).data;
+  const companion = pp?.companion ?? me.avatarMascot;
   const cls = useClass(me.classId).data;
 
   const remQ = useRemediationSets(me.id);
@@ -98,6 +99,9 @@ export default function Home() {
         done={done}
         total={work.length}
         mascot={companion}
+        owner={pp?.names && can('cua-hang') ? me.id : undefined}
+        coat={pp?.skins?.[companion]}
+        mascotName={pp?.names?.[companion]}
         mood={allDone ? 'cheer' : 'wave'}
         headline={tasksQ.isPending ? '…' : allDone ? 'Xong hết!' : work.length ? <><b>{done}</b>/{work.length}</> : 'Bay thôi!'}
         caption={allDone ? 'Diều bay cao nhất rồi!' : work.length ? 'nhiệm vụ đã xong' : 'Hôm nay chưa có bài mới'}

@@ -18,6 +18,7 @@ export * from './engagement';
 export * from './duel';
 export * from './school';
 export * from './badges';
+export * from './linhvat';
 export * from './exam';
 export * from './arena';
 export * from './parentHub';
@@ -40,3 +41,4 @@ export function nowIso(): string {
 export * from './storage';
 export * from './nopbai';
 export * from './site';
+export * from './danhmuc';

@@ -16,6 +16,7 @@ Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) m
 | Một câu chữ bất kì trên màn hình | **Giao diện → Sửa chữ** |
 | Bài giảng, câu hỏi, gói, bài đọc, đề, bài giao, bài viết, trang học, thảo luận, hộp nộp bài… của mọi thầy cô | **Nội dung toàn trường** |
 | Món đồ (tên, giá, bán hay không); huy hiệu (tên, cách nhận, mốc, trao hay không) | **Cửa hàng, huy hiệu** |
+| Đồ cao cấp của linh vật: mốc sao 5 hạng, tên món, dùng hay không ([LINH_VAT.md](LINH_VAT.md), cần SQL 48) | **Cửa hàng, huy hiệu → Đồ cao cấp** |
 | Tài khoản: tên, lớp, khoá, mật khẩu, **vai trò giáo viên ↔ quản trị** | **Tài khoản** |
 | Lớp, chủ nhiệm, thầy cô cùng dạy | **Quản lí lớp** |
 | Ai được dùng chức năng, ứng dụng nào | **Phân quyền** ([PHAN_QUYEN.md](PHAN_QUYEN.md)) |

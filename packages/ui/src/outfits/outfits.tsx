@@ -10,6 +10,8 @@ import type { MascotId, MascotMood, Outfit } from '@openedu/contracts';
 import { Mascot, type MascotWear } from '../mascots/Mascot';
 import { INK, WHITE, GOLD, RED, LEAF } from '../mascots/parts';
 import { SPECS } from '../mascots/species';
+import { coatSpec } from './coats';
+import { AURA, BACK, HAND } from './gear';
 
 const O = 2.2;
 const p = (d: string, fill: string, extra?: { sw?: number; key?: string | number; op?: number }) => (
@@ -242,13 +244,16 @@ export function outfitWear(id: MascotId, outfit: Outfit | undefined): MascotWear
   const nk = outfit.neck && NECK[outfit.neck];
   if (nk) w.neck = <g transform={`translate(50 ${a.neckY}) scale(1.1)`}>{nk()}</g>;
   if (outfit.bg && outfit.bg.startsWith('bg-')) w.bg = <Bg id={outfit.bg} />;
+  w.back = outfit.back && BACK[outfit.back]?.();
+  w.hand = outfit.hand && HAND[outfit.hand]?.();
+  w.aura = outfit.aura && AURA[outfit.aura]?.();
   return w;
 }
 
-export interface DressedMascotProps { id: MascotId; outfit?: Outfit; mood?: MascotMood; size?: number; className?: string; title?: string; animate?: boolean }
+export interface DressedMascotProps { id: MascotId; outfit?: Outfit; /** Màu lông (MASCOT_COATS). */ coat?: string; mood?: MascotMood; size?: number; className?: string; title?: string; animate?: boolean }
 /** Linh vật mặc trang phục. */
-export function DressedMascot({ id, outfit, ...rest }: DressedMascotProps) {
-  return <Mascot id={id} wear={outfitWear(id, outfit)} {...rest} />;
+export function DressedMascot({ id, outfit, coat, ...rest }: DressedMascotProps) {
+  return <Mascot id={id} wear={outfitWear(id, outfit)} spec={coatSpec(id, coat)} {...rest} />;
 }
 
 /** Hình xem trước một món đồ (ô trong cửa hàng): mũ/kính/khăn vẽ riêng ở giữa khung. */
@@ -258,5 +263,8 @@ export function OutfitItemArt({ itemId, size = 64 }: { itemId: string; size?: nu
   else if (GLASSES[itemId]) node = <g transform="translate(50 52) scale(1.8)">{GLASSES[itemId](13)}</g>;
   else if (NECK[itemId]) node = <g transform="translate(50 26) scale(2.2)">{NECK[itemId]()}</g>;
   else if (itemId.startsWith('bg-')) node = <Bg id={itemId} />;
+  else if (BACK[itemId]) node = <g transform={itemId === 'back-cape' ? 'translate(5 -24) scale(0.9)' : 'translate(50 50) scale(0.8) translate(-50 -66)'}>{BACK[itemId]()}</g>;
+  else if (HAND[itemId]) node = <g transform="translate(76 78) scale(1.5)">{HAND[itemId]()}</g>;
+  else if (AURA[itemId]) node = AURA[itemId]();
   return <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" focusable="false">{node}</svg>;
 }

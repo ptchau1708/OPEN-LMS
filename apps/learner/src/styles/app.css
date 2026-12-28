@@ -144,6 +144,7 @@ body { background: var(--k-bg); }
 .ln-sky__badge .ln-streak { box-shadow: 0 3px 0 rgba(21, 41, 74, 0.14); }
 .ln-sky__mascot { position: absolute; left: calc(21.67% - 56px); top: calc(83.8% - 69px); }
 .ln-sky__mascot .k-mascot { display: block; transform: scaleX(-1); }
+.ln-sky__pet { position: absolute; left: 21.67%; bottom: 3px; transform: translateX(-50%); max-width: 40%; padding: 1px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #15294a; font-size: 13px; font-weight: 800; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Màn hình ngang: khung trời thấp hơn (150/360, bỏ 60 đơn vị phía trên — KiteSky.tsx). */
 .ln-sky.is-wide .ln-sky__stage { padding-bottom: 41.67%; }
 .ln-sky.is-wide .ln-sky__mascot { top: calc(77.3% - 69px); }

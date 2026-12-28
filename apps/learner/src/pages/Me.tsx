@@ -36,6 +36,7 @@ export default function Me() {
   const pp = usePassport(me.id).data;
   const cls = useClass(me.classId).data;
   const outfit = useShop(me.id).data?.outfit;
+  const friend = pp?.companion ?? me.avatarMascot, coat = pp?.skins?.[friend];
   const update = useUpdateSettings();
   const out = useSignOut();
   const toast = useUi((s) => s.toast);
@@ -60,12 +61,12 @@ export default function Me() {
   return (
     <div className="ln-page ln-me">
       <section className="ln-profile k-card">
-        {outfit && Object.keys(outfit).length && can('cua-hang')
-          ? <button type="button" className="ln-me__dressed" onClick={() => nav('/cua-hang')} aria-label="Mở tủ đồ"><DressedMascot id={pp?.companion ?? me.avatarMascot} outfit={outfit} size={110} title="" /></button>
-          : <Avatar mascot={pp?.companion ?? me.avatarMascot} color={me.avatarColor} size={104} />}
+        {((outfit && Object.keys(outfit).length) || coat) && can('cua-hang')
+          ? <button type="button" className="ln-me__dressed" onClick={() => nav('/cua-hang')} aria-label="Mở tủ đồ"><DressedMascot id={friend} outfit={outfit} coat={coat} size={110} title="" /></button>
+          : <Avatar mascot={friend} color={me.avatarColor} size={104} />}
         <div className="ln-profile__info">
           <h1 className="ln-h1">{me.name}</h1>
-          <p className="k-muted ln-profile__sub">{cls ? `Lớp ${cls.name}` : me.grade ? `Lớp ${me.grade}` : ''}{me.username ? ` · tên đăng nhập: ${me.username}` : ''}</p>
+          <p className="k-muted ln-profile__sub">{cls ? `Lớp ${cls.name}` : me.grade ? `Lớp ${me.grade}` : ''}{me.username ? ` · tên đăng nhập: ${me.username}` : ''}{pp?.names?.[friend] ? ` · bạn đồng hành: ${pp.names[friend]}` : ''}</p>
           <div className="ln-profile__chips">
             <StarCount value={wallet?.stars ?? 0} size="sm" />
             <span className="ln-streak"><Icon name="flame" size={20} /> {wallet?.streakDays ?? 0} ngày</span>

@@ -603,7 +603,7 @@ export function useSetCompanion() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { userId: string; mascot: MascotId }) => ds.setCompanion(v.userId, v.mascot),
-    onSuccess: (p) => qc.setQueryData(qk.passport(p.userId), p),
+    onSuccess: (p) => { qc.setQueryData(qk.passport(p.userId), p); void qc.invalidateQueries({ queryKey: ['rewards6', 'shop', p.userId] }); },
   });
 }
 

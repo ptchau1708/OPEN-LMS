@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { MASCOT_BY_ID } from '@openedu/contracts';
 import type { MascotId, MascotMood } from '@openedu/contracts';
 import { ARMS, HAND_L, BLUSH, INK, O, WHITE, E, F, S, ell, Limb, Mirror, Eye, Brows, Mouth, Extras } from './parts';
-import { SPECS, MASCOT_ORDER } from './species';
+import { SPECS, MASCOT_ORDER, type Spec } from './species';
 
 /** Trang phục đã đặt sẵn vị trí (khung 0 0 100 100) — tạo bằng outfitWear() trong ui/outfits. */
-export interface MascotWear { bg?: ReactNode; hat?: ReactNode; glasses?: ReactNode; neck?: ReactNode }
-export interface MascotProps { id: MascotId; mood?: MascotMood; size?: number; className?: string; title?: string; animate?: boolean; wear?: MascotWear }
+export interface MascotWear { bg?: ReactNode; hat?: ReactNode; glasses?: ReactNode; neck?: ReactNode; aura?: ReactNode; back?: ReactNode; hand?: ReactNode }
+export interface MascotProps { id: MascotId; mood?: MascotMood; size?: number; className?: string; title?: string; animate?: boolean; wear?: MascotWear; /** Hình đã đổi màu lông (coatSpec). */ spec?: Spec }
 export interface MascotBubbleProps {
   mascot: MascotId;
   mood?: MascotMood;
@@ -33,8 +33,9 @@ function BirdSmile({ p: [x, y], mood }: { p: [number, number]; mood: MascotMood 
  * Linh vật chibi (viewBox 0 0 100 100). Ghép từ bộ phận chung theo tâm trạng:
  * happy · cheer (giơ tay + lấp lánh) · think (mắt nhìn lên + "?") · sad (tai cụp, không khóc) · wave (vẫy tay).
  */
-export function Mascot({ id, mood = 'happy', size = 64, className, title, animate, wear }: MascotProps) {
-  const s = SPECS[id] ?? SPECS.nghe;
+export function Mascot({ id, mood = 'happy', size = 64, className, title, animate, wear, spec }: MascotProps) {
+  const s = spec ?? SPECS[id] ?? SPECS.nghe;
+  const prop = wear?.hand ?? s.prop;
   const clipId = 'km' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const label = title ?? MASCOT_BY_ID[id]?.name ?? id;
   const headD = s.headD ?? ell(50, 42, 32, 28);
@@ -65,17 +66,19 @@ export function Mascot({ id, mood = 'happy', size = 64, className, title, animat
         <clipPath id={clipId}><path d={headD} /></clipPath>
       </defs>
       {wear?.bg}
-      {/* Đội mũ: thu nhỏ cả linh vật quanh chân để mũ không bị cắt ở mép trên. */}
-      <g transform={wear?.hat ? 'translate(50 99) scale(0.84) translate(-50 -99)' : undefined}>
+      {wear?.aura}
+      {/* Đội mũ, mang đồ cao cấp: thu nhỏ cả linh vật quanh chân để đồ không bị cắt ở mép. */}
+      <g transform={wear && (wear.hat || wear.aura || wear.back || wear.hand) ? 'translate(50 99) scale(0.84) translate(-50 -99)' : undefined}>
       <g className="k-m-bob" style={{ animationDelay: delay }}>
         {s.back}
+        {wear?.back}
         {E(40.5, 93, 6.6, 3.9, foot)}
         {E(59.5, 93, 6.6, 3.9, foot)}
         {E(50, 80, 18, 14, bodyC)}
         {s.belly ? F(ell(50, 83, 11, 8.5), s.belly) : null}
         {F(ell(50, 68.5, 13, 3.6), s.shade, undefined, 0.6)}
         {wear?.neck ? null : s.neck}
-        {s.prop ? <g transform={`translate(${hx} ${hy})`}>{s.prop}</g> : null}
+        {prop ? <g transform={`translate(${hx} ${hy})`}>{prop}</g> : null}
         <Limb d={cheer ? ARMS.up(-1) : ARMS.down(-1)} color={limb} />
         {mood === 'wave'
           ? <g className="k-m-wavearm"><Limb d={ARMS.wave} color={limb} /></g>

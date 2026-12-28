@@ -380,7 +380,8 @@ export function fromWallet(r: Row | null | undefined, userId: string): Wallet {
 export function fromPassport(r: Row | null | undefined, userId: string): Passport {
   if (!r) return { userId, unlocked: ['nghe'], companion: 'nghe' };
   const unlocked = arr<MascotId>(r, 'unlocked');
-  return { userId: optStr(r, 'userId') ?? userId, unlocked: unlocked.length ? unlocked : ['nghe'], companion: (optStr(r, 'companion') ?? 'nghe') as MascotId };
+  const map = (k: string) => (r[k] && typeof r[k] === 'object' ? { [k]: r[k] as Partial<Record<MascotId, string>> } : {});
+  return { userId: optStr(r, 'userId') ?? userId, unlocked: unlocked.length ? unlocked : ['nghe'], companion: (optStr(r, 'companion') ?? 'nghe') as MascotId, ...map('names'), ...map('skins') };
 }
 
 /* ---------- live ---------- */

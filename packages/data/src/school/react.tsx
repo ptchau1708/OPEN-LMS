@@ -16,6 +16,7 @@ export const schoolKeys = {
   users: (f?: { role?: Role; classId?: string }) => ['school', 'users', f ?? {}] as const,
   signups: (status: SignupStatus) => ['school', 'signups', status] as const,
   signupCount: ['school', 'signups', 'count'] as const,
+  removed: (classId?: string) => ['school', 'removed', classId] as const,
   loginCardsAll: ['school', 'loginCards'] as const,
   loginCards: (classId: string) => ['school', 'loginCards', classId] as const,
 };
@@ -133,6 +134,21 @@ export function useMoveStudents() {
   const s = useSchoolSource();
   const qc = useQueryClient();
   return useMutation({ mutationFn: (v: { studentIds: string[]; classId: string | null }) => s.moveStudents(v.studentIds, v.classId), onSuccess: () => invalidateRoster(qc) });
+}
+/* ---- xoá học sinh khỏi lớp, đưa trở lại (SQL 49): đổi danh sách lớp ở mọi trang nên nạp lại mọi dữ liệu đang mở ---- */
+export function useRemovedStudents(classId?: string) {
+  const s = useSchoolSource();
+  return useQuery({ queryKey: schoolKeys.removed(classId), queryFn: () => s.listRemovedStudents(classId as string), enabled: !!classId, retry: false });
+}
+export function useRemoveFromClass() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { classId: string; studentIds: string[] }) => s.removeFromClass(v.classId, v.studentIds), onSuccess: () => void qc.invalidateQueries() });
+}
+export function useRestoreToClass() {
+  const s = useSchoolSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (v: { classId: string; studentIds: string[] }) => s.restoreToClass(v.classId, v.studentIds), onSuccess: () => void qc.invalidateQueries() });
 }
 export function useSetLock() {
   const s = useSchoolSource();

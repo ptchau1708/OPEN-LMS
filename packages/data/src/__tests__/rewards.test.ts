@@ -60,7 +60,7 @@ describe('quy tắc phần thưởng', () => {
   it('HS mới: hộ chiếu bắt đầu với Nghé Tí; chưa mở thì không chọn được', async () => {
     const ds = demo();
     const pp = await ds.getPassport('u-em1b1');
-    expect(pp).toEqual({ userId: 'u-em1b1', unlocked: ['nghe'], companion: 'nghe' });
+    expect(pp).toEqual({ userId: 'u-em1b1', unlocked: ['nghe'], companion: 'nghe', names: {}, skins: {} });
     await expect(ds.setCompanion('u-em1b1', 'shiba')).rejects.toThrow(/mở khóa/);
     const an = await ds.setCompanion('u-an2a1', 'shiba');
     expect(an.companion).toBe('shiba');

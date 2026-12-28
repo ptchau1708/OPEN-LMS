@@ -1,6 +1,6 @@
 /** Hook React Query cho Phase 6 (khóa bắt đầu bằng 'rewards6'). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { GrantTeacherBadgeInput, OutfitSlot, SetGardenGoalInput, ShopState } from '@openedu/contracts';
+import type { GrantTeacherBadgeInput, MascotPatch, OutfitSlot, SetGardenGoalInput, ShopState } from '@openedu/contracts';
 import { qk, useDataSource } from '../react';
 import { getRewardsSource } from './source';
 
@@ -8,6 +8,7 @@ export const rewardKeys = {
   shelf: (userId?: string) => ['rewards6', 'shelf', userId] as const,
   shop: (userId?: string) => ['rewards6', 'shop', userId] as const,
   garden: (classId?: string) => ['rewards6', 'garden', classId] as const,
+  classMascots: (classId?: string) => ['rewards6', 'linh-vat', classId] as const,
   teacherBadges: (classId?: string) => ['rewards6', 'teacherBadges', classId] as const,
 };
 
@@ -66,6 +67,9 @@ function useShopMutation<V>(fn: (v: V) => Promise<ShopState>) {
       qc.setQueryData(rewardKeys.shop(s.userId), s);
       void qc.invalidateQueries({ queryKey: qk.wallet(s.userId) });
       void qc.invalidateQueries({ queryKey: ['rewards', s.userId] });
+      // Tên, màu lông, bạn đồng hành còn hiện ở trang nhà, hộ chiếu, danh sách lớp.
+      void qc.invalidateQueries({ queryKey: qk.passport(s.userId) });
+      void qc.invalidateQueries({ queryKey: ['rewards6', 'linh-vat'] });
     },
   });
 }
@@ -76,6 +80,25 @@ export function useBuyItem() {
 export function useEquipItem() {
   const rs = useRs();
   return useShopMutation(async (v: { userId: string; slot: OutfitSlot; itemId: string | null }) => (await rs()).equipItem(v.userId, v.slot, v.itemId));
+}
+
+/** Tủ đồ của một em, cho thầy/cô (cần SQL 48). */
+export function useMascotOf(userId?: string) {
+  const rs = useRs();
+  return useQuery({ queryKey: rewardKeys.shop(userId), queryFn: async () => (await rs()).mascotOf(userId as string), enabled: !!userId, retry: false });
+}
+/** Linh vật của cả lớp. data = null: máy chủ chưa chạy SQL 48. */
+export function useClassMascots(classId?: string) {
+  const rs = useRs();
+  return useQuery({ queryKey: rewardKeys.classMascots(classId), queryFn: async () => (await rs()).classMascots(classId as string), enabled: !!classId });
+}
+export function useSaveMascot() {
+  const rs = useRs();
+  return useShopMutation(async (v: { userId: string; patch: MascotPatch }) => (await rs()).saveMascot(v.userId, v.patch));
+}
+export function useGiftItem() {
+  const rs = useRs();
+  return useShopMutation(async (v: { userId: string; itemId: string; take?: boolean }) => (await rs()).giftItem(v.userId, v.itemId, v.take));
 }
 
 export function useClassGarden(classId?: string, opts: { refetchMs?: number; display?: 'tv'; tvKey?: string } = {}) {

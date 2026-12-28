@@ -50,6 +50,10 @@ test('quản trị thêm giáo viên cùng dạy → cô ấy thấy lớp nhưn
   await expect(page.getByTestId('roster-reset-pw')).toHaveCount(0);
   await expect(page.getByTestId('roster-cards')).toHaveCount(0);
   await expect(page.getByTestId('roster-rename')).toHaveCount(0);
+  await expect(page.getByTestId('roster-remove')).toHaveCount(0);
+  await page.locator('.tc-rosterpick').first().check();
+  await expect(page.getByTestId('team-movebar')).toBeVisible();
+  await expect(page.getByTestId('roster-remove-many')).toHaveCount(0);
   await spaGo(page, '/lop?c=c-2a');
   await expect(page.getByTestId('roster-cards')).toBeVisible();
 });
@@ -75,6 +79,73 @@ test('chủ nhiệm sửa tên học sinh ngay ở trang Lớp học', async ({ 
   await expect(page.getByRole('button', { name: `Sửa tên ${old}`, exact: true })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sửa tên Lê Minh Châu', exact: true })).toBeVisible();
+  w.expectClean();
+});
+
+test('chủ nhiệm xoá học sinh khỏi lớp, hoàn tác, đưa trở lại sau', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await teacherLogin(page, 'colan');
+  await spaGo(page, '/lop?c=c-2a');
+  const cards = page.locator('.tc-roster li');
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+  const btn = page.getByTestId('roster-remove').last();
+  const name = ((await btn.getAttribute('aria-label')) ?? '').replace(/^Xoá | khỏi lớp$/g, '');
+  expect(name).not.toBe('');
+  const card = cards.filter({ has: page.getByRole('button', { name: `Xoá ${name} khỏi lớp`, exact: true }) });
+  const team = await card.locator('.tc-teamtag').textContent();
+
+  // hỏi lại trước khi xoá; bấm Hủy thì không đổi gì
+  await btn.click();
+  const ask = page.getByRole('dialog', { name: `Xoá ${name} khỏi lớp 2A?` });
+  await expect(ask).toContainText('Tài khoản, bài đã làm, sao vẫn giữ');
+  await ask.getByRole('button', { name: 'Hủy' }).click();
+  await expect(cards).toHaveCount(total);
+
+  // xoá ở cuối danh sách: dòng Hoàn tác vẫn nằm trong màn hình điện thoại
+  await btn.click();
+  await page.getByTestId('remove-go').click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId('roster-gone')).toContainText(`Đã xoá ${name} khỏi lớp 2A.`);
+  await expect(page.getByTestId('roster-undo')).toBeInViewport();
+  await expect(page.getByRole('heading', { name: `Lớp 2A · ${total - 1} học sinh` })).toBeVisible();
+  await page.getByTestId('roster-undo').click();
+  await expect(cards).toHaveCount(total);
+  await expect(card.locator('.tc-teamtag')).toHaveText(team ?? '');
+  await expect(page.getByTestId('roster-gone')).toHaveCount(0);
+  await expect(page.getByTestId('roster-bin')).toHaveCount(0);
+
+  // xoá hẳn hai em, mở lại trang rồi đưa một em trở lại
+  await page.locator('.tc-rosterpick').nth(total - 1).check();
+  await page.locator('.tc-rosterpick').nth(total - 2).check();
+  await page.getByTestId('roster-remove-many').click();
+  await expect(page.getByRole('dialog', { name: 'Xoá 2 em khỏi lớp 2A?' })).toContainText(name);
+  await page.getByTestId('remove-go').click();
+  await expect(cards).toHaveCount(total - 2);
+  await expect(page.getByTestId('team-movebar')).toHaveCount(0);
+  await page.reload();
+  await expect(cards).toHaveCount(total - 2);
+  await page.getByTestId('roster-bin').click();
+  await expect(page.getByTestId('removed-back')).toHaveCount(2);
+  await page.getByRole('button', { name: `Đưa ${name} trở lại lớp` }).click();
+  await expect(page.getByTestId('removed-back')).toHaveCount(1);
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(cards).toHaveCount(total - 1);
+  await expect(card.locator('.tc-teamtag')).toHaveText(team ?? '');
+  w.expectClean();
+});
+
+test('em bị xoá khỏi lớp nằm ở Chưa xếp lớp của trang Tài khoản', async ({ page }) => {
+  const w = watchErrors(page);
+  await teacherLogin(page, 'admin');
+  await spaGo(page, '/lop?c=c-2a');
+  await page.getByRole('button', { name: 'Xoá Minh An khỏi lớp', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Quản trị → Tài khoản');
+  await page.getByTestId('remove-go').click();
+  await expect(page.getByTestId('roster-gone')).toBeVisible();
+  await spaGo(page, '/quan-tri/tai-khoan');
+  await expect(page.locator('option', { hasText: 'Chưa xếp lớp (1)' })).toBeAttached();
   w.expectClean();
 });
 

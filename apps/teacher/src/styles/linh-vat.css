@@ -1,0 +1,45 @@
+/* Lớp học → Linh vật (docs/LINH_VAT.md) */
+.lv { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.lv__me { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
+.lv__me > .k-mascot { align-self: center; }
+.lv__stars { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; }
+.lv__stars small { flex: 1 1 100%; }
+.lv__racks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lv__racks .tc-h3 { margin: 0 0 6px; }
+.lv__tip { margin: 0; }
+.lv__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.lv-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border: 2px solid var(--p-line); border-radius: 10px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-size: 13px; line-height: 1.25; text-align: center; cursor: pointer; }
+.lv-tile small { color: var(--p-muted); font-size: 12px; }
+.lv-tile:hover:not(:disabled) { background: var(--tc-hover); }
+.lv-tile.is-on { border-color: var(--p-accent); background: var(--p-accent-soft); }
+.lv-tile.is-on small { color: var(--p-accent); font-weight: 600; }
+.lv-tile.is-off svg { opacity: 0.42; }
+.lv-tile.is-look { border-style: dashed; border-color: var(--p-accent); }
+.lv-tile:disabled { cursor: not-allowed; }
+.lv__need { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--p-accent); border-radius: 10px; background: var(--p-accent-soft); }
+.lv__need > span { flex: 1 1 0; min-width: 150px; }
+.lv__need strong { display: block; }
+.lv__need, .lv__given { position: sticky; top: -8px; z-index: 2; box-shadow: 0 4px 12px rgb(20 30 60 / 12%); }
+.lv__mini { display: none; flex: none; }
+.lv-rank { display: inline-block; padding: 1px 8px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 720px) {
+  .lv { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lv__me { position: static; }
+  .lv__me > .k-mascot { width: 132px; height: 132px; }
+  .lv__mini { display: block; }
+  .lv__racks .tc-seg--lg { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* danh sách lớp: tìm, xếp tên, linh vật nhỏ */
+.lv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; }
+.lv-bar__find { flex: 1 1 200px; max-width: 320px; }
+.lv-bar__sort { display: inline-flex; align-items: center; gap: 8px; }
+.lv-face { flex: none; width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; overflow: hidden; background: var(--tc-surface-2); }
+
+/* Trang Lớp học: nút trong ô mỗi em, xoá khỏi lớp */
+.lv-del { color: var(--p-danger); }
+.lv-gone { position: sticky; top: 8px; z-index: 6; margin: 0 0 10px; flex-wrap: wrap; }
+.lv-names { max-height: 160px; overflow: auto; }
+.lv-removed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lv-removed li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--p-line); border-radius: 10px; }
+.lv-removed li > span { display: flex; flex-direction: column; min-width: 0; }

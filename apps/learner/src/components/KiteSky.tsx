@@ -3,9 +3,12 @@
  * Trời đổi theo buổi (sáng · trưa · chiều · tối), dưới là đồng lúa và linh vật cầm dây diều.
  * Toàn bộ là SVG nhẹ, không tải ảnh; chuyển động tắt theo cài đặt "Giảm chuyển động".
  */
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import type { MascotId, MascotMood } from '@openedu/contracts';
 import { Mascot, useMediaQuery } from '@openedu/ui';
+
+/** Linh vật mặc đồ, mang màu lông em chọn: tải riêng để trang nhà nhẹ; chờ tải thì hiện màu gốc. */
+const PetMascot = lazy(() => import('./PetMascot'));
 
 export type SkyPeriod = 'sang' | 'trua' | 'chieu' | 'toi';
 
@@ -46,6 +49,11 @@ export interface KiteSkyProps {
   done: number;
   total: number;
   mascot: MascotId;
+  /** Chủ của linh vật: có thì hiện cả đồ đang mặc, màu lông. */
+  owner?: string;
+  coat?: string;
+  /** Tên em đặt. */
+  mascotName?: string;
   mood: MascotMood;
   period?: SkyPeriod;
   /** Dòng trên cùng bên trái (số lớn). */
@@ -58,7 +66,7 @@ export interface KiteSkyProps {
   children?: ReactNode;
 }
 
-export function KiteSky({ done, total, mascot, mood, period = skyPeriod(), headline, caption, badge, children }: KiteSkyProps) {
+export function KiteSky({ done, total, mascot, owner, coat, mascotName, mood, period = skyPeriod(), headline, caption, badge, children }: KiteSkyProps) {
   const cut = useMediaQuery(WIDE) ? CUT : 0;
   const c = SKY[period];
   // Trưa: mặt trời ở trên cao nên hạ xuống trong khung thấp, lệch phải để không che con diều.
@@ -71,6 +79,7 @@ export function KiteSky({ done, total, mascot, mood, period = skyPeriod(), headl
   const cx = (hand.x + k.x) / 2 + 10, cy = Math.max(hand.y, k.y) - 8;
   const top = total > 0 && done >= total;
   const gid = `ln-sky-${period}`;
+  const plain = <Mascot id={mascot} mood={mood} size={80} animate title="" />;
   return (
     <section className={`ln-sky ln-sky--${period}${c.night ? ' is-night' : ''}${top ? ' is-top' : ''}${cut ? ' is-wide' : ''}`} aria-label="Bầu trời hôm nay">
       <div className="ln-sky__stage">
@@ -133,7 +142,8 @@ export function KiteSky({ done, total, mascot, mood, period = skyPeriod(), headl
         <div className="ln-sky__cap">{caption}</div>
       </div>
       {badge ? <div className="ln-sky__badge">{badge}</div> : null}
-      <div className="ln-sky__mascot"><Mascot id={mascot} mood={mood} size={80} animate title="" /></div>
+      <div className="ln-sky__mascot">{owner ? <Suspense fallback={plain}><PetMascot owner={owner} id={mascot} coat={coat} mood={mood} size={80} animate title="" /></Suspense> : plain}</div>
+      {mascotName ? <span className="ln-sky__pet" data-testid="home-pet">{mascotName}</span> : null}
       </div>
       {children ? <div className="ln-sky__say">{children}</div> : null}
     </section>

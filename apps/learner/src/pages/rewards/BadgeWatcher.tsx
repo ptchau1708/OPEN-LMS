@@ -1,11 +1,12 @@
 /**
- * Xét huy hiệu khi số sao thay đổi (và khi mở app) rồi hiện màn chúc mừng từng huy hiệu chưa xem.
+ * Báo em lên hạng linh vật (mở đồ cao cấp, docs/LINH_VAT.md) và xét huy hiệu khi số sao thay đổi (và khi mở app) rồi hiện màn chúc mừng từng huy hiệu chưa xem.
  * Tải lười từ App.tsx. Chờ màn mở khóa linh vật / bài học xong mới hiện.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { BADGE_CATEGORIES, badgeRows, type SiteBadgeRow, type UserBadge } from '@openedu/contracts';
-import { useCurrentUser, useEvaluateBadges, useMarkBadgesSeen, useSite, useWallet } from '@openedu/data';
-import { BadgeArt, Button, Confetti, Icon, SpeakButton, sfx } from '@openedu/ui';
+import { useNavigate } from 'react-router';
+import { BADGE_CATEGORIES, badgeRows, MASCOT_RANKS, mascotName, rankGifts, rankMap, rankState, type MascotRank, type SiteBadgeRow, type UserBadge } from '@openedu/contracts';
+import { useCurrentUser, useEvaluateBadges, useMarkBadgesSeen, useMyAccess, usePassport, useSite, useWallet } from '@openedu/data';
+import { BadgeArt, Button, Confetti, DressedMascot, Icon, SpeakButton, sfx } from '@openedu/ui';
 import { useUi } from '../../lib/store';
 import { resolveSettings } from '../../lib/util';
 import '@openedu/ui/rewards.css';
@@ -28,7 +29,12 @@ export default function BadgeWatcher() {
   const me = useCurrentUser().data;
   const isStudent = me?.role === 'student';
   const stars = useWallet(isStudent ? me?.id : undefined).data?.stars;
-  const set = useSite().badges;
+  const site = useSite();
+  const set = site.badges;
+  const pp = usePassport(isStudent ? me?.id : undefined).data;
+  const { can } = useMyAccess();
+  const nav = useNavigate();
+  const [rankUp, setRankUp] = useState<MascotRank | null>(null);
   const evaluate = useEvaluateBadges();
   const seen = useMarkBadgesSeen();
   const hold = useUi((s) => s.holdUnlocks);
@@ -45,8 +51,45 @@ export default function BadgeWatcher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudent, me?.id, stars]);
 
-  const cur = !hold && !mascotQueue ? queue[0] : undefined;
-  useEffect(() => { if (cur) sfx.fanfare(); }, [cur?.id]);
+  // Lên hạng: nhớ hạng đã báo theo máy. Lần đầu mở trên máy này thì chỉ ghi lại, không báo. Báo rồi (em đóng màn) mới ghi.
+  const told = (rank?: MascotRank | null) => { try { if (me) localStorage.setItem(`oe.hang.${me.id}`, String(MASCOT_RANKS.findIndex((r) => r.id === rank?.id) + 1)); } catch { /* máy không cho lưu */ } };
+  const closeRank = () => { told(rankUp); setRankUp(null); };
+  const gearOn = isStudent && !!pp?.names && can('cua-hang');
+  useEffect(() => {
+    if (!gearOn || !me || stars === undefined) return;
+    const now = rankState(stars, rankMap(site.ranks)).now;
+    const at = now ? MASCOT_RANKS.findIndex((r) => r.id === now.id) + 1 : 0;
+    try {
+      const seen = localStorage.getItem(`oe.hang.${me.id}`);
+      if (seen !== null && at > Number(seen) && now) setRankUp(now); else told(now);
+    } catch { /* máy không cho lưu: bỏ qua màn báo */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gearOn, me?.id, stars]);
+
+  const free = !hold && !mascotQueue;
+  const cur = free ? queue[0] : undefined;
+  const up = free && !cur ? rankUp : null;
+  useEffect(() => { if (cur || up) sfx.fanfare(); }, [cur?.id, up?.id]);
+  if (up && me && pp) {
+    const g = rankGifts(up.id), still = resolveSettings(me).reducedMotion, pet = mascotName(pp.companion, pp.names);
+    const text = `Bạn ${pet} có ${g.items.length} món đồ cao cấp${g.coat ? ` và màu lông ${g.coat.name}` : ''} mới.`;
+    return (
+      <div className={`ln-unlock ln-badge-pop ln-rank-pop${still ? ' is-still' : ''}`} role="dialog" aria-modal="true" aria-label={`Lên hạng ${up.name}`} style={{ ['--mc' as string]: up.color } as CSSProperties} data-testid="rank-up">
+        {!still && <div className="ln-unlock__rays" aria-hidden="true" />}
+        {!still && <Confetti show durationMs={2800} count={44} />}
+        <div className="ln-unlock__card">
+          <p className="ln-unlock__kicker">{stars} sao rồi!</p>
+          <div className="ln-badge-pop__hero"><DressedMascot id={pp.companion} coat={g.coat?.id} outfit={Object.fromEntries(g.items.map((i) => [i.slot, i.id]))} mood="cheer" size={190} title="" /></div>
+          <h2 className="ln-unlock__name">Lên hạng {up.name}</h2>
+          <div className="ln-unlock__greet"><span>{text}</span><SpeakButton text={`Em lên hạng ${up.name}! ${text}`} size="sm" label="Nghe đọc" /></div>
+          <div className="ln-unlock__actions">
+            <Button size="lg" block onClick={() => { closeRank(); nav('/cua-hang?the=cao-cap'); }} icon={<Icon name="gift" size={24} />}>Mặc thử ngay</Button>
+            <Button variant="ghost" block onClick={closeRank}>Để sau</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!cur || !me) return null;
   const v = badgeView(cur, set);
   const reduced = resolveSettings(me).reducedMotion;

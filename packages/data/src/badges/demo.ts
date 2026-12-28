@@ -3,7 +3,16 @@
  * thêm một khóa `rewards6`. Tự làm mới khi bộ dữ liệu mẫu được nạp lại (so `meta.seededAt`).
  */
 import {
+  BASE_COAT,
   badgeRows,
+  gearRows,
+  hasItem,
+  MASCOT_COATS,
+  mascotNameProblem,
+  rankMap,
+  rankReached,
+  rankRows,
+  tidyMascotName,
   SHOP_ITEM_BY_ID,
   shopRows,
   TEACHER_BADGE_GLYPHS,
@@ -11,6 +20,8 @@ import {
   uid,
   type BadgeShelf,
   type ClassGarden,
+  type ClassMascot,
+  type MascotPatch,
   type GrantTeacherBadgeInput,
   type Outfit,
   type OutfitSlot,
@@ -24,6 +35,7 @@ import {
 } from '@openedu/contracts';
 import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
+import { DEFAULT_BLOCK_WORDS, flagText } from '../discuss/rules';
 import { vnWeekStart } from '../engagement';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import {
@@ -51,6 +63,9 @@ interface Store {
   evaluated: string[];
   owned: Record<string, string[]>;
   outfits: Record<string, Outfit>;
+  /** Món thầy/cô tặng, tên đang khoá (thêm sau nên kho cũ có thể chưa có). */
+  gifts?: Record<string, string[]>;
+  locked?: string[];
   goals: Record<string, Record<string, GoalRow>>;
 }
 
@@ -181,7 +196,113 @@ export class DemoRewardsSource implements RewardsSource {
   /* ---------- cửa hàng ---------- */
   private async shopOf(userId: string, store: Store): Promise<ShopState> {
     const [w, pp] = await Promise.all([this.ds.getWallet(userId), this.ds.getPassport(userId)]);
-    return { userId, coins: w.coins, owned: [...(store.owned[userId] ?? [])], outfit: { ...(store.outfits[userId] ?? {}) }, companion: pp.companion };
+    return {
+      userId, coins: w.coins, owned: [...(store.owned[userId] ?? [])], outfit: { ...(store.outfits[userId] ?? {}) }, companion: pp.companion,
+      pro: {
+        stars: w.stars, unlocked: pp.unlocked, names: pp.names ?? {}, skins: pp.skins ?? {}, nameLocked: !!store.locked?.includes(userId), gifts: [...(store.gifts?.[userId] ?? [])],
+        ranks: rankMap((await this.site()).ranks),
+      },
+    };
+  }
+
+  /** Như v2_private.mascot_who: chính em, thầy/cô dạy em, quản trị. */
+  private async who(userId: string): Promise<'em' | 'thay-co'> {
+    const me = await this.viewer();
+    if (me?.id === userId) return 'em';
+    if (me?.role === 'admin' || (me?.role === 'teacher' && (await this.ds.listClasses(me.id)).some((c) => c.studentIds.includes(userId)))) return 'thay-co';
+    throw fail('Chỉ thầy/cô của em mới xem được phần này.');
+  }
+  /** Như v2_private.mascot_wear. */
+  private wear(shop: ShopState, store: Store, slot: OutfitSlot, itemId: string | null, gearOn: (id: string) => boolean): void {
+    const o = { ...(store.outfits[shop.userId] ?? {}) };
+    if (itemId) {
+      const item = SHOP_ITEM_BY_ID[itemId];
+      if (!item || item.slot !== slot) throw fail('Món này không mặc ở chỗ đó được.');
+      if (!hasItem(shop, item) || (!shop.owned.includes(itemId) && !gearOn(itemId))) throw fail(item.rank ? `Món này mở ở hạng ${rankRows(undefined).find((r) => r.id === item.rank)?.name}. Học thêm để nhận sao nhé!` : 'Em cần đổi xu lấy món này trước nhé.');
+      if (!shop.owned.includes(itemId)) store.owned[shop.userId] = [...(store.owned[shop.userId] ?? []), itemId];
+      o[slot] = itemId;
+    } else delete o[slot];
+    store.outfits[shop.userId] = o;
+  }
+  private async gearOn(): Promise<(id: string) => boolean> {
+    const list = gearRows((await this.site()).shop);
+    return (id) => list.some((i) => i.id === id && i.active);
+  }
+
+  async mascotOf(userId: string): Promise<ShopState> {
+    await this.who(userId);
+    return this.getShop(userId);
+  }
+
+  async classMascots(classId: string): Promise<ClassMascot[]> {
+    const cls = await this.ds.getClass(classId);
+    const { store } = await this.kv();
+    return Promise.all((cls?.studentIds ?? []).map(async (id) => {
+      const [w, pp] = await Promise.all([this.ds.getWallet(id), this.ds.getPassport(id)]);
+      const name = pp.names?.[pp.companion], skin = pp.skins?.[pp.companion];
+      return { userId: id, companion: pp.companion, ...(name ? { name } : {}), ...(skin ? { skin } : {}), outfit: { ...(store.outfits[id] ?? {}) }, stars: w.stars, nameLocked: !!store.locked?.includes(id) };
+    }));
+  }
+
+  async saveMascot(userId: string, patch: MascotPatch): Promise<ShopState> {
+    const who = await this.who(userId);
+    const { store, save } = await this.kv();
+    const shop = await this.shopOf(userId, store);
+    const pro = shop.pro!;
+    const companion = patch.companion ?? shop.companion, mascot = patch.mascot ?? companion;
+    if (!pro.unlocked.includes(companion) || !pro.unlocked.includes(mascot)) throw fail('Bạn này chưa mở khoá.');
+    const names = { ...pro.names }, skins = { ...pro.skins };
+    let locked = pro.nameLocked;
+    if (patch.nameLocked !== undefined) {
+      if (who === 'em') throw fail('Chỉ thầy/cô mới khoá tên được.');
+      locked = patch.nameLocked;
+    }
+    if (patch.name !== undefined) {
+      if (who === 'em' && locked) throw fail('Thầy/cô đang giữ tên này. Em muốn đổi thì nhờ thầy/cô nhé!');
+      const bad = mascotNameProblem(patch.name);
+      if (bad) throw fail(bad);
+      const n = tidyMascotName(patch.name);
+      if (flagText(n, DEFAULT_BLOCK_WORDS) || flagText(n.replace(/[ .,!?'()-]/g, ''), DEFAULT_BLOCK_WORDS)) throw fail('Tên này chưa phù hợp. Chọn tên khác nhé!');
+      if (n) names[mascot] = n; else delete names[mascot];
+    }
+    if (patch.skin !== undefined) {
+      const coat = MASCOT_COATS.find((c) => c.id === patch.skin);
+      if (!coat) throw fail('Không có màu lông này.');
+      if (coat.id === BASE_COAT) delete skins[mascot];
+      else {
+        if (skins[mascot] !== coat.id && !rankReached(pro, coat.rank)) throw fail(`Màu này mở ở hạng ${rankRows(undefined).find((r) => r.id === coat.rank)?.name}.`);
+        skins[mascot] = coat.id;
+      }
+    }
+    const gearOn = await this.gearOn();
+    for (const [slot, id] of Object.entries(patch.outfit ?? {})) this.wear(shop, store, slot as OutfitSlot, id ?? null, gearOn);
+    store.locked = (store.locked ?? []).filter((x) => x !== userId).concat(locked ? [userId] : []);
+    save(store);
+    await this.ds.savePassport({ userId, unlocked: pro.unlocked, companion, names, skins });
+    return this.shopOf(userId, store);
+  }
+
+  async giftItem(userId: string, itemId: string, take = false): Promise<ShopState> {
+    if ((await this.who(userId)) !== 'thay-co') throw fail('Chỉ thầy/cô mới tặng đồ được.');
+    const { store, save } = await this.kv();
+    const gifts = store.gifts?.[userId] ?? [];
+    if (take) {
+      if (!gifts.includes(itemId)) throw fail('Món này không phải đồ thầy/cô tặng.');
+      store.gifts = { ...store.gifts, [userId]: gifts.filter((x) => x !== itemId) };
+      store.owned[userId] = (store.owned[userId] ?? []).filter((x) => x !== itemId);
+      const o = { ...(store.outfits[userId] ?? {}) };
+      for (const k of Object.keys(o) as OutfitSlot[]) if (o[k] === itemId) delete o[k];
+      store.outfits[userId] = o;
+    } else {
+      const set = (await this.site()).shop;
+      const item = [...shopRows(set), ...gearRows(set)].find((i) => i.id === itemId && i.active);
+      if (!item) throw fail('Không tìm thấy món đồ này.');
+      if (hasItem(await this.shopOf(userId, store), item)) throw fail('Em đã có món này rồi.');
+      store.gifts = { ...store.gifts, [userId]: [...gifts, itemId] };
+      store.owned[userId] = [...(store.owned[userId] ?? []), itemId];
+    }
+    save(store);
+    return this.shopOf(userId, store);
   }
 
   async getShop(userId: string): Promise<ShopState> {
@@ -203,14 +324,7 @@ export class DemoRewardsSource implements RewardsSource {
 
   async equipItem(userId: string, slot: OutfitSlot, itemId: string | null): Promise<ShopState> {
     const { store, save } = await this.kv();
-    const o = { ...(store.outfits[userId] ?? {}) };
-    if (itemId) {
-      const item = SHOP_ITEM_BY_ID[itemId];
-      if (!item || item.slot !== slot) throw fail('Món này không mặc ở chỗ đó được.');
-      if (!(store.owned[userId] ?? []).includes(itemId)) throw fail('Em cần đổi xu lấy món này trước nhé.');
-      o[slot] = itemId;
-    } else delete o[slot];
-    store.outfits[userId] = o;
+    this.wear(await this.shopOf(userId, store), store, slot, itemId, await this.gearOn());
     save(store);
     return this.shopOf(userId, store);
   }

@@ -458,15 +458,33 @@ Nơi học sinh gửi **ảnh, PDF, ghi âm** cho thầy/cô. Tệp nằm ở Go
 # F. Lớp & học sinh
 
 ## 21. Lớp học
-- Danh sách học sinh: tên, **tên đăng nhập**, bạn đồng hành, tổ. Nút **Hồ sơ**, **Cấp lại mật khẩu** (GVCN cấp
+- Danh sách học sinh: tên, **tên đăng nhập**, linh vật, số sao, tổ. Nút **Hồ sơ**, **Linh vật**, **Mật khẩu** (GVCN cấp lại mật khẩu
   cho HS lớp mình; app hỏi xác nhận rồi mới đổi → in phiếu).
+- **Tìm nhanh một em**: gõ vào ô *Tìm tên học sinh* (không dấu cũng được), hoặc bấm **Xếp theo: Tên / Họ**. Máy nhớ cách thầy/cô chọn.
+
+![Trang Lớp học](img/gv-38-lop-hoc.png)
+
 - **Sửa tên học sinh** (GVCN): bấm nút **bút chì** ở ô của em → gõ họ tên → **Lưu**. Tên đăng nhập và mật khẩu không đổi.
   Phiếu, thẻ QR đã in vẫn ghi tên cũ; cần thì in lại. App báo *cần chạy tệp SQL 43* thì nhờ quản trị.
+- **Xoá học sinh khỏi lớp** (GVCN): bấm nút **thùng rác** ở ô của em → **Xoá khỏi lớp**. Nhiều em: tích các em → **Xoá khỏi lớp** ở thanh hiện ra.
+  Tài khoản, bài đã làm, sao của em vẫn giữ. Xoá nhầm thì bấm **Hoàn tác**; để lâu thì bấm **Đã xoá** ở đầu danh sách → **Đưa trở lại**.
+  Em đã xoá vẫn đăng nhập được; muốn khoá hẳn thì nhờ quản trị. App báo *cần chạy tệp SQL 49* thì cũng nhờ quản trị.
 - **Thẻ QR** (lớp 1, lớp 2): chọn em → **Làm thẻ và in**. Em quét thẻ là vào học, không gõ mật khẩu. Giữ thẻ như phiếu mật khẩu;
   mất thẻ thì làm thẻ mới hoặc **Thu hồi**.
-- Thầy/cô bộ môn được quản trị thêm vào lớp cũng thấy lớp ở đây và dạy bình thường. Thêm học sinh, sửa tên, cấp mật khẩu, thẻ QR là việc của GVCN.
+- Thầy/cô bộ môn được quản trị thêm vào lớp cũng thấy lớp ở đây và dạy bình thường. Thêm, xoá học sinh, sửa tên, cấp mật khẩu, thẻ QR là việc của GVCN.
 - **Thêm học sinh**; **Tổ thi đua**: chọn số tổ, xếp em vào tổ (dùng cho thi đua, lớp trực tiếp, trò chuyện nhóm).
 - **Bản đồ kiến thức** của lớp: mục 22.
+
+### Linh vật của học sinh
+Bấm **Linh vật** ở ô của em:
+
+![Linh vật của một em](img/gv-39-linh-vat.png)
+
+- **Tên linh vật**: gõ tên mới; để trống thì lấy lại tên gốc. Đánh dấu **Không cho em tự đổi tên** nếu em hay đặt tên đùa.
+- **Bạn đồng hành, Màu lông, Đồ mặc, Đồ cao cấp**: bấm để thử, thấy ngay bên trái, rồi bấm **Lưu**.
+- **Đồ cao cấp** tự mở theo tổng sao: Đồng 50, Bạc 150, Vàng 350, Kim cương 700, Huyền thoại 1200. Em không tốn xu.
+- **Tặng em món này**: bấm vào món còn mờ → **Tặng**. Dùng để khen em tiến bộ dù chưa đủ sao; em nhận được thông báo. Tặng nhầm thì **Lấy lại**.
+- App báo *cần chạy tệp SQL 48* thì nhờ quản trị. Chi tiết: `docs/LINH_VAT.md`.
 
 ### Phân quyền cho học sinh
 Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi thứ đều mở. Mỗi dòng là một chức năng, một ứng dụng ngoài hoặc một trang học:

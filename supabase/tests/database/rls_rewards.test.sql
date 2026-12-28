@@ -33,7 +33,7 @@ select v2._award('0000006c-0000-0000-0000-000000000002', 5, 0, 50, 'x', 'bonus',
 select is((v2._award('0000006c-0000-0000-0000-000000000002', 2, 7, 20, 'x', 'bonus', null, 'p6:b2', null) -> 'wallet' ->> 'coins')::int, 12, '_award giữ số xu khi nơi gọi có ghi');
 select ok((select pg_get_constraintdef(oid) like '%shop%' and pg_get_constraintdef(oid) like '%work%' from pg_constraint where conname = 'reward_ledger_source_type_check'), 'source_type có thêm shop, giữ các giá trị cũ');
 select is((select count(*)::int from v2.badges where rule_kind is not null), 24, '24 huy hiệu theo quy tắc');
-select is((select count(*)::int from v2.shop_items), 20, '20 món trong cửa hàng');
+select is((select count(*)::int from v2.shop_items where rank_id is null), 20, '20 món trong cửa hàng');
 
 -- Mong đợi cho vườn (tuần tính theo giờ VN — có thể cắt ngang 3 ngày học ở trên).
 select set_config('p6.cls', (select coalesce(sum(stars), 0)::text from v2.reward_ledger where stars > 0 and at >= (v2._vn_week_start()::timestamp at time zone 'Asia/Ho_Chi_Minh') and user_id in ('0000006c-0000-0000-0000-000000000001', '0000006c-0000-0000-0000-000000000002')), true);

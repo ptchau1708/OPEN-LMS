@@ -141,7 +141,7 @@ export interface GrantTeacherBadgeInput {
 }
 
 /* ======================= cửa hàng trang phục ======================= */
-export type OutfitSlot = 'hat' | 'glasses' | 'neck' | 'bg';
+export type OutfitSlot = 'hat' | 'glasses' | 'neck' | 'bg' | 'back' | 'hand' | 'aura';
 
 export const OUTFIT_SLOTS: { id: OutfitSlot; name: string }[] = [
   { id: 'hat', name: 'Mũ' },
@@ -149,13 +149,32 @@ export const OUTFIT_SLOTS: { id: OutfitSlot; name: string }[] = [
   { id: 'neck', name: 'Khăn & nơ' },
   { id: 'bg', name: 'Phông nền' },
 ];
+/** Chỗ mặc của đồ cao cấp: mở theo mốc sao, không mua bằng xu (docs/LINH_VAT.md). */
+export const GEAR_SLOTS: { id: OutfitSlot; name: string }[] = [
+  { id: 'back', name: 'Cánh, áo choàng' },
+  { id: 'hand', name: 'Đồ cầm tay' },
+  { id: 'aura', name: 'Hào quang' },
+];
+
+/** Hạng của linh vật, xếp theo tổng sao em tích luỹ (sao học + sao thi đua; không giảm khi tiêu xu). */
+export type RankId = 'dong' | 'bac' | 'vang' | 'kim-cuong' | 'huyen-thoai';
+export interface MascotRank { id: RankId; name: string; /** Mốc sao mặc định; quản trị đổi được. */ stars: number; color: string }
+export const MASCOT_RANKS: MascotRank[] = [
+  { id: 'dong', name: 'Đồng', stars: 50, color: '#a8602b' },
+  { id: 'bac', name: 'Bạc', stars: 150, color: '#5b6b86' },
+  { id: 'vang', name: 'Vàng', stars: 350, color: '#9a6a00' },
+  { id: 'kim-cuong', name: 'Kim cương', stars: 700, color: '#0f7ea8' },
+  { id: 'huyen-thoai', name: 'Huyền thoại', stars: 1200, color: '#8a3ab9' },
+];
 
 export interface ShopItem {
   id: string;
   slot: OutfitSlot;
   name: string;
-  /** Giá bằng xu. */
+  /** Giá bằng xu (0 = đồ cao cấp, mở theo hạng). */
   price: number;
+  /** Đồ cao cấp: đạt hạng này thì được dùng. */
+  rank?: RankId;
 }
 
 /** 20 món — trùng khớp bảng `v2.shop_items` (giá máy chủ là gốc). Hình vẽ: packages/ui/src/outfits. */
@@ -182,7 +201,26 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'bg-space', slot: 'bg', name: 'Vũ trụ', price: 60 },
 ];
 
-export const SHOP_ITEM_BY_ID: Record<string, ShopItem> = /*#__PURE__*/ Object.fromEntries(SHOP_ITEMS.map((i) => [i.id, i]));
+/** Đồ cao cấp: mỗi hạng 3 món — trùng khớp SQL 48. Hình vẽ: packages/ui/src/outfits/gear.tsx. */
+export const GEAR_ITEMS: ShopItem[] = [
+  { id: 'back-cape', slot: 'back', name: 'Áo choàng dũng sĩ', price: 0, rank: 'dong' },
+  { id: 'hand-flag', slot: 'hand', name: 'Cờ chiến thắng', price: 0, rank: 'dong' },
+  { id: 'aura-star', slot: 'aura', name: 'Vòng sao lấp lánh', price: 0, rank: 'dong' },
+  { id: 'back-butterfly', slot: 'back', name: 'Cánh bướm', price: 0, rank: 'bac' },
+  { id: 'hand-shield', slot: 'hand', name: 'Khiên bạc', price: 0, rank: 'bac' },
+  { id: 'aura-rainbow', slot: 'aura', name: 'Cầu vồng', price: 0, rank: 'bac' },
+  { id: 'back-angel', slot: 'back', name: 'Cánh thiên thần', price: 0, rank: 'vang' },
+  { id: 'hand-wand', slot: 'hand', name: 'Đũa phép ngôi sao', price: 0, rank: 'vang' },
+  { id: 'aura-sun', slot: 'aura', name: 'Hào quang mặt trời', price: 0, rank: 'vang' },
+  { id: 'back-crystal', slot: 'back', name: 'Cánh pha lê', price: 0, rank: 'kim-cuong' },
+  { id: 'hand-scepter', slot: 'hand', name: 'Quyền trượng kim cương', price: 0, rank: 'kim-cuong' },
+  { id: 'aura-ice', slot: 'aura', name: 'Hào quang băng', price: 0, rank: 'kim-cuong' },
+  { id: 'back-dragon', slot: 'back', name: 'Cánh rồng lửa', price: 0, rank: 'huyen-thoai' },
+  { id: 'hand-trophy', slot: 'hand', name: 'Cúp huyền thoại', price: 0, rank: 'huyen-thoai' },
+  { id: 'aura-fire', slot: 'aura', name: 'Vầng lửa rồng', price: 0, rank: 'huyen-thoai' },
+];
+
+export const SHOP_ITEM_BY_ID: Record<string, ShopItem> = /*#__PURE__*/ Object.fromEntries([...SHOP_ITEMS, ...GEAR_ITEMS].map((i) => [i.id, i]));
 
 /** Đồ đang mặc theo ô. */
 export type Outfit = Partial<Record<OutfitSlot, string>>;
@@ -193,6 +231,40 @@ export interface ShopState {
   owned: string[];
   outfit: Outfit;
   companion: MascotId;
+  /** Tên, màu lông, đồ cao cấp (SQL 48). Chưa chạy SQL 48 thì không có. */
+  pro?: MascotPro;
+}
+
+export interface MascotPro {
+  /** Tổng sao tích luỹ. */
+  stars: number;
+  unlocked: MascotId[];
+  /** Tên em đặt, theo từng bạn. */
+  names: Partial<Record<MascotId, string>>;
+  /** Màu lông đang dùng, theo từng bạn (không có = màu gốc). */
+  skins: Partial<Record<MascotId, string>>;
+  /** Thầy/cô đã khoá tên: em không tự đổi được. */
+  nameLocked: boolean;
+  /** Món thầy/cô tặng. */
+  gifts: string[];
+  /** Mốc sao của từng hạng đang dùng. */
+  ranks: Record<RankId, number>;
+}
+
+/** Linh vật của một em trên danh sách lớp. */
+export interface ClassMascot { userId: string; companion: MascotId; name?: string; skin?: string; outfit: Outfit; stars: number; nameLocked: boolean }
+
+/** Chỉ ghi phần muốn đổi. Tên và màu lông áp cho `mascot`, không ghi thì cho bạn đồng hành (sau khi đổi). */
+export interface MascotPatch {
+  mascot?: MascotId;
+  companion?: MascotId;
+  /** '' = lấy lại tên gốc. */
+  name?: string;
+  /** 'goc' = màu gốc. */
+  skin?: string;
+  outfit?: Partial<Record<OutfitSlot, string | null>>;
+  /** Chỉ thầy/cô đổi được. */
+  nameLocked?: boolean;
 }
 
 /* ======================= Vườn lớp ======================= */
@@ -274,6 +346,14 @@ export interface RewardsSource {
   getShop(userId: string): Promise<ShopState>;
   buyItem(userId: string, itemId: string): Promise<ShopState>;
   equipItem(userId: string, slot: OutfitSlot, itemId: string | null): Promise<ShopState>;
+  /** Tủ đồ của một em (em đó, hoặc thầy/cô của em). Cần SQL 48. */
+  mascotOf(userId: string): Promise<ShopState>;
+  /** Linh vật của cả lớp, để hiện trên danh sách. null = máy chủ chưa chạy SQL 48. */
+  classMascots(classId: string): Promise<ClassMascot[] | null>;
+  /** Đổi bạn đồng hành, tên, màu lông, đồ mặc trong một lần lưu. */
+  saveMascot(userId: string, patch: MascotPatch): Promise<ShopState>;
+  /** Thầy/cô tặng một món (take = lấy lại món đã tặng nhầm). */
+  giftItem(userId: string, itemId: string, take?: boolean): Promise<ShopState>;
   /**
    * display 'tv': màn hình lớp — ô HS ẩn tên, ẩn số sao. tvKey: khóa TV của lớp (màn hình TV không đăng nhập,
    * migration 20261122000002_v2_garden_tv.sql). Demo: không cần đăng nhập / khóa.

@@ -54,6 +54,59 @@ describe('sửa tài khoản, chuyển lớp', () => {
     expect((await src.renameStudent('h1', 'Lê An')).name).toBe('Lê An');
     expect(calls[1]).toEqual(['rename_student', { p_student: 'h1', p_name: 'Lê An' }]);
   });
+  it('chủ nhiệm xoá học sinh khỏi lớp mình rồi đưa trở lại đúng tổ; người khác thì không (SQL 49)', async () => {
+    const { ds, school, cls } = await setup();
+    const b = await cls('2A'), a = await cls('4A');
+    await school.saveClass({ id: a.id, name: '4A', grade: 4, teacherId: a.teacherId, coTeacherIds: ['colan'] });
+    const [first, second] = b.studentIds;
+    const team = b.teams.find((t) => t.studentIds.includes(first));
+    const before = (await ds.listStudents(b.id)).find((s) => s.id === first)!;
+    await ds.signIn('colan', '123456');
+    expect(await school.listRemovedStudents(b.id)).toEqual([]);
+    expect(await school.removeFromClass(b.id, [first, a.studentIds[0]])).toBe(1);
+    expect((await ds.listStudents(b.id)).some((s) => s.id === first)).toBe(false);
+    expect((await cls('2A')).teams.flatMap((t) => t.studentIds)).not.toContain(first);
+    expect((await cls('4A')).studentIds).toContain(a.studentIds[0]);
+    expect(await school.listRemovedStudents(b.id)).toMatchObject([{ id: first, name: before.name, username: before.username, byName: 'Cô Lan' }]);
+    await expect(school.removeFromClass(b.id, [first])).rejects.toThrow('không còn trong lớp');
+    await expect(school.removeFromClass(b.id, [])).rejects.toThrow('Chọn ít nhất');
+    await expect(school.removeFromClass(a.id, [a.studentIds[0]])).rejects.toThrow('Chỉ giáo viên chủ nhiệm');
+    await expect(school.restoreToClass(b.id, [a.studentIds[0]])).rejects.toThrow('Không thấy em này');
+    expect(await school.restoreToClass(b.id, [first])).toEqual([{ id: first, ...(team ? { teamId: team.id } : {}) }]);
+    expect((await ds.listStudents(b.id)).find((s) => s.id === first)).toMatchObject({ name: before.name, username: before.username, classId: b.id });
+    if (team) expect((await cls('2A')).teams.find((t) => t.id === team.id)?.studentIds).toContain(first);
+    expect(await school.listRemovedStudents(b.id)).toEqual([]);
+    // em đã vào lớp khác thì không kéo về được
+    await school.removeFromClass(b.id, [second]);
+    await ds.signIn('admin', '123456');
+    await school.moveStudents([second], a.id);
+    await ds.signIn('colan', '123456');
+    expect(await school.listRemovedStudents(b.id)).toEqual([]);
+    await expect(school.restoreToClass(b.id, [second])).rejects.toThrow('đang ở lớp 4A');
+    // tài khoản của em đã xoá vẫn đăng nhập được; em không xoá được bạn
+    await school.removeFromClass(b.id, [first]);
+    expect((await ds.signIn(before.username!, '123456')).classId).toBeUndefined();
+    await expect(school.removeFromClass(b.id, [b.studentIds[2]])).rejects.toThrow('Chỉ giáo viên chủ nhiệm');
+  });
+  it('chưa chạy SQL 49 thì báo rõ; chạy rồi thì gọi đúng hàm', async () => {
+    const calls: unknown[] = [];
+    let reply: unknown;
+    const client = { rpc: async (fn: string, args: unknown) => { calls.push([fn, args]); return reply === undefined ? { data: null, error: { code: 'PGRST202', message: 'x' } } : { data: reply, error: null }; } };
+    const src = new SupabaseSchoolSource({} as never, client as never);
+    await expect(src.removeFromClass('l1', ['h1'])).rejects.toThrow('SQL 49');
+    await expect(src.listRemovedStudents('l1')).rejects.toThrow('SQL 49');
+    await expect(src.restoreToClass('l1', ['h1'])).rejects.toThrow('SQL 49');
+    calls.length = 0;
+    reply = 1;
+    expect(await src.removeFromClass('l1', ['h1'])).toBe(1);
+    reply = [{ id: 'h1', name: 'Lê An', username: 'an5a', removed_at: '2026-12-28T01:00:00Z', by_name: null }];
+    expect(await src.listRemovedStudents('l1')).toEqual([{ id: 'h1', name: 'Lê An', username: 'an5a', removedAt: '2026-12-28T01:00:00Z' }]);
+    reply = [{ id: 'h1', team_id: 't1' }, { id: 'h2', team_id: null }];
+    expect(await src.restoreToClass('l1', ['h1', 'h2'])).toEqual([{ id: 'h1', teamId: 't1' }, { id: 'h2' }]);
+    expect(calls).toEqual([
+      ['class_remove_students', { p_class: 'l1', p_students: ['h1'] }], ['class_removed_students', { p_class: 'l1' }], ['class_restore_students', { p_class: 'l1', p_students: ['h1', 'h2'] }],
+    ]);
+  });
   it('chuyển lớp: rời lớp cũ và tổ cũ, đổi khối; đưa ra khỏi lớp cũng được', async () => {
     const { ds, school, cls } = await setup();
     const a = await cls('4A'), b = await cls('2A');

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ATTENDANCE_LABEL, MASCOT_BY_ID, MASTERY_LEVEL_LABEL, SKILL_BY_CODE, SUBJECTS, TT27_COMPETENCY_LABEL, TT27_QUALITY_LABEL, TT27_TERM_LABEL, type Profile, type StudentProfile as StudentProfileData, type SubjectId, type TimelineKind, type Tt27Competency, type Tt27Quality } from '@openedu/contracts';
 import { fmtScore } from '@openedu/data';
 import { LevelBadge, MockBadge } from '../lib/assess';
-import { Icon, Mascot } from '@openedu/ui';
+import { DressedMascot, Icon } from '@openedu/ui';
 import { useParentSummary, useStudentProfile } from '@openedu/data';
 import { Avatar, Btn, Empty, ErrorNote, Loading, Seg } from '../components/common';
 import { cx, fmtDate, fmtDateTime, relTime } from '../lib/format';
@@ -59,7 +59,7 @@ export default function StudentProfile({ user }: { user: Profile }) {
           <div><dt>Cấp</dt><dd>{p.wallet.level}</dd></div>
           <div><dt>Sao</dt><dd><Icon name="star" size={16} /> {p.wallet.stars}</dd></div>
           <div><dt>Chuỗi ngày</dt><dd><Icon name="flame" size={16} /> {p.wallet.streakDays}</dd></div>
-          <div className="tc-pstats__mascot"><dt>Bạn đồng hành</dt><dd><Mascot id={p.passport.companion} size={30} /> {companion?.name}</dd></div>
+          <div className="tc-pstats__mascot"><dt>Bạn đồng hành</dt><dd><DressedMascot id={p.passport.companion} coat={p.passport.skins?.[p.passport.companion]} size={30} title="" /> {p.passport.names?.[p.passport.companion] ?? companion?.name}</dd></div>
         </dl>
       </header>
 

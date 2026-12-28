@@ -6,6 +6,9 @@ cả 8 Edge Function (hàm nào cũng kiểm tra tài khoản bị khoá; riêng
 Muốn giáo viên chủ nhiệm tự sửa tên học sinh: chạy thêm `supabase/migrations/20261225000001_v2_sua_ten_hoc_sinh.sql` (**SQL 43**).
 Chưa chạy thì nút **Sửa tên** báo *cần chạy tệp SQL 43*; quản trị vẫn sửa được ở trang Tài khoản.
 
+Muốn xoá học sinh khỏi lớp ngay ở trang Lớp học: chạy thêm `supabase/migrations/20261228000002_v2_xoa_hoc_sinh_khoi_lop.sql` (**SQL 49**).
+Chưa chạy thì nút **Xoá khỏi lớp** báo *cần chạy tệp SQL 49*; quản trị vẫn đưa em ra khỏi lớp được ở trang Tài khoản.
+
 ## Quản trị → Tài khoản
 | Việc | Cách làm |
 |---|---|
@@ -26,10 +29,19 @@ Chưa chạy thì nút **Sửa tên** báo *cần chạy tệp SQL 43*; quản t
 | | Chủ nhiệm | Cùng dạy |
 |---|---|---|
 | Thấy lớp, giao bài, chấm, thi đua, điểm danh, báo cáo | ✓ | ✓ |
-| Thêm học sinh, sửa tên, cấp lại mật khẩu, thẻ QR | ✓ | – |
+| Thêm, xoá học sinh, sửa tên, cấp lại mật khẩu, thẻ QR | ✓ | – |
 
 Sửa tên: **Lớp học** → nút bút chì ở ô của em → gõ họ tên → **Lưu**. Tên đăng nhập và mật khẩu giữ nguyên; phiếu và thẻ QR đã in vẫn ghi tên cũ.
-Chuyển lớp và khoá tài khoản vẫn là việc của quản trị.
+Chuyển sang lớp khác và khoá tài khoản vẫn là việc của quản trị.
+
+### Xoá học sinh khỏi lớp (SQL 49)
+**Lớp học** → nút **thùng rác** ở ô của em → **Xoá khỏi lớp**. Nhiều em một lần: tích các em → **Xoá khỏi lớp** ở thanh hiện ra.
+
+- Em rời danh sách, tổ và bài giao của lớp; giáo viên lớp cũ không xem được em nữa. Tài khoản, bài đã làm, sao, huy hiệu giữ nguyên.
+- Lấy lại: **Hoàn tác** ngay sau khi xoá, hoặc **Đã xoá** ở đầu danh sách → **Đưa trở lại**. Em về đúng tổ cũ nếu tổ còn.
+- Chủ nhiệm chỉ đưa lại được em đã xoá từ chính lớp mình. Em đã vào lớp khác thì nhờ quản trị chuyển.
+- Em đã xoá nằm ở *Chưa xếp lớp* của trang Tài khoản và vẫn đăng nhập được. Em chuyển trường thì quản trị vào **Sửa** → **Khoá tài khoản**.
+- App không xoá hẳn tài khoản: hệ thống đăng nhập dùng chung với app khác, và bài đã làm sẽ mất theo.
 
 Đổi chủ nhiệm: người cũ **không còn vào được lớp**, trừ khi tích *Giữ làm giáo viên cùng dạy*.
 Sau khi chạy SQL 42, mở từng lớp xem cột *Cùng dạy* và bỏ người không còn dạy lớp.

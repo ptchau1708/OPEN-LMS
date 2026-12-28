@@ -2,7 +2,7 @@
  * Trang quản trị (SQL 47, docs/QUAN_TRI.md): những gì quản trị đổi được trên hai app mà không cần sửa mã nguồn —
  * thương hiệu, bảng tin, thực đơn, chữ trên màn hình, cửa hàng, huy hiệu — và kho nội dung toàn trường, nhật ký, thùng rác.
  */
-import { BADGES, SHOP_ITEMS, type BadgeDef, type ShopItem } from './badges';
+import type { RankId } from './badges';
 
 /* ======================= màu ======================= */
 export type SiteColor = 'troi' | 'ngoc' | 'la' | 'tim' | 'cam' | 'do' | 'hong' | 'muc';
@@ -81,18 +81,23 @@ export interface SiteWords { hs?: SiteWord[]; gv?: SiteWord[] }
 export interface SiteShopRow { id: string; name: string; price: number; active: boolean }
 export interface SiteBadgeRow { id: string; title: string; hint: string; min: number; active: boolean }
 
+export interface SiteRankRow { id: RankId; stars: number }
+
 export interface Site {
   brand?: SiteBrand;
   banners?: SiteBanner[];
   menuGv?: SiteMenuGv;
   menuHs?: SiteMenuHs;
   words?: SiteWords;
+  /** Món đổi bằng xu và đồ cao cấp (giá 0). */
   shop?: SiteShopRow[];
   badges?: SiteBadgeRow[];
+  /** Mốc sao của các hạng linh vật (SQL 48). */
+  ranks?: SiteRankRow[];
 }
 export type SiteKey = keyof Site;
 export const SITE_KEY_LABEL: Record<SiteKey, string> = {
-  brand: 'Tên, logo, màu', banners: 'Bảng tin', menuGv: 'Thực đơn giáo viên', menuHs: 'Trang nhà học sinh', words: 'Sửa chữ', shop: 'Cửa hàng', badges: 'Huy hiệu',
+  brand: 'Tên, logo, màu', banners: 'Bảng tin', menuGv: 'Thực đơn giáo viên', menuHs: 'Trang nhà học sinh', words: 'Sửa chữ', shop: 'Cửa hàng', badges: 'Huy hiệu', ranks: 'Hạng linh vật',
 };
 
 /** Biểu tượng chọn được cho mục tự thêm (có trong bộ biểu tượng của app). */
@@ -125,10 +130,6 @@ export function arrangeMenu<T extends { id: string; label: string }>(base: reado
     .map((x) => x.row);
 }
 
-export const shopRows = (rows: readonly SiteShopRow[] | undefined): (ShopItem & { active: boolean })[] =>
-  SHOP_ITEMS.map((i) => { const o = rows?.find((r) => r.id === i.id); return { ...i, ...(o ? { name: o.name, price: o.price } : {}), active: o?.active ?? true }; });
-export const badgeRows = (rows: readonly SiteBadgeRow[] | undefined): (BadgeDef & { active: boolean })[] =>
-  BADGES.map((b) => { const o = rows?.find((r) => r.id === b.id); return { ...b, ...(o ? { title: o.title, hint: o.hint, rule: { ...b.rule, min: o.min } } : {}), active: o?.active ?? true }; });
 
 /* ======================= kho nội dung toàn trường ======================= */
 export type ContentKind =
