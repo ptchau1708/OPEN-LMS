@@ -41,7 +41,7 @@ function isButtonLike(t: EventTarget | null): boolean {
 }
 
 /** Trình phát tự học toàn màn hình cho học sinh. */
-export function SelfPacedPlayer({ lesson, items, packages, progress, settings, onProgress, onAnswer, onComplete, onExit, pendingFeedback, onHint }: SelfPacedPlayerProps) {
+export function SelfPacedPlayer({ lesson, items, packages, progress, settings, onProgress, onAnswer, onPackage, onComplete, onExit, pendingFeedback, onHint }: SelfPacedPlayerProps) {
   const slides = lesson.slides;
   const last = slides.length - 1;
   const mascot = lessonMascot(lesson);
@@ -212,6 +212,7 @@ export function SelfPacedPlayer({ lesson, items, packages, progress, settings, o
   const onPackageResult = (r: { score?: number; completed?: boolean }) => {
     if (!slide || !r.completed) return;
     markDone(slide.id);
+    if (slide.packageId) onPackage?.({ slideId: slide.id, packageId: slide.packageId, ...(r.score === undefined ? {} : { score: r.score }) });
     if (awarded.indexOf(slide.id) < 0) {
       setAwarded((w) => w.concat(slide.id));
       setStars((s) => s + 1);

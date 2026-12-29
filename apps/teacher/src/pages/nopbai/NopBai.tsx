@@ -1,5 +1,5 @@
 /** /nop-bai — hộp nộp bài của các lớp và tìm bài đã nộp (docs/NOP_BAI.md). */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { dropState, newDropBox, subjectLabelFor, type DropBox, type Profile, type SubjectId } from '@openedu/contracts';
 import { useDropAction, useDropBoxes } from '@openedu/data';
@@ -34,6 +34,9 @@ export default function NopBai({ user }: { user: Profile }) {
   const words = fold(find).split(/\s+/).filter(Boolean);
   const shown = boxes.filter((b) => { const t = fold(`${b.title} ${b.tags.join(' ')} ${b.note}`); return words.every((x) => t.includes(x)) && (!tag || b.tags.includes(tag)); })
     .sort((a, b) => ORDER[dropState(a, now)] - ORDER[dropState(b, now)] || b.createdAt.localeCompare(a.createdAt));
+
+  // Bấm từ Giao bài mới (?moi=1): mở luôn hộp tạo.
+  useEffect(() => { if (sp.get('moi') && cls) { setMaking(true); setSp((p) => { const n = new URLSearchParams(p); n.delete('moi'); return n; }, { replace: true }); } }, [sp, cls?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (cq.isLoading) return <Loading />;
   const row = (b: DropBox) => {

@@ -26,6 +26,7 @@ import {
   type QPackState,
   type QPackTaskInfo,
   type ScoreResult,
+  type SpellingMode,
   type StudentPackResult,
   itemSkill,
   READING_SKILLS,
@@ -38,21 +39,23 @@ import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignmentAppliesTo } from '../tasks';
+import { answerAnnotations } from '../mastery/observe';
+import { practiceKey, practiceLog } from '../practiceLog';
 import { applyItemGrades, qpackGrade } from './scoring';
 import { getDocHieuService } from '../dochieu/service';
 import { QK, type QAttempt, qpackTaskInfoFrom } from './store';
 
-const SEED_V = 4;
+const SEED_V = 5;
 const GRACE_MS = 30_000;
 const UNGRADED = new Set(['DRAW', 'RECORD_READ', 'POLL']);
 /** Dạng thầy/cô chấm (tính điểm, chờ chấm). */
 const MANUAL = new Set(['OPEN_RESPONSE']);
 const pendingOf = (items: QPackItemResult[] | undefined) => (items ?? []).filter((r) => r.pending).length;
 
-type Engine = { score: (i: Item, r: AnyResponse | undefined) => ScoreResult; isComplete: (i: Item, r: AnyResponse | undefined) => boolean };
+type Engine = { score: (i: Item, r: AnyResponse | undefined) => ScoreResult; isComplete: (i: Item, r: AnyResponse | undefined) => boolean; withSpelling: (i: Item, m: SpellingMode | undefined) => Item };
 let engineP: Promise<Engine> | null = null;
 function engine(): Promise<Engine> {
-  engineP ??= import('@openedu/activity-engine').then((m) => ({ score: m.scoreItem, isComplete: m.isComplete }));
+  engineP ??= import('@openedu/activity-engine').then((m) => ({ score: m.scoreItem, isComplete: m.isComplete, withSpelling: m.withSpelling }));
   engineP.catch(() => { engineP = null; });
   return engineP;
 }
@@ -112,7 +115,7 @@ export class DemoQPackService implements QPackService {
       const durationMs = minutes * 60_000;
       const no = attempts.filter((x) => x.assignmentId === assignmentId && x.studentId === studentId).length + 1;
       attempts.push({
-        id: uid('qa'), assignmentId, packId: p.id, studentId, attemptNo: no, itemIds: [...p.itemIds],
+        id: `qa-mau-${attempts.length + 1}`, assignmentId, packId: p.id, studentId, attemptNo: no, itemIds: [...p.itemIds],
         startedAt: new Date(end.getTime() - durationMs).toISOString(), deadlineAt: null, submittedAt: end.toISOString(), status: 'submitted', answers,
         score: g.score, correct: g.correct, wrong: g.wrong, skipped: g.skipped, durationMs, items: g.items,
       });
@@ -120,6 +123,7 @@ export class DemoQPackService implements QPackService {
     writeJson(s, QK.packs, packs);
     writeJson(s, QK.attempts, attempts);
     writeJson(s, QK.grants, {});
+    for (const a of attempts) await this.log(a);
     writeJson(s, QK.meta, { v: SEED_V, base });
   }
 
@@ -168,14 +172,25 @@ export class DemoQPackService implements QPackService {
     const eng = await engine();
     const items = await this.ds.getItems(a.itemIds);
     const byId = new Map(items.map((i) => [i.id, i] as const));
-    const g = qpackGrade({ itemIds: a.itemIds, items: byId, answers: a.answers, score: eng.score, isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type), manual: (it) => MANUAL.has(it.type) });
+    const spelling = (await this.ds.listAssignments({})).find((x) => x.id === a.assignmentId)?.qpack?.spelling;
+    const g = qpackGrade({ itemIds: a.itemIds, items: byId, answers: a.answers, score: (i, r) => eng.score(eng.withSpelling(i, spelling), r), isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type), manual: (it) => MANUAL.has(it.type) });
     const end = a.deadlineAt ? Math.min(now.getTime(), Date.parse(a.deadlineAt)) : now.getTime();
     const done: QAttempt = {
       ...a, status: 'submitted', submittedAt: new Date(end).toISOString(), score: g.score, correct: g.correct, wrong: g.wrong, skipped: g.skipped,
       durationMs: Math.max(0, end - Date.parse(a.startedAt)), items: g.items,
     };
     this.putAttempt(s, done);
+    await this.log(done);
     return done;
+  }
+  /** Ghi vào nhật ký học tập (bản thật: trigger của SQL 53). */
+  private async log(a: QAttempt): Promise<void> {
+    const byId = new Map((await this.ds.getItems(a.itemIds)).map((i) => [i.id, i] as const));
+    await (this.ds as DemoDataSource).putPracticeLog(practiceKey('qpack', a.id), practiceLog({
+      kind: 'qpack', attemptId: a.id, userId: a.studentId, objectId: a.packId, assignmentId: a.assignmentId, at: a.submittedAt!, durationMs: a.durationMs,
+      score: (a.score ?? 0) / 10, items: a.items ?? [],
+      notes: (id, ok) => (byId.has(id) ? answerAnnotations(byId.get(id)!, a.answers[id]?.response, ok) : { skills: [], misconceptions: [] }),
+    }));
   }
 
   private row(a: QAttempt): QPackAttemptRow {
@@ -487,7 +502,9 @@ export class DemoQPackService implements QPackService {
       if (g.fraction !== null && (!Number.isFinite(g.fraction) || g.fraction < 0 || g.fraction > 1)) throw friendly('Điểm câu phải từ 0 đến trọn điểm.');
     }
     const r = applyItemGrades(a.items ?? [], grades, (t) => MANUAL.has(t));
-    this.putAttempt(s, { ...a, score: r.score, correct: r.correct, wrong: r.wrong, skipped: r.skipped, items: r.items });
+    const next = { ...a, score: r.score, correct: r.correct, wrong: r.wrong, skipped: r.skipped, items: r.items };
+    this.putAttempt(s, next);
+    await this.log(next);
     return this.result(attemptId);
   }
   async taskInfo(assignmentIds: string[]): Promise<Record<string, QPackTaskInfo>> {

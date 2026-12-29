@@ -6,8 +6,8 @@ hoặc chiếu mã QR lên bảng.
 ## Ở đâu có nút "Chia sẻ link"
 | Trang (app GV) | Bài | Link |
 | --- | --- | --- |
-| Giao bài › Bài đã giao (mỗi thẻ) + thông báo "Đã giao…" | Bài giảng · Gói HTML5 · Gói câu hỏi / Đọc hiểu | `/bai/<id bài giảng>` · `/goi/<id gói>` · `/goi-cau-hoi/<id bài giao>` |
-| Giao bài › Theo dõi gói câu hỏi | Gói câu hỏi / Đọc hiểu | `/goi-cau-hoi/<id bài giao>` |
+| Giao bài & kết quả › *Tuỳ chọn* của mỗi bài, trang kết quả của bài + thông báo "Đã giao…" | Bài giảng · Gói HTML5 · Gói câu hỏi / Đọc hiểu | `/bai/<id bài giảng>` · `/goi/<id gói>` · `/goi-cau-hoi/<id bài giao>` |
+| Giao bài & kết quả › kết quả gói câu hỏi | Gói câu hỏi / Đọc hiểu | `/goi-cau-hoi/<id bài giao>` |
 | Đề kiểm tra (đề đã xuất bản) | Đề kiểm tra | `/kiem-tra/<id đề>` |
 | Ôn thi › Giao bài ôn (danh sách + trang tiến độ) | Bài ôn thi nhiều vòng | `/on-thi/giao/<id bài giao>` |
 | Bài viết (giao bài viết) | Bài viết | `/bai-viet/<id bài>` |

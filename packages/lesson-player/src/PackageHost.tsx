@@ -12,7 +12,7 @@ const READY_TIMEOUT_MS = 15000;
 type Status = 'loading' | 'ready' | 'error';
 
 /** Chạy gói HTML5 / H5P / SCORM trong iframe trỏ tới launcher.html trên origin nội dung riêng. */
-export function PackageHost({ pkg, allowedOrigin, onResult, height }: PackageHostProps) {
+export function PackageHost({ pkg, allowedOrigin, onResult, onReady, height }: PackageHostProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Status>('loading');
@@ -21,6 +21,8 @@ export function PackageHost({ pkg, allowedOrigin, onResult, height }: PackageHos
   const [completed, setCompleted] = useState(false);
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   const setup = useMemo(() => {
     try {
@@ -36,6 +38,7 @@ export function PackageHost({ pkg, allowedOrigin, onResult, height }: PackageHos
   }, [pkg]);
   const accept = allowedOrigin ?? setup.origin;
   const shown: Status = setup.error ? 'error' : status;
+  useEffect(() => { if (shown === 'ready') onReadyRef.current?.(); }, [shown]);
 
   useEffect(() => {
     setStatus(setup.error ? 'error' : 'loading');

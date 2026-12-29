@@ -68,7 +68,7 @@ function YearCard(p: CardProps) {
       <Field label="Kì đánh giá hiện tại" help="Dùng cho báo cáo “TT27 đã chốt” và khi xuất nhận xét.">
         <Seg label="Kì" value={f.termId} onChange={(v: Tt27TermId) => upd({ termId: v })} options={(Object.keys(TT27_TERM_LABEL) as Tt27TermId[]).map((x) => ({ value: x, label: TT27_TERM_LABEL[x] }))} />
       </Field>
-      <GroupField label={`Ngày bắt đầu học kì, năm học ${f.schoolYear}`} help="Báo cáo bài giao và thống kê thi đua theo học kì tính từ các ngày này. Để trống thì học kì I từ 1/9, học kì II từ 16/1.">
+      <GroupField label={`Ngày bắt đầu học kì, năm học ${f.schoolYear}`} help="Bảng điểm bài giao và thống kê thi đua theo học kì tính từ các ngày này. Để trống thì học kì I từ 1/9, học kì II từ 16/1.">
         <div className="ad-terms">
           <label><span>Học kì I</span><DateInput className="tc-input" type="date" value={t.hk1} min={`${y}-07-01`} max={`${y}-11-30`} onChange={(e) => setTerm({ hk1: e.target.value })} data-testid="cd-hk1" /></label>
           <label><span>Học kì II</span><DateInput className="tc-input" type="date" value={t.hk2} min={`${y}-12-01`} max={`${y + 1}-04-30`} onChange={(e) => setTerm({ hk2: e.target.value })} data-testid="cd-hk2" /></label>

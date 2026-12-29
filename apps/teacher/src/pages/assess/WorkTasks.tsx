@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { SUBJECTS, type ClassInfo, type Profile, type Rubric, type SubmissionStatus, type WorkTask } from '@openedu/contracts';
 import { compressWorkImage, isLegacyTaskId, useDeleteWorkTask, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Btn, ConfirmBar, DateInput, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
@@ -102,6 +102,7 @@ export default function WorkTasks({ user }: { user: Profile }) {
   const del = useDeleteWorkTask();
   const [edit, setEdit] = useState<WorkTask | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [sp, setSp] = useSearchParams();
   const counts = useMemo(() => {
     const m: Record<string, Partial<Record<SubmissionStatus, number>> & { students: Set<string> }> = {};
     for (const s of subs.data ?? []) {
@@ -114,6 +115,8 @@ export default function WorkTasks({ user }: { user: Profile }) {
   const rubricOf = (id: string) => rubrics.data?.find((r) => r.id === id);
   const focus = useFocusGrade().grade;
   const blank = (): WorkTask => ({ id: '', title: '', prompt: { text: '' }, subject: 'toan', grade: cls?.grade ?? focus, rubricId: '', classId, studentIds: [], allowPhoto: true, allowText: true, createdBy: user.id, dueAt: new Date(Date.now() + 3 * 86400_000).toISOString() });
+  // Bấm từ Giao bài mới (?moi=1): mở luôn hộp tạo.
+  useEffect(() => { if (sp.get('moi') && cls) { setEdit(blank()); setSp((p) => { const n = new URLSearchParams(p); n.delete('moi'); return n; }, { replace: true }); } }, [sp, cls?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const pending = (subs.data ?? []).filter((s) => s.status === 'needs-review' || s.status === 'graded').length;
 
   return (

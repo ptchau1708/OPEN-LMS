@@ -117,9 +117,9 @@ test.describe('Cách đọc — thầy/cô', () => {
   test('giao bài: cả lớp đọc độc lập + nhóm riêng đọc có hỗ trợ; Theo dõi › đổi sang tùy chỉnh; hồ sơ em: cách đọc mặc định', async ({ page }) => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
-    await spaGo(page, '/giao-bai');
-    await page.getByRole('group', { name: 'Loại' }).getByRole('button', { name: 'Gói câu hỏi' }).click();
-    await page.getByLabel('Chọn nội dung').selectOption('qp-tv5-vong-doi-ech');
+    await spaGo(page, '/giao-bai/moi');
+    await page.getByTestId('assign-kind-qpack').click();
+    await page.getByTestId('assign-target').filter({ hasText: 'Vòng đời của ếch' }).click();
     const ed = page.getByTestId('assign-reading');
     await expect(ed.getByTestId('rm-summary')).toContainText('Theo bài đọc: 4 em');
     await ed.getByTestId('rm-mode-doc-lap').click();
@@ -142,7 +142,8 @@ test.describe('Cách đọc — thầy/cô', () => {
     await expect(page.getByTestId('assign-reading-error')).toHaveCount(0);
 
     // Theo dõi bài vừa giao: thẻ cách đọc → đổi cả lớp sang tùy chỉnh
-    await page.locator('.tc-card, li, article').filter({ hasText: 'Đọc hiểu: Vòng đời của ếch' }).getByTestId('qp-track').first().click();
+    await page.getByTestId('assign-see').click();
+    await page.getByTestId('given-row').filter({ hasText: 'Đọc hiểu: Vòng đời của ếch' }).first().getByTestId('given-open').click();
     const card = page.getByTestId('rm-card');
     await expect(card).toContainText('Đọc có hỗ trợ: 1 em (Minh Khang)');
     await expect(card).toContainText('Nhóm nghe đọc');

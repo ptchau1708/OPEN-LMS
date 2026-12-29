@@ -2,7 +2,7 @@
  * Cách cho em đọc (docs/DOC_HIEU.md › Cách đọc): thầy/cô chọn tùy mục đích, tùy em.
  *   ModePicker / PlanEditor / PlanParts   chọn một cách đọc (có sẵn hoặc tùy chỉnh) và xem nó gồm những gì
  *   ReadingModeEditor                     cách đọc của một bài giao: cả lớp + giữ cách đọc riêng trong hồ sơ em + nhóm riêng
- *   ReadingModeDialog / ReadingModeCard   đổi cách đọc của bài đã giao (trang Giao bài › Sửa, trang Theo dõi)
+ *   ReadingModeDialog / ReadingModeCard   đổi cách đọc của bài đã giao (trang kết quả của bài)
  *   PartnerEditor                         đọc theo cặp / nhóm (SQL 37): ghép theo tốc độ đọc (kiểu PALS) / ngẫu nhiên / theo danh sách, sửa tay
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -293,7 +293,7 @@ export function ReadingModeDialog({ assignmentId, title, students, onClose }: { 
   );
 }
 
-/** Trang Theo dõi bài giao: các em đọc theo cách nào + nút đổi. */
+/** Trang kết quả bài giao: các em đọc theo cách nào + nút đổi. */
 export function ReadingModeCard({ assignmentId, title, students }: { assignmentId: string; title: string; students: ReadingStudent[] }) {
   const q = useAssignmentReading(assignmentId);
   const [open, setOpen] = useState(false);

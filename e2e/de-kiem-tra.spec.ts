@@ -103,7 +103,7 @@ test('soạn đề: xếp theo mức, đổi câu từ ngân hàng (lọc mức 
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã giao đề.', { exact: false })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Kết quả' }).click();
+  await page.getByRole('link', { name: 'Kết quả', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Kết quả/ })).toBeVisible();
   const row = page.locator('tr').filter({ hasText: 'Minh Hải' });
   await row.getByRole('button', { name: /điểm TL|Chấm TL/ }).click();

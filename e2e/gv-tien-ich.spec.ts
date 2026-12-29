@@ -76,8 +76,8 @@ test('Ngân hàng câu hỏi: chọn nhiều câu → tạo gói câu hỏi → 
   if (await topics.locator('button[aria-pressed="true"]').count() === 0) await topics.locator('button:not([disabled])').first().click();
   await page.getByTestId('qp-title').fill('Ôn nhanh 3 câu');
   await page.getByTestId('qp-save-assign').click();
-  await page.waitForURL(/\/giao-bai\?goi=/);
-  await expect(page.getByLabel('Chọn nội dung').locator('option:checked')).toContainText('3 câu');
+  await page.waitForURL(/\/giao-bai\/moi\?goi=/);
+  await expect(page.getByTestId('assign-target').filter({ has: page.locator('input:checked') })).toContainText('3 câu');
   await expect(page.getByTestId('qp-settings')).toBeVisible();
   w.expectClean();
 });

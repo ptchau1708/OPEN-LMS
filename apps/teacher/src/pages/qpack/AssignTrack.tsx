@@ -4,28 +4,34 @@
  * kĩ năng đọc (câu gắn kĩ năng: cả lớp, từng em, gợi ý nhóm cần hỗ trợ), cách cho em đọc (đổi được), xuất Excel. docs/GOI_CAU_HOI.md
  */
 import { Fragment, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   itemSkill, QPACK_GRADE_STEPS, READING_SKILL_HINT, READING_SKILL_LABEL, READING_SKILL_SHORT, READING_SKILLS, skillPct, skillStats, skillSupportGroups, SUBJECTS,
   TEACHER_GRADED_TYPES, type Item, type Passage, type Profile, type QPackItemResult, type QPackReport, type QPackReportRow, type QPackResult, type ReadingSkill,
   type ReadingSkillStat,
 } from '@openedu/contracts';
-import { ActivityView } from '@openedu/activity-engine';
+import { ActivityView, withSpelling } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
 import {
-  bridge, fmtDuration, fmtScore10, slugId, useClasses, useGradeQPackItems, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
+  bridge, fmtDuration, fmtScore10, slugId, useAssignments, useClasses, useGradeQPackItems, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
   useQPackStudentAttempts, useStudents,
 } from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ItemPreview } from '../../components/items';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
+import { GivenActions, NoticeBar, type GivenNotice } from '../assign/GivenActions';
+import { rowOf } from '../assign/given';
+import { headIcon } from '../assign/GivenList';
 import { HintExplain, qpackSettingsText } from './packs';
 import { FluencySection, NotesSection, SupportButton } from './ReadingPractice';
 import { ReadingModeCard, readingStudents } from '../../components/ReadingMode';
 import { ShareLinkButton } from '../../components/ShareLink';
+import { NoSkillNote } from '../../components/SkillTag';
+import { SpellCheck } from '../../components/SpellingPick';
 import '../onthi/onthi.css';
 import './qpack.css';
+import '../assign/giao.css';
 
 function rowState(r: QPackReportRow, overdue: boolean): { text: string; tone: '' | 'ok' | 'warn' } {
   if (r.inProgress) return { text: 'Đang làm', tone: 'warn' };
@@ -35,9 +41,8 @@ function rowState(r: QPackReportRow, overdue: boolean): { text: string; tone: ''
 
 export default function AssignTrack({ user }: { user: Profile }) {
   const { id = '' } = useParams();
-  const nav = useNavigate();
-  /** Mở từ trang Báo cáo bài giao thì quay lại đúng đợt đang xem. */
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const here = useLocation();
+  const [sp, setSp] = useSearchParams();
   const q = useQPackReport(id, { live: true });
   const grant = useGrantQPack();
   const items = useItemsByIds(q.data?.pack.itemIds ?? []);
@@ -46,11 +51,19 @@ export default function AssignTrack({ user }: { user: Profile }) {
   const classes = useClasses(user.role === 'admin' ? undefined : user.id);
   const classId = classes.data?.find((c) => q.data?.students.some((s) => c.studentIds.includes(s.studentId)))?.id;
   const classStudents = useStudents(psg.data?.length ? classId : undefined);
-  const [view, setView] = useState<QPackReportRow | null>(null);
+  // ?hs=<id>: mở sẵn bài làm của một em (bấm ô trong Bảng điểm, hồ sơ em).
+  const setView = (s: QPackReportRow | null) => setSp((p) => { const n = new URLSearchParams(p); if (s) n.set('hs', s.studentId); else n.delete('hs'); return n; }, { replace: true, state: here.state });
+  const [notice, setNotice] = useState<GivenNotice | null>(null);
+  const given = useAssignments({ classId }).data;
+  const a = given?.find((x) => x.id === id);
+  const roster = useStudents(a?.classId);
+  const nav = useNavigate();
   const [openQ, setOpenQ] = useState<string | null>(null);
   if (q.isLoading) return <div className="tc-page"><Loading /></div>;
   if (q.error || !q.data) return <div className="tc-page"><ErrorNote error={q.error ?? new Error('Không tìm thấy bài giao.')} onRetry={() => void q.refetch()} /></div>;
   const r: QPackReport = q.data;
+  const view = r.students.find((s) => s.studentId === sp.get('hs')) ?? null;
+  const home = { to: `/giao-bai${classId ? `?lop=${encodeURIComponent(classId)}` : ''}`, label: 'Bài đã giao' };
   const overdue = !!r.dueAt && Date.parse(r.dueAt) < Date.now();
   const n = r.students.length;
   const done = r.students.filter((s) => s.attempts > 0).length;
@@ -80,17 +93,21 @@ export default function AssignTrack({ user }: { user: Profile }) {
   };
 
   return (
-    <div className="tc-page ot-page">
+    <div className="tc-page ot-page gb-page">
       <PageHead
         title={r.title}
+        back={home}
+        {...headIcon('qpack')}
         sub={`Gói “${r.pack.title}” · ${SUBJECTS[r.pack.subject]?.name ?? ''} lớp ${r.pack.grade} · ${r.pack.itemIds.length} câu · mạch: ${r.pack.topics.join(', ')} · ${qpackSettingsText(r.settings)}${r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : ''}`}
         actions={<>
-          {from ? <Btn icon="back" onClick={() => nav(from)} data-testid="qp-back-report">Báo cáo bài giao</Btn> : <Btn icon="back" onClick={() => nav('/giao-bai')}>Giao bài</Btn>}
-          {r.withdrawnAt ? <span className="tc-chip" data-testid="qp-withdrawn">Đã rút, học sinh không thấy</span> : <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />}
+          {r.withdrawnAt ? <span className="tc-chip" data-testid="qp-withdrawn">Đã rút, học sinh không thấy</span> : a ? null : <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />}
           <Btn icon="download" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
         </>}
       />
+      {a ? <GivenActions row={rowOf(a)} me={user} students={roster.data ?? []} all={given ?? []} onNotice={setNotice} onDeleted={() => nav(home.to, { replace: true })} /> : null}
+      <NoticeBar notice={notice} all={given ?? []} onNotice={setNotice} />
       <ErrorNote error={grant.error} />
+      {items.data ? <NoSkillNote me={user} items={Object.values(byId).filter((i): i is Item => !!i)} /> : null}
 
       <section className="tc-card tc-card--flush">
         <div className="tc-card__head ot-pad">
@@ -292,6 +309,7 @@ function verdict(x: QPackItemResult): string {
   if (x.pending) return 'Chờ chấm';
   if (!x.answered && !x.manual) return 'Bỏ qua';
   if (x.correct) return 'Đúng';
+  if (x.spelling?.only && !x.manual) return 'Sai chính tả';
   return x.fraction > 0 ? 'Đúng một phần' : 'Sai';
 }
 const STEP_LABEL: Record<number, string> = { 0: '0', 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'Trọn điểm' };
@@ -346,7 +364,7 @@ function AttemptReview({ attemptId, assignmentId }: { attemptId: string; assignm
               {isOpen ? (it ? (
                 <>
                   <KidShell className="ot-review__kid" bigText={false}>
-                    <ActivityView item={it} value={res.responses[it.id] ?? undefined} onChange={() => undefined} disabled reveal />
+                    <ActivityView item={withSpelling(it, x.spelling?.mode)} value={res.responses[it.id] ?? undefined} onChange={() => undefined} disabled reveal />
                   </KidShell>
                   {x.points > 0 ? <GradePanel item={it} row={x} res={res} assignmentId={assignmentId} onDone={(next) => setOpen(next ?? x.itemId)} /> : null}
                   <div className="qp-review-he"><HintExplain item={it} /></div>
@@ -383,7 +401,8 @@ function GradePanel({ item, row, res, assignmentId, onDone }: {
           {/* Đáp án mẫu đã hiện ngay dưới câu trả lời của em (ô xanh "Gợi ý câu trả lời"). */}
           {!key?.criteria && !key?.sample ? <p className="tc-small tc-muted">Câu này chưa có đáp án mẫu / ý cần có — thầy/cô chấm theo nhận định của mình.</p> : null}
           {key?.criteria ? <p className="qp-grade__key qp-pre"><b>Ý cần có / cách cho điểm:</b> {key.criteria}</p> : null}
-          {!res.responses[item.id] ? <p className="tc-small tc-muted">Em chưa viết câu trả lời.</p> : null}
+          {!res.responses[item.id] ? <p className="tc-small tc-muted">Em chưa viết câu trả lời.</p>
+            : item.subject === 'tieng-viet' || key?.spelling ? <SpellCheck text={(res.responses[item.id] as { text?: string }).text ?? ''} sample={key?.sample} onAdd={(t) => setComment((c) => [c.trim(), t].filter(Boolean).join(' '))} /> : null}
         </>
       ) : (
         <p className="tc-small tc-muted">Máy chấm: <b>{!row.answered ? 'em bỏ trống' : row.manual ? (row.autoFraction ?? 0) >= 1 ? 'đúng' : (row.autoFraction ?? 0) > 0 ? 'đúng một phần' : 'sai' : verdict(row).toLowerCase()}</b>. Thầy/cô thấy em làm đúng ý (khác cách ghi đáp án, làm trên giấy…) thì sửa lại ở đây.</p>

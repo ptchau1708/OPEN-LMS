@@ -124,6 +124,7 @@ test('thầy/cô: tạo hộp, mở 15 phút, đổi giờ, đóng, mở lại c
   await shot(page, 'gv-3-mo-hop');
   await page.getByTestId('nb-open-go').click();
   await expect(page).toHaveURL(/\/nop-bai\/hop-/);
+  await expect(page.getByTestId('nb-state')).toHaveCount(1); // đợi trang danh sách nhường chỗ cho trang hộp
   await expect(page.getByTestId('nb-state')).toHaveText('Đang mở');
   await expect(page.getByTestId('nb-state-text')).toContainText('còn 15 phút');
   await expect(page.getByText('Tuần 16 · Vở bài tập')).toBeVisible();

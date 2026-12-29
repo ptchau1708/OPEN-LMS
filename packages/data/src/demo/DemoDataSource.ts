@@ -33,7 +33,12 @@ import {
   type ItemType,
   type ClassActivity,
   type EventFilter,
+  type AnyResponse,
   type LearningEvent,
+  type LessonWork,
+  type LessonWorkFilter,
+  type PastLive,
+  type PastLiveDetail,
   type Lesson,
   type LessonFilter,
   type LessonInfo,
@@ -698,8 +703,10 @@ export class DemoDataSource implements DataSource {
     const progress: Record<string, LessonProgress> = {};
     for (const p of Object.values(progressAll)) if (p.userId === userId) progress[p.lessonId] = p;
     const opened = new Set<string>();
+    const packageDone: Record<string, string> = {};
     for (const e of this.events()) {
       if (e.userId !== userId) continue;
+      if (e.verb === 'completed' && e.objectType === 'package' && e.at > (packageDone[e.objectId] ?? '')) packageDone[e.objectId] = e.at;
       if ((e.verb === 'started' || e.verb === 'viewed') && (e.lessonId || e.objectId)) opened.add(e.lessonId ?? e.objectId);
     }
     const today = dayKey(now);
@@ -708,7 +715,7 @@ export class DemoDataSource implements DataSource {
     const assignments = this.get<Assignment[]>(K.assignments, []);
     const qIds = assignments.filter((a) => a.targetType === 'qpack').map((a) => a.id);
     const qpacks = qIds.length && user.role === 'student' ? await this.qpackInfo(userId, qIds) : {};
-    return buildTodayTasks({ user, assignments, lessons, packages, qpacks, progress, openedLessonIds: opened, arenaPlaysToday, remediation, now });
+    return buildTodayTasks({ user, assignments, lessons, packages, packageDone, qpacks, progress, openedLessonIds: opened, arenaPlaysToday, remediation, now });
   }
 
   /** Gói câu hỏi cho trang Hôm nay: nạp kho gói (lần đầu) qua dịch vụ rồi đọc thông tin rút gọn. */
@@ -746,13 +753,34 @@ export class DemoDataSource implements DataSource {
     this.masteryCache.delete(e.userId);
   }
 
+  /** Ghi lại nhật ký của một lần làm gói / ôn thi (gọi lại thì thay các dòng cũ của lần làm đó). */
+  async putPracticeLog(key: string, events: LearningEvent[]): Promise<void> {
+    const list = [...this.events().filter((e) => !e.id.startsWith(key)), ...events];
+    if (list.length > MAX_EVENTS) list.splice(0, list.length - MAX_EVENTS);
+    this.put(K.events, list);
+    this.dataRev++;
+    for (const e of events) this.masteryCache.delete(e.userId);
+  }
+  /** Bài làm mẫu của gói câu hỏi, ôn thi phải có trong nhật ký trước khi thống kê. */
+  private practiceP: Promise<void> | null = null;
+  private primePractice(): Promise<void> {
+    this.practiceP ??= (async () => {
+      await this.ready();
+      const [{ DemoQPackService }, { DemoOnThiService }] = await Promise.all([import('../qpack/demo'), import('../onthi/demo')]);
+      await new DemoQPackService(this).prime();
+      await new DemoOnThiService(this).prime();
+    })().catch((e) => { this.practiceP = null; throw e; });
+    return this.practiceP;
+  }
+
   async getClassActivity(classId: string): Promise<ClassActivity> {
+    await this.primePractice();
     const [students, assignments] = await Promise.all([this.listStudents(classId), this.listAssignments({ classId })]);
     return classActivity({ events: this.events(), studentIds: students.map((s) => s.id), assignments });
   }
 
   async listEvents(filter: EventFilter): Promise<LearningEvent[]> {
-    await this.ready();
+    await this.primePractice();
     const list = this.events()
       .filter((e) => (!filter.userId || e.userId === filter.userId) && (!filter.userIds || filter.userIds.includes(e.userId)) && (!filter.lessonId || e.lessonId === filter.lessonId)
         && (!filter.assignmentIds || (!!e.assignmentId && filter.assignmentIds.includes(e.assignmentId))) && (!filter.verb || e.verb === filter.verb) && (!filter.since || e.at >= filter.since))
@@ -773,7 +801,7 @@ export class DemoDataSource implements DataSource {
       objectId: item.id,
       ...(context.lessonId ? { lessonId: context.lessonId } : {}),
       ...(context.assignmentId ? { assignmentId: context.assignmentId } : {}),
-      result: { correct: result.correct, score: result.score, response: response as unknown, ...answerAnnotations(item, response, result.graded && result.correct) },
+      result: { ...(ungraded ? { graded: false } : { correct: result.correct, score: result.score }), response: response as unknown, ...answerAnnotations(item, response, result.graded && result.correct) },
     });
 
     let starsAwarded = 0;
@@ -986,7 +1014,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async getSkillMastery(userId: string): Promise<SkillMastery[]> {
-    await this.ready();
+    await this.primePractice();
     return clone(this.masteriesFor([userId])[userId]);
   }
 
@@ -1001,7 +1029,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async getClassHeatmap(classId: string, subject: SubjectId = 'toan'): Promise<ClassHeatmap> {
-    await this.ready();
+    await this.primePractice();
     const cls = this.classOrThrow(classId);
     const students = await this.listStudents(classId);
     const all = this.masteriesFor(students.map((s) => s.id));
@@ -1017,7 +1045,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async getGapGroups(classId: string, subject: SubjectId = 'toan'): Promise<GapGroup[]> {
-    await this.ready();
+    await this.primePractice();
     this.classOrThrow(classId);
     const students = await this.listStudents(classId);
     const all = this.masteriesFor(students.map((s) => s.id));
@@ -1029,7 +1057,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async getRemediationSets(userId: string): Promise<RemediationSet[]> {
-    await this.ready();
+    await this.primePractice();
     return clone(this.planFor(userId));
   }
 
@@ -1054,7 +1082,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async getStudentProfile(userId: string): Promise<StudentProfile> {
-    await this.ready();
+    await this.primePractice();
     const student = this.requireUser(userId);
     const classes = this.get<ClassInfo[]>(K.classes, []);
     const cls = classes.find((c) => c.id === student.classId) ?? classes.find((c) => c.studentIds.includes(userId)) ?? null;
@@ -1086,7 +1114,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async getParentSummary(childId: string): Promise<ParentSummary> {
-    await this.ready();
+    await this.primePractice();
     const child = this.requireUser(childId);
     const from = this.now().getTime() - 15 * 86_400_000;
     return buildParentSummary({
@@ -1470,7 +1498,7 @@ export class DemoDataSource implements DataSource {
   }
 
   async suggestTt27(studentId: string, termId: Tt27TermId): Promise<Tt27Suggestion> {
-    await this.ready();
+    await this.primePractice();
     const student = this.requireUser(studentId);
     const classId = student.classId ?? this.get<ClassInfo[]>(K.classes, []).find((c) => c.studentIds.includes(studentId))?.id ?? '';
     const now = this.now();
@@ -1651,6 +1679,44 @@ export class DemoDataSource implements DataSource {
     await registerRoomOnRelay(state, this.relayUrl);
     this.saveLiveState(state);
     return { sessionId: state.sessionId, pin: state.pin, lessonId, lessonTitle: lesson.title };
+  }
+
+  /** Bản demo: các buổi mở trên máy này. */
+  private pastOf(s: LiveState): PastLive {
+    return { sessionId: s.sessionId, lessonId: s.lessonId, startedAt: s.updatedAt, joined: s.participants.length, ...(s.game ? { mode: s.game.mode } : {}) };
+  }
+  async listPastLives(limit = 60): Promise<PastLive[]> {
+    await this.ready();
+    return Object.values(this.get<Record<string, LiveState>>(K.live, {})).map((s) => this.pastOf(s)).sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, limit);
+  }
+  async getPastLive(sessionId: string): Promise<PastLiveDetail | null> {
+    await this.ready();
+    const s = this.get<Record<string, LiveState>>(K.live, {})[sessionId];
+    if (!s) return null;
+    const slideOf = (id: string) => Math.max(0, (s.lesson?.slides ?? []).findIndex((x) => (x.itemId ?? x.item?.id) === id));
+    return clone({
+      ...this.pastOf(s), participants: s.participants.map((p) => ({ userId: p.userId, name: p.name })), stars: s.studentStars, ...(s.game ? { game: s.game } : {}),
+      responses: this.events().filter((e) => e.liveSessionId === sessionId && e.verb === 'answered').map((e) => ({
+        sessionId, userId: e.userId, itemId: e.objectId, slideIndex: slideOf(e.objectId), response: e.result?.response as AnyResponse, at: e.at,
+        ...(e.result?.correct !== undefined ? { correct: e.result.correct } : {}), ...(e.result?.score !== undefined ? { score: e.result.score } : {}),
+      })),
+    });
+  }
+  async listLessonWorks(f: LessonWorkFilter): Promise<LessonWork[]> {
+    await this.ready();
+    const items = this.itemsMap();
+    const out = new Map<string, LessonWork>();
+    for (const e of this.events()) {
+      const kind = items[e.objectId]?.type;
+      if (e.verb !== 'answered' || e.lessonId !== f.lessonId || !kind || !UNGRADED_TYPES.includes(kind) || !e.result?.response) continue;
+      if ((f.assignmentIds && !f.assignmentIds.includes(e.assignmentId ?? '')) || (f.userIds?.length && !f.userIds.includes(e.userId))) continue;
+      const { dataUrl, audioUrl, ...rest } = e.result.response as { dataUrl?: string; audioUrl?: string };
+      out.set(`${e.userId}|${e.assignmentId ?? ''}|${e.objectId}`, {
+        id: e.id, userId: e.userId, lessonId: f.lessonId, itemId: e.objectId, kind: kind as LessonWork['kind'], response: rest, at: e.at,
+        ...(e.assignmentId ? { assignmentId: e.assignmentId } : {}), ...(dataUrl ?? audioUrl ? { fileUrl: dataUrl ?? audioUrl } : {}),
+      });
+    }
+    return clone([...out.values()].sort((a, b) => b.at.localeCompare(a.at)));
   }
 
   async findLiveSession(pin: string): Promise<LiveSessionInfo | null> {

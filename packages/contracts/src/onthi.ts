@@ -8,7 +8,7 @@
  *      tính điểm lũy tiến. Bảng xếp hạng: điểm → thời gian → số câu sai.
  *  - Luyện theo dạng: em chọn một dạng câu rồi làm liền vài câu, biết đúng sai ngay (không tính hạng).
  */
-import type { AnyResponse, Grade, Item, ItemType } from './items';
+import type { AnyResponse, Grade, Item, ItemType, SpellingMode, SpellingResult } from './items';
 import type { SubjectId } from './subjects';
 import type { StudentOnThiResult } from './profile';
 
@@ -87,6 +87,8 @@ export interface OnThiSet {
   showBoard: boolean;
   /** Xem lại bài: hiện đáp án đúng và giải thích. */
   revealAnswers: boolean;
+  /** Cách chấm chính tả cho mọi câu gõ chữ của bài; bỏ trống = theo cách chọn ở từng câu. */
+  spelling?: SpellingMode;
   /** 'published': cả khối thấy ở danh sách tự luyện; 'draft': chỉ em được giao mới làm được. */
   status: 'draft' | 'published';
   /** Số em đã nộp bài (chỉ có trong danh sách của thầy/cô). */
@@ -161,6 +163,7 @@ export interface OnThiItemResult {
   earned: number;
   points: number;
   ms: number;
+  spelling?: SpellingResult;
 }
 
 export interface OnThiResult {

@@ -1,6 +1,6 @@
 import type { AnyResponse, Grade, Item, ItemBase, ItemType, ScoreResult } from './items';
 import type { ContentPackage, Course, Lesson, LessonInfo, LessonProgress } from './lessons';
-import type { LiveChannel, LiveRole, LiveSessionInfo } from './live';
+import type { LiveChannel, LiveGame, LiveGameMode, LiveResponse, LiveRole, LiveSessionInfo } from './live';
 import type { MascotId } from './mascots';
 import type { SubjectId } from './subjects';
 import type { ClassHeatmap, GapGroup, RemediationAnswer, RemediationOutcome, RemediationSet, SkillMastery } from './mastery';
@@ -43,6 +43,30 @@ export interface ItemPlace {
 
 /** denied: câu không được phép đổi (của thầy/cô khác, bộ mẫu chung) hoặc không còn. */
 export interface PlaceResult { done: string[]; denied: string[] }
+
+/** Bài vẽ, ghi âm, viết, bình chọn em nộp trong bài giảng (câu không chấm điểm). */
+export interface LessonWork {
+  id: string;
+  userId: string;
+  lessonId: string;
+  assignmentId?: string;
+  itemId: string;
+  kind: 'DRAW' | 'RECORD_READ' | 'OPEN_RESPONSE' | 'POLL';
+  response: { text?: string; choice?: string; durationSec?: number };
+  /** Ảnh vẽ hoặc bản ghi âm (link có hạn). */
+  fileUrl?: string;
+  at: string;
+}
+export interface LessonWorkFilter { lessonId: string; assignmentIds?: string[]; userIds?: string[] }
+
+/** Một buổi trực tiếp đã mở (danh sách Buổi đã dạy). */
+export interface PastLive { sessionId: string; lessonId: string; classId?: string; startedAt: string; endedAt?: string; joined: number; mode?: LiveGameMode }
+export interface PastLiveDetail extends PastLive {
+  participants: { userId: string; name: string }[];
+  stars: Record<string, number>;
+  game?: LiveGame;
+  responses: LiveResponse[];
+}
 
 /** Kết quả cộng thưởng sau khi trả lời / hoàn thành. */
 export interface AwardResult {
@@ -226,6 +250,12 @@ export interface DataSource {
   findLiveSession(pin: string, opts?: { screen?: boolean }): Promise<LiveSessionInfo | null>;
   /** pin: TV không đăng nhập xem phiên bằng mã lớp (role 'screen'). */
   openLiveChannel(sessionId: string, role: LiveRole, opts?: { pin?: string }): Promise<LiveChannel>;
+
+  /** Buổi đã dạy, mới nhất trước: của mình và của các lớp mình dạy (quản trị: mọi buổi). */
+  listPastLives?(limit?: number): Promise<PastLive[]>;
+  getPastLive?(sessionId: string): Promise<PastLiveDetail | null>;
+  /** Bài vẽ, ghi âm, viết, bình chọn trong bài giảng (SQL 53). */
+  listLessonWorks?(filter: LessonWorkFilter): Promise<LessonWork[]>;
 
   /* ---- hồ sơ học sinh, thành thạo kĩ năng, lỗ hổng & ôn tập (docs/STUDENT_PROFILE_API.md) ---- */
   /** Mức thành thạo mọi kĩ năng HS đã làm ít nhất 1 câu (kĩ năng vắng = chua-hoc). */

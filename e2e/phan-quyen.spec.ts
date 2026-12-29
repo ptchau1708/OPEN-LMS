@@ -46,7 +46,7 @@ test('quản trị tắt cho cả trường thì lớp không tự mở lại đ
   expect(labels).toContain('Bài giảng');
   expect(labels).not.toContain('Trực tiếp');
   await expect(page.getByTestId('nav-pins').getByRole('link', { name: 'Trực tiếp' })).toHaveCount(0);
-  await expect(page.getByTestId('nav-pins').getByRole('link', { name: 'Giao bài' })).toBeVisible();
+  await expect(page.getByTestId('nav-pins').getByRole('link', { name: 'Giao bài & kết quả' })).toBeVisible();
   await spaGo(page, '/truc-tiep');
   await expect(page.getByTestId('feature-off')).toContainText('Quản trị chưa mở mục Trực tiếp');
   await spaGo(page, '/phan-quyen');

@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import type { AnswerEvent, ContentPackage, MascotId } from '@openedu/contracts';
 import { SUBJECTS } from '@openedu/contracts';
 import {
   useEmbedOriginsSync,
   lessonItemIds, useCompleteLesson, useItemsByIds, useLesson, usePackages, usePassport, useProgress,
-  useDataSource, useHint, useRecordEvent, useSaveProgress, useSubmitAnswer, useTodayTasks,
+  useHint, useRecordEvent, useSaveProgress, useSubmitAnswer, useTodayTasks,
 } from '@openedu/data';
-import { useQueryClient } from '@tanstack/react-query';
 import { SelfPacedPlayer, setEmbedOrigins } from '@openedu/lesson-player';
 import { Button, Confetti, Icon, Mascot, StarCount, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen } from '../components/Common';
 import { useUi } from '../lib/store';
+import { useGiao } from '../lib/giao';
 import { errText, resolveSettings, useMe } from '../lib/util';
 import '../styles/lesson.css';
 import { useOfflineState } from '../offline/state';
@@ -21,21 +21,8 @@ interface Done { summary: { correct: number; total: number; stars: number }; bon
 export default function LessonPage() {
   useEmbedOriginsSync(setEmbedOrigins);
   const { lessonId = '' } = useParams();
-  // ?giao=<lần giao>: kết quả ghi theo lần giao (báo cáo bài giao); lượt mới thì làm lại từ đầu.
-  const [sp] = useSearchParams();
-  const assignmentId = sp.get('giao') ?? undefined;
-  const ds = useDataSource();
-  const qc = useQueryClient();
-  const [gate, setGate] = useState<'wait' | 'ok' | { error: string }>(assignmentId && ds.startAssignment ? 'wait' : 'ok');
-  useEffect(() => {
-    if (!assignmentId || !ds.startAssignment) return;
-    let live = true;
-    ds.startAssignment(assignmentId)
-      .then(() => qc.invalidateQueries({ queryKey: ['progress'] }))
-      .then(() => { if (live) setGate('ok'); })
-      .catch((e: unknown) => { if (live) setGate(/hết hạn|đã rút/.test(errText(e, '')) ? { error: errText(e, '') } : 'ok'); });
-    return () => { live = false; };
-  }, [assignmentId, ds, qc]);
+  // Kết quả ghi theo lần giao (báo cáo bài giao); lượt mới thì làm lại từ đầu.
+  const { assignmentId, gate } = useGiao('lesson', lessonId);
   const me = useMe();
   const nav = useNavigate();
   const settings = resolveSettings(me);
@@ -64,10 +51,10 @@ export default function LessonPage() {
   useEffect(() => { setHold(!showEnd); return () => setHold(false); }, [showEnd, setHold]);
 
   useEffect(() => {
-    if (!lesson || started.current) return;
+    if (!lesson || gate !== 'ok' || started.current) return;
     started.current = true;
     record.mutate({ userId: me.id, verb: 'started', objectType: 'lesson', objectId: lesson.id, lessonId: lesson.id, ...(assignmentId ? { assignmentId } : {}) });
-  }, [lesson, me.id, record]);
+  }, [lesson, gate, assignmentId, me.id, record]);
 
   const packages = useMemo(() => {
     const m: Record<string, ContentPackage> = {};
@@ -121,6 +108,11 @@ export default function LessonPage() {
         })
       }
       onAnswer={onAnswer}
+      // 'viewed' chứ không phải 'completed': xong một trang tương tác chưa phải xong cả bài.
+      onPackage={(e) => record.mutate({
+        userId: me.id, verb: 'viewed', objectType: 'package', objectId: e.packageId, lessonId: lesson.id, ...(assignmentId ? { assignmentId } : {}),
+        result: { correct: true, ...(e.score === undefined ? {} : { score: Math.round(e.score * 100) / 100 }) },
+      })}
       onComplete={onComplete}
       pendingFeedback={!online}
       onHint={(r) => hint.mutateAsync({ userId: me.id, item: r.item, response: r.response, attempt: r.attempt })}

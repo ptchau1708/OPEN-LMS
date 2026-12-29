@@ -38,7 +38,7 @@ Gói để riêng cho người tạo; bấm **Chia sẻ** thì thầy cô khác 
   sắp xếp (mới sửa · tên A→Z · nhiều câu · giao nhiều). Hiện “n/m gói”, nút *Bỏ lọc*.
 - Thẻ **Câu hỏi** (lọc thêm): mạch kiến thức (theo kĩ năng của câu), có đủ gợi ý + lời giải / chưa có gợi ý / chưa có lời giải,
   thuộc gói nào / chưa thuộc gói nào.
-- Trang Giao bài: khi có hơn 5 gói, ô **Lọc gói** (tên, mạch, môn) trên danh sách chọn gói.
+- Trang Giao bài mới: khi có hơn 5 gói thì có ô tìm (tên, mạch, môn; gõ không dấu cũng được) trên danh sách chọn gói.
 
 ### Hướng dẫn / gợi ý và lời giải của từng câu
 - **Hướng dẫn / gợi ý cách làm** (`item.hint`): chỉ nhắc cách làm, **không ghi đáp án**. Máy dò gợi ý lộ đáp án
@@ -49,24 +49,25 @@ Gói để riêng cho người tạo; bấm **Chia sẻ** thì thầy cô khác 
   Excel: cột *Hướng dẫn / gợi ý cách làm*, *Lời giải chi tiết*.
 - Sửa ngay ở màn hình soát (mục *Hướng dẫn & lời giải* dưới mỗi câu) hoặc khi soạn câu.
 
-### Giao gói (trang Giao bài → *Gói câu hỏi*)
+### Giao gói (Giao bài mới → *Gói câu hỏi*)
 | Cài đặt | Giá trị | Mặc định |
 |---|---|---|
 | Thời gian làm bài (cho cả bài, mỗi lần làm) | 1–180 phút hoặc không giới hạn; hết giờ máy tự nộp | 20 (gợi ý theo số câu) |
 | Số lần làm | 1 lần · 5 lần · nhiều lần (không giới hạn) · tùy chọn 2–50 | 5 |
 | Cho xem gợi ý cách làm | có / không | có |
+| Chấm chính tả câu gõ chữ (gói Tiếng Việt) | theo từng câu · chấm chặt · sai thì nửa điểm · bỏ qua lỗi ([CHINH_TA.md](CHINH_TA.md)) | theo từng câu |
 | Cho xem đáp án + lời giải | không cho xem · sau mỗi lần nộp · **trước lần làm cuối** · khi đã hết lượt hoặc hết hạn | trước lần làm cuối |
 
-Cùng các mục chung: lớp, cả lớp / từng em, mở lúc, hạn nộp, quá hạn (vẫn làm / khóa). Sửa cài đặt sau khi giao: nút *Sửa* trên thẻ bài.
+Cùng các mục chung: lớp, cả lớp / từng em, mở lúc, hạn nộp, quá hạn (vẫn làm / khóa). Sửa cài đặt sau khi giao: nút *Sửa* trong *Tuỳ chọn* của bài hoặc ở trang kết quả. **Giao lại** mở trang Giao bài mới, điền sẵn gói và cách làm cũ.
 
 **Trước lần làm cuối**: khi em chỉ còn 1 lượt (tính cả lượt thầy/cô cho thêm) thì xem được đáp án + lời giải, rồi làm lần cuối.
 Bài chỉ 1 lượt: không chọn được (dùng “khi đã hết lượt”). Không giới hạn lượt: như “sau mỗi lần nộp”. Quá hạn: luôn xem được
 (trừ “không cho xem”).
 
-### Theo dõi (`/giao-bai/goi/:id`, nút *Theo dõi*)
+### Kết quả gói (`/giao-bai/goi/:id`, mở từ Bài đã giao hoặc Bảng điểm)
 Từng em: số lần (đã làm / được làm, +lượt thêm), điểm cao nhất, lần gần nhất, trạng thái; *Xem bài* (từng lần, từng câu kèm đáp án,
 gợi ý, lời giải); *Cho làm thêm* (+1 lượt). Từng câu: tỉ lệ đúng (lần làm tốt nhất của mỗi em), bấm để xem câu + lời giải.
-*Xuất Excel*: trang “Từng em” và “Từng câu”. Thẻ bài trên trang Giao bài hiện điểm cao nhất từng em.
+*Xuất Excel*: trang “Từng em” và “Từng câu”. *Tuỳ chọn* của bài trong danh sách hiện điểm cao nhất từng em.
 Gói có câu gắn **kĩ năng đọc** (`kn:`): thêm phần *Kĩ năng đọc* — tỉ lệ đúng từng kĩ năng của cả lớp, bảng từng em,
 **gợi ý nhóm cần hỗ trợ** (dưới 50%) kèm cách giúp; Excel thêm trang “Kĩ năng đọc” (SQL 34, docs/DOC_HIEU.md › Hỗ trợ đọc).
 Gói có bài đọc bật luyện đọc to / hướng dẫn đọc / sơ đồ ý (SQL 35, docs/DOC_HIEU.md › Đợt 2): thêm phần **Đọc to** (nghe bản
@@ -75,7 +76,7 @@ em tự đặt); nhóm cần hỗ trợ có nút *Bật bản dễ + hỗ trợ 
 (theo độ dài bài đọc) thì nhắc và gợi ý số phút.
 **Cách cho em đọc** (SQL 36, docs/DOC_HIEU.md › Cách cho em đọc): gói có bài đọc thì khi giao chọn *Theo bài đọc · Đọc có hướng
 dẫn · Đọc có hỗ trợ · Đọc độc lập (như kiểm tra) · Tùy chỉnh* cho cả lớp, thêm nhóm riêng, giữ / bỏ cách đọc riêng trong hồ sơ em;
-trang Theo dõi có thẻ *Cách cho em đọc* (mỗi cách bao nhiêu em) và nút *Đổi cách đọc*.
+trang kết quả có thẻ *Cách cho em đọc* (mỗi cách bao nhiêu em) và nút *Đổi cách đọc*.
 
 ## Học sinh
 - Trang Hôm nay có nhiệm vụ “n câu · m phút · điểm cao nhất · còn k lượt”; thông báo *Bài mới* mở thẳng bài.
@@ -93,6 +94,8 @@ Thang 10: mỗi câu có chấm được `10 / số câu chấm được` điể
 Câu không chấm (vẽ, ghi âm, bình chọn) không tính điểm; làm rồi coi như đúng. Câu chưa làm xong là bỏ trống. Làm tròn 1 chữ số.
 Câu **"Trả lời viết"** (`OPEN_RESPONSE`, thầy/cô chấm) có tính điểm: nộp xong là *chờ chấm* (`pending` trong kết quả từng câu,
 không tính đúng / sai), thầy/cô chấm 0 · ¼ · ½ · ¾ · trọn điểm.
+Câu gõ chữ Tiếng Việt có thể chấm chính tả riêng: [CHINH_TA.md](CHINH_TA.md).
+Nộp xong, kết quả từng câu ghi vào `learning_events` để tính vào Tổng quan, Kiến thức, báo cáo trường (SQL 53, [BAO_CAO_BAI_GIAO.md](BAO_CAO_BAI_GIAO.md)).
 Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/functions/grade/qpack.ts` (server) — sửa thì sửa cả hai.
 
 ### Chấm tay — SQL 33
@@ -124,5 +127,6 @@ Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/func
 
 ## Triển khai
 1. Supabase → SQL Editor: chạy `28_goi-cau-hoi.sql` (và `33_doc-hieu-cham-tay.sql` cho câu viết + chấm tay).
+   Chấm chính tả, tính vào Kiến thức và Tổng quan: SQL 53 `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`.
 2. `trien-khai-ham.bat` (Edge Function `grade` có thêm `qpack-finalize`).
 3. Đẩy mã lên GitHub (`day-len-github.bat`) → Vercel tự dựng lại hai app; mở app bấm Ctrl+Shift+R.

@@ -16,6 +16,14 @@ export function Editor({ item, onChange }: TypeEditorProps<'OPEN_RESPONSE'>) {
       <EdSection title="Ý cần có / cách cho điểm" hint="Chỉ thầy/cô thấy. Mỗi ý một dòng, có thể ghi điểm từng ý.">
         <textarea className="ae-ed-textarea" rows={3} maxLength={2000} value={k.criteria ?? ''} onChange={(e) => setK({ criteria: e.target.value })} placeholder={'Nêu được bài học: ½ điểm\nViết thành câu, đúng chính tả: ½ điểm'} aria-label="Ý cần có" />
       </EdSection>
+      {item.subject === 'tieng-viet' || k.spelling ? (
+        <EdSection title="Chính tả">
+          <label className="ae-ed-check">
+            <input type="checkbox" checked={!!k.spelling} onChange={(e) => setK({ spelling: e.target.checked || undefined })} data-testid="open-spelling" />
+            Chấm cả chính tả: khi chấm, máy soát sẵn chữ viết sai để thầy/cô trừ điểm và nhận xét
+          </label>
+        </EdSection>
+      ) : null}
       <EdSection title="Học sinh viết">
         <div className="ae-ed-inline">
           <EdField label="Nên viết từ (chữ)">

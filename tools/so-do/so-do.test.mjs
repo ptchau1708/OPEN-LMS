@@ -13,7 +13,7 @@ test('mọi trang đều có tên, thuộc một tính năng; mọi tệp ghi tr
 test('đọc đúng đường dẫn và liên kết từ mã nguồn', () => {
   const p = (id) => d.trang.find((x) => x.id === id);
   assert.ok(d.trang.length > 100);
-  assert.equal(p('teacher:/giao-bai').ten, 'Giao bài');
+  assert.equal(p('teacher:/giao-bai').ten, 'Giao bài & kết quả');
   assert.ok(p('teacher:/bai-giang').ra.includes('teacher:/bai-giang/:id'));
   assert.ok(p('learner:/').ra.includes('learner:/bai/:lessonId'), 'địa chỉ ghép có ${…} lồng nhau');
   assert.ok(p('learner:/on-thi/:style').ra.includes('learner:/on-thi/:style/bai/:setId'), 'địa chỉ ghép từ biến base');

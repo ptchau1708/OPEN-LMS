@@ -402,17 +402,15 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-pkgrow { display: flex; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
 
 /* ---------- giao bài ---------- */
-.tc-assign { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
-.tc-assigncard { display: flex; flex-direction: column; gap: 8px; }
-.tc-assigncard p { margin: 0; }
-/* Báo vừa rút / vừa hiện lại: bám đầu màn hình, danh sách dài vẫn thấy */
-.tc-assignpulled { position: sticky; top: 8px; z-index: 6; flex-wrap: wrap; }
-@media (max-width: 760px) { .tc-assignpulled { top: 60px; } }
-.tc-assigngone > summary { cursor: pointer; padding: 10px 4px; font-weight: 600; }
+/* Trang Giao bài & kết quả: pages/assign/giao.css */
 .tc-pickstudents { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .tc-pickstudents button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-size: 13px; cursor: pointer; }
 .tc-pickstudents button[aria-pressed="true"] { border-color: var(--p-accent); background: var(--p-accent-soft); color: var(--p-accent); }
-@media (max-width: 900px) { .tc-assign { grid-template-columns: minmax(0, 1fr); } }
+
+/* Nút quay lại ở đầu trang */
+.tc-back { flex: 1 0 100%; display: inline-flex; align-items: center; gap: 4px; margin-bottom: -10px; font-size: 14px; color: var(--p-accent); text-decoration: none; }
+.tc-back:hover { text-decoration: underline; }
+.tc-row > .tc-back { flex: none; margin: 0 6px 0 0; }
 
 /* ---------- lớp ---------- */
 .tc-classes { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -695,11 +693,20 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-w100 { width: 100%; }
 .tc-qbpicked { max-height: 220px; overflow: auto; margin: 0; padding-left: 20px; }
 
-/* Báo cáo bài giao */
+/* Câu hỏi sai nhiều (trang kết quả bài giao) */
 .tc-chip--bad { background: #fde8ea; color: #b42335; border-color: #f6c2c9; }
 .tc-bad { color: #b42335; }
 .tc-table--compact th, .tc-table--compact td { padding: 6px 8px; font-size: 13px; }
 .tc-table tr.is-active > td { background: var(--tc-accent-soft, #eef0ff); }
+.tc-lw { border: 1px solid var(--tc-line, #e4e4ef); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+.tc-lw summary { cursor: pointer; }
+.tc-lw__grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.tc-lw__grid li { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.tc-lw__grid img { width: 100%; border: 1px solid var(--tc-line, #e4e4ef); border-radius: 8px; background: #fff; }
+.tc-lw__grid audio { width: 100%; }
+.tc-lw__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tc-tagskills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tc-tagskills li { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--tc-line, #e4e4ef); border-radius: 10px; }
 .tc-qstats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tc-qstats li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid var(--tc-line, #e4e4ef); border-radius: 10px; overflow: hidden; font-size: 13px; }
 .tc-qstats__bar { position: absolute; inset: auto 0 0 0; height: 3px; background: linear-gradient(90deg, #22a06b var(--p), #f0d4d8 var(--p)); }

@@ -1,7 +1,7 @@
 import { ParentDiscuss } from './parent/ParentDiscuss';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import type { LessonInfo, ParentSummary, Profile, ShareKind, StudentProfile, TimelineKind } from '@openedu/contracts';
 import { TT27_LEVEL_LABEL } from '@openedu/contracts';
 import { dayKey, qk, useAssignments, useChildren, useClass, useDataSource, useLessons, useParentInbox, useParentSummary, useStudentProfile, useRewards, useSignOut, useWallet } from '@openedu/data';
@@ -93,6 +93,16 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
   const assigns = useAssignments({ studentId: child.id });
   const lessonIds = (assigns.data ?? []).filter((a) => a.targetType === 'lesson').map((a) => a.targetId);
   const progress = useQueries({ queries: lessonIds.map((id) => ({ queryKey: qk.progress(child.id, id), queryFn: () => ds.getProgress(child.id, id) })) });
+  // Mọi loại bài: xong khi có lần nộp gắn với lần giao đó (bài giảng còn xem thêm tiến độ từng trang).
+  const doneIds = (assigns.data ?? []).map((a) => a.id);
+  const doneQ = useQuery({
+    queryKey: ['parent-done', child.id, doneIds], enabled: doneIds.length > 0,
+    queryFn: () => ds.listEvents({ userId: child.id, assignmentIds: doneIds, verb: 'completed', limit: 500 }),
+  });
+  const bestOf = (id: string) => {
+    const list = (doneQ.data ?? []).filter((e) => e.assignmentId === id);
+    return list.length ? { score: list.reduce<number | null>((m, e) => (typeof e.result?.score === 'number' ? Math.max(m ?? 0, e.result.score) : m), null) } : null;
+  };
   // Tài khoản phụ huynh: thông báo của thầy/cô + mục thầy/cô cho xem (SQL 23). Chế độ phụ huynh trên máy của con: không có.
   const inbox = useParentInbox(child.id, !!parent);
   const modes = inbox.data?.modes;
@@ -226,9 +236,11 @@ function ParentView({ child, siblings, onPick, parent, onExitLabel }: { child: P
                 const i = lessonIds.indexOf(a.targetId);
                 const p = i >= 0 ? progress[i]?.data : null;
                 const l = lessons[a.targetId];
-                const ratio = p?.completedAt ? 1 : l && p ? Math.min(1, p.completedSlides.length / Math.max(1, l.slides.length)) : 0;
+                const done = bestOf(a.id);
+                const ratio = p?.completedAt || done ? 1 : l && p ? Math.min(1, p.completedSlides.length / Math.max(1, l.slides.length)) : 0;
                 const due = a.dueAt ? dueLabel(a.dueAt) : null;
-                const status = ratio >= 1 ? 'Đã xong' : ratio > 0 ? `Đang học ${Math.round(ratio * 100)}%` : 'Chưa bắt đầu';
+                const point = done && done.score !== null ? (a.targetType === 'qpack' ? ` · ${String(Math.round(done.score * 100) / 10).replace('.', ',')} điểm` : ` · ${Math.round(done.score * 100)}%`) : '';
+                const status = ratio >= 1 ? `Đã xong${point}` : ratio > 0 ? `Đang học ${Math.round(ratio * 100)}%` : 'Chưa bắt đầu';
                 return (
                   <li key={a.id} className="ln-pp-row">
                     <span className={`ln-pp-dot${ratio >= 1 ? ' is-ok' : ratio > 0 ? ' is-mid' : ''}`} />

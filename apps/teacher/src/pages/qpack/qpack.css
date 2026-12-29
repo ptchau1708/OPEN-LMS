@@ -81,6 +81,10 @@
 .qp-manual { color: var(--p-accent); font-weight: 600; }
 .qp-grade { margin: 0 12px 10px; padding: 10px 12px; border: 1px dashed var(--p-accent); border-radius: 8px; display: grid; gap: 8px; background: var(--p-surface); }
 .qp-grade__key { margin: 0; font-size: 14px; }
+.sp-check { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--p-line); border-radius: 12px; }
+.sp-check p { margin: 0; }
+.sp-check__list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.sp-check__bad { color: var(--p-danger); font-weight: 700; text-decoration: underline wavy; text-underline-offset: 3px; }
 .qp-pre { white-space: pre-line; }
 .qp-grade__steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .qp-step { min-height: 36px; padding: 4px 12px; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-weight: 600; cursor: pointer; }

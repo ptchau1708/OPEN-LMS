@@ -5,21 +5,23 @@
  *   - HS chủ bài: nộp bài. Thầy/cô / quản trị: chỉ nộp hộ bài đã QUÁ GIỜ (hết giờ + 30 giây).
  * Làm: đọc bài + câu trả lời + đáp án bằng service role, chấm bằng scoreItem / isComplete (cùng mã với trình duyệt),
  *   quy điểm theo kiểu bài (onThiPoints — bản Deno của packages/data/src/onthi/scoring.ts), ghi v2.onthi_record_results.
- *   Không cộng sao, không ghi sự kiện học tập (đây là bài luyện thi thử).
+ *   Không cộng sao. Nhật ký học tập do trigger của SQL 53 ghi; ở đây tính lại mức thành thạo các kĩ năng có trong bài.
  * Ra: như v2.onthi_result (kèm đáp án khi bài luyện cho xem lại có đáp án).
  */
 import { isComplete, scoreItem } from '../_shared/scoring/scoring.ts';
-import type { AnyResponse, Item, ScoreResult } from '../_shared/scoring/contracts.ts';
+import { withSpelling } from '../_shared/scoring/shared/spelling.ts';
+import type { AnyResponse, Item, ScoreResult, SpellingMode } from '../_shared/scoring/contracts.ts';
 import { HttpError, requireString } from '../_shared/http.ts';
+import { refreshForItems } from '../_shared/mastery-store.ts';
 import { fromPgError, isStaff, type AdminClient, type Caller } from '../_shared/supabase.ts';
 
 type Row = Record<string, unknown>;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-/** Giống packages/data/src/onthi/scoring.ts: cả-hoặc-không; kiểu VioEdu + Đúng – Sai nhiều ý: điểm lũy tiến. */
-export function onThiPoints(style: string, type: string, r: Pick<ScoreResult, 'graded' | 'correct' | 'score'>, points: number): number {
+/** Giống packages/data/src/onthi/scoring.ts: cả-hoặc-không; kiểu VioEdu + Đúng – Sai nhiều ý: điểm lũy tiến; chính tả nửa điểm: đúng hết ý. */
+export function onThiPoints(style: string, type: string, r: Pick<ScoreResult, 'graded' | 'correct' | 'score' | 'spelling'>, points: number): number {
   if (!r.graded) return 0;
-  if (style === 'vio' && type === 'TRUE_FALSE_MULTI') return r2(Math.max(0, Math.min(1, Number(r.score) || 0)) * points);
+  if ((style === 'vio' && type === 'TRUE_FALSE_MULTI') || (r.spelling?.mode === 'half' && r.spelling.only)) return r2(Math.max(0, Math.min(1, Number(r.score) || 0)) * points);
   return r.correct ? points : 0;
 }
 
@@ -53,6 +55,8 @@ export async function handleOnThiFinalize(admin: AdminClient, caller: Caller, bo
     const ansOf = new Map(((answers.data ?? []) as Row[]).map((r) => [String(r.item_id), r]));
     const style = String(s.style);
     const points = Number(s.points) || 0;
+    // Cột spelling có từ SQL 53; chưa chạy thì chấm theo cách chọn ở từng câu.
+    const spelling = (s.spelling ?? null) as SpellingMode | null;
     const results: Row[] = [];
     let score = 0;
     let correct = 0;
@@ -67,7 +71,7 @@ export async function handleOnThiFinalize(admin: AdminClient, caller: Caller, bo
       if (item && resp !== undefined) {
         try { answered = isComplete(item, resp); } catch { answered = true; }
         if (answered) {
-          try { res = scoreItem(item, resp); } catch (err) { console.warn('onthi score error', id, err); res = { graded: true, correct: false, score: 0 }; }
+          try { res = scoreItem(withSpelling(item, spelling), resp); } catch (err) { console.warn('onthi score error', id, err); res = { graded: true, correct: false, score: 0 }; }
         }
       }
       const earned = answered && item ? onThiPoints(style, String(item.type), res, points) : 0;
@@ -76,13 +80,14 @@ export async function handleOnThiFinalize(admin: AdminClient, caller: Caller, bo
       else if (ok) correct++;
       else wrong++;
       score += earned;
-      results.push({ itemId: id, type: item ? item.type : 'MCQ', answered, correct: ok, earned, points, ms: ans ? Math.max(0, Number(ans.ms) || 0) : 0 });
+      results.push({ itemId: id, type: item ? item.type : 'MCQ', answered, correct: ok, earned, points, ms: ans ? Math.max(0, Number(ans.ms) || 0) : 0, ...(res.spelling ? { spelling: res.spelling } : {}) });
     }
     const rec = await admin.rpc('onthi_record_results', {
       p_attempt: attemptId, p_results: results, p_score: r2(score), p_max: r2(ids.length * points),
       p_correct: correct, p_wrong: wrong, p_skipped: skipped, p_auto: overdue || a.student_id !== caller.id,
     });
     if (rec.error) throw fromPgError(rec.error);
+    await refreshForItems(admin, String(a.student_id), ids);
     return rec.data;
   }
   // Đã nộp: onthi_record_results không ghi lại, chỉ trả kết quả cũ.

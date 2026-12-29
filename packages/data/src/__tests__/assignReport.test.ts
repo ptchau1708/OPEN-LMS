@@ -102,7 +102,8 @@ describe('báo cáo bài đọc, gói câu hỏi (điểm lấy từ báo cáo g
   it('câu hỏi: tỉ lệ đúng; Excel có số lần nộp, câu chờ chấm, để trống số không biết', () => {
     expect(r.questions.map((q) => [q.index, q.answered, q.percent])).toEqual([[0, 4, 25], [1, 0, null]]);
     const [sum, grid, detail] = readXlsx(reportXlsx({ title: 'T', className: '5A', reports: [r] })).sheets.map((s) => s.rows);
-    expect(sum![2]!.slice(4)).toEqual([6, 5, 4, 2, 2, 74, 1]);
+    expect(sum![2]![1]).toBe('Gói câu hỏi');
+    expect(sum![2]!.slice(5)).toEqual([6, 5, 4, 2, 2, 74, 1]);
     expect(grid!.find((x) => x[1] === 'dung-han')).toContain(90);
     const row = Object.fromEntries(detail![1]!.map((h, i) => [String(h), detail!.find((x) => x[1] === 'muon')![i]]));
     expect(row).toMatchObject({ 'Trạng thái': 'Hoàn thành', 'Điểm (%)': 45, 'Nộp muộn': 'Muộn', 'Số lần nộp': 1, 'Câu chờ chấm': 1 });

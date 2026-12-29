@@ -44,7 +44,7 @@ Thầy/cô chủ nhiệm gửi về nhà **phiếu liên kết** có **mã 8 kí
 - ⭐ **Sao** con kiếm được, bạn đồng hành con đã mở; 📚 kĩ năng con đã **vững** / **cần ôn**.
 - 🏫 **Ở lớp**: nề nếp tuần này (điểm thi đua, lời khen), **chuyên cần** 30 ngày.
 - ✍️ **Bài viết** — chỉ sau khi **thầy/cô đã duyệt**, kèm lời nhận xét và **một gợi ý giúp con ở nhà**.
-- 📝 **Bài được giao**, kết quả, **Đấu trường**, **bài con thảo luận** cùng lớp (đã được duyệt).
+- 📝 **Bài được giao** (chưa bắt đầu, đang học, đã xong kèm điểm), **Đấu trường**, **bài con thảo luận** cùng lớp (đã được duyệt).
 - 📒 **Kết quả TT27** (giữa kì, cuối kì) khi thầy/cô đã **chốt**; **Thầy/cô ghi chép** mà thầy/cô chọn chia sẻ.
 
 Phụ huynh chỉ thấy **con mình**, và chỉ những mục lớp cho xem. Mỗi lớp có thể chọn gửi tự động hay thầy/cô duyệt trước.

@@ -5,7 +5,7 @@ import { fmtScore } from '@openedu/data';
 import { LevelBadge, MockBadge } from '../lib/assess';
 import { DressedMascot, Icon } from '@openedu/ui';
 import { useParentSummary, useStudentProfile } from '@openedu/data';
-import { Avatar, Btn, Empty, ErrorNote, Loading, Seg } from '../components/common';
+import { Avatar, BackLink, Btn, Empty, ErrorNote, Loading, Seg } from '../components/common';
 import { cx, fmtDate, fmtDateTime, relTime } from '../lib/format';
 import { LevelBar, LevelLegend, LevelSwatch, pct } from '../lib/mastery';
 import { useRemediate } from '../lib/remediate';
@@ -39,6 +39,7 @@ export default function StudentProfile({ user }: { user: Profile }) {
   return (
     <div className="tc-page tc-profile">
       <div className="tc-row tc-wrap tc-noprint">
+        <BackLink />
         <Btn kind="ghost" icon="back" size="sm" onClick={() => nav(p.class ? `/hoc-sinh?c=${p.class.id}` : '/hoc-sinh')}>Danh sách học sinh</Btn>
         <span className="tc-ebar__spacer" />
         <label className="tc-switch"><input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} /> Xem như phụ huynh</label>

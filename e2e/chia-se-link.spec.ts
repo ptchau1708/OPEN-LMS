@@ -16,7 +16,8 @@ test('thầy/cô: lấy link bài đã giao, tin nhắn mẫu cho nhóm Zalo, ti
   const w = watchErrors(page);
   await teacherLogin(page, 'thayquang');
   await spaGo(page, '/giao-bai');
-  const card = page.locator('.tc-assigncard').filter({ hasText: 'Đọc hiểu: Mùa gặt ở quê em' });
+  const card = page.getByTestId('given-row').filter({ hasText: 'Đọc hiểu: Mùa gặt ở quê em' });
+  await card.getByTestId('given-more').click();
   await card.getByTestId('share-link').click();
   const dlg = page.getByTestId('share-dialog');
   await expect(dlg.getByTestId('share-url')).toHaveValue(`${LEARNER}/goi-cau-hoi/as-5a-dochieu`);
@@ -37,8 +38,9 @@ test('thầy/cô: lấy link bài đã giao, tin nhắn mẫu cho nhóm Zalo, ti
   await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).last().click();
 
   // Giao bài mới → nút "Chia sẻ link cho HS" ngay trong thông báo.
-  await page.getByRole('group', { name: 'Loại' }).getByRole('button', { name: 'Gói câu hỏi' }).click();
-  await page.getByLabel('Chọn nội dung').selectOption({ index: 1 });
+  await page.getByTestId('given-new').click();
+  await page.getByTestId('assign-kind-qpack').click();
+  await page.getByTestId('assign-target').first().click();
   await page.getByTestId('assign-go').click();
   await page.getByTestId('assign-share-new').click();
   await expect(page.getByTestId('share-url')).toHaveValue(new RegExp(`^${LEARNER}/goi-cau-hoi/`));

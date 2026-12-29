@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { SUBJECTS, type Item, type OnThiReport, type OnThiSet, type Profile } from '@openedu/contracts';
 import { compareOnThi, fmtDuration, useDataSource, useDeleteOnThiSet, useItems, useItemsByIds, useOnThiReport, useSaveOnThiSet } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
+import { SpellingPick } from '../../components/SpellingPick';
 import { SubjectOptions } from '../../components/SubjectOptions';
 import { typeLabel } from '../../lib/format';
 import { STYLE_LABEL } from './OnThiHome';
@@ -143,8 +144,8 @@ function EditDialog({ set, onClose }: { set: OnThiSet; onClose: () => void }) {
     setF({ ...f, itemIds: ids });
   };
   const submit = () => {
-    const { id, style, title, grade, subject, itemIds, minutes, points, passScore, lockOrder, position, showBoard, revealAnswers, status } = f;
-    save.mutate({ id, style, title, grade, subject, itemIds, minutes, points, passScore: Math.min(passScore, itemIds.length * points), lockOrder, position, showBoard, revealAnswers, status }, { onSuccess: onClose });
+    const { id, style, title, grade, subject, itemIds, minutes, points, passScore, lockOrder, position, showBoard, revealAnswers, status, spelling } = f;
+    save.mutate({ id, style, title, grade, subject, itemIds, minutes, points, passScore: Math.min(passScore, itemIds.length * points), lockOrder, position, showBoard, revealAnswers, status, ...(spelling ? { spelling } : {}) }, { onSuccess: onClose });
   };
   return (
     <Dialog open onClose={onClose} title="Sửa bài luyện" wide
@@ -170,6 +171,7 @@ function EditDialog({ set, onClose }: { set: OnThiSet; onClose: () => void }) {
         <label className="tc-check"><input type="checkbox" checked={f.lockOrder} onChange={(e) => setF({ ...f, lockOrder: e.target.checked })} /> Khóa theo thứ tự: phải đạt bài trước mới mở bài này</label>
         <label className="tc-check"><input type="checkbox" checked={f.showBoard} onChange={(e) => setF({ ...f, showBoard: e.target.checked })} /> Hiện bảng xếp hạng cho học sinh</label>
         <label className="tc-check"><input type="checkbox" checked={f.revealAnswers} onChange={(e) => setF({ ...f, revealAnswers: e.target.checked })} /> Cho xem đáp án và giải thích khi xem lại bài</label>
+        {f.subject === 'tieng-viet' || f.spelling ? <SpellingPick value={f.spelling} onChange={(spelling) => setF({ ...f, spelling })} items={itemsQ.data ? f.itemIds.map((i) => itemsQ.data![i]).filter((i): i is Item => !!i) : undefined} /> : null}
         <div className="ot-qhead"><b>Câu hỏi ({f.itemIds.length})</b><Btn size="sm" icon="plus" onClick={() => setAdding(true)}>Thêm câu từ ngân hàng</Btn></div>
         <ol className="ot-qlist">
           {f.itemIds.map((iid, i) => {

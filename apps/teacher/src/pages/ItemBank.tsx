@@ -263,7 +263,7 @@ export default function ItemBank() {
   const packSaved = (p: QPack, then: 'stay' | 'assign') => {
     setPack(null);
     setPicked([]);
-    if (then === 'assign') { nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); return; }
+    if (then === 'assign') { nav(`/giao-bai/moi?goi=${encodeURIComponent(p.id)}`); return; }
     setView('packs');
     setToast({ text: `Đã lưu gói “${p.title}” (${p.itemIds.length} câu). Bấm “Giao” để giao cho học sinh.` });
   };
@@ -336,7 +336,7 @@ export default function ItemBank() {
         </div>
       ) : null}
       {view === 'packs' ? (
-        <PackList subject={subject || undefined} grade={grade || undefined} onAssign={(p) => nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`)} onEdit={(p) => setPack({ pack: p })} onNew={() => setView('items')} onDone={(text) => setToast({ text })} />
+        <PackList subject={subject || undefined} grade={grade || undefined} onAssign={(p) => nav(`/giao-bai/moi?goi=${encodeURIComponent(p.id)}`)} onEdit={(p) => setPack({ pack: p })} onNew={() => setView('items')} onDone={(text) => setToast({ text })} />
       ) : null}
       {view === 'items' && list.length ? (
         <div className="tc-qbbar" data-testid="qb-bar">
@@ -499,7 +499,7 @@ export default function ItemBank() {
         onClose={() => setQuick(false)}
         initial={{ ...(subject ? { subject } : {}), ...(grade ? { grade } : {}) }}
         onSaved={(n, ps) => (n > 0 || ps.length > 0) && setToast({ text: n === 0 ? `Đã lưu ${ps.length > 1 ? `${ps.length} gói` : `gói “${ps[0]!.title}”`}.` : ps.length > 1 ? `Đã lưu ${n} câu vào ngân hàng và ${ps.length} gói: ${ps.map((p) => `“${p.title}”`).join(', ')}.` : ps[0] ? `Đã lưu ${n} câu vào ngân hàng và gói “${ps[0].title}”.` : `Đã lưu ${n} câu vào ngân hàng.` })}
-        onAssignPack={(p) => { setQuick(false); nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); }}
+        onAssignPack={(p) => { setQuick(false); nav(`/giao-bai/moi?goi=${encodeURIComponent(p.id)}`); }}
       />
       <TypePickerDialog open={typePick} onClose={() => setTypePick(false)} onPick={(t) => { setTypePick(false); setOpen({ item: newItemOfType(t, grade || focus, subject || undefined), mode: 'edit', isNew: true }); }} />
     </div>

@@ -25,6 +25,18 @@ export async function knownSkillCodes(admin: AdminClient, skills: string[]): Pro
   return uniq.filter((c) => SKILL_BY_CODE[c] || found.has(c));
 }
 
+/** Nộp gói câu hỏi, bài ôn thi: tính lại mức thành thạo các kĩ năng có trong bài (lỗi thì em vẫn nộp được bài). */
+export async function refreshForItems(admin: AdminClient, userId: string, itemIds: string[]): Promise<void> {
+  try {
+    const t = await admin.from('item_skills').select('skill_code').in('item_id', itemIds);
+    if (t.error) throw t.error;
+    const skills = [...new Set(((t.data ?? []) as { skill_code: string }[]).map((x) => x.skill_code))];
+    if (skills.length) await refreshMastery(admin, userId, skills);
+  } catch (err) {
+    console.warn('practice mastery update failed', userId, err);
+  }
+}
+
 /** Tính lại và lưu skill_mastery cho `skills` của HS. */
 export async function refreshMastery(admin: AdminClient, userId: string, skills: string[]): Promise<SkillMastery[]> {
   const codes = await knownSkillCodes(admin, skills);

@@ -9,6 +9,7 @@ import { cx, fmtDate, relTime } from '../lib/format';
 import { useTodayWork, type ClassWork } from '../lib/todayWork';
 import { GoogleTasksCard } from '../components/GoogleTasksCard';
 import { C, pathOpen, tint } from '../lib/nav';
+import { resultPath } from '../lib/givenPath';
 
 /** Biến màu cho một ô: --c (đậm) và --c-soft (nhạt). */
 const cvars = (c?: string) => (c ? ({ ['--c' as string]: c, ['--c-soft' as string]: tint(c, 0.14) } as CSSProperties) : undefined);
@@ -323,11 +324,11 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
         </Card>
 
         {/* ---------- giao bài ---------- */}
-        <Card title="Bài đã giao" sub="Số em hoàn thành trên số em được giao" link={{ to: '/giao-bai', label: 'Giao bài' }}>
+        <Card title="Bài đã giao" sub="Số em hoàn thành trên số em được giao" link={{ to: `/giao-bai?lop=${encodeURIComponent(cls.id)}`, label: 'Xem tất cả' }}>
           {!assignments.data || !activity.data ? <Part q={assignments.data ? activity : assignments} /> : !asg.length ? <p className="tc-muted">Chưa giao bài nào cho lớp này.</p> : (
             <div className="db-hbars">
               {asg.map(({ a, total, done, late }) => (
-                <HBar key={a.id} max={total} value={done} cls={done >= total && total ? 'db-bar--ok' : late ? 'db-bar--warn' : undefined}
+                <HBar key={a.id} to={resultPath(a)} max={total} value={done} cls={done >= total && total ? 'db-bar--ok' : late ? 'db-bar--warn' : undefined}
                   label={<><strong>{a.title}</strong><small className="tc-muted">{a.withdrawnAt ? 'Đã rút lại' : a.dueAt ? `${late ? 'Đã hết hạn' : 'Hạn'} ${fmtDate(a.dueAt)}` : 'Không hạn'}</small></>}
                   right={<>{done}<em>/{total}</em></>} />
               ))}
@@ -427,7 +428,7 @@ function TodayPanel() {
     { key: 'att', icon: 'clock', color: C.teal, n: t.attendanceTodo, label: many ? 'lớp chưa điểm danh hôm nay' : 'Chưa điểm danh hôm nay', doneLabel: 'Điểm danh', to: '/diem-danh', per: (c) => (c.attendanceTodo ? 1 : 0), value: many ? undefined : <Icon name="clock" size={22} /> },
     { key: 'msg', icon: 'chat', color: C.pink, n: t.parentUnread, label: 'tin nhắn phụ huynh chưa đọc', doneLabel: 'Tin nhắn phụ huynh', to: '/phu-huynh?the=tin-nhan', per: (c) => c.parentUnread },
     { key: 'queue', icon: 'parent', color: C.violet, n: t.parentQueue, label: 'mục chờ duyệt để gửi phụ huynh', doneLabel: 'Duyệt gửi phụ huynh', to: '/phu-huynh?the=cho-duyet', per: (c) => c.parentQueue },
-    { key: 'due', icon: 'check', color: C.green, n: t.dueSoon, label: 'bài giao hết hạn trong 2 ngày', doneLabel: 'Bài sắp hết hạn', to: '/bao-cao-bai-giao', per: (c) => c.dueSoon },
+    { key: 'due', icon: 'check', color: C.green, n: t.dueSoon, label: 'bài giao hết hạn trong 2 ngày', doneLabel: 'Bài sắp hết hạn', to: '/giao-bai?tt=dang&xep=han', per: (c) => c.dueSoon },
   ];
   const { can } = useMyAccess();
   const open = todos.filter((x) => x.n > 0);
@@ -495,7 +496,7 @@ export function Dashboard({ user }: { user: Profile }) {
       <section className="tc-actions">
         {pathOpen('/bai-giang', can) ? <button type="button" className="tc-action" style={cvars(C.indigo)} onClick={() => nav('/bai-giang?tao=1')}><Icon name="plus" size={22} /><span><strong>Soạn bài giảng mới</strong><small>Slide, hoạt động, trò chơi</small></span></button> : null}
         {pathOpen('/truc-tiep', can) ? <button type="button" className="tc-action" style={cvars(C.red)} onClick={() => nav('/truc-tiep')}><Icon name="tv" size={22} /><span><strong>Mở lớp trực tiếp</strong><small>Trình chiếu lên TV, HS trả lời trên máy</small></span></button> : null}
-        <button type="button" className="tc-action" style={cvars(C.green)} onClick={() => nav('/giao-bai')}><Icon name="check" size={22} /><span><strong>Giao bài</strong><small>Tự học ở nhà, có hạn nộp</small></span></button>
+        <button type="button" className="tc-action" style={cvars(C.green)} onClick={() => nav('/giao-bai/moi')}><Icon name="check" size={22} /><span><strong>Giao bài</strong><small>Tự học ở nhà, có hạn nộp</small></span></button>
       </section>
 
       {classes.isLoading ? <Loading /> : !cls ? (

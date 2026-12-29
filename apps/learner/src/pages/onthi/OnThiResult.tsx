@@ -1,9 +1,9 @@
 /** Kết quả một lần làm bài luyện: điểm, thời gian, theo dạng câu, bảng xếp hạng, xem lại từng câu. */
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { Item, ItemType, OnThiResult, OnThiStyle } from '@openedu/contracts';
+import type { Item, ItemType, OnThiResult, OnThiStyle, SpellingResult } from '@openedu/contracts';
 import { useItemsByIds, useOnThiCards, useOnThiResult } from '@openedu/data';
-import { ActivityView } from '@openedu/activity-engine';
+import { ActivityView, SpellingNote, withSpelling } from '@openedu/activity-engine';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { resolveSettings, useMe } from '../../lib/util';
@@ -101,10 +101,10 @@ function ResultBody({ style, r }: { style: OnThiStyle; r: OnThiResult }) {
               <button type="button" className="ln-ot-review__head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.itemId)}>
                 <span className="ln-ot-review__no">Câu {no}</span>
                 <span className="ln-ot-review__type">{typeLabel(x.type)}</span>
-                <span className="ln-ot-review__state">{x.correct ? 'Đúng' : x.answered ? 'Chưa đúng' : 'Bỏ qua'} · {fmtScore(x.earned)}/{fmtScore(x.points)}</span>
+                <span className="ln-ot-review__state">{x.correct ? 'Đúng' : x.spelling?.only ? 'Sai chính tả' : x.answered ? 'Chưa đúng' : 'Bỏ qua'} · {fmtScore(x.earned)}/{fmtScore(x.points)}</span>
                 <Icon name="chevron" size={20} className="ln-ot-review__chev" />
               </button>
-              {isOpen ? (it ? <ReviewItem item={it} r={r} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
+              {isOpen ? (it ? <ReviewItem item={it} r={r} spelling={x.spelling} /> : <p className="k-muted">Đang tải câu hỏi…</p>) : null}
             </li>
           );
         })}
@@ -113,15 +113,16 @@ function ResultBody({ style, r }: { style: OnThiStyle; r: OnThiResult }) {
   );
 }
 
-function ReviewItem({ item, r }: { item: Item; r: OnThiResult }) {
+function ReviewItem({ item, r, spelling }: { item: Item; r: OnThiResult; spelling?: SpellingResult }) {
   const me = useMe();
   const settings = resolveSettings(me);
   const key = r.keys?.[item.id];
-  const withKey = (key !== undefined && key !== null ? { ...item, key } : item) as Item;
+  const withKey = withSpelling((key !== undefined && key !== null ? { ...item, key } : item) as Item, spelling?.mode);
   const canReveal = !!(withKey as Item & { key?: unknown }).key;
   return (
     <div className="ln-ot-review__body">
       <ActivityView item={withKey} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={canReveal} bigText={settings.bigText} />
+      {!canReveal ? <SpellingNote words={spelling?.words} /> : null}
       {!canReveal ? <p className="k-muted">Thầy/cô chưa cho xem đáp án của bài này.</p> : null}
       {canReveal && item.explanation ? <p className="ln-ot-review__expl"><Icon name="hint" size={18} /> {item.explanation}</p> : null}
     </div>

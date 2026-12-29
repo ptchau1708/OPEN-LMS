@@ -5,12 +5,13 @@
  */
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import {
-  defaultMinutes, defaultPassScore, ONTHI_STYLES, SUBJECTS, type Grade, type Item, type OnThiStyle, type SubjectId,
+  defaultMinutes, defaultPassScore, ONTHI_STYLES, SUBJECTS, type Grade, type Item, type OnThiStyle, type SpellingMode, type SubjectId,
 } from '@openedu/contracts';
 import { onThiKeys, useDataSource, useOnThiService, useOnThiSets, validateSet } from '@openedu/data';
 import type { DraftItem } from '@openedu/data/import';
 import { useQueryClient } from '@tanstack/react-query';
 import { Btn, Dialog, ErrorNote, Field, Loading } from '../../components/common';
+import { SpellingPick } from '../../components/SpellingPick';
 import { SubjectOptions } from '../../components/SubjectOptions';
 import { GRADES } from '../../lib/focusGrade';
 import { typeLabel } from '../../lib/format';
@@ -26,7 +27,7 @@ interface FileRow {
   /** Đã tạo xong bài luyện. */
   setId?: string;
 }
-interface Options { lockOrder: boolean; showBoard: boolean; revealAnswers: boolean; published: boolean }
+interface Options { lockOrder: boolean; showBoard: boolean; revealAnswers: boolean; published: boolean; spelling?: SpellingMode }
 export interface CreatedSets { ids: string[]; style: OnThiStyle; grade: Grade }
 
 /** Chọn cả thư mục: trình duyệt trên máy tính mới có. */
@@ -145,6 +146,7 @@ export function WordImportDialog({ onClose, style: style0, grade: grade0, onCrea
       style, title: r.title.trim(), grade: r.ready[0].item.grade, subject: r.ready[0].item.subject, itemIds: r.ready.map((d) => saved.current.get(d.rowId)!),
       minutes: r.minutes, points: r.points, passScore: r.passScore, position,
       lockOrder: opts.lockOrder, showBoard: opts.showBoard, revealAnswers: opts.revealAnswers, status: opts.published ? 'published' : 'draft',
+      ...(opts.spelling && r.ready[0].item.subject === 'tieng-viet' ? { spelling: opts.spelling } : {}),
     });
     return set.id;
   };
@@ -179,7 +181,7 @@ export function WordImportDialog({ onClose, style: style0, grade: grade0, onCrea
   const count = todo.reduce((n, r) => n + r.ready.length, 0);
   const foot = busy ?? (one ? `${one.ready.length}/${one.drafts.length} câu sẵn sàng.`
     : rows.length ? `${made.length ? `Đã tạo ${made.length} bài. ` : ''}${todo.length}/${rows.length} tệp sẵn sàng.` : 'Mỗi tệp Word là một bài luyện.');
-  const flag = (k: keyof Options, text: string) => (
+  const flag = (k: Exclude<keyof Options, 'spelling'>, text: string) => (
     <label className="tc-check"><input type="checkbox" checked={opts[k]} disabled={!!busy} onChange={(e) => setOpts({ ...opts, [k]: e.target.checked })} /> {text}</label>
   );
   return (
@@ -255,6 +257,9 @@ export function WordImportDialog({ onClose, style: style0, grade: grade0, onCrea
                 {flag('lockOrder', 'Khóa theo thứ tự: học sinh phải đạt bài trước mới mở bài này')}
                 {flag('showBoard', 'Hiện bảng xếp hạng (10 bạn đầu và vị trí của em)')}
                 {flag('revealAnswers', 'Cho xem đáp án và giải thích khi xem lại bài')}
+                {rows.some((r) => r.ready[0]?.item.subject === 'tieng-viet') ? (
+                  <SpellingPick value={opts.spelling} onChange={(spelling) => setOpts((o) => ({ ...o, spelling }))} items={rows.flatMap((r) => r.ready.map((d) => d.item as Item)).filter((i) => i.subject === 'tieng-viet')} />
+                ) : null}
               </div>
             </>
           )}

@@ -57,6 +57,8 @@ export function buildCsp(env, opts = {}) {
   if (supa) connect.push(supa, supa.replace(/^http/, 'ws'), 'https://*.r2.cloudflarestorage.com');
   if (relay) connect.push(relay, relay.replace(/^http/, 'ws'));
   if (content) connect.push(content);
+  // App học sinh: đọc bản ghi âm vừa thu trên máy em để gửi lên kho của trường (packages/data/src/lessonWorks.ts).
+  if (opts.app === 'learner') connect.push('blob:');
   // Demo không có dữ liệu thật: mở để relay / origin nội dung trong mạng lớp (http://192.168.x.x) chạy được.
   if (demo) connect.push('ws:', 'wss:', 'http:', 'https:');
   // Google Classroom (docs/CAU_NOI_VNEDU_CLASSROOM.md): chỉ app giáo viên, chỉ khi có VITE_GOOGLE_CLIENT_ID.

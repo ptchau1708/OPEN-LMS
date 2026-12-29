@@ -60,21 +60,22 @@ test('Giao bài: sửa tên, hạn nộp; xoá bài đã giao', async ({ page })
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
   await spaGo(page, '/giao-bai');
-  const card = page.locator('.tc-assigncard').first();
+  const card = page.getByTestId('given-row').filter({ hasText: 'Phân số' });
   await expect(card).toBeVisible();
-  const before = await page.locator('.tc-assigncard').count();
+  const before = await page.getByTestId('given-row').count();
+  await card.getByTestId('given-more').click();
   await card.getByTestId('assign-edit').click();
   const dlg = page.getByRole('dialog', { name: 'Sửa bài đã giao' });
   await dlg.getByLabel('Tên hiển thị cho HS').fill('Bài đã sửa tên');
   await dlg.getByLabel('Hạn nộp', { exact: true }).fill('2030-01-15T20:00');
   await dlg.getByTestId('assign-edit-save').click();
   await expect(page.getByText('Đã sửa “Bài đã sửa tên”.')).toBeVisible();
-  const edited = page.locator('.tc-assigncard').filter({ hasText: 'Bài đã sửa tên' });
+  const edited = page.getByTestId('given-row').filter({ hasText: 'Bài đã sửa tên' });
   await expect(edited).toContainText('Hạn 20:00 · 15-01');
   await edited.getByTestId('assign-delete').click();
   await edited.getByRole('button', { name: 'Xóa' }).click();
-  await expect(page.locator('.tc-assigncard')).toHaveCount(before - 1);
-  await expect(page.locator('.tc-assigncard').filter({ hasText: 'Bài đã sửa tên' })).toHaveCount(0);
+  await expect(page.getByTestId('given-row')).toHaveCount(before - 1);
+  await expect(page.getByTestId('given-row').filter({ hasText: 'Bài đã sửa tên' })).toHaveCount(0);
   w.expectClean();
 });
 

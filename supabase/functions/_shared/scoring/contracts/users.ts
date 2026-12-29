@@ -182,7 +182,8 @@ export interface LearningEvent {
   id: string;
   userId: string;
   verb: LearningVerb;
-  objectType: 'slide' | 'item' | 'lesson' | 'package' | 'live' | 'arena' | 'remediation' | 'work' | 'exam' | 'external';
+  /** 'qpack' / 'onthi' (verb 'completed'): em nộp một lần làm gói câu hỏi, bài đọc / bài ôn thi (SQL 53). */
+  objectType: 'slide' | 'item' | 'lesson' | 'package' | 'live' | 'arena' | 'remediation' | 'work' | 'exam' | 'external' | 'qpack' | 'onthi';
   objectId: string;
   lessonId?: string;
   assignmentId?: string;
@@ -200,6 +201,10 @@ export interface LearningEvent {
   result?: {
     correct?: boolean;
     score?: number;
+    /** false: câu không chấm (vẽ, ghi âm, viết, bình chọn). */
+    graded?: boolean;
+    /** Câu trả lời trong lần làm gói câu hỏi / bài ôn thi. */
+    source?: 'qpack' | 'onthi';
     durationMs?: number;
     response?: unknown;
     skills?: string[];

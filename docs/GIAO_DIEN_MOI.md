@@ -55,7 +55,7 @@ Triển khai: chạy `25_linh-vat-moi.sql` trong SQL Editor (thêm 4 dòng vào 
 - **Nguyên tắc**: các mục trên thanh bên đứng yên và vừa một màn hình. Mở nhóm không đẩy mục khác đi chỗ khác.
 - Từ trên xuống: tên trường và chuông · Tìm nhanh · **Tổng quan** · **Hay dùng** (mục đã ghim, có màu) · **Tất cả mục** (mỗi nhóm một dòng, biểu tượng xám) · tài khoản và nút thu gọn.
 - **Bấm một nhóm** thì mở bảng bên cạnh: biểu tượng, tên, một dòng giải thích (`desc` trong `NAV`), số việc, ngôi sao ghim. Chỉ mở khi bấm, không mở khi rê chuột. Đóng: bấm ra ngoài, Esc, ×, hoặc chọn mục.
-- **Ghim**: ngôi sao trong bảng; trên thanh bên thì rê chuột vào mục đã ghim. Tối đa 8 mục, mục đã ghim vẫn còn trong nhóm. Ghim sẵn: Giao bài, Chấm bài, Điểm danh, Phụ huynh, Trực tiếp.
+- **Ghim**: ngôi sao trong bảng; trên thanh bên thì rê chuột vào mục đã ghim. Tối đa 8 mục, mục đã ghim vẫn còn trong nhóm. Ghim sẵn: Giao bài & kết quả, Chấm bài, Điểm danh, Phụ huynh, Trực tiếp.
 - **Gợi ý ghim** (`lib/navUse.ts`): mục chưa ghim mà mở khoảng 5 đến 7 lần trong hai tuần thì có lời hỏi ở cuối thanh bên. Bấm *Không cần* thì thôi hẳn. Số lần mở chỉ nằm trên máy, theo từng tài khoản (`tc-nav:<id>`).
 - **Bàn phím**: ↑ ↓ đi giữa các mục, → mở bảng, ← hoặc Esc đóng và về lại nhóm.
 - **Thu gọn** (nút góc dưới hoặc **Ctrl+\**): còn dải biểu tượng 64px, rê chuột hoặc Tab tới thì hiện tên mục, bấm nhóm vẫn mở bảng. Máy nhớ lựa chọn; chưa chọn thì màn hẹp dưới 1100px tự thu gọn. Trình soạn bài giảng luôn thu gọn.
@@ -81,7 +81,7 @@ Ngay dưới lời chào, gộp cho mọi lớp của thầy/cô:
 - lớp chưa điểm danh hôm nay (thứ Hai – thứ Sáu) → Điểm danh;
 - tin nhắn phụ huynh chưa đọc → Phụ huynh / Tin nhắn;
 - mục chờ duyệt để gửi phụ huynh → Phụ huynh / Chờ duyệt;
-- bài giao hết hạn trong 2 ngày → Báo cáo bài giao.
+- bài giao hết hạn trong 2 ngày → Giao bài & kết quả, mục Đang giao, xếp hạn gần trước.
 
 Mỗi việc là một ô bấm tới đúng chỗ cần làm; việc đã ổn gom thành một dòng "Đã ổn: …". Dạy nhiều lớp thì ô ghi số theo từng lớp.
 Chưa chạy SQL 23 thì phần tin nhắn / chờ duyệt phụ huynh tính là 0, các phần khác vẫn chạy.

@@ -24,7 +24,7 @@ const KIND_ICON: Record<Task['kind'], IconName> = { lesson: 'book', practice: 'p
 export function openTask(t: Task, nav: (p: string) => void) {
   sfx.tap();
   if (t.kind === 'lesson') nav(`/bai/${t.targetId}${t.assignmentId ? `?giao=${encodeURIComponent(t.assignmentId)}` : ''}`);
-  else if (t.kind === 'package') nav(`/goi/${t.targetId}`);
+  else if (t.kind === 'package') nav(`/goi/${t.targetId}${t.assignmentId ? `?giao=${encodeURIComponent(t.assignmentId)}` : ''}`);
   else if (t.kind === 'qpack') nav(`/goi-cau-hoi/${encodeURIComponent(t.assignmentId ?? t.targetId)}`);
   else if (isReviewTask(t)) nav(remPath(t.targetId));
   else nav('/choi/thap');

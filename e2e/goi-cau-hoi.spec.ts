@@ -53,8 +53,8 @@ test.describe('Gói câu hỏi — thầy/cô', () => {
     await shot(page, 'gv-goi-cau-hoi-tai-len');
     await page.getByTestId('qb-save').click();
     await page.getByTestId('qb-pack-assign').click();
-    await page.waitForURL(/\/giao-bai\?goi=/);
-    await expect(page.getByLabel('Chọn nội dung').locator('option:checked')).toContainText('Bài 12 — Chu vi và số thập phân');
+    await page.waitForURL(/\/giao-bai\/moi\?goi=/);
+    await expect(page.getByTestId('assign-target').filter({ has: page.locator('input:checked') })).toContainText('Bài 12 — Chu vi và số thập phân');
     // Cài đặt: 1 lần → "trước lần cuối" không chọn được; chọn 5 lần, có gợi ý, xem đáp án trước lần cuối.
     await page.getByRole('group', { name: 'Chọn số lần làm' }).getByRole('button', { name: '1 lần', exact: true }).click();
     await expect(page.getByTestId('qp-reveal').locator('option[value="before-last"]')).toHaveAttribute('disabled', '');
@@ -63,10 +63,12 @@ test.describe('Gói câu hỏi — thầy/cô', () => {
     await page.getByTestId('qp-minutes').fill('12');
     await shot(page, 'gv-goi-cau-hoi-giao');
     await page.getByTestId('assign-go').click();
-    await expect(page.getByText('Đã giao “Bài 12 — Chu vi và số thập phân”.')).toBeVisible();
-    const card = page.locator('.tc-assigncard').filter({ hasText: 'Bài 12 — Chu vi và số thập phân' });
+    await expect(page.getByText(/Đã giao “Bài 12 — Chu vi và số thập phân” cho lớp/)).toBeVisible();
+    await page.getByTestId('assign-see').click();
+    const card = page.getByTestId('given-row').filter({ hasText: 'Bài 12 — Chu vi và số thập phân' });
     await expect(card).toContainText('Gói câu hỏi');
-    await expect(card).toContainText('12 phút mỗi lần · 5 lần làm · có gợi ý · đáp án: trước lần làm cuối');
+    await card.getByTestId('given-open').click();
+    await expect(page.locator('.tc-pagehead')).toContainText('12 phút mỗi lần · 5 lần làm · có gợi ý · đáp án: trước lần làm cuối');
     // Gói nằm ở thẻ Gói câu hỏi, đang được giao → không xoá được.
     await spaGo(page, '/ngan-hang?xem=goi');
     const row = page.getByTestId('qp-row').filter({ hasText: 'Bài 12 — Chu vi và số thập phân' });
@@ -154,9 +156,10 @@ test.describe('Gói câu hỏi — thầy/cô', () => {
     const w = watchErrors(page);
     await teacherLogin(page, 'thayquang');
     await spaGo(page, '/giao-bai');
-    const card = page.locator('.tc-assigncard').filter({ hasText: 'Ôn tập số thập phân' });
-    await expect(card.getByTestId('qp-chips')).toContainText('Ngân');
-    await card.getByTestId('qp-track').click();
+    const card = page.getByTestId('given-row').filter({ hasText: 'Ôn tập số thập phân' });
+    await card.getByTestId('given-more').click();
+    await expect(card.getByTestId('given-kids')).toContainText('Ngân');
+    await card.getByTestId('given-open').click();
     await expect(page.getByRole('heading', { name: 'Ôn tập số thập phân' })).toBeVisible();
     const ngan = page.getByTestId('qp-progress').locator('tr').filter({ hasText: 'Ngân' });
     await expect(ngan).toContainText('2/3');

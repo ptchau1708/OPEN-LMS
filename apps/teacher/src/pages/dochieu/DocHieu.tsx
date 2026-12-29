@@ -223,14 +223,14 @@ export default function DocHieu() {
       {sharing ? <ShareDialog kind="bai-doc" title={`Chia sẻ bài đọc “${sharing.title}”`} rows={[{ id: sharing.id, owner: bankOwnerOf(sharing), shared: sharing.shared }]} onClose={() => setSharing(null)} onDone={(text) => { setSharing(null); setToast(text); }} /> : null}
       {edit ? <PassageEditor passage={edit === 'new' ? null : edit} defaultGrade={(grade || focus) as Grade} onClose={() => setEdit(null)} onSaved={(p) => { setEdit(null); setToast(`Đã lưu bài đọc “${p.title}” (${p.itemIds.length} câu hỏi).`); }} /> : null}
       {view ? <PreviewDialog passage={view} onClose={() => setView(null)} /> : null}
-      {pack ? <PackFromPassage passage={pack} onClose={() => setPack(null)} onSaved={(p, then) => { setPack(null); if (then === 'assign') nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); else setToast(`Đã tạo gói “${p.title}”. Giao ở trang Giao bài → Gói câu hỏi.`); }} /> : null}
+      {pack ? <PackFromPassage passage={pack} onClose={() => setPack(null)} onSaved={(p, then) => { setPack(null); if (then === 'assign') nav(`/giao-bai/moi?goi=${encodeURIComponent(p.id)}`); else setToast(`Đã tạo gói “${p.title}”. Giao ở trang Giao bài → Gói câu hỏi.`); }} /> : null}
       <QuickAddDialog
         mode="dochieu"
         open={upload}
         onClose={() => setUpload(false)}
         initial={{ subject: 'tieng-viet', ...(grade ? { grade } : {}) }}
         onSaved={(n, ps) => n > 0 && setToast(`Đã lưu ${n} câu hỏi đọc hiểu${ps.length ? ` và ${ps.length} gói câu hỏi` : ''}.`)}
-        onAssignPack={(p) => { setUpload(false); nav(`/giao-bai?goi=${encodeURIComponent(p.id)}`); }}
+        onAssignPack={(p) => { setUpload(false); nav(`/giao-bai/moi?goi=${encodeURIComponent(p.id)}`); }}
       />
     </div>
   );

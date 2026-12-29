@@ -6,7 +6,7 @@
  * Giao gói cho lớp / từng em ở trang Giao bài (Assignment.targetType 'qpack'), kèm cài đặt: thời gian mỗi lần làm,
  * số lần làm, cho xem gợi ý, khi nào cho xem đáp án + lời giải. HS làm hết rồi nộp; máy chủ chấm, thang 10.
  */
-import type { AnyResponse, Grade, Item, ItemType } from './items.ts';
+import type { AnyResponse, Grade, Item, ItemType, SpellingMode, SpellingResult } from './items.ts';
 import type { SubjectId } from './subjects.ts';
 import type { StudentPackResult } from './profile.ts';
 import type { PassageEvidence, ReadingSkillStat } from './dochieu.ts';
@@ -63,6 +63,8 @@ export interface QPackSettings {
   /** Cho bấm "Gợi ý" (hướng dẫn cách làm, không có đáp án) khi làm bài. */
   showHints: boolean;
   reveal: QPackReveal;
+  /** Cách chấm chính tả cho mọi câu gõ chữ của gói; bỏ trống = theo cách chọn ở từng câu. */
+  spelling?: SpellingMode;
 }
 
 export const QPACK_DEFAULT_SETTINGS: QPackSettings = { timeLimitMin: 20, maxAttempts: 5, showHints: true, reveal: 'before-last' };
@@ -191,6 +193,7 @@ export interface QPackItemResult {
   autoFraction?: number;
   /** Nhận xét của thầy/cô cho câu này. */
   comment?: string;
+  spelling?: SpellingResult;
 }
 
 /** Thầy/cô chấm / sửa một câu: tỉ lệ điểm 0 · 0,25 · 0,5 · 0,75 · 1 (null = về kết quả máy chấm). */

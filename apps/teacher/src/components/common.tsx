@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
 import { navFor, tint } from '../lib/nav';
 import type { MascotId } from '@openedu/contracts';
@@ -170,13 +170,30 @@ export function FoldBtn({ open, onToggle, icon, children, testId }: { open: bool
   return <Btn icon={icon} className={cx('tc-fold__btn', open && 'is-open')} aria-expanded={open} onClick={onToggle} data-testid={testId}>{children}</Btn>;
 }
 
-export function PageHead({ title, sub, actions, icon, color }: { title: string; sub?: ReactNode; actions?: ReactNode; icon?: IconName; color?: string }) {
+/** Trang mở từ Giao bài & kết quả hoặc hồ sơ học sinh (state.from): nút về đúng chỗ đang xem. Đổi bộ lọc trên cùng trang làm mất state nên phải nhớ lại. */
+function useBack(): { to: string; label: string } | undefined {
+  const { pathname, state } = useLocation();
+  const kept = useRef<{ path: string; from: string } | null>(null);
+  const from = (state as { from?: unknown } | null)?.from;
+  if (typeof from === 'string' && /^\/(giao-bai|hoc-sinh)\b/.test(from)) kept.current = { path: pathname, from };
+  if (kept.current?.path !== pathname) return undefined;
+  const to = kept.current.from;
+  return { to, label: to.startsWith('/hoc-sinh') ? 'Hồ sơ học sinh' : to.includes('xem=bang') ? 'Bảng điểm' : 'Bài đã giao' };
+}
+export function BackLink({ back }: { back?: { to: string; label: string } }) {
+  const go = useBack() ?? back;
+  return go ? <Link to={go.to} className="tc-back" data-testid="page-back"><Icon name="back" size={16} />{go.label}</Link> : null;
+}
+
+export function PageHead({ title, sub, actions, icon, color, back }: { title: string; sub?: ReactNode; actions?: ReactNode; icon?: IconName; color?: string; /** Nút quay lại mặc định (mở từ Bài đã giao hay hồ sơ em thì về lại đó). */ back?: { to: string; label: string } }) {
   // Ô biểu tượng màu ở đầu trang: lấy theo mục thanh bên của trang đang xem (lib/nav.ts).
   const item = navFor(useLocation().pathname);
+
   const ic = icon ?? item?.icon;
   const c = color ?? item?.color;
   return (
     <header className="tc-pagehead">
+      <BackLink back={back} />
       <div className="tc-pagehead__title">
         {ic && c ? <span className="tc-pagehead__ico" aria-hidden="true" style={{ ['--c' as string]: c, ['--c-soft' as string]: tint(c, 0.14) } as CSSProperties}><Icon name={ic} size={22} /></span> : null}
         <div>

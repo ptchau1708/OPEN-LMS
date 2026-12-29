@@ -14,6 +14,7 @@ import type {
   ItemFilter,
   ItemPlace,
   LearningEvent,
+  LessonWorkFilter,
   Lesson,
   LessonFilter,
   LessonProgress,
@@ -508,6 +509,21 @@ export function useEvents(filter: { userId?: string; lessonId?: string; limit?: 
 }
 
 /** Hoạt động 14 ngày của lớp, đã đếm sẵn (Tổng quan). */
+/** Buổi trực tiếp đã dạy. */
+export function usePastLives() {
+  const ds = useDataSource();
+  return useQuery({ queryKey: ['past-lives'], queryFn: async () => (await ds.listPastLives?.()) ?? [], staleTime: 30_000 });
+}
+export function usePastLive(sessionId?: string) {
+  const ds = useDataSource();
+  return useQuery({ queryKey: ['past-live', sessionId], queryFn: async () => (await ds.getPastLive?.(sessionId as string)) ?? null, enabled: !!sessionId, staleTime: 30_000 });
+}
+/** Bài vẽ, ghi âm, viết, bình chọn các em nộp trong bài giảng. */
+export function useLessonWorks(filter: LessonWorkFilter | null) {
+  const ds = useDataSource();
+  return useQuery({ queryKey: ['lesson-works', filter], queryFn: async () => (await ds.listLessonWorks?.(filter!)) ?? [], enabled: !!filter, staleTime: 60_000 });
+}
+
 export function useClassActivity(classId?: string) {
   const ds = useDataSource();
   return useQuery({ queryKey: qk.classActivity(classId), queryFn: () => ds.getClassActivity(classId as string), enabled: !!classId });

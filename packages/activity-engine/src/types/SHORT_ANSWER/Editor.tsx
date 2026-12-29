@@ -1,4 +1,5 @@
 import { EdField, EdSection, Seg } from '../../shared/CommonFieldsEditor';
+import { SpellingField } from '../../shared/SpellingField';
 import { parseNumberCandidates } from '../../shared/text';
 import type { TypeEditorProps } from '../../shared/typeApi';
 
@@ -16,7 +17,11 @@ export function Editor({ item, onChange }: TypeEditorProps<'SHORT_ANSWER'>) {
     (Object.keys(next) as (keyof typeof next)[]).forEach((k) => { if (next[k] === undefined || next[k] === '') delete next[k]; });
     onChange({ ...item, payload: next });
   };
-  const setKey = (patch: Partial<typeof key>) => onChange({ ...item, key: { ...key, ...patch } });
+  const setKey = (patch: Partial<typeof key>) => {
+    const next = { ...key, ...patch };
+    if (!next.spelling) delete next.spelling;
+    onChange({ ...item, key: next });
+  };
   const badNumber = numeric && accepted.some((a) => a.trim() !== '' && parseNumberCandidates(a).length === 0);
 
   return (
@@ -57,7 +62,8 @@ export function Editor({ item, onChange }: TypeEditorProps<'SHORT_ANSWER'>) {
           onBlur={(e) => setKey({ accepted: splitAccepted(e.target.value) })}
         />
       </EdField>
-      {!numeric ? (
+      {!numeric ? <SpellingField subject={item.subject} value={key.spelling} onChange={(spelling) => setKey({ spelling })} /> : null}
+      {!numeric && !key.spelling ? (
         <label className="ae-ed-check">
           <input type="checkbox" checked={!!key.caseSensitive} onChange={(e) => setKey({ caseSensitive: e.target.checked || undefined })} />
           Phân biệt chữ hoa / chữ thường

@@ -323,7 +323,7 @@ test.describe('Đọc hiểu Đợt 2 — thầy/cô', () => {
     await page.getByLabel('Lớp', { exact: true }).selectOption('');
     await card.getByTestId('dh-assign').click();
     await page.getByTestId('qp-save-assign').click();
-    await page.waitForURL(/\/giao-bai\?goi=/);
+    await page.waitForURL(/\/giao-bai\/moi\?goi=/);
     await page.getByTestId('qp-minutes').fill('3');
     const warn = page.getByTestId('qp-time-warn');
     await expect(warn).toContainText('em đọc chậm cần khoảng');

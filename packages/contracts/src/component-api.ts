@@ -45,6 +45,8 @@ export interface SelfPacedPlayerProps {
   settings?: Partial<StudentSettings>;
   onProgress?: (p: { slideIndex: number; completedSlideIds: string[] }) => void;
   onAnswer?: (e: AnswerEvent) => void;
+  /** Em làm xong gói HTML5 ở một trang (score 0..1 khi gói có báo điểm). */
+  onPackage?: (e: { slideId: string; packageId: string; score?: number }) => void;
   /** Gọi khi xem tới slide cuối; app cộng thưởng và hiện màn chúc mừng. */
   onComplete?: (summary: { correct: number; total: number; stars: number }) => void;
   onExit?: () => void;
@@ -77,6 +79,8 @@ export interface PackageHostProps {
   /** Origin được phép gửi postMessage (origin nội dung). Mặc định lấy từ pkg.baseUrl. */
   allowedOrigin?: string;
   onResult?: (r: { score?: number; completed?: boolean; raw?: unknown }) => void;
+  /** Gói đã mở xong (hết màn chờ). */
+  onReady?: () => void;
   height?: number | string;
 }
 

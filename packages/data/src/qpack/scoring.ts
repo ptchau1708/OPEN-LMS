@@ -63,7 +63,7 @@ export function qpackGrade(x: {
     total += isGraded ? fraction * points : 0;
     out.push({
       itemId: id, type: it?.type ?? 'MCQ', answered, correct: ok || (!isGraded && answered), fraction, earned, points: isGraded ? r2(points) : 0,
-      ...(isManual && answered ? { pending: true } : {}),
+      ...(isManual && answered ? { pending: true } : {}), ...(res.spelling ? { spelling: res.spelling } : {}),
     });
   }
   return { score: r1(total), correct, wrong, skipped, pending, items: out };
@@ -84,7 +84,7 @@ export function applyItemGrades(items: QPackItemResult[], grades: Record<string,
     const g = grades[r.itemId];
     if (!g || r.points <= 0) return r;
     const isManualType = manualTypes(r.type);
-    const base: QPackItemResult = { itemId: r.itemId, type: r.type, answered: r.answered, correct: r.correct, fraction: r.fraction, earned: r.earned, points: r.points };
+    const base: QPackItemResult = { itemId: r.itemId, type: r.type, answered: r.answered, correct: r.correct, fraction: r.fraction, earned: r.earned, points: r.points, ...(r.spelling ? { spelling: r.spelling } : {}) };
     const auto = r.autoFraction ?? (isManualType ? 0 : r.fraction);
     if (g.fraction === null) {
       // Về kết quả máy chấm (câu viết thì về "chờ chấm").

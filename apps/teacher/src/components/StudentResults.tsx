@@ -73,7 +73,7 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
                       </td>
                       <td>{x.best !== undefined ? <b className={x.best >= 5 ? 'tc-res-ok' : 'tc-res-no'}>{sc(x.best)}</b> : '—'}</td>
                       <td className="tc-small">{x.last !== undefined ? <>{sc(x.last)}{x.lastAt ? <span className="tc-muted"> · {fmtDate(x.lastAt)}</span> : null}</> : '—'}</td>
-                      <td className="tc-noprint"><Link to={`/giao-bai/goi/${encodeURIComponent(x.assignmentId)}`}>{x.pending ? 'Chấm bài' : 'Xem bài'}</Link></td>
+                      <td className="tc-noprint"><Link to={`/giao-bai/goi/${encodeURIComponent(x.assignmentId)}?hs=${encodeURIComponent(studentId)}`} state={{ from: `/hoc-sinh/${studentId}` }}>{x.pending ? 'Chấm bài' : 'Xem bài'}</Link></td>
                     </tr>
                   );
                 })}
@@ -98,7 +98,7 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
                     </td>
                     <td>{x.score10 !== undefined ? <b className={x.score10 >= 5 ? 'tc-res-ok' : 'tc-res-no'}>{x.score10}</b> : x.score !== undefined ? <span className="tc-small">{sc(x.score)}/{sc(x.maxScore)}</span> : '—'}</td>
                     <td className="tc-small">{x.submittedAt ? fmtDateTime(x.submittedAt) : '—'}</td>
-                    <td className="tc-noprint"><Link to={`/de-kiem-tra/${encodeURIComponent(x.examId)}/ket-qua`}>{x.essayPending ? 'Chấm tự luận' : 'Kết quả'}</Link></td>
+                    <td className="tc-noprint"><Link to={`/de-kiem-tra/${encodeURIComponent(x.examId)}/ket-qua`} state={{ from: `/hoc-sinh/${studentId}` }}>{x.essayPending ? 'Chấm tự luận' : 'Kết quả'}</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -118,7 +118,7 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
                     <td>{x.attempts}</td>
                     <td><b>{fmtScore10(x.best)}</b><span className="tc-muted tc-small">/{fmtScore10(x.maxScore)}</span></td>
                     <td className="tc-small">{x.lastAt ? fmtDateTime(x.lastAt) : '—'}</td>
-                    <td className="tc-noprint"><Link to={x.assignmentId ? `/on-thi/giao/${encodeURIComponent(x.assignmentId)}` : `/on-thi/${encodeURIComponent(x.setId)}`}>Xem</Link></td>
+                    <td className="tc-noprint"><Link to={x.assignmentId ? `/on-thi/giao/${encodeURIComponent(x.assignmentId)}` : `/on-thi/${encodeURIComponent(x.setId)}`} state={{ from: `/hoc-sinh/${studentId}` }}>Xem</Link></td>
                   </tr>
                 ))}
               </tbody>

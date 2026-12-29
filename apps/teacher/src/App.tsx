@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import { CatalogGate, useCurrentUser, useEmbedOriginsSync, useMediaUploader } from '@openedu/data';
 import { setEmbedOrigins } from '@openedu/lesson-player';
 import { Layout } from './components/Layout';
@@ -15,9 +15,12 @@ const LessonEditor = lazy(() => import('./pages/editor/LessonEditor'));
 const ItemBank = lazy(() => import('./pages/ItemBank'));
 const DocHieu = lazy(() => import('./pages/dochieu/DocHieu'));
 const PassagePrint = lazy(() => import('./pages/dochieu/PassagePrint'));
-const Assign = lazy(() => import('./pages/Assign'));
+const GivenHome = lazy(() => import('./pages/assign/GivenHome'));
+const NewAssign = lazy(() => import('./pages/assign/NewAssign'));
+const AssignmentResult = lazy(() => import('./pages/assign/Result'));
 const Classes = lazy(() => import('./pages/Classes'));
 const LiveStart = lazy(() => import('./pages/LiveStart'));
+const PastLives = lazy(() => import('./pages/live/PastLives'));
 const LiveControl = lazy(() => import('./pages/LiveControl'));
 const PaperCards = lazy(() => import('./pages/live/PaperCards'));
 const DiscussList = lazy(() => import('./pages/discuss/DiscussList'));
@@ -63,7 +66,6 @@ const BridgePage = lazy(() => import('./pages/bridge/BridgePage'));
 const ClassPages = lazy(() => import('./pages/pages/ClassPages'));
 const TeacherLtiAuth = lazy(() => import('./pages/pages/LtiAuth'));
 const BehaviorStats = lazy(() => import('./pages/assess/BehaviorStats'));
-const AssignReport = lazy(() => import('./pages/assign/report'));
 const ChangePassword = lazy(() => import('./pages/Password'));
 const ArenaHome = lazy(() => import('./pages/arena/ArenaHome'));
 const CupDetail = lazy(() => import('./pages/arena/CupDetail'));
@@ -109,7 +111,9 @@ export function App() {
         <Route path="ngan-hang" element={<Suspense fallback={<Loading />}><ItemBank /></Suspense>} />
         <Route path="doc-hieu" element={<Suspense fallback={<Loading />}><DocHieu /></Suspense>} />
         <Route path="doc-hieu/:id/in" element={<Suspense fallback={<Loading />}><PassagePrint /></Suspense>} />
-        <Route path="giao-bai" element={<Suspense fallback={<Loading />}><Assign user={user} /></Suspense>} />
+        <Route path="giao-bai" element={<Suspense fallback={<Loading />}><GivenHome user={user} /></Suspense>} />
+        <Route path="giao-bai/moi" element={<Suspense fallback={<Loading />}><NewAssign user={user} /></Suspense>} />
+        <Route path="giao-bai/xem/:id" element={<Suspense fallback={<Loading />}><AssignmentResult user={user} /></Suspense>} />
         <Route path="giao-bai/goi/:id" element={<Suspense fallback={<Loading />}><QPackAssignTrack user={user} /></Suspense>} />
         <Route path="lop" element={<Suspense fallback={<Loading />}><Classes user={user} /></Suspense>} />
         <Route path="kien-thuc" element={<Suspense fallback={<Loading />}><KnowledgeRedirect user={user} /></Suspense>} />
@@ -129,6 +133,8 @@ export function App() {
         <Route path="thao-luan/:id" element={<Suspense fallback={<Loading />}><DiscussBoard user={user} /></Suspense>} />
         <Route path="nop-bai" element={<Suspense fallback={<Loading />}><NopBai user={user} /></Suspense>} />
         <Route path="nop-bai/:id" element={<Suspense fallback={<Loading />}><HopNopBai user={user} /></Suspense>} />
+        <Route path="truc-tiep/da-day" element={<Suspense fallback={<Loading />}><PastLives user={user} /></Suspense>} />
+        <Route path="truc-tiep/da-day/:sessionId" element={<Suspense fallback={<Loading />}><PastLives user={user} /></Suspense>} />
         <Route path="truc-tiep/the-giay" element={<Suspense fallback={<Loading />}><PaperCards user={user} /></Suspense>} />
         <Route path="truc-tiep/:sessionId" element={<Suspense fallback={<Loading />}><LiveControl user={user} /></Suspense>} />
         <Route path="bai-viet" element={<Suspense fallback={<Loading />}><WorkTasks user={user} /></Suspense>} />
@@ -154,7 +160,7 @@ export function App() {
         <Route path="thong-bao" element={<Suspense fallback={<Loading />}><NotifySettings /></Suspense>} />
         <Route path="cai-dat" element={<Suspense fallback={<Loading />}><PersonalSettings /></Suspense>} />
         <Route path="thi-dua/thong-ke" element={<Suspense fallback={<Loading />}><BehaviorStats user={user} /></Suspense>} />
-        <Route path="bao-cao-bai-giao" element={<Suspense fallback={<Loading />}><AssignReport user={user} /></Suspense>} />
+        <Route path="bao-cao-bai-giao" element={<OldReport />} />
         <Route path="doi-mat-khau" element={<Suspense fallback={<Loading />}><ChangePassword /></Suspense>} />
         <Route path="trang-hoc" element={<Suspense fallback={<Loading />}><ClassPages user={user} /></Suspense>} />
         <Route path="ung-dung-cua-toi" element={user.role === 'admin' ? <Navigate to="/quan-tri/ung-dung" replace /> : <Suspense fallback={<Loading />}><ConnectApps mine /></Suspense>} />
@@ -178,6 +184,13 @@ export function App() {
     </MediaUploadProvider>
     </CatalogGate>
   );
+}
+
+/** Địa chỉ cũ của Báo cáo bài giao: giờ là mục Bảng điểm trong Giao bài & kết quả. */
+function OldReport() {
+  const n = new URLSearchParams(useLocation().search);
+  n.set('xem', 'bang');
+  return <Navigate to={`/giao-bai?${n.toString()}`} replace />;
 }
 
 /** GV mở địa chỉ của quản trị (vd bấm link được gửi): nói rõ thay vì lặng lẽ đưa về Tổng quan. */

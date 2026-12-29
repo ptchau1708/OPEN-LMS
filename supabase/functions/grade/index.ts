@@ -150,7 +150,7 @@ function safeScore(item: Item, response: AnyResponse): ScoreResult {
   try {
     const r = scoreItem(item, response);
     const score = Number.isFinite(r.score) ? Math.min(1, Math.max(0, r.score)) : 0;
-    return { graded: !!r.graded, correct: !!r.graded && !!r.correct, score, parts: r.parts };
+    return { graded: !!r.graded, correct: !!r.graded && !!r.correct, score, parts: r.parts, ...(r.spelling ? { spelling: r.spelling } : {}) };
   } catch (e) {
     // Câu trả lời sai định dạng không được làm sập hàm: coi như chưa đúng.
     console.warn('score error', item.id, e);
@@ -308,6 +308,7 @@ serveJson(async (req) => {
     score: result.score,
     graded: result.graded,
     ...(result.parts ? { parts: result.parts } : {}),
+    ...(result.spelling ? { spelling: result.spelling } : {}),
     starsAwarded: rec.starsAwarded ?? 0,
     wallet: rec.wallet,
     newlyUnlocked: rec.newlyUnlocked ?? [],

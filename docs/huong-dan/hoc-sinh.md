@@ -54,7 +54,10 @@
 - **Bảng câu** để nhảy qua lại giữa các câu. Nút **Gợi ý** (nếu thầy/cô cho) nhắc cách làm.
 - Nộp xong em thấy **điểm thang 10**. Còn lượt làm thì bấm **Sửa N câu chưa đúng**: các câu đúng được giữ, em chỉ làm lại
   câu sai. Thầy/cô cho xem thì có **đáp án và lời giải** để em học.
+- Câu gõ chữ mà thấy **Sai chính tả**: em hiểu đúng rồi, chỉ viết chưa đúng. Xem chữ gạch chân rồi viết lại nhé.
 - Câu **Trả lời viết** em gõ câu trả lời; thầy/cô chấm sau, em thấy điểm và lời nhận xét khi xem lại bài.
+
+**Bài chơi** (trò chơi tương tác): chơi xong máy tự ghi kết quả. Nếu máy chưa ghi, em bấm **Em làm xong rồi** ở dưới trò chơi.
 
 <br clear="right">
 

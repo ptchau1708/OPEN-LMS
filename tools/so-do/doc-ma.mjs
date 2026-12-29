@@ -24,7 +24,7 @@ function docRoute(app) {
   const kq = [];
   for (const m of t.matchAll(/<Route (index|path="([^"]+)") element=\{(.*)\} \/>/g)) {
     const p = m[1] === 'index' ? '/' : `/${m[2].replace(/^\//, '')}`;
-    if (p === '/*') continue;
+    if (p === '/*' || /^<Old/.test(m[3])) continue; // <Old… />: địa chỉ cũ, chỉ chuyển sang trang mới
     const c = [...m[3].matchAll(/<(\w+)/g)].map((x) => x[1]).filter((x) => ma.get(x) && !['Loading', 'Layout'].includes(x));
     kq.push({ app, path: p, file: c.length ? ma.get(c.at(-1)) : null });
   }

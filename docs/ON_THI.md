@@ -26,7 +26,7 @@ Bảng xếp hạng: lần làm tốt nhất của mỗi em, xếp theo **điể
 1. **Tải tệp Word mẫu** (theo kiểu đang chọn): `mau-on-thi-trang-nguyen.docx` hoặc `mau-on-thi-vioedu.docx`. Mỗi tệp là **một bài luyện**.
 2. Soạn câu theo đúng cách viết trong mẫu (mỗi câu "Câu N:" + "Dạng: …"), ghi "Môn:", "Lớp:" một lần ở đầu tệp.
 3. **Tạo bài từ tệp Word** → chọn tệp (một, nhiều tệp, hoặc cả thư mục trên máy tính; mỗi tệp một bài) → soát từng câu (Sẵn sàng / Thiếu đáp án / Cần sửa) → đặt tên, thời gian, điểm mỗi câu, mức đạt, khóa thứ tự, bảng xếp hạng, cho xem đáp án → *Tạo bài luyện*. Câu được lưu vào Ngân hàng câu hỏi (nhãn `onthi:tn` / `onthi:vio`) theo đúng thứ tự trong tệp.
-4. **Kết quả**: học sinh cả khối (người tạo bài / quản trị) hoặc lớp mình dạy; tỉ lệ đúng theo câu (tô cam 3 câu nhiều em sai nhất). *Sửa bài luyện*: đổi cài đặt, sắp xếp / bỏ câu, thêm câu từ ngân hàng, lưu nháp.
+4. **Kết quả**: học sinh cả khối (người tạo bài / quản trị) hoặc lớp mình dạy; tỉ lệ đúng theo câu (tô cam 3 câu nhiều em sai nhất). *Sửa bài luyện*: đổi cài đặt, chọn cách **chấm chính tả** ([CHINH_TA.md](CHINH_TA.md)), sắp xếp / bỏ câu, thêm câu từ ngân hàng, lưu nháp.
 
 ### Cách viết các dạng mới trong tệp Word
 
@@ -91,7 +91,7 @@ Chỉ tính các lần làm **thuộc bài giao** (lần làm tự luyện khôn
 
 **Nhắc hạn tự động** (19:00 hằng ngày, cùng lần nhắc bài giảng): bài ôn thi hết hạn (theo hạn của từng em) trước hết ngày mai mà em chưa xong mọi vòng → nhắc HS và phụ huynh, mỗi em một lần cho mỗi hạn.
 
-Trang *Giao bài* chung có dòng chỉ sang *Ôn thi → Giao bài ôn*.
+Trang *Giao bài mới* có ô *Ôn thi* mở thẳng hộp này. Bài ôn đã giao nằm chung trong *Giao bài & kết quả*.
 
 Quy tắc mở vòng có hai bản giống nhau: TS `assignProgress` (`packages/data/src/onthi/scoring.ts`, dùng ở demo; nhận `dueExt` = hạn riêng) và SQL `v2._onthi_asg_state` (SQL 32: `v2._onthi_due_of`).
 
@@ -106,6 +106,8 @@ SQL 32 — `supabase/migrations/20261207000001_v2_on_thi_nhac.sql`:
 
 - Câu chưa làm xong (`isComplete` = false) tính là **bỏ qua**, không tính là sai.
 - Mỗi câu: cả-hoặc-không (`correct ? points : 0`). Riêng kiểu VioEdu + Đúng – Sai nhiều ý: `score × points`.
+- Bài luyện Tiếng Việt chọn cách chấm chính tả thì câu gõ chữ chỉ sai chính tả được nửa điểm hoặc trọn điểm theo cách đã chọn.
+- Nộp xong, kết quả từng câu ghi vào `learning_events` (SQL 53) để tính vào Kiến thức, Tổng quan, báo cáo trường.
 - Thời gian làm bài = lúc nộp (tối đa hạn giờ) − lúc bắt đầu, theo giờ máy chủ.
 
 ## Dữ liệu (SQL 26 — `supabase/migrations/20261129000001_v2_on_thi.sql`)
@@ -127,7 +129,7 @@ SQL 27 — `supabase/migrations/20261130000001_v2_on_thi_giao.sql`:
 
 ## Triển khai
 
-1. Chạy `supabase-sql/26_on-thi.sql`, `supabase-sql/27_giao-bai-on-thi.sql` rồi `supabase-sql/32_on-thi-nhac-gia-han.sql` trong SQL Editor của Supabase.
+1. Chạy `supabase-sql/26_on-thi.sql`, `supabase-sql/27_giao-bai-on-thi.sql` rồi `supabase-sql/32_on-thi-nhac-gia-han.sql` trong SQL Editor của Supabase. Chấm chính tả: SQL 53 `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`.
 2. Chạy `trien-khai-ham.bat` (hàm `grade` có action mới và mã chấm dạng mới; các hàm khác dùng chung `_shared/scoring`). Tệp đã có `--yes` vì Supabase CLI mới hỏi xác nhận trước khi triển khai.
 3. Chạy `day-len-github.bat`, rồi Ctrl+Shift+R trên app.
 

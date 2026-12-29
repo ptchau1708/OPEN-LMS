@@ -24,7 +24,7 @@ export function openPath(kind: ContentKind, id: string): string {
     case 'de': return `/de-kiem-tra/${x}/ket-qua`;
     case 'tieu-chi': return '/rubric';
     case 'nhan-xet': return '/tt27';
-    case 'bai-giao': return '/bao-cao-bai-giao';
+    case 'bai-giao': return '/giao-bai';
     case 'bai-viet': return '/bai-viet';
     case 'trang-hoc': return '/trang-hoc';
     case 'thao-luan': return `/thao-luan/${x}`;

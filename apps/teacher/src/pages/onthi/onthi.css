@@ -6,6 +6,7 @@
 .ot-right { text-align: right; }
 .ot-endrow { justify-content: flex-end; }
 .ot-pad { padding-left: 16px; padding-right: 16px; }
+.tc-card--flush > .ot-pad:first-child { padding-top: 12px; margin-bottom: 8px; }
 .ot-h2 { margin: 0; font-size: 16px; }
 .ot-stats { gap: 6px; flex-wrap: wrap; }
 .ot-foot { margin-right: auto; }

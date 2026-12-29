@@ -9,7 +9,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { readingSetup, type Item, type Passage, type QPackItemResult, type QPackResult, type QPackState } from '@openedu/contracts';
 import { fmtScore10, useItemsByIds, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackResult, useQPackState, useSaveRead } from '@openedu/data';
-import { ActivityView } from '@openedu/activity-engine';
+import { ActivityView, SpellingNote, withSpelling } from '@openedu/activity-engine';
 import { assistFromSetup, EvidenceView, PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
@@ -96,7 +96,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
           const pgHead = pg && passageOf.get(list[li - 1]?.itemId ?? '')?.id !== pg.id;
           const it = itemsQ.data?.[x.itemId];
           const isOpen = open === x.itemId;
-          const state = x.pending ? 'Chờ thầy/cô chấm' : x.correct ? 'Đúng' : !x.answered && !x.manual ? 'Bỏ trống' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
+          const state = x.pending ? 'Chờ thầy/cô chấm' : x.correct ? 'Đúng' : !x.answered && !x.manual ? 'Bỏ trống' : x.spelling?.only && !x.manual ? 'Sai chính tả' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
           return (
             <Fragment key={x.itemId}>
             {pgHead && pg ? (
@@ -161,7 +161,7 @@ function ReviewItem({ item, r, showHint, res, passage }: { item: Item; r: QPackR
   const { key: _k, explanation: _e, ...rest } = item as Item & { key?: unknown };
   void _k; void _e;
   const key = r.canReveal ? r.keys?.[item.id] : undefined;
-  const shown = (key !== undefined && key !== null ? { ...rest, key } : rest) as Item;
+  const shown = withSpelling((key !== undefined && key !== null ? { ...rest, key } : rest) as Item, res.spelling?.mode);
   const expl = r.canReveal ? r.explanations?.[item.id] : undefined;
   const hint = showHint ? item.hint?.trim() : '';
   // bằng chứng: có câu trích khi được xem đáp án; không thì chỉ số đoạn (khi bài cho xem gợi ý)
@@ -169,6 +169,7 @@ function ReviewItem({ item, r, showHint, res, passage }: { item: Item; r: QPackR
   return (
     <div className="ln-ot-review__body">
       <ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} />
+      {shown.key ? null : <SpellingNote words={res.spelling?.words} />}
       {res.pending ? <p className="ln-qp-pend"><Icon name="clock" size={18} /> Thầy/cô sẽ đọc và chấm câu này.</p> : null}
       {res.comment ? <div className="ln-qp-cmt" data-testid="qp-comment"><b>Thầy/cô nhận xét</b><p>{res.comment}</p></div> : null}
       {hint ? <p className="ln-qp-hint"><Icon name="hint" size={18} /> <span><b>Gợi ý cách làm:</b> {hint}</span></p> : null}

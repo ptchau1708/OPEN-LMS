@@ -77,7 +77,7 @@ test('học sinh lên hạng → mặc đồ cao cấp, đổi màu, đặt tên
   const up = page.getByTestId('rank-up');
   // Có thể còn màn chúc mừng khác xếp trước; đóng lần lượt.
   await expect(async () => {
-    if (!(await up.isVisible())) await page.getByRole('dialog').getByRole('button').last().click({ timeout: 500 });
+    if (!(await up.isVisible())) await page.locator('[role=dialog]:not([data-testid=rank-up])').getByRole('button').last().click({ timeout: 500 }).catch(() => undefined);
     await expect(up).toBeVisible({ timeout: 700 });
   }).toPass({ timeout: 15000 });
   await expect(up).toContainText('Lên hạng Vàng');

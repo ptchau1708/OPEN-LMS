@@ -181,7 +181,7 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (cần SQL 44). Mặc định
 - **Học sinh cả trường**: **Tắt** ở đây thì mọi lớp đều tắt, GVCN không tự mở lại được.
 - **Giáo viên**: mỗi mục chọn *Mọi giáo viên*, *Một số…* hoặc *Tắt* (tự thêm ứng dụng, trợ giúp AI, đề kiểm tra, phụ huynh…).
 
-Tổng quan, Lớp học, Giao bài, Chấm bài, Cài đặt luôn mở với giáo viên; quản trị luôn dùng được mọi mục. Chi tiết: `docs/PHAN_QUYEN.md`.
+Tổng quan, Lớp học, Giao bài & kết quả, Chấm bài, Cài đặt luôn mở với giáo viên; quản trị luôn dùng được mọi mục. Chi tiết: `docs/PHAN_QUYEN.md`.
 
 ### Hạn mức AI
 Đặt ở **Cài đặt trường → Hạn mức AI mỗi ngày** (cần SQL 52): soạn câu hỏi, chấm bài, học sinh tự nhờ AI chấm, gợi ý, lời động viên, giọng đọc.
@@ -284,6 +284,7 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Trang Sơ đồ lớp báo cần SQL 50 | Chạy `supabase/migrations/20261229000001_v2_so_do_lop.sql` trong SQL Editor (`docs/SO_DO_LOP.md`) |
 | Nút Rút lại ở trang Giao bài báo cần SQL 51 | Chạy `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
 | Cài đặt trường, Mẫu dùng chung báo cần SQL 52 | Chạy `supabase/migrations/20261230000001_v2_mo_them_cai_dat.sql` trong SQL Editor (`docs/QUAN_TRI.md`) |
+| Chọn *Chấm chính tả* mà kết quả vẫn chấm như cũ; Tổng quan không đếm gói câu hỏi, bài đọc; không xem được bài vẽ, ghi âm của em | Chạy **SQL 53** `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql` rồi `trien-khai-ham.bat` (`docs/CHINH_TA.md`, `docs/BAO_CAO_BAI_GIAO.md`) |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
 | Nút Chia sẻ câu hỏi, gói báo cần SQL 45 | Chạy `supabase/migrations/20261226000001_v2_chia_se_cau_hoi.sql` trong SQL Editor (`docs/CHIA_SE_CAU_HOI.md`) |
 | Hộp nộp bài báo cần SQL 46 | Chạy `supabase/migrations/20261226000002_v2_nop_bai.sql` trong SQL Editor (`docs/NOP_BAI.md`) |

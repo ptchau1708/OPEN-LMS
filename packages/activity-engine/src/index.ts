@@ -2,7 +2,7 @@ import type { Item, ItemOf, ItemType } from '@openedu/contracts';
 import { REGISTRY } from './registry';
 import type { TypeModule } from './shared/typeApi';
 
-export { ActivityView } from './ActivityView';
+export { ActivityView, SpellingNote } from './ActivityView';
 export { ItemEditor } from './ItemEditor';
 export { REGISTRY } from './registry';
 export type { TypePlayerProps, TypeEditorProps, TypeModule } from './shared/typeApi';
@@ -13,6 +13,7 @@ function mod(t: ItemType) {
 }
 
 export { scoreItem, isComplete, SCORERS } from './scoring';
+export { canSpell, spellIssues, withSpelling, type SpellIssue } from './shared/spelling';
 
 export function sampleItem<T extends ItemType>(type: T): ItemOf<T> {
   return mod(type).sample() as unknown as ItemOf<T>;

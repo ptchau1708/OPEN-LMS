@@ -2,7 +2,9 @@
  * Báo cáo bài giao (docs/BAO_CAO_BAI_GIAO.md) — hàm thuần, chạy được cả demo lẫn Supabase.
  * Nguồn: learning_events 'answered' (máy chủ chấm) có assignment_id = lần giao. Mỗi câu lấy kết quả LẦN CUỐI
  * (điểm bài) và LẦN ĐẦU (đúng ngay lần đầu). "Xong" = đã trả lời đủ mọi câu của bài; "muộn" = xong sau hạn nộp.
- * Gói câu hỏi, bài đọc: nguồn là báo cáo gói (v2.qpack_report), KHÔNG có learning_events → buildQPackAssignmentReport.
+ * Câu không chấm (vẽ, ghi âm, viết, bình chọn): phải làm mới tính là xong bài, nhưng không tính vào điểm.
+ * Gói câu hỏi, bài đọc: nguồn là báo cáo gói (v2.qpack_report) → buildQPackAssignmentReport.
+ * Gói HTML5 giao riêng: sự kiện 'started' / 'completed' của gói → buildPackageAssignmentReport.
  */
 import type { Assignment, LearningEvent, LessonInfo, Profile, QPackReport, SchoolTerms } from '@openedu/contracts';
 
@@ -85,12 +87,17 @@ export interface StudentResult {
   /** Gói câu hỏi: số câu viết chờ thầy/cô chấm (điểm còn có thể tăng). */
   pending?: number;
 }
-export interface QuestionResult { itemId: string; index: number; answered: number; correct: number; percent: number | null }
+export interface QuestionResult { itemId: string; index: number; answered: number; correct: number; percent: number | null; /** Câu không chấm: chỉ đếm số em đã nộp. */ ungraded?: boolean }
+/** Trang HTML5 trong bài giảng: số em đã làm xong, điểm trung bình (khi gói có báo điểm). */
+export interface PackagePageResult { packageId: string; done: number; percent: number | null }
 export interface AssignmentReport {
   assignment: Assignment;
   total: number;
+  /** Số câu có chấm điểm (bài giảng). */
+  graded?: number;
   students: StudentResult[];
   questions: QuestionResult[];
+  pages?: PackagePageResult[];
   summary: { assigned: number; started: number; completed: number; late: number; overdue: number; avgPercent: number | null; /** Số em có câu chờ chấm (gói câu hỏi). */ pending?: number };
 }
 
@@ -112,6 +119,8 @@ export function buildAssignmentReport(input: {
   /** HS của lớp (lọc theo assignment.studentIds nếu có). */
   students: Pick<Profile, 'id' | 'name'>[];
   events: LearningEvent[];
+  /** Câu không chấm của bài (biết từ dạng câu); câu nào sự kiện ghi graded = false cũng được tính vào đây. */
+  ungraded?: ReadonlySet<string>;
   now?: Date;
 }): AssignmentReport {
   const { assignment: a } = input;
@@ -120,6 +129,8 @@ export function buildAssignmentReport(input: {
   const itemIds = orderedItemIds(input.lesson, evs);
   const total = itemIds.length;
   const inLesson = new Set(itemIds);
+  const free = new Set([...(input.ungraded ?? []), ...evs.filter((e) => e.result?.graded === false).map((e) => e.objectId)]);
+  const graded = itemIds.filter((id) => !free.has(id)).length;
   const due = a.dueAt ? Date.parse(a.dueAt) : null;
   const who = a.studentIds.length ? input.students.filter((s) => a.studentIds.includes(s.id)) : input.students;
 
@@ -140,22 +151,24 @@ export function buildAssignmentReport(input: {
       last.set(e.objectId, e);
     }
     let points = 0;
+    let scored = 0;
     let firstTry = 0;
     for (const [id, e] of last) {
-      const sc = scoreOf(e);
+      const sc = free.has(id) ? 0 : scoreOf(e);
+      if (!free.has(id)) scored++;
       points += sc;
       const q = qAgg.get(id) ?? { answered: 0, correct: 0 };
       q.answered++; if (sc >= 1) q.correct++;
       qAgg.set(id, q);
     }
-    for (const e of first.values()) if (scoreOf(e) >= 1) firstTry++;
+    for (const [id, e] of first) if (!free.has(id) && scoreOf(e) >= 1) firstTry++;
     const answered = first.size;
     const status: StudentStatus = !answered ? 'chua-lam' : total > 0 && answered >= total ? 'hoan-thanh' : 'dang-lam';
     const startedAt = list[0]?.at;
     const endAt = list[list.length - 1]?.at;
     return {
       studentId: s.id, name: s.name, status, answered, total, points: Math.round(points * 100) / 100,
-      percent: answered ? Math.round((points / Math.max(1, total)) * 100) : null,
+      percent: scored ? Math.round((points / Math.max(1, graded)) * 100) : null,
       firstTry,
       ...(startedAt ? { startedAt } : {}),
       ...(finishedAt ? { finishedAt } : {}),
@@ -167,12 +180,54 @@ export function buildAssignmentReport(input: {
 
   const questions: QuestionResult[] = itemIds.map((itemId, index) => {
     const q = qAgg.get(itemId) ?? { answered: 0, correct: 0 };
+    if (free.has(itemId)) return { itemId, index, answered: q.answered, correct: 0, percent: null, ungraded: true };
     return { itemId, index, answered: q.answered, correct: q.correct, percent: q.answered ? Math.round((q.correct / q.answered) * 100) : null };
   });
-  return { assignment: a, total, students, questions, summary: summarize(students) };
+  const pages = packagePages(input.events.filter((e) => e.assignmentId === a.id && who.some((s) => s.id === e.userId)));
+  return { assignment: a, total, graded, students, questions, ...(pages.length ? { pages } : {}), summary: summarizeResults(students) };
 }
 
-function summarize(students: StudentResult[]): AssignmentReport['summary'] {
+const mean = (v: number[]) => (v.length ? Math.round((v.reduce((x, y) => x + y, 0) / v.length) * 100) : null);
+
+/** Trang HTML5 trong bài giảng: sự kiện 'viewed' của gói có correct = true là em đã làm xong trang đó. */
+function packagePages(events: LearningEvent[]): PackagePageResult[] {
+  const by = new Map<string, Map<string, number | null>>();
+  for (const e of events) {
+    if (e.verb !== 'viewed' || e.objectType !== 'package' || !e.result?.correct) continue;
+    const m = by.get(e.objectId) ?? by.set(e.objectId, new Map()).get(e.objectId)!;
+    const s = e.result.score;
+    m.set(e.userId, typeof s === 'number' ? Math.max(s, m.get(e.userId) ?? 0) : m.get(e.userId) ?? null);
+  }
+  return [...by].map(([packageId, m]) => ({ packageId, done: m.size, percent: mean([...m.values()].filter((x): x is number => x !== null)) }));
+}
+
+/** Gói HTML5 giao riêng: xong = gói báo xong hoặc em bấm “Em làm xong rồi”; điểm lấy lần cao nhất, gói không báo điểm thì để trống. */
+export function buildPackageAssignmentReport(input: { assignment: Assignment; students: Pick<Profile, 'id' | 'name'>[]; events: LearningEvent[]; now?: Date }): AssignmentReport {
+  const { assignment: a } = input;
+  const now = (input.now ?? new Date()).getTime();
+  const due = a.dueAt ? Date.parse(a.dueAt) : null;
+  const evs = input.events.filter((e) => e.assignmentId === a.id && e.objectType === 'package' && e.objectId === a.targetId).sort((x, y) => x.at.localeCompare(y.at));
+  const who = a.studentIds.length ? input.students.filter((s) => a.studentIds.includes(s.id)) : input.students;
+  const students = who.map((s): StudentResult => {
+    const mine = evs.filter((e) => e.userId === s.id);
+    const done = mine.filter((e) => e.verb === 'completed');
+    const scores = done.map((e) => e.result?.score).filter((x): x is number => typeof x === 'number');
+    const best = scores.length ? Math.max(0, Math.min(1, Math.max(...scores))) : null;
+    const status: StudentStatus = done.length ? 'hoan-thanh' : mine.length ? 'dang-lam' : 'chua-lam';
+    const startedAt = mine[0]?.at;
+    const finishedAt = done[0]?.at;
+    return {
+      studentId: s.id, name: s.name, status, answered: 0, total: 0, firstTry: 0, points: best ?? 0, percent: best === null ? null : Math.round(best * 100),
+      ...(startedAt ? { startedAt } : {}), ...(finishedAt ? { finishedAt } : {}),
+      late: !!finishedAt && due !== null && Date.parse(finishedAt) > due,
+      overdue: status !== 'hoan-thanh' && due !== null && now > due,
+      ...(startedAt && finishedAt ? { minutes: Math.max(1, Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000)) } : {}),
+    };
+  });
+  return { assignment: a, total: 0, students, questions: [], summary: summarizeResults(students) };
+}
+
+export function summarizeResults(students: StudentResult[]): AssignmentReport['summary'] {
   const done = students.filter((s) => s.percent !== null);
   const pending = students.filter((s) => s.pending).length;
   return {
@@ -210,7 +265,7 @@ export function buildQPackAssignmentReport(input: { assignment: Assignment; repo
   });
   const questions: QuestionResult[] = report.itemStats.map((q, index) => (
     { itemId: q.itemId, index, answered: q.done, correct: q.correct, percent: q.done ? Math.round((q.correct / q.done) * 100) : null }));
-  return { assignment: a, total, students, questions, summary: summarize(students) };
+  return { assignment: a, total, students, questions, summary: summarizeResults(students) };
 }
 
 /** Em nộp nhiều lần mà lần cuối sau hạn: phải xem lần nộp đầu mới biết em có nộp muộn không. */
@@ -227,6 +282,6 @@ export function roundsOf(a: Assignment, all: Assignment[]): Assignment[] {
 
 /** Em cần giao lại: chưa xong, hoặc điểm dưới ngưỡng (mặc định 80%). */
 export function needsRetry(r: AssignmentReport, threshold = 80): string[] {
-  return r.students.filter((s) => s.status !== 'hoan-thanh' || (s.percent ?? 0) < threshold).map((s) => s.studentId);
+  return r.students.filter((s) => s.status !== 'hoan-thanh' || (s.percent !== null && s.percent < threshold)).map((s) => s.studentId);
 }
 

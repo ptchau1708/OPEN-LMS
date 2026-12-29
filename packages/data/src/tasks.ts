@@ -15,6 +15,8 @@ export interface TodayTaskInput {
   /** Gói câu hỏi theo id BÀI GIAO (qpack taskInfo). */
   qpacks?: Record<string, QPackTaskInfo | undefined>;
   progress: Record<string, LessonProgress | undefined>;
+  /** Gói HTML5: lúc em làm xong gần nhất, theo id gói. */
+  packageDone?: Record<string, string | undefined>;
   /** Bài đã mở ít nhất một lần (có sự kiện started/viewed). */
   openedLessonIds: Set<string>;
   /** Số lượt Leo tháp đã chơi hôm nay. */
@@ -46,6 +48,21 @@ export function remediationTask(set: RemediationSet): Task {
 export function assignmentAppliesTo(a: Assignment, user: Profile): boolean {
   if (a.studentIds.length > 0) return a.studentIds.includes(user.id);
   return !!user.classId && a.classId === user.classId;
+}
+
+/**
+ * Lần giao còn mở của một bài mà em chưa làm xong, mới nhất trước (em mở bài từ trang Học, link chia sẻ, thông báo).
+ * `completedAt`: lúc em học xong bài; xong sau ngày mở của lần giao thì coi như lần giao đó đã xong.
+ */
+export function openAssignmentFor(x: {
+  user: Profile; assignments: Assignment[]; targetType: Assignment['targetType']; targetId: string; completedAt?: string; now?: Date;
+}): Assignment | undefined {
+  const now = (x.now ?? new Date()).getTime();
+  return x.assignments
+    .filter((a) => a.targetType === x.targetType && a.targetId === x.targetId && !a.withdrawnAt && assignmentAppliesTo(a, x.user)
+      && Date.parse(a.openAt) <= now && !(a.latePolicy === 'lock' && a.dueAt && Date.parse(a.dueAt) < now)
+      && !(x.completedAt && Date.parse(x.completedAt) >= Date.parse(a.openAt)))
+    .sort((a, b) => b.openAt.localeCompare(a.openAt))[0];
 }
 
 export function lessonProgressRatio(lesson: Lesson | undefined, p: LessonProgress | undefined): number {
@@ -99,7 +116,7 @@ export function buildTodayTasks(input: TodayTaskInput): Task[] {
         title: a.title || pkg?.title || 'Bài học tương tác',
         subject: 'khac' as SubjectId,
         subtitle: 'Bài học tương tác',
-        progress: 0,
+        progress: Date.parse(input.packageDone?.[a.targetId] ?? '') >= Date.parse(a.openAt) ? 1 : 0,
         isNew: !input.openedLessonIds.has(a.targetId),
         targetId: a.targetId,
         dueAt: a.dueAt,

@@ -31,6 +31,7 @@ import {
   type OnThiStyle,
   type Profile,
   type ScoreResult,
+  type SpellingMode,
   type StudentOnThiResult,
 } from '@openedu/contracts';
 import { teachesClass } from '@openedu/contracts';
@@ -38,10 +39,12 @@ import type { DemoDataSource } from '../demo/DemoDataSource';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignProgress, compareOnThi, buildCards, isTargeted, orderSets, rankRows, summarize, validateAssignment, validateSet, type RoundHistory } from './scoring';
 import { demoNotify } from '../notify/demo';
+import { answerAnnotations } from '../mastery/observe';
+import { practiceKey, practiceLog } from '../practiceLog';
 
 const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts', asg: 'onthi.assignments', remind: 'onthi.remind' } as const;
 const REMIND_GAP_MS = 30 * 60_000;
-const SEED_V = 2;
+const SEED_V = 3;
 const DAY = 86_400_000;
 const STATE_ORDER: Record<OnThiProgress['state'], number> = { open: 0, late: 1, upcoming: 2, done: 3, closed: 4 };
 
@@ -65,10 +68,10 @@ interface Attempt {
   items?: OnThiItemResult[];
 }
 
-type Engine = { score: (i: Item, r: AnyResponse | undefined) => ScoreResult; isComplete: (i: Item, r: AnyResponse | undefined) => boolean };
+type Engine = { score: (i: Item, r: AnyResponse | undefined) => ScoreResult; isComplete: (i: Item, r: AnyResponse | undefined) => boolean; withSpelling: (i: Item, m: SpellingMode | undefined) => Item };
 let engineP: Promise<Engine> | null = null;
 function engine(): Promise<Engine> {
-  engineP ??= import('@openedu/activity-engine').then((m) => ({ score: m.scoreItem, isComplete: m.isComplete }));
+  engineP ??= import('@openedu/activity-engine').then((m) => ({ score: m.scoreItem, isComplete: m.isComplete, withSpelling: m.withSpelling }));
   engineP.catch(() => { engineP = null; });
   return engineP;
 }
@@ -85,6 +88,11 @@ const isStaff = (u: Profile) => u.role === 'teacher' || u.role === 'admin';
 export class DemoOnThiService implements OnThiService {
   private seeded: Promise<void> | null = null;
   constructor(private ds: DataSource) {}
+
+  /** Nạp kho (bài làm mẫu vào cả nhật ký học tập). */
+  async prime(): Promise<void> {
+    await this.kv();
+  }
 
   private async kv(): Promise<{ s: KVStorage; now: Date }> {
     const { storage, now } = await (this.ds as DemoDataSource).schoolKv();
@@ -115,7 +123,7 @@ export class DemoOnThiService implements OnThiService {
       const end = new Date(now.getTime() - agoMin * 60_000);
       const durationMs = Math.round(minutes * 60_000);
       attempts.push({
-        id: uid('oa'), setId, studentId, startedAt: new Date(end.getTime() - durationMs).toISOString(),
+        id: `oa-mau-${attempts.length + 1}`, setId, studentId, startedAt: new Date(end.getTime() - durationMs).toISOString(),
         deadlineAt: new Date(end.getTime() - durationMs + st.minutes * 60_000).toISOString(), submittedAt: end.toISOString(), status: 'submitted', answers,
         score: sum.score, maxScore: sum.maxScore, correct: sum.correct, wrong: sum.wrong, skipped: sum.skipped, durationMs, items: sum.items,
       });
@@ -130,6 +138,7 @@ export class DemoOnThiService implements OnThiService {
     writeJson(s, K.sets, sets);
     writeJson(s, K.attempts, attempts);
     writeJson(s, K.asg, asgs);
+    for (const a of attempts) await this.log(a, sets.find((x) => x.id === a.setId)!);
     writeJson(s, K.meta, { v: SEED_V, base });
   }
 
@@ -175,7 +184,7 @@ export class DemoOnThiService implements OnThiService {
     if (!set) throw friendly('Không tìm thấy bài luyện này.');
     const items = await this.ds.getItems(set.itemIds);
     const eng = await engine();
-    const sum = summarize({ style: set.style, points: set.points, items, answers: a.answers, score: eng.score, isComplete: eng.isComplete });
+    const sum = summarize({ style: set.style, points: set.points, items, answers: a.answers, score: (i, r) => eng.score(eng.withSpelling(i, set.spelling), r), isComplete: eng.isComplete });
     const end = Math.min(now.getTime(), Date.parse(a.deadlineAt));
     const done: Attempt = {
       ...a, status: 'submitted', submittedAt: new Date(Math.max(Date.parse(a.startedAt), end)).toISOString(),
@@ -183,8 +192,18 @@ export class DemoOnThiService implements OnThiService {
       durationMs: Math.max(0, end - Date.parse(a.startedAt)), items: sum.items,
     };
     this.putAttempt(s, done);
+    await this.log(done, set);
     if (done.assignmentId) await this.notifyRound(s, done, set);
     return done;
+  }
+  /** Ghi vào nhật ký học tập (bản thật: trigger của SQL 53). */
+  private async log(a: Attempt, set: OnThiSet): Promise<void> {
+    const byId = new Map((await this.ds.getItems(set.itemIds)).map((i) => [i.id, i] as const));
+    await (this.ds as DemoDataSource).putPracticeLog(practiceKey('onthi', a.id), practiceLog({
+      kind: 'onthi', attemptId: a.id, userId: a.studentId, objectId: a.setId, assignmentId: a.assignmentId, at: a.submittedAt!, durationMs: a.durationMs,
+      score: a.maxScore ? (a.score ?? 0) / a.maxScore : 0, items: a.items ?? [],
+      notes: (id, ok) => (byId.has(id) ? answerAnnotations(byId.get(id)!, a.answers[id]?.response, ok) : { skills: [], misconceptions: [] }),
+    }));
   }
 
   /* ---------------- giao bài: tiện ích ---------------- */

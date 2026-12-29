@@ -42,12 +42,12 @@ test('rời trang rồi quay lại vẫn còn chữ đang gõ: TT27, Điểm dan
 
 test('giao bài: hạn nộp trước giờ mở thì khoá nút và nói rõ; ngày viết đầy đủ', async ({ page }) => {
   await teacherLogin(page, 'cothu');
-  await spaGo(page, '/giao-bai');
-  await page.getByLabel(/^4\. Mở lúc/).fill('2030-01-15T07:00');
-  await page.getByLabel(/^Hạn nộp/).fill('2030-01-14T20:00');
+  await spaGo(page, '/giao-bai/moi');
+  await page.getByLabel('Mở lúc').fill('2030-01-15T07:00');
+  await page.getByLabel('Hạn nộp', { exact: true }).fill('2030-01-14T20:00');
   await expect(page.getByTestId('due-problem')).toHaveText('Hạn nộp phải sau giờ mở.');
   await expect(page.getByTestId('assign-go')).toBeDisabled();
-  await page.getByLabel(/^Hạn nộp/).fill('2030-01-18T20:00');
+  await page.getByLabel('Hạn nộp', { exact: true }).fill('2030-01-18T20:00');
   await expect(page.getByTestId('due-problem')).toHaveCount(0);
   await expect(page.getByText('Thứ Sáu, 18/01/2030 · 20:00')).toBeVisible();
 });

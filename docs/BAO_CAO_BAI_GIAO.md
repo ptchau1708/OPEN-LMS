@@ -1,24 +1,55 @@
-# Báo cáo bài giao, giao lại nhiều lượt, chính sách quá hạn
+# Giao bài & kết quả: mọi bài đã giao ở một nơi
+
+Mục **Giao bài & kết quả** trên thanh bên gồm các trang:
+
+| Trang | Địa chỉ | Để làm gì |
+|---|---|---|
+| Bài đã giao | `/giao-bai` | Mọi loại bài của lớp, xếp theo tuần, tháng. Tìm, lọc, xem ai xong, sửa, rút, giao lại |
+| Bảng điểm | `/giao-bai?xem=bang` | Từng em × từng bài theo ngày, tuần, tháng, học kì; xuất Excel |
+| Giao bài mới | `/giao-bai/moi` | Chọn loại bài, nội dung, lớp, hạn nộp |
+| Kết quả một bài | `/giao-bai/xem/:id` (bài giảng, gói HTML5), `/giao-bai/goi/:id` (gói câu hỏi, bài đọc) | Từng em, từng câu, bài làm của một em (`?hs=<mã em>`) |
+
+Ôn thi, đề kiểm tra, bài viết, hộp nộp bài vẫn tạo và xem kết quả ở trang riêng; danh sách và bảng điểm mở thẳng tới đó, trang đó có nút quay lại **Bài đã giao**.
+Địa chỉ cũ `/bao-cao-bai-giao` tự chuyển sang Bảng điểm, `/giao-bai?goi=` và `?bai=` tự chuyển sang Giao bài mới.
 
 ## Chấm và ghi kết quả
-- HS mở bài từ trang **Hôm nay** → địa chỉ `/bai/<bài>?giao=<lần giao>`. Mỗi câu trả lời được máy chủ chấm (Edge
+- HS mở bài từ trang **Hôm nay**, từ thông báo hoặc link chia sẻ → địa chỉ `/bai/<bài>?giao=<lần giao>`. Link cũ thiếu `giao` thì app tự tìm
+  lần giao đang mở của em (`apps/learner/src/lib/giao.ts`). Mỗi câu trả lời được máy chủ chấm (Edge
   Function `grade`, máy HS không có đáp án) và ghi vào `learning_events` **kèm mã lần giao**.
 - Báo cáo đọc từ đó: mỗi câu lấy kết quả **lần trả lời cuối** (điểm bài, câu nhiều ý tính từng phần) và **lần đầu**
   ("đúng ngay lần đầu"). **Hoàn thành** = đã trả lời đủ mọi câu của bài; **muộn** = hoàn thành sau hạn nộp;
   **quá hạn** = qua hạn mà chưa xong. Thời gian làm = từ câu đầu tới câu cuối.
-- **Gói câu hỏi, bài đọc** không ghi vào `learning_events`: báo cáo lấy từ `v2.qpack_report` (như trang Theo dõi). Điểm = lần nộp **cao nhất**,
+- Câu **vẽ, ghi âm, viết, bình chọn** trong bài giảng: đã nộp là tính làm xong, **không tính vào điểm** (`result.graded = false`).
+- **Gói câu hỏi, bài đọc**: báo cáo lấy từ `v2.qpack_report` (như trang kết quả của gói). Điểm = lần nộp **cao nhất**,
   đổi sang %; **hoàn thành** = đã nộp ít nhất một lần; **muộn** = lần nộp **đầu tiên** sau hạn (làm lại sau hạn không tính muộn).
   Còn câu viết chưa chấm thì có nhãn *Chờ chấm N em*, điểm còn có thể tăng.
-- Bài viết tự luận không chấm tự động (GV chấm ở mục Chấm bài).
+- **Gói HTML5** (giao riêng, hoặc một trang trong bài giảng): em xong khi gói báo xong, hoặc em bấm *Em làm xong rồi*. Gói có báo điểm thì lấy điểm cao nhất;
+  gói không báo điểm thì cột điểm để trống.
+- **Ôn thi, đề kiểm tra, bài viết, hộp nộp bài**: đọc từ báo cáo riêng của từng loại (`otherReport.ts`). Ôn thi giao nhiều vòng: hoàn thành là xong mọi vòng.
+  Đề kiểm tra, bài viết: chưa chấm thì có nhãn *Chờ chấm*. Hộp nộp bài chỉ có đã nộp / chưa nộp.
+  Điểm bài ôn thi là trung bình điểm cao nhất của các vòng em đã làm; đề kiểm tra lấy lần làm mới nhất.
 - Kết quả làm bài trước khi có bản này (không kèm mã lần giao) không hiện trong báo cáo bài giao — vẫn có trong hồ sơ HS.
 
 ## Xem ở đâu
-- **Giao bài**: mỗi bài đã giao hiện điểm / trạng thái từng em, nút **Báo cáo** (điểm từng em, câu sai nhiều lên
-  trước, so sánh các lượt, xuất Excel) và **Giao lại**.
-- **Báo cáo bài giao** (menu): chọn lớp, đợt **Ngày / Tuần / Tháng / Học kì** và một ngày trong đợt → các bài **mở**
-  trong đợt. Bấm **Xem**: bài giảng mở hộp chi tiết, gói câu hỏi và bài đọc mở trang **Theo dõi** (quay lại vẫn đúng đợt).
+- **Bài đã giao**: mỗi bài một dòng, ghi loại, môn, đối tượng, hạn, số em xong, muộn, quá hạn, điểm trung bình, *Chờ chấm n em*.
+  - Tìm theo tên bài, môn, mạch, gõ không dấu cũng được; gõ tên học sinh thì hiện lối tắt sang hồ sơ em đó.
+  - Mục *Tất cả, Đang giao, Chờ chấm, Hẹn giờ mở, Đã hết hạn, Đã rút*; lọc theo loại, môn, thời gian giao; xếp mới giao, hạn gần, tên bài.
+  - **Tuỳ chọn** mở ra trạng thái từng em và các nút Chia sẻ link, Classroom, Giao lại, Sửa, Rút lại, Xoá.
+  - Lớp, mục, bộ lọc nằm trên địa chỉ trang: mở một bài rồi quay lại vẫn đúng chỗ, gửi link cho nhau được.
+- **Bảng điểm**: các bài **mở** trong đợt, mọi loại. Bấm tên bài để xem kết quả bài đó, bấm một ô để mở bài làm của em, bấm tên em để sang hồ sơ.
+  Bài đã rút khi chưa em nào làm thì không tính. Xếp học sinh theo tên, điểm thấp, thiếu bài nhiều.
   Xuất Excel 4 trang: Tổng hợp, Điểm theo học sinh (bảng HS × bài), Chi tiết, Câu hỏi.
-  Tuần: thứ Hai → Chủ nhật. Học kì: HK I 01/09 → 15/01, HK II 16/01 → 31/08 (giờ Việt Nam).
+  Tuần: thứ Hai → Chủ nhật. Học kì: HK I 01/09 → 15/01, HK II 16/01 → 31/08 (giờ Việt Nam), đổi được ở Cài đặt trường.
+- **Kết quả bài giảng**: điểm từng em, câu sai nhiều lên trước, so sánh các lượt; **Xem bài** mở từng câu em đã trả lời kèm đáp án;
+  cuối trang có mục **Bài vẽ, ghi âm, viết, bình chọn của các em**: bấm một câu để xem, nghe, đọc từng bài.
+- **Trực tiếp → Buổi đã dạy**: kết quả từng buổi trực tiếp, đố vui đã mở, bảng học sinh theo từng câu, xuất Excel. Giữ 6 tháng.
+
+## Kết quả đi đâu nữa
+Từ SQL 53, mỗi lần nộp gói câu hỏi, bài đọc, bài ôn thi cũng ghi vào `learning_events` (`result.source` = `qpack` / `onthi`; mỗi câu một dòng `answered`, cả bài một
+dòng `completed`). Nhờ vậy các nơi sau tính đủ: thẻ *Bài đã giao*, *Hoạt động học tập* ở Tổng quan, **Kiến thức**, gợi ý TT27, Báo cáo trường, trang phụ huynh.
+- Kiến thức chỉ tính câu **đã gắn kĩ năng**. Trang Giao bài mới và các trang kết quả báo *N/M câu chưa gắn kĩ năng*; bấm **Gắn kĩ năng** để gắn tại chỗ.
+  Gắn xong thì tính cho các lần làm sau đó; lần làm cũ giữ nguyên.
+- Bài luyện em tự làm (không giao) và *Luyện theo dạng* ở Ôn thi cũng được tính vào Kiến thức.
 
 ## Giao lại
 - **Giao lại** tạo lần giao mới cùng bài (lượt 2, 3…), chọn: cả lớp / **em chưa đạt** (chưa xong hoặc dưới 80%) /
@@ -33,19 +64,26 @@
   thành `{da-rut}` nên không em nào khớp. Quyền xem, làm bài, nhắc hạn, thông báo, báo cáo tuần của phụ huynh tự bỏ qua bài.
   Trigger `assignments_withdrawn` giữ hai cột khớp nhau: sửa bài đang rút thì danh sách mới được cất, bài vẫn ẩn.
 - Viết hàm mới cho **thầy/cô** cần danh sách em: dùng `v2._asg_students(a)`, đừng đọc thẳng `a.student_ids`. Hàm cho học sinh cứ đọc `student_ids` như cũ.
-- Lớp còn lượt khác của cùng nội dung thì học sinh thấy lượt đó; trang Giao bài nhắc thầy/cô.
+- Lớp còn lượt khác của cùng nội dung thì học sinh thấy lượt đó; dòng báo sau khi rút nhắc thầy/cô.
 - Bài giảng nằm trong một khóa học thì học sinh vẫn mở được ở trang **Học**, dù bài giao đã rút.
 
 ## Khi quá hạn
 - **Cho nộp muộn** (mặc định): HS vẫn làm, báo cáo ghi "muộn", thẻ việc ghi "vẫn nộp được".
 - **Khóa bài**: qua hạn thì HS không mở được bài và máy chủ từ chối câu trả lời mới (403 `past_due`).
 
+## Nhắc sắp hết hạn
+19:00 mỗi ngày, em chưa xong bài hết hạn trong tối đó hoặc ngày hôm sau nhận thông báo: bài giảng, gói câu hỏi, bài đọc, gói HTML5 (SQL 53), ôn thi (SQL 32).
+
 ## Cài đặt
 1. Supabase → SQL Editor: chạy `13_giao-lai-bao-cao.sql` (migration `20261123000001_v2_assign_rounds.sql`).
    Chưa chạy thì giao bài vẫn như cũ (không có giao lại / khóa bài).
    Nút Rút lại cần thêm **SQL 51**: `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` (chạy lại nhiều lần được).
+   Gói câu hỏi, ôn thi vào Tổng quan / Kiến thức, xem lại bài vẽ và ghi âm, nhắc hạn đủ loại bài: **SQL 53** `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`
+   (ghi bù cả các lần làm từ trước; chạy lại nhiều lần được). Bài vẽ, ghi âm chỉ giữ từ lúc chạy SQL 53 trở đi.
 2. Triển khai lại `grade`: `npx supabase@latest functions deploy grade --project-ref <ref> --use-api`.
 
-Mã: `packages/data/src/assignReport.ts`, `export/assignReportXlsx.ts`, `apps/teacher/src/pages/assign/report.tsx`.
-Kiểm thử: `__tests__/assignReport.test.ts`, `__tests__/rutBai.test.ts`, `supabase/tests/database/rut_bai.test.sql`, `e2e/rut-bai.spec.ts`, `supabase/tests/database/assign_rounds.test.sql`, `e2e/bao-cao-bai-giao.spec.ts`.
-⚠ Chưa chạy trên Supabase thật.
+Mã: `packages/data/src/assignReport.ts`, `otherReport.ts`, `practiceLog.ts`, `lessonWorks.ts`, `live/past.ts`, `export/assignReportXlsx.ts`, `givenList.ts` (lọc, xếp nhóm, bảng điểm), `apps/teacher/src/pages/assign/`
+(`GivenHome` trang chung, `GivenList` danh sách, `ScoreTable` bảng điểm, `NewAssign` giao mới, `Result` kết quả, `GivenActions` các nút, `given.ts` tải dữ liệu), `pages/qpack/AssignTrack.tsx`,
+`apps/teacher/src/pages/live/PastLives.tsx`.
+Danh sách chỉ tải tên, hạn của mọi bài; kết quả tải dần cho 20 bài đang hiện (mỗi lần tối đa 12 bài), mục *Chờ chấm* và Bảng điểm mới tải hết.
+Kiểm thử: `__tests__/givenList.test.ts`, `__tests__/assignReport.test.ts`, `__tests__/baoCaoGop.test.ts`, `chinh_ta_thong_ke.test.sql`, `e2e/chinh-ta-ket-qua.spec.ts`, `__tests__/rutBai.test.ts`, `supabase/tests/database/rut_bai.test.sql`, `e2e/rut-bai.spec.ts`, `supabase/tests/database/assign_rounds.test.sql`, `e2e/bao-cao-bai-giao.spec.ts`.

@@ -21,6 +21,8 @@ import {
   type QPackTaskInfo,
   type PassageEvidence,
   type ReadingSkillStat,
+  type SpellingMode,
+  SPELLING_MODES,
 } from '@openedu/contracts';
 import { fetchStudentResults, forgetStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
@@ -55,6 +57,7 @@ export function fromSettings(r: unknown): QPackSettings {
     maxAttempts: x.maxAttempts === undefined ? QPACK_DEFAULT_SETTINGS.maxAttempts : num(x.maxAttempts),
     showHints: x.showHints === undefined ? QPACK_DEFAULT_SETTINGS.showHints : !!x.showHints,
     reveal: (x.reveal as QPackSettings['reveal']) ?? QPACK_DEFAULT_SETTINGS.reveal,
+    ...(SPELLING_MODES.includes(x.spelling as SpellingMode) ? { spelling: x.spelling as SpellingMode } : {}),
   };
 }
 

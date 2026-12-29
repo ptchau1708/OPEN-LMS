@@ -71,8 +71,8 @@ test.describe('Đọc hiểu — thầy/cô', () => {
     await page.getByTestId('dh-card').filter({ hasText: 'Cánh diều' }).getByTestId('dh-assign').click();
     await expect(page.getByTestId('qp-items').locator('li')).toHaveCount(2);
     await page.getByTestId('qp-save-assign').click();
-    await page.waitForURL(/\/giao-bai\?goi=/);
-    await expect(page.getByLabel('Chọn nội dung').locator('option:checked')).toContainText('Cánh diều');
+    await page.waitForURL(/\/giao-bai\/moi\?goi=/);
+    await expect(page.getByTestId('assign-target').filter({ has: page.locator('input:checked') })).toContainText('Cánh diều');
     w.expectClean();
   });
 

@@ -120,7 +120,12 @@ export function buildTimeline(events: LearningEvent[], rewards: RewardEntry[], l
       const sk = e.result?.skills?.[0];
       const ok = !!e.result?.correct;
       out.push({ at: e.at, kind: 'remediation', title: `Ôn tập: ${sk ? shortOf(sk) : 'kĩ năng'} — ${ok ? 'đạt' : 'chưa đạt'}`, detail: e.result?.total ? `Đúng ${e.result.correctCount ?? 0}/${e.result.total} câu` : undefined, refId: e.objectId, ...(e.offline ? { offline: true } : {}) });
-    } else if (e.verb === 'answered' && e.objectType === 'item' && !e.lessonId) {
+    } else if (e.verb === 'completed' && (e.objectType === 'qpack' || e.objectType === 'onthi')) {
+      const s = e.result?.score;
+      out.push({ at: e.at, kind: 'practice', title: e.objectType === 'qpack' ? 'Làm gói câu hỏi, bài đọc' : 'Làm bài ôn thi', ...(typeof s === 'number' ? { detail: e.objectType === 'qpack' ? `${String(Math.round(s * 100) / 10).replace('.', ',')} điểm` : `Được ${Math.round(s * 100)}% số điểm` } : {}), refId: e.assignmentId ?? e.objectId });
+    } else if (e.verb === 'completed' && e.objectType === 'package') {
+      out.push({ at: e.at, kind: 'practice', title: 'Làm xong bài tương tác', ...(typeof e.result?.score === 'number' ? { detail: `Được ${Math.round(e.result.score * 100)}% số điểm` } : {}), refId: e.objectId });
+    } else if (e.verb === 'answered' && e.objectType === 'item' && !e.lessonId && !e.result?.source) {
       const map = e.liveSessionId ? live : practice;
       const k = e.liveSessionId ? e.liveSessionId : vnDayKey(e.at);
       const g: { at: string; n: number; ok: number; off?: number } = map.get(k) ?? { at: e.at, n: 0, ok: 0 };

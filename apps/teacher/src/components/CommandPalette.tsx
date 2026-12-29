@@ -19,7 +19,8 @@ interface Entry { id: string; group: string; label: string; sub?: string; icon: 
 const ACTIONS: { label: string; to: string; icon: IconName; keywords: string }[] = [
   { label: 'Soạn bài giảng mới', to: '/bai-giang?tao=1', icon: 'plus', keywords: 'tao bai giang moi slide' },
   { label: 'Mở lớp trực tiếp', to: '/truc-tiep', icon: 'tv', keywords: 'trinh chieu tv' },
-  { label: 'Giao bài', to: '/giao-bai', icon: 'check', keywords: 'giao bai tap ve nha' },
+  { label: 'Giao bài mới', to: '/giao-bai/moi', icon: 'check', keywords: 'giao bai tap ve nha' },
+  { label: 'Xem bảng điểm của lớp', to: '/giao-bai?xem=bang', icon: 'chart', keywords: 'bang diem thong ke ket qua bao cao bai giao' },
   { label: 'Gửi thông báo cho phụ huynh', to: '/phu-huynh?the=gui', icon: 'send', keywords: 'thong bao phu huynh gui tin' },
   { label: 'Điểm danh hôm nay', to: '/diem-danh', icon: 'clock', keywords: 'diem danh vang co mat' },
   { label: 'Ghi điểm thi đua', to: '/thi-dua', icon: 'trophy', keywords: 'khen nhac nho thi dua' },

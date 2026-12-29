@@ -124,16 +124,39 @@ export interface KeyExtras {
   misconceptions?: Record<string, string>;
 }
 
+/**
+ * Cách chấm chính tả câu trả lời gõ chữ (Điền ngắn, Điền vào đoạn văn không có kho từ). Bỏ trống = bình thường: sai chữ hoặc
+ * sai dấu là sai, không xét viết hoa. 'strict': xét cả viết hoa, sai chính tả không được điểm · 'half': đúng ý mà sai chính tả
+ * được nửa điểm · 'ignore': đúng ý là được trọn điểm. docs/CHINH_TA.md
+ */
+export type SpellingMode = 'strict' | 'half' | 'ignore';
+export const SPELLING_MODES: SpellingMode[] = ['strict', 'half', 'ignore'];
+export const SPELLING_LABEL: Record<SpellingMode, string> = { strict: 'Chấm chặt', half: 'Sai thì nửa điểm', ignore: 'Bỏ qua lỗi' };
+export const SPELLING_HINT: Record<SpellingMode, string> = {
+  strict: 'Sai chữ, sai dấu hoặc viết hoa sai là không được điểm.',
+  half: 'Đúng ý mà sai chính tả được nửa điểm.',
+  ignore: 'Đúng ý là được trọn điểm; máy vẫn chỉ ra chữ viết sai.',
+};
+export const SPELLING_HINT_NORMAL = 'Sai chữ hoặc sai dấu là sai. Không xét viết hoa.';
+
+export interface SpellingResult {
+  mode: SpellingMode;
+  /** Các tiếng em viết sai chính tả. */
+  words: string[];
+  /** Mọi ý đều đúng, chỉ sai chính tả. */
+  only: boolean;
+}
+
 export interface KeyMap {
   MCQ: { correct: string } & KeyExtras;
   MCQ_MULTIPLE: { correct: string[] } & KeyExtras;
   MATCHING: { pairs: Record<string, string> } & KeyExtras;
   ORDERING: { order: string[] } & KeyExtras;
   DRAG_DROP: { placement: Record<string, string> } & KeyExtras;
-  SHORT_ANSWER: { accepted: string[]; caseSensitive?: boolean } & KeyExtras;
+  SHORT_ANSWER: { accepted: string[]; caseSensitive?: boolean; spelling?: SpellingMode } & KeyExtras;
   SENTENCE_SCRAMBLE: { order: string[] } & KeyExtras;
   WORD_CLASSIFY: { placement: Record<string, string> } & KeyExtras;
-  FILL_IN_PASSAGE: { blanks: Record<string, string[]> } & KeyExtras;
+  FILL_IN_PASSAGE: { blanks: Record<string, string[]>; spelling?: SpellingMode } & KeyExtras;
   INLINE_DROPDOWN: { blanks: Record<string, string> } & KeyExtras;
   LISTEN_CHOOSE: { correct: string } & KeyExtras;
   HOTSPOT: { correct: string[] } & KeyExtras;
@@ -144,7 +167,7 @@ export interface KeyMap {
   /** id nhận định → true (Đúng) / false (Sai). */
   TRUE_FALSE_MULTI: { truth: Record<string, boolean> } & KeyExtras;
   /** Đáp án mẫu + ý cần có / cách cho điểm (chỉ thầy/cô thấy; HS thấy đáp án mẫu khi bài cho xem đáp án). */
-  OPEN_RESPONSE: { sample?: string; criteria?: string } | null;
+  OPEN_RESPONSE: { sample?: string; criteria?: string; spelling?: boolean } | null;
 }
 
 /* ---------- câu trả lời theo dạng ---------- */
@@ -210,6 +233,8 @@ export interface ScoreResult {
   score: number;
   /** Đúng/sai theo từng phần (id lựa chọn, id ô trống, id thẻ) để tô màu khi hiện đáp án. */
   parts?: Record<string, boolean>;
+  /** Kết quả chấm chính tả (chỉ có khi câu chọn cách chấm chính tả). */
+  spelling?: SpellingResult;
 }
 
 export interface ActivityMeta {

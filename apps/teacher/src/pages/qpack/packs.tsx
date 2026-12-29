@@ -18,6 +18,7 @@ import {
   QPACK_MAX_TOPICS,
   QPACK_REVEAL_HELP,
   QPACK_REVEAL_LABEL,
+  SPELLING_LABEL,
   SUBJECTS,
   subjectInGrade,
   subjectOptionsFor,
@@ -32,6 +33,7 @@ import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDataSource, useD
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, GroupField, Loading, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
 import { ShareBadge, ShareDialog } from '../../components/share';
+import { SpellingPick } from '../../components/SpellingPick';
 import { cx, relTime, shorten } from '../../lib/format';
 import { exportPackWord } from '../itembank/xuat';
 import './qpack.css';
@@ -437,15 +439,18 @@ export function qpackSettingsText(s: QPackSettings): string {
     s.maxAttempts > 0 ? `${s.maxAttempts} lần làm` : 'làm không giới hạn',
     s.showHints ? 'có gợi ý' : 'không gợi ý',
     `đáp án: ${QPACK_REVEAL_LABEL[s.reveal].toLowerCase()}`,
+    ...(s.spelling ? [`chính tả: ${SPELLING_LABEL[s.spelling].toLowerCase()}`] : []),
   ].join(' · ');
 }
 
-export function QPackSettingsFields({ value, onChange, questions, reading }: {
+export function QPackSettingsFields({ value, onChange, questions, reading, spellItems }: {
   value: QPackSettings;
   onChange: (s: QPackSettings) => void;
   questions?: number;
   /** Gói có bài đọc: tổng số chữ + lớp → nhắc khi đặt giờ quá gắt. */
   reading?: { syllables: number; grade: Grade };
+  /** Câu Tiếng Việt của gói: có câu gõ chữ thì cho chọn cách chấm chính tả. */
+  spellItems?: Item[];
 }) {
   const needMin = reading && reading.syllables > 0 ? readingMinutes(reading.syllables, reading.grade, questions ?? 0) : 0;
   const [mode, setMode] = useState<AttemptsMode>(() => modeOf(value.maxAttempts));
@@ -491,6 +496,7 @@ export function QPackSettingsFields({ value, onChange, questions, reading }: {
           ))}
         </select>
       </Field>
+      {spellItems?.length || value.spelling ? <SpellingPick value={value.spelling} onChange={(spelling) => { const next = { ...value, spelling }; if (!spelling) delete next.spelling; onChange(next); }} items={spellItems} /> : null}
     </div>
   );
 }

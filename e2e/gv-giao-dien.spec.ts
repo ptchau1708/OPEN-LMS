@@ -57,13 +57,13 @@ test('GV: Việc hôm nay, thanh bên (nhóm, ghim, thu gọn Ctrl+\\), số vi�
   await expect(fly).not.toContainText('Bấm ngôi sao');
   await page.keyboard.press('Escape');
   const names = () => pins.getByRole('link').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')));
-  expect(await names()).toEqual(['Giao bài', 'Chấm bài', 'Điểm danh', 'Phụ huynh', 'Bài giảng']);
+  expect(await names()).toEqual(['Giao bài & kết quả', 'Chấm bài', 'Điểm danh', 'Phụ huynh', 'Bài giảng']);
   // Bỏ ghim ngay trên thanh bên khi rê chuột
   await pins.getByRole('link', { name: 'Điểm danh' }).hover();
   await pins.getByRole('button', { name: 'Bỏ ghim Điểm danh' }).click();
   await page.reload();
   await expect(pins.getByRole('link')).toHaveCount(4);
-  expect(await names()).toEqual(['Giao bài', 'Chấm bài', 'Phụ huynh', 'Bài giảng']);
+  expect(await names()).toEqual(['Giao bài & kết quả', 'Chấm bài', 'Phụ huynh', 'Bài giảng']);
 
   // Thu gọn → còn dải biểu tượng, rê chuột chỉ hiện tên mục (không bung cả thanh); nhớ sau khi tải lại
   const app = page.locator('.tc-app');

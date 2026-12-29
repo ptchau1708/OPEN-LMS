@@ -22,11 +22,11 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /**
  * Điểm một câu: cả-hoặc-không (đúng hết mới được điểm). Riêng kiểu VioEdu, câu Đúng – Sai nhiều ý lấy điểm lũy tiến
- * (score của bộ chấm: 4 ý → 0,2 / 0,4 / 0,65 / 1).
+ * (score của bộ chấm: 4 ý → 0,2 / 0,4 / 0,65 / 1). Câu chấm chính tả kiểu nửa điểm mà em đúng hết ý thì lấy điểm của bộ chấm.
  */
-export function onThiPoints(style: OnThiStyle, type: Item['type'], r: Pick<ScoreResult, 'graded' | 'correct' | 'score'>, points: number): number {
+export function onThiPoints(style: OnThiStyle, type: Item['type'], r: Pick<ScoreResult, 'graded' | 'correct' | 'score' | 'spelling'>, points: number): number {
   if (!r.graded) return 0;
-  if (style === 'vio' && type === 'TRUE_FALSE_MULTI') return r2(Math.max(0, Math.min(1, Number(r.score) || 0)) * points);
+  if ((style === 'vio' && type === 'TRUE_FALSE_MULTI') || (r.spelling?.mode === 'half' && r.spelling.only)) return r2(Math.max(0, Math.min(1, Number(r.score) || 0)) * points);
   return r.correct ? points : 0;
 }
 
@@ -70,7 +70,7 @@ export function summarize(x: SummaryInput): Summary {
     else if (ok) correct++;
     else wrong++;
     score += earned;
-    items.push({ itemId: it.id, type: it.type, answered, correct: ok, earned, points: x.points, ms: Math.max(0, Math.round(a?.ms ?? 0)) });
+    items.push({ itemId: it.id, type: it.type, answered, correct: ok, earned, points: x.points, ms: Math.max(0, Math.round(a?.ms ?? 0)), ...(res.spelling ? { spelling: res.spelling } : {}) });
   }
   return { score: r2(score), maxScore: r2(x.items.length * x.points), correct, wrong, skipped, items };
 }

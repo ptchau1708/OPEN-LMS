@@ -4,7 +4,7 @@
  * "Giao bài ôn": chuỗi vòng cho lớp / từng em, vòng sau mở khi xong vòng trước.
  */
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { ONTHI_STYLES, SUBJECTS, type Grade, type OnThiAssignment, type OnThiStyle, type Profile } from '@openedu/contracts';
 import { useDeleteOnThiSet, useOnThiAssignments, useOnThiSets, usePref } from '@openedu/data';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
@@ -30,6 +30,7 @@ let lastGrade: { userId: string; grade: Grade } | null = null;
 
 export default function OnThiHome({ user }: { user: Profile }) {
   const nav = useNavigate();
+  const [sp] = useSearchParams(); // ?giao=1: bấm từ Giao bài mới, mở luôn hộp giao
   const focus = useFocusGrade().grade;
   // Kiểu bài luyện xem lần trước (nhớ theo tài khoản).
   const pref = usePref<OnThiStyle>(user.id, 'on-thi.kieu');
@@ -42,7 +43,7 @@ export default function OnThiHome({ user }: { user: Profile }) {
   const [importing, setImporting] = useState(false);
   const [askDel, setAskDel] = useState<string | null>(null);
   const [view, setView] = useState<'sets' | 'asg'>('sets');
-  const [assign, setAssign] = useState<{ preset?: string; copyFrom?: OnThiAssignment } | null>(null);
+  const [assign, setAssign] = useState<{ preset?: string; copyFrom?: OnThiAssignment } | null>(() => (sp.get('giao') ? {} : null));
   const q = useOnThiSets({ style, grade });
   const del = useDeleteOnThiSet();
   const list = q.data ?? [];

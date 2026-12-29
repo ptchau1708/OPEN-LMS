@@ -42,7 +42,7 @@ Mỗi bài: *Tạo gói & giao* (gói câu hỏi từ đủ câu của bài, đ�
 ### Giao bài
 Giao qua **Gói câu hỏi** (docs/GOI_CAU_HOI.md): thời gian, số lần làm, gợi ý, xem đáp án như mọi gói. Một gói có thể gồm
 nhiều bài đọc và cả câu không có bài đọc (khi sửa gói Tiếng Việt: *+ Thêm bài đọc…* thêm cả bài một lần).
-Theo dõi bài giao → xem bài làm của từng em: bài đọc hiện ở đầu nhóm câu (bấm để mở).
+Kết quả bài giao → xem bài làm của từng em: bài đọc hiện ở đầu nhóm câu (bấm để mở).
 
 ## Học sinh
 
@@ -77,7 +77,7 @@ Theo dõi bài giao → xem bài làm của từng em: bài đọc hiện ở đ
   ngân hàng; nhập từ Word bằng dòng `Dạng: Trả lời viết`, `Đáp án mẫu: …`, `Ý cần có: …`, `Số từ tối thiểu: …`
   (đã có ví dụ trong mẫu Word chung và mẫu Word đọc hiểu). **Chỉ nhận chữ** — muốn HS chụp ảnh bài làm thì dùng
   *Phần tự luận* của Đề kiểm tra (nút **Lấy từ ngân hàng** chép câu "Trả lời viết" sang câu tự luận của đề).
-- Câu viết **có tính điểm**; nộp xong là *Chờ chấm* (không tính sai). Thầy/cô chấm ở **Giao bài › bài giao › Chấm bài**:
+- Câu viết **có tính điểm**; nộp xong là *Chờ chấm* (không tính sai). Thầy/cô chấm ở **Giao bài & kết quả › mở bài › Chấm bài**:
   0 · ¼ · ½ · ¾ · trọn điểm + nhận xét; câu máy chấm cũng sửa được (*Tính đúng / Tính sai / ¼ ½ ¾ / Về kết quả máy chấm*).
   Máy tính lại điểm thang 10; HS thấy điểm mới và nhận xét khi xem lại bài.
 - **Mức độ từng câu** (M1 Nhận biết · M2 Kết nối · M3 Vận dụng — `difficulty` + thẻ `muc:1|2|3`): thẻ bài đọc và hộp soạn
@@ -120,7 +120,7 @@ khung 4 quá trình đọc của PIRLS) — chi tiết ở báo cáo nghiên c�
 - **Mẫu Word đọc hiểu**: dòng `Em cần biết: …` (dưới `Thể loại:`), mỗi câu `Kĩ năng đọc: Tìm thông tin | Suy luận | Hiểu ý, tổng hợp |
   Đánh giá, liên hệ` (hoặc 1–4) và `Bằng chứng: đoạn 2 — “câu trích”` (`khổ 1`, `đoạn 2, 3`, `đoạn 1–2`, hoặc chỉ câu trích trong
   ngoặc kép — máy tự tìm đoạn). Bảng soát hiện chip kĩ năng + 📍 đoạn.
-- **Theo dõi bài giao › Kĩ năng đọc**: tỉ lệ đúng từng kĩ năng của cả lớp, bảng từng em (dưới 50% tô đỏ), **Gợi ý nhóm cần hỗ trợ**
+- **Kết quả bài giao › Kĩ năng đọc**: tỉ lệ đúng từng kĩ năng của cả lớp, bảng từng em (dưới 50% tô đỏ), **Gợi ý nhóm cần hỗ trợ**
   theo kĩ năng kèm cách giúp; Excel có thêm trang *Kĩ năng đọc*.
 - **Hồ sơ học sinh**: *Bài làm & kết quả* có **Kĩ năng đọc** của em (gộp lần làm tốt nhất mỗi bài giao); thẻ **Hỗ trợ đọc** bật
   *Hỗ trợ nghe* (mở sẵn nghe và dò theo, tốc độ Vừa) / *Dễ đọc* cho em — lưu trong cài đặt của em (`profiles.settings.listenAlong`,
@@ -175,7 +175,7 @@ lớp 4 80–90, lớp 5 90–100 tiếng/phút (`FLUENCY_NORM`).
   nói về: …", dòng tự đặt câu hỏi), giải nghĩa từ khó, sơ đồ ý để điền trên giấy.
 - **Giao bài**: thời gian làm bài ít hơn mức cần cho em đọc chậm (`readingMinutes`: đọc ~70% cận dưới chuẩn, 1,5 lượt, +1 phút
   mỗi câu) → nhắc "nên cho ít nhất N phút hoặc không giới hạn" + nút *Đặt N phút*.
-- **Theo dõi bài giao**: phần **Đọc to** (từng em: số lần, gần nhất, tốt nhất, mức, đã chấm chưa; *Nghe & chấm*: nghe bản ghi, nhập
+- **Kết quả bài giao**: phần **Đọc to** (từng em: số lần, gần nhất, tốt nhất, mức, đã chấm chưa; *Nghe & chấm*: nghe bản ghi, nhập
   **số tiếng đọc sai / bỏ sót** → *tiếng đọc đúng / phút*, *Ngắt nghỉ*, *Diễn cảm* (Tốt / Đạt / Cần cố gắng), nhận xét; *Bỏ bản
   ghi*) · phần **Ghi chép đọc** (dự đoán, ý chính từng đoạn — số em chọn đúng ngay lần đầu và em chọn sai gì, câu em tự viết; sơ đồ
   ý; **câu hỏi các em tự đặt** — *Sao chép* để cả lớp thảo luận) · nhóm cần hỗ trợ có nút **Bật bản dễ + hỗ trợ nghe cho nhóm này**.
@@ -203,7 +203,7 @@ lớp 4 80–90, lớp 5 90–100 tiếng/phút (`FLUENCY_NORM`).
 
 ## Cách cho em đọc — SQL 36
 Thầy/cô chọn cách cho em đọc **tùy mục đích, tùy em** — ở ba chỗ:
-1. **Khi giao bài, cả lớp một cách** (trang Giao bài › gói có bài đọc › *Cách cho em đọc*).
+1. **Khi giao bài, cả lớp một cách** (trang Giao bài mới › gói có bài đọc › *Cách cho em đọc*).
 2. **Khi giao bài, nhóm riêng** trong cùng bài giao (tối đa 8 nhóm; mỗi em một nhóm; các em không thấy tên nhóm).
 3. **Trong hồ sơ em** (*Hồ sơ học sinh › Hỗ trợ đọc › Cách đọc mặc định của em*) — dùng cho mọi bài đọc.
 
@@ -228,11 +228,11 @@ trong hồ sơ thì giữ cách của em"* — mặc định bật) › **cách 
 - **Tùy chỉnh**: bật / tắt từng phần ở bảng trên (bắt đầu từ cách đang chọn). Phần cần nội dung (chỗ dừng ý chính, sơ đồ ý, bản dễ,
   đọc to, từ chú giải cho khởi động) chỉ có khi bài đọc đã soạn phần đó. "Em tự chọn / có nút nghe" vẫn theo hồ sơ em
   (*Đọc bản dễ trước*, *Hỗ trợ nghe*); *Dễ đọc* của em luôn được giữ. Nghĩa từ khó (chạm vào từ) luôn có, như chú thích trong đề.
-- Trang Giao bài: bộ chọn cách đọc hiện khi gói có bài đọc, kèm danh sách *Các em sẽ đọc* (mỗi cách bao nhiêu em, em nào).
-  Bài đã giao: *Sửa › Cách cho em đọc…* hoặc trang **Theo dõi › Cách cho em đọc › Đổi cách đọc** (có tác dụng từ lần mở bài
+- Trang Giao bài mới: bộ chọn cách đọc hiện khi gói có bài đọc, kèm danh sách *Các em sẽ đọc* (mỗi cách bao nhiêu em, em nào).
+  Bài đã giao: *Sửa › Cách cho em đọc…* hoặc trang **kết quả › Cách cho em đọc › Đổi cách đọc** (có tác dụng từ lần mở bài
   tiếp theo; bài đã nộp giữ nguyên).
 - *Xem như HS* (mục Đọc hiểu) có ô **Cách đọc** để thử bài đọc theo từng cách.
-- Nhóm cần hỗ trợ (Theo dõi › Kĩ năng đọc) có nút **Cho nhóm này “Đọc có hỗ trợ” (các bài sau)** — đặt cách đọc mặc định trong
+- Nhóm cần hỗ trợ (trang kết quả › Kĩ năng đọc) có nút **Cho nhóm này “Đọc có hỗ trợ” (các bài sau)** — đặt cách đọc mặc định trong
   hồ sơ các em.
 - Dữ liệu: `v2.assignment_reading` (một dòng mỗi bài giao, chỉ đọc / ghi qua hàm; về mặc định thì xoá dòng),
   RPC `assignment_reading_get / _save` (thầy/cô của lớp, quản trị), `reading_plan_mine` (em). Hồ sơ em:
@@ -256,7 +256,7 @@ nhóm). Nút ghép nhanh: **theo tốc độ đọc** (xếp em theo tốc độ
 đọc tốt hơn kèm em cần luyện), **ngẫu nhiên**, **theo thứ tự danh sách**; em lẻ vào nhóm cuối; sửa tay từng nhóm được.
 Em thấy *"Em đọc cùng: …"*. Đọc to xong, **bạn nghe chấm** ba điều (đọc to, rõ ràng · đọc đúng, không bỏ chữ · ngắt nghỉ đúng dấu
 câu; mỗi điều 😐 Cần cố gắng · 🙂 Khá · 😄 Tốt) và ghi một câu nhận xét (≤ 150 kí tự) — không bắt buộc; rồi **đổi vai**. Máy chủ chỉ
-nhận bạn chấm là bạn cùng nhóm trong đúng bài giao đó. Thầy/cô xem cột **Bạn chấm** ở Theo dõi › Luyện đọc to và trong từng lần đọc.
+nhận bạn chấm là bạn cùng nhóm trong đúng bài giao đó. Thầy/cô xem cột **Bạn chấm** ở trang kết quả › Luyện đọc to và trong từng lần đọc.
 
 **Nhập bằng Word / Excel.**
 - Mẫu Word đọc hiểu có thêm (không bắt buộc): `Bản dễ:` / `Bản vừa:` (các dòng dưới là bản đó), `Sơ đồ ý: Trình tự` + các dòng

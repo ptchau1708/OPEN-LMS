@@ -38,7 +38,7 @@ Chuyển lớp thì em theo mức của lớp mới; lựa chọn riêng của e
 - **Học sinh cả trường** → **Tắt**: mọi lớp đều tắt, chủ nhiệm không tự mở lại được (dòng đó ghi *Quản trị đang tắt*).
 - **Giáo viên**: *Mọi giáo viên*, *Một số…* hoặc *Tắt* cho từng mục (tự thêm ứng dụng, trợ giúp AI, trực tiếp, đề kiểm tra…).
   Mục đã tắt biến khỏi thanh bên và ô tìm nhanh; mở bằng đường dẫn thì thấy *Quản trị chưa mở mục này*.
-- Luôn mở với giáo viên: Tổng quan, Lớp học, Hồ sơ học sinh, Giao bài, Chấm bài, Phân quyền, Cài đặt. Quản trị luôn dùng được mọi mục.
+- Luôn mở với giáo viên: Tổng quan, Lớp học, Hồ sơ học sinh, Giao bài & kết quả, Chấm bài, Phân quyền, Cài đặt. Quản trị luôn dùng được mọi mục.
 - Tắt **Tự thêm ứng dụng** chỉ chặn việc thêm mới. Muốn dừng app đã thêm: *Ứng dụng kết nối* → **Tắt**.
 - Tắt **Phụ huynh** thì giáo viên đó không đọc được tin phụ huynh nhắn. Cân nhắc trước khi tắt.
 

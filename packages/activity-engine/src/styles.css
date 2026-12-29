@@ -147,6 +147,10 @@
   animation: ae-e-pop .3s var(--k-ease);
 }
 
+/* Chữ em viết sai chính tả */
+.ae-spell { margin: 12px 0 0; padding: 8px 14px; border-radius: 14px; background: var(--k-try-soft); color: var(--k-try-dark); font-size: var(--ae-fs-small); font-weight: 700; }
+.ae-spell b { text-decoration: underline wavy; text-underline-offset: 4px; }
+
 /* Ghi đáp án đúng khi hiện kết quả */
 .ae-fix {
   display: inline-block;

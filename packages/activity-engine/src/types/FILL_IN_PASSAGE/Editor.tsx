@@ -1,5 +1,6 @@
-import type { Choice } from '@openedu/contracts';
+import type { Choice, SpellingMode } from '@openedu/contracts';
 import { ChoiceListEditor, EdSection, ListInput, PassageField, nextId } from '../../shared/CommonFieldsEditor';
+import { SpellingField } from '../../shared/SpellingField';
 import { blankIds, normalizeText } from '../../shared/text';
 import type { TypeEditorProps } from '../../shared/typeApi';
 
@@ -13,9 +14,14 @@ export function Editor({ item, onChange }: TypeEditorProps<'FILL_IN_PASSAGE'>) {
   const setPassage = (passage: string) => {
     const blanks: Record<string, string[]> = {};
     blankIds(passage).forEach((id) => { blanks[id] = keyBlanks[id] ?? []; });
-    onChange({ ...item, payload: { ...p, passage }, key: { blanks } });
+    onChange({ ...item, payload: { ...p, passage }, key: { ...(item.key ?? {}), blanks } });
   };
-  const setAccepted = (id: string, list: string[]) => onChange({ ...item, key: { blanks: { ...keyBlanks, [id]: list } } });
+  const setAccepted = (id: string, list: string[]) => onChange({ ...item, key: { ...(item.key ?? {}), blanks: { ...keyBlanks, [id]: list } } });
+  const setSpelling = (spelling: SpellingMode | undefined) => {
+    const key = { ...(item.key ?? {}), blanks: keyBlanks, spelling };
+    if (!spelling) delete key.spelling;
+    onChange({ ...item, key });
+  };
   const setBank = (next: Choice[] | undefined) => {
     const payload = { ...p, bank: next };
     if (!next) delete payload.bank;
@@ -73,6 +79,7 @@ export function Editor({ item, onChange }: TypeEditorProps<'FILL_IN_PASSAGE'>) {
             );
           })}
         </ul>
+        {ids.length && !useBank ? <SpellingField subject={item.subject} value={item.key?.spelling} onChange={setSpelling} /> : null}
         {ids.length ? <p className="ae-ed-help">Nhiều đáp án đúng ngăn bằng dấu <code>;</code>. Máy bỏ qua chữ hoa/thường và khoảng trắng thừa.</p> : null}
       </EdSection>
 

@@ -11,7 +11,7 @@
 | A. Bắt đầu | [1. Đăng nhập](#1-đăng-nhập) · [2. Tổng quan, tìm nhanh, cài đặt](#2-tổng-quan-tìm-nhanh-cài-đặt) · [3. Thanh bên](#3-thanh-bên-có-gì) |
 | B. Soạn nội dung | [4. Bài giảng](#4-bài-giảng) · [5. Ngân hàng câu hỏi](#5-ngân-hàng-câu-hỏi) · [6. Gói câu hỏi](#6-gói-câu-hỏi) · [7. Đọc hiểu](#7-đọc-hiểu) · [8. Ôn thi](#8-ôn-thi) · [9. Tiêu chí chấm](#9-tiêu-chí-chấm-rubric) · [10. Trang học](#10-trang-học) |
 | C. Dạy trên lớp | [11. Dạy trực tiếp trên TV](#11-dạy-trực-tiếp-trên-tv) · [12. Đố vui trực tiếp](#12-đố-vui-trực-tiếp) · [13. Đấu trường](#13-đấu-trường) · [14. Thảo luận](#14-thảo-luận) |
-| D. Giao bài | [15. Giao bài](#15-giao-bài) · [16. Báo cáo bài giao](#16-báo-cáo-bài-giao) · [17. Đề kiểm tra](#17-đề-kiểm-tra) |
+| D. Giao bài | [15. Giao bài](#15-giao-bài) · [16. Bài đã giao và bảng điểm](#16-bài-đã-giao-và-bảng-điểm) · [17. Đề kiểm tra](#17-đề-kiểm-tra) |
 | E. Đánh giá | [18. Bài viết, AI chấm, duyệt](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) · [19. Bài nộp & lưu trữ](#19-bài-nộp--lưu-trữ) · [20. Nhận xét TT27](#20-nhận-xét-tt27) |
 | F. Lớp & học sinh | [21. Lớp học](#21-lớp-học) · [22. Hồ sơ HS & bản đồ kiến thức](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) · [23. Vá lỗ hổng](#23-vá-lỗ-hổng) · [24. Thi đua](#24-thi-đua) · [25. Vườn lớp & huy hiệu](#25-vườn-lớp--huy-hiệu) · [26. Điểm danh](#26-điểm-danh) |
 | G. Phụ huynh | [27. Phụ huynh](#27-phụ-huynh) |
@@ -78,8 +78,7 @@
 |  | Thảo luận | Bảng thảo luận, trò chuyện nhóm | [14](#14-thảo-luận) |
 |  | Danh mục kĩ năng | Yêu cầu cần đạt dùng chung toàn trường | [5](#5-ngân-hàng-câu-hỏi) |
 |  | Trực tiếp | Chiếu bài lên TV, đố vui | [11](#11-dạy-trực-tiếp-trên-tv), [12](#12-đố-vui-trực-tiếp) |
-| Giao và chấm | Giao bài | Giao bài giảng, gói câu hỏi, gói HTML5 | [15](#15-giao-bài) |
-|  | Báo cáo bài giao | Kết quả bài giao theo ngày/tuần/tháng/kì | [16](#16-báo-cáo-bài-giao) |
+| Giao và chấm | Giao bài & kết quả | Giao mọi loại bài; tìm, xem lại, thống kê bài đã giao | [15](#15-giao-bài), [16](#16-bài-đã-giao-và-bảng-điểm) |
 |  | Bài viết · Chấm bài | Giao bài viết, AI chấm, duyệt | [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) |
 |  | Hộp nộp bài | HS gửi ảnh, PDF, ghi âm; tệp nằm ở Google Drive | [19](#hộp-nộp-bài) |
 |  | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
@@ -192,7 +191,7 @@ Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) đ�
 - Thẻ **Gói câu hỏi**: lọc theo môn, lớp, mạch, người tạo, đã giao hay chưa; *Giao*, *Sửa*, *Chia sẻ*, *Tải về* (Word), *Xoá* (gói đang giao không xoá
   được; xoá gói không xoá câu). Gói thầy cô khác chia sẻ: *Giao*, *Xem*.
 
-**Giao gói** (Giao bài → *Gói câu hỏi*) — thêm các cài đặt riêng:
+**Giao gói** (Giao bài mới → *Gói câu hỏi*) — thêm các cài đặt riêng:
 
 | Cài đặt | Gợi ý |
 |---|---|
@@ -201,7 +200,7 @@ Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) đ�
 | Cho xem gợi ý cách làm | có / không |
 | Cho xem đáp án + lời giải | không · sau mỗi lần nộp · **trước lần làm cuối** (mặc định) · khi hết lượt / hết hạn |
 
-**Theo dõi** (nút *Theo dõi* trên thẻ bài): từng em (số lần, điểm cao nhất, *Xem bài* từng lần, *Cho làm thêm* +1 lượt);
+**Xem kết quả** (Giao bài & kết quả → mở bài): từng em (số lần, điểm cao nhất, *Xem bài* từng lần, *Cho làm thêm* +1 lượt);
 từng câu (tỉ lệ đúng); **Xuất Excel**. Câu **Trả lời viết** (HS gõ câu văn) thầy/cô chấm ở đây: 0 · ¼ · ½ · ¾ · trọn
 điểm + nhận xét; câu máy chấm cũng sửa được.
 
@@ -234,7 +233,7 @@ Nút **Tải … bài về** trên đầu trang gom mọi bài đang hiện củ
 (như kiểm tra) · Tùy chỉnh* cho cả lớp, hoặc tạo **nhóm riêng** (tối đa 8). **Đọc cùng bạn**: ghép nhóm 2–4 em (theo tốc
 độ đọc, ngẫu nhiên, theo danh sách); đọc to xong bạn nghe chấm rồi đổi vai. Máy nhắc nếu thời gian làm bài quá ít cho em đọc chậm.
 
-**Theo dõi bài giao** có thêm: **Kĩ năng đọc** (tỉ lệ đúng từng kĩ năng, gợi ý nhóm cần hỗ trợ, nút *Bật bản dễ + hỗ trợ
+**Trang kết quả của bài đọc** có thêm: **Kĩ năng đọc** (tỉ lệ đúng từng kĩ năng, gợi ý nhóm cần hỗ trợ, nút *Bật bản dễ + hỗ trợ
 nghe cho nhóm này*), **Đọc to** (*Nghe & chấm*: số tiếng đọc sai → tiếng đúng/phút, ngắt nghỉ, diễn cảm, nhận xét; cột
 *Bạn chấm*), **Ghi chép đọc** (dự đoán, ý chính, sơ đồ ý, câu hỏi các em tự đặt).
 Trong **Hồ sơ học sinh → Hỗ trợ đọc** đặt riêng cho từng em: *Hỗ trợ nghe*, *Dễ đọc*, *Đọc bản dễ trước*, *Cách đọc mặc định*.
@@ -251,6 +250,15 @@ Chỉ mô phỏng dạng câu và cách chấm, không phải đề thi thật.
    đáp án; chọn *Cả khối tự luyện* hoặc *Chỉ dùng để giao*. Nhiều tệp thì mỗi tệp thành một bài, tạo trong một lần bấm;
    thời gian và mức đạt đặt theo số câu, sửa được ở từng bài. App nhớ kiểu bài luyện thầy/cô xem lần trước.
 4. **Kết quả**: điểm từng em, tỉ lệ đúng theo câu (3 câu nhiều em sai nhất tô cam). **Tải đề về** để lấy bài luyện ra Word.
+
+**Chấm chính tả** (bài Tiếng Việt có câu gõ chữ): chọn lúc tạo bài, hoặc *Kết quả → Sửa bài luyện* → **Chấm chính tả câu gõ chữ**.
+- *Theo từng câu*: như trước nay, sai chữ hoặc sai dấu là sai, không xét viết hoa.
+- *Chấm chặt*: viết hoa sai cũng không được điểm.
+- *Sai thì nửa điểm*: đúng ý mà sai chính tả được nửa điểm.
+- *Bỏ qua lỗi*: đúng ý là trọn điểm, máy vẫn chỉ ra chữ viết sai.
+
+Khi chọn một trong ba cách sau, em thấy *Sai chính tả* và chữ viết sai được gạch chân. Gói câu hỏi, bài đọc cũng có ô này khi giao; muốn đặt riêng một câu thì
+chọn lúc soạn câu.
 
 **Giao bài ôn** (nhiều vòng): chọn chuỗi bài làm các vòng (1–20) → lớp / từng em → mở lúc, hạn nộp → số lần mỗi vòng →
 *Mở vòng sau khi* đạt / nộp vòng trước → sau hạn *vẫn cho làm* hay *khoá* → báo phụ huynh. Trang **Tiến độ**: từng em ×
@@ -293,6 +301,9 @@ Trang của lớp như một trang web nhỏ (giống Google Sites). HS mở ở
 
 ![TV — phòng chờ](img/gv-04-tv-phong-cho.png)
 ![Bảng điều khiển của thầy/cô](img/gv-05-dieu-khien.png)
+
+**Xem lại kết quả**: **Trực tiếp** → **Buổi đã dạy** → **Xem** một buổi. Có bảng từng em theo từng câu, sao đạt được, câu nhiều em sai, và **Xuất Excel**.
+Cả buổi đố vui cũng nằm ở đây. Câu trả lời giữ 6 tháng.
 
 Mã hết hạn sau 12 giờ. Mạng yếu: chạy máy chủ lớp học trong LAN (nhờ quản trị, xem README).
 
@@ -348,46 +359,73 @@ Thầy/cô xem tất cả nhóm cùng lúc, nhắn vào từng nhóm, duyệt / 
 # D. Giao bài
 
 ## 15. Giao bài
-![Giao bài](img/gv-21-giao-bai.png)
+![Giao bài mới](img/gv-21-giao-bai.png)
 
-1. **Giao bài** → **1. Nội dung**: *Bài giảng* · *Gói câu hỏi* (mục 6, 7) · *Gói HTML5*. Đặt **Tên hiển thị cho HS** nếu muốn.
-2. **2. Lớp**, **3. Học sinh**: *Cả lớp* hoặc *Chọn từng em*.
-3. **4. Mở lúc**, **Hạn nộp**, **Khi quá hạn nộp**: *Cho nộp muộn* (ghi "muộn") hoặc *Khóa bài*.
-4. **Giao bài**.
+**Giao bài & kết quả** → **Giao bài mới**:
 
-Bài ôn thi nhiều vòng giao ở **Ôn thi → Giao bài ôn** (mục 8). Bài viết giao ở mục **Bài viết** (mục 18).
+1. **Loại bài**: *Bài giảng*, *Gói câu hỏi* (cả bài đọc, mục 6, 7), *Gói HTML5* giao ngay tại đây. *Ôn thi* (mục 8), *Đề kiểm tra* (mục 17),
+   *Bài viết* (mục 18), *Hộp nộp bài* (mục 19): bấm vào là mở thẳng trang tạo của loại đó.
+2. **Chọn nội dung**: gõ tên, môn hoặc mạch để tìm. Đặt **Tên hiển thị cho HS** nếu muốn.
+3. **Giao cho ai**: lớp, *Cả lớp* hoặc *Chọn từng em*.
+4. **Thời gian**: *Mở lúc*, *Hạn nộp* (bấm nhanh *Tối nay, Tối mai, 3 ngày, 1 tuần, Không hạn*), **Khi quá hạn nộp**: *Cho nộp muộn* (ghi "muộn") hoặc *Khóa bài*.
+5. **Giao bài**. Dòng báo có nút **Chia sẻ link cho HS** và **Xem bài đã giao**.
 
-**Mỗi bài đã giao** có:
+Thấy dòng *N câu chưa gắn kĩ năng* thì bấm **Gắn kĩ năng** để gắn ngay: câu chưa gắn vẫn có điểm nhưng không tính vào **Kiến thức**.
+Gắn xong thì tính cho các lần làm sau đó.
+
+**Các nút của một bài đã giao** (bấm **Tuỳ chọn** trên dòng của bài, hoặc ở đầu trang kết quả):
 - **Chia sẻ link**: link mở thẳng bài + **tin nhắn mẫu** (tên bài, hạn nộp, cách đăng nhập) để dán vào nhóm Zalo; **mã QR**
   để chiếu lên bảng; **Gửi riêng từng em** cho HS hoặc phụ huynh (kèm tên đăng nhập, không bao giờ kèm mật khẩu).
   Mở link trong Zalo thì lần đầu phải đăng nhập; gợi ý HS chọn *⋯ → Mở bằng trình duyệt*.
 - **Classroom**: đăng lên Google Classroom.
-- **Báo cáo**: điểm từng em, câu sai nhiều lên trước, so sánh các lượt, xuất Excel.
-- **Giao lại**: lượt 2, 3… cho cả lớp, **em chưa đạt** (chưa xong hoặc dưới 80%) hoặc từng em; HS làm lại từ đầu, kết quả
-  lượt cũ vẫn giữ.
-- **Sửa**: đổi hạn, cài đặt. Bên dưới là trạng thái từng em (*Chưa làm*, *Đang làm*, *Xong*…).
+- **Giao lại**: bài giảng, gói HTML5 thành lượt 2, 3… cho cả lớp, **em chưa đạt** (chưa xong hoặc dưới 80%) hoặc từng em; HS làm lại từ đầu, kết quả
+  lượt cũ vẫn giữ. Gói câu hỏi thì mở trang Giao bài mới, điền sẵn gói và cách làm cũ.
+- **Sửa**: đổi tên, đối tượng, hạn, cài đặt.
+- **Rút lại**, **Xoá**: xem ngay dưới đây.
 
 **Rút lại bài đã giao**
 - Bấm **Rút lại**: học sinh, phụ huynh thôi thấy bài, app thôi nhắc hạn. Bài làm, điểm và báo cáo vẫn giữ. Bấm nhầm thì bấm **Hiện lại** ngay trên dòng báo.
-- Bài đã rút nằm ở mục **Đã rút lại** cuối danh sách. Ở đó thầy/cô vẫn xem **Báo cáo** / **Theo dõi**, **Sửa** hạn nộp, rồi bấm **Hiện lại cho HS**.
+- Bài đã rút nằm ở mục **Đã rút** của danh sách. Ở đó thầy/cô vẫn **Xem kết quả**, **Sửa** hạn nộp, rồi bấm **Hiện lại cho HS**.
 - Em đang làm dở gói câu hỏi lúc thầy/cô rút vẫn nộp được nếu chưa rời trang. Em mở link cũ thì thấy *Thầy/cô đã rút bài này lại*.
 - Chỉ rút của vài em: **Sửa** → *Chọn từng em* → bỏ em đó ra.
-- Nút **thùng rác** là xoá hẳn, không lấy lại được: báo cáo của bài giao mất, **gói câu hỏi thì bài làm và điểm mất theo**.
+- Nút **Xoá** là xoá hẳn, không lấy lại được: báo cáo của bài giao mất, **gói câu hỏi thì bài làm và điểm mất theo**.
 - App báo *cần chạy tệp SQL 51* thì nhờ quản trị. Bài ôn thi, bài viết, đề kiểm tra và hộp nộp bài chưa có nút này.
 
 **Học sinh thấy bài đến khi nào?** Từ giờ **Mở lúc**, bài nằm ở *Nhiệm vụ hôm nay* cho đến khi thầy/cô rút lại hoặc xoá. Bài chưa xong
 xếp trên theo hạn nộp, bài đã xong xuống cuối. Quá hạn bài vẫn hiện; chọn *Khóa bài* thì em không làm được nữa.
 
-## 16. Báo cáo bài giao
-**Báo cáo bài giao** → chọn lớp, đợt **Ngày / Tuần / Tháng / Học kì** → các bài mở trong đợt; bấm một bài để xem từng em,
-câu sai nhiều, giao lại. **Xuất Excel** 4 trang: Tổng hợp, Điểm theo học sinh, Chi tiết, Câu hỏi.
+## 16. Bài đã giao và bảng điểm
+**Giao bài & kết quả** là nơi xem lại **mọi bài đã giao cho lớp**: bài giảng, gói câu hỏi, bài đọc, gói HTML5, ôn thi, đề kiểm tra, bài viết, hộp nộp bài.
 
-Bài đọc và gói câu hỏi cũng nằm ở đây: điểm là lần nộp cao nhất, nhãn *Chờ chấm N em* nghĩa là còn câu viết thầy/cô chưa chấm. Bấm **Xem** để mở
-trang Theo dõi của bài đó, xong bấm **Báo cáo bài giao** để quay lại.
+![Bài đã giao](img/gv-22-bao-cao-bai-giao.png)
 
-![Báo cáo bài giao](img/gv-22-bao-cao-bai-giao.png)
+**Bài đã giao** (mở ra là thấy)
+- Bài mới giao ở trên, xếp theo *Tuần này, Tuần trước*, rồi từng tháng. Mỗi dòng ghi loại bài, môn, hạn nộp, số em xong, quá hạn, điểm trung bình.
+- **Tìm**: gõ tên bài, môn, mạch, không dấu cũng được. Gõ tên học sinh thì hiện lối tắt sang hồ sơ em.
+- **Tình trạng**: *Tất cả, Đang giao, Chờ chấm, Hẹn giờ mở, Đã hết hạn, Đã rút*. **Lọc** theo loại bài, môn, thời gian giao. **Xếp** theo mới giao, hạn gần, tên bài.
+- **Xem kết quả** mở trang kết quả; bài còn câu chờ chấm thì nút là **Chấm bài**. Nút **← Bài đã giao** đưa về đúng chỗ đang xem.
+- **Tuỳ chọn**: trạng thái từng em và các nút sửa, rút, giao lại, chia sẻ.
 
-Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08. Bài viết tự luận không vào đây (xem Chấm bài).
+![Bảng điểm](img/gv-22b-bang-diem.png)
+
+**Bảng điểm**: chọn đợt **Ngày / Tuần / Tháng / Học kì**, bấm mũi tên để lùi, tới. Mỗi em một dòng, mỗi bài một cột.
+- Ô ghi điểm %. Dấu * là còn câu chờ chấm, ✓ là đã xong nhưng bài không có điểm, *Thiếu* là quá hạn chưa xong, ô xám là em không được giao.
+- Bấm một ô để mở bài làm của em, bấm tên bài để xem kết quả bài, bấm tên em để sang hồ sơ.
+- **Xếp** *điểm thấp trước* hoặc *thiếu bài nhiều trước* để biết em nào cần giúp. **Xuất Excel** 4 trang: Tổng hợp, Điểm theo học sinh, Chi tiết, Câu hỏi.
+
+**Kết quả một bài giảng**: từng em, câu sai nhiều lên trước, so sánh các lượt. Bấm **Xem bài** ở một em để xem em trả lời từng câu kèm đáp án.
+Cuối trang là bài vẽ, ghi âm, viết của các em: bấm một câu để xem tranh, nghe ghi âm, đọc bài.
+
+| Loại bài | Khi nào là hoàn thành | Điểm |
+|---|---|---|
+| Bài giảng | Trả lời đủ các câu | Tỉ lệ đúng. Câu vẽ, ghi âm, viết, bình chọn không tính điểm |
+| Gói câu hỏi, bài đọc | Nộp ít nhất một lần | Lần nộp cao nhất |
+| Gói HTML5 | Gói báo xong, hoặc em bấm *Em làm xong rồi* | Điểm gói báo về; gói không báo điểm thì để trống |
+| Ôn thi | Xong mọi vòng | Trung bình các vòng em đã làm, mỗi vòng lấy lần cao nhất |
+| Đề kiểm tra, bài viết | Đã nộp | Có khi thầy/cô chấm xong; trước đó ghi *Chờ chấm* |
+| Hộp nộp bài | Đã nộp | Không có điểm |
+
+Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08.
 
 ## 17. Đề kiểm tra
 ![Đề kiểm tra](img/gv-23-de-kiem-tra.png)
@@ -419,7 +457,7 @@ Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08. Bài v
 **AI chấm** ngay sau khi nộp: đọc chữ viết tay, cho điểm từng tiêu chí, mức **T / H / C**, lời nhận xét cho HS và phụ huynh.
 Kết quả AI **chưa** đến tay HS/phụ huynh cho tới khi thầy/cô duyệt.
 
-1. **Chấm bài** → hàng chờ (bài AI gắn cờ *Cần thầy/cô xem* nằm trên cùng).
+1. **Chấm bài** → hàng chờ (bài AI gắn cờ *Cần thầy/cô xem* nằm trên cùng). Trang tự mở mục còn bài phải chấm. Mở từ **Bài đã giao** thì có nút quay lại đó.
 2. Mở bài: bên trái ảnh bài làm + chữ AI đọc được; bên phải điểm và nhận xét từng tiêu chí.
 3. Chọn một trong bốn nút:
    - **Duyệt** — đồng ý với AI.
@@ -543,6 +581,7 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi t
 - **Kiến thức** → bản đồ lớp: mỗi hàng một em, mỗi cột một yêu cầu cần đạt.
   Màu: **Vững** (xanh đậm ✓) · **Đang học** (xanh nhạt) · **Cần ôn** (cam !) · **Chưa học** (trắng).
   Bấm ô để xem bằng chứng (câu đã làm, lỗi sai hay gặp) và **gốc rễ** (kĩ năng nền bị hổng).
+- Tính cả câu làm trong gói câu hỏi, bài đọc, ôn thi, miễn là câu đã gắn kĩ năng (mục 15).
 - Sắp xếp **Nhiều lỗ hổng trước** để biết em cần giúp nhất.
 
 ![Bản đồ kiến thức](img/gv-12-ban-do-kien-thuc.png)

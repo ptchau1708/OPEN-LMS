@@ -34,6 +34,11 @@ import {
   type ClassActivity,
   type EventFilter,
   type LearningEvent,
+  type LessonWork,
+  type LessonWorkFilter,
+  type PastLive,
+  type PastLiveDetail,
+  UNGRADED_TYPE_LIST,
   type TodayCounts,
   type Lesson,
   type LessonFilter,
@@ -131,6 +136,12 @@ import {
 } from './mapping';
 import { SupabaseLiveChannel } from './SupabaseLiveChannel';
 import { SupabaseScreenChannel } from './SupabaseScreenChannel';
+
+const people = (r: Row): { userId: string; name: string }[] => (Array.isArray(r.people) ? (r.people as { userId?: string; name?: string }[]) : []).filter((p) => p?.userId).map((p) => ({ userId: String(p.userId), name: p.name || 'Học sinh' }));
+const pastLive = (r: Row): PastLive => ({
+  sessionId: String(r.id), lessonId: String(r.lesson_id), startedAt: String(r.created_at), joined: people(r).length,
+  ...(r.class_id ? { classId: String(r.class_id) } : {}), ...(r.ended_at ? { endedAt: String(r.ended_at) } : {}), ...(r.mode ? { mode: r.mode as PastLive['mode'] } : {}),
+});
 
 const SUBMISSION_SELECT = '*, work_tasks(title, subject, rubric_id), ai_grades(data), grade_reviews(*), student:profiles!submissions_student_id_fkey(name)';
 const BUCKET = 'submissions';
@@ -645,7 +656,9 @@ export class SupabaseDataSource implements DataSource {
     }
     if (res.error) fail(res.error, 'Không sửa được bài đã giao');
     if (!res.data) throw new Error('Không sửa được: bài này không còn hoặc thầy/cô không có quyền.');
-    return fromAssignment(res.data as Row);
+    const saved = fromAssignment(res.data as Row);
+    if (a.qpack?.spelling && saved.qpack?.spelling !== a.qpack.spelling) throw new Error('Đã lưu bài giao, riêng cách chấm chính tả chưa lưu được: quản trị cần chạy SQL 53 trên Supabase.');
+    return saved;
   }
 
   async deleteAssignment(id: string): Promise<void> {
@@ -706,6 +719,12 @@ export class SupabaseDataSource implements DataSource {
       const p = fromPackage(r);
       packages[p.id] = p;
     }
+    const packageDone: Record<string, string> = {};
+    if (pkgIds.length) {
+      const { data } = await sb.from('learning_events').select('object_id, at').eq('user_id', userId).eq('verb', 'completed').eq('object_type', 'package')
+        .in('object_id', pkgIds).order('at', { ascending: true }).limit(200);
+      for (const r of (data ?? []) as Row[]) packageDone[String(r.object_id)] = new Date(String(r.at)).toISOString();
+    }
     const today = dayKey(new Date());
     const arenaPlaysToday = ((arenaRes.data ?? []) as Row[]).filter((r) => dayKey(String(r.at)) === today).length;
     const remediation = user.role === 'student' ? await this.getRemediationSets(userId).catch(() => [] as RemediationSet[]) : [];
@@ -724,7 +743,7 @@ export class SupabaseDataSource implements DataSource {
         }
       } else qpacks = {};
     }
-    return buildTodayTasks({ user, assignments, lessons, packages, qpacks, progress, openedLessonIds: opened, arenaPlaysToday, remediation });
+    return buildTodayTasks({ user, assignments, lessons, packages, packageDone, qpacks, progress, openedLessonIds: opened, arenaPlaysToday, remediation });
   }
 
   async getProgress(userId: string, lessonId: string): Promise<LessonProgress | null> {
@@ -822,6 +841,10 @@ export class SupabaseDataSource implements DataSource {
   async submitAnswer(input: SubmitAnswerInput): Promise<SubmitAnswerResult> {
     const sb = await this.db();
     const { userId, item, response, context } = input;
+    // Câu vẽ, ghi âm, viết, bình chọn: giữ bài làm để thầy/cô xem (chạy riêng, không làm em chờ).
+    if (context.lessonId && UNGRADED_TYPE_LIST.includes(item.type)) {
+      void import('../lessonWorks').then((m) => m.saveLessonWork(sb as never, { userId, lessonId: context.lessonId!, assignmentId: context.assignmentId, item, response })).catch(() => undefined);
+    }
     // Hợp đồng grade nhận context { lessonId, assignmentId, liveSessionId, slideIndex }; gửi thêm slideId, source (server bỏ qua nếu không dùng).
     const { data, error } = await sb.functions.invoke('grade', {
       body: {
@@ -839,12 +862,47 @@ export class SupabaseDataSource implements DataSource {
     const graded = r.graded !== false;
     const result: ScoreResult = { graded, correct: !!r.correct, score: Number(r.score ?? 0) || 0 };
     if (r.parts && typeof r.parts === 'object') result.parts = r.parts as Record<string, boolean>;
+    if (r.spelling && typeof r.spelling === 'object') result.spelling = r.spelling as ScoreResult['spelling'];
     const starsAwarded = Number(pick(r, 'starsAwarded') ?? 0) || 0;
     const walletRow = pick<Row>(r, 'wallet');
     const award: AwardResult | undefined = walletRow ? { wallet: fromWallet(walletRow, userId), newlyUnlocked: pick<MascotId[]>(r, 'newlyUnlocked') ?? [] } : undefined;
 
     // Kết quả từng câu đã được record_grade ghi vào lesson_progress.answers ngay trong hàm grade → máy HS không ghi lại nữa.
     return { result, starsAwarded, ...(award ? { award } : {}) };
+  }
+
+  async listLessonWorks(filter: LessonWorkFilter): Promise<LessonWork[]> {
+    return (await import('../lessonWorks')).listLessonWorks((await this.db()) as never, filter);
+  }
+
+  async listPastLives(limit = 60): Promise<PastLive[]> {
+    const sb = await this.db();
+    const { data, error } = await sb.from('live_sessions').select('id, lesson_id, class_id, created_at, ended_at, people:state->participants, mode:state->game->>mode').order('created_at', { ascending: false }).limit(limit);
+    if (error) fail(error, 'Không tải được các buổi đã dạy');
+    return ((data ?? []) as Row[]).map(pastLive);
+  }
+
+  async getPastLive(sessionId: string): Promise<PastLiveDetail | null> {
+    const sb = await this.db();
+    const { data, error } = await sb.from('live_sessions').select('id, lesson_id, class_id, created_at, ended_at, people:state->participants, mode:state->game->>mode, stars:state->studentStars, game:state->game')
+      .eq('id', sessionId).maybeSingle();
+    if (error) fail(error, 'Không tải được buổi dạy');
+    if (!data) return null;
+    const r = data as Row;
+    const rows: Row[] = [];
+    for (let from = 0; from < 10_000; from += 1000) {
+      const q = await sb.from('live_responses').select('user_id, item_id, slide_index, response, correct, score, at').eq('session_id', sessionId).order('id').range(from, from + 999);
+      if (q.error) fail(q.error, 'Không tải được câu trả lời của buổi dạy');
+      rows.push(...((q.data ?? []) as Row[]));
+      if ((q.data ?? []).length < 1000) break;
+    }
+    return {
+      ...pastLive(r), participants: people(r), stars: (r.stars ?? {}) as Record<string, number>, ...(r.game ? { game: r.game as PastLiveDetail['game'] } : {}),
+      responses: rows.map((x) => ({
+        sessionId, userId: String(x.user_id), itemId: String(x.item_id), slideIndex: Number(x.slide_index) || 0, response: x.response as never, at: String(x.at),
+        ...(typeof x.correct === 'boolean' ? { correct: x.correct } : {}), ...(typeof x.score === 'number' ? { score: x.score } : {}),
+      })),
+    };
   }
 
   /** Edge Function `ai-gateway` (task 'hint'): server tự đọc đáp án, lọc lộ đáp án. Lỗi bất kì → gợi ý chung tại máy (chỉ từ item.hint). */

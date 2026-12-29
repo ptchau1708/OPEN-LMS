@@ -329,7 +329,11 @@ function mergeExisting(old: Item, next: Item): Item {
     merged.payload = { ...old.payload, options: merged.payload.options.map((c, i) => keepChoice(old.payload.options[i], c)) };
   } else if (merged.type === 'SHORT_ANSWER' && old.type === 'SHORT_ANSWER') {
     merged.payload = { ...old.payload, ...merged.payload };
-    if (old.key?.caseSensitive && merged.key) merged.key = { ...merged.key, caseSensitive: true };
+    if (old.key && merged.key) merged.key = { ...merged.key, ...(old.key.caseSensitive ? { caseSensitive: true } : {}), ...(old.key.spelling ? { spelling: old.key.spelling } : {}) };
+  } else if (merged.type === 'FILL_IN_PASSAGE' && old.type === 'FILL_IN_PASSAGE') {
+    if (old.key?.spelling && merged.key) merged.key = { ...merged.key, spelling: old.key.spelling };
+  } else if (merged.type === 'OPEN_RESPONSE' && old.type === 'OPEN_RESPONSE') {
+    if (old.key?.spelling) merged.key = { ...merged.key, spelling: true };
   } else if (merged.type === 'ORDERING' && old.type === 'ORDERING') {
     merged.payload = { ...old.payload, items: carry(old.payload.items, merged.payload.items) };
   } else if (merged.type === 'MATCHING' && old.type === 'MATCHING') {

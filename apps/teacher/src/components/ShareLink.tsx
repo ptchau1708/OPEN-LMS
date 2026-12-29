@@ -16,13 +16,15 @@ const KIND_WORD: Record<ShareKind, string> = { lesson: 'bài học', package: 'b
 const DO_WORD = (k: ShareKind) => (k === 'drop' ? 'nộp bài' : `làm ${KIND_WORD[k]}`);
 
 /** Link mở thẳng bài trong app học sinh. `id`: id bài giao (gói câu hỏi, ôn thi) hoặc id nội dung (bài giảng, đề, bài viết). */
-export function assignLink(kind: ShareKind, id: string): string {
-  return `${learnerBase()}/${PATH[kind]}/${encodeURIComponent(id)}`;
+export function assignLink(kind: ShareKind, id: string, giao?: string): string {
+  return `${learnerBase()}/${PATH[kind]}/${encodeURIComponent(id)}${giao ? `?giao=${encodeURIComponent(giao)}` : ''}`;
 }
 
 export interface ShareInfo {
   kind: ShareKind;
   id: string;
+  /** Lần giao (bài giảng, gói HTML5): kết quả của em ghi đúng vào báo cáo của lần giao này. */
+  giao?: string;
   title: string;
   openAt?: string | null;
   dueAt?: string | null;
@@ -95,7 +97,7 @@ export function ShareLinkButton({ info, compact, primary }: { info: ShareInfo; c
 }
 
 export function ShareLinkDialog({ info, onClose }: { info: ShareInfo; onClose: () => void }) {
-  const link = assignLink(info.kind, info.id);
+  const link = assignLink(info.kind, info.id, info.giao);
   const [msg, setMsg] = useState(() => groupMessage(info, link));
   const [to, setTo] = useState<'hs' | 'ph'>('hs');
   const [done, setDone] = useState<string | null>(null);

@@ -23,8 +23,9 @@ import type {
   OnThiSet,
   OnThiSetInput,
   OnThiStyle,
+  SpellingMode,
 } from '@openedu/contracts';
-import { ONTHI_GRACE_MS, ONTHI_PRACTICE_SIZE } from '@openedu/contracts';
+import { ONTHI_GRACE_MS, ONTHI_PRACTICE_SIZE, SPELLING_MODES } from '@openedu/contracts';
 import { fetchStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
@@ -43,7 +44,7 @@ export function fromSetJson(r: Row): OnThiSet {
     id: String(r.id), style: r.style as OnThiStyle, title: String(r.title ?? ''), grade: num(r.grade) as OnThiSet['grade'],
     subject: r.subject as OnThiSet['subject'], itemIds: ((r.itemIds ?? []) as unknown[]).map(String), minutes: num(r.minutes),
     points: num(r.points), passScore: num(r.passScore), lockOrder: !!r.lockOrder, position: num(r.position),
-    showBoard: r.showBoard !== false, revealAnswers: r.revealAnswers !== false, status: (r.status as OnThiSet['status']) ?? 'published',
+    showBoard: r.showBoard !== false, revealAnswers: r.revealAnswers !== false, ...(SPELLING_MODES.includes(r.spelling as SpellingMode) ? { spelling: r.spelling as SpellingMode } : {}), status: (r.status as OnThiSet['status']) ?? 'published',
     ...(r.done !== undefined && r.done !== null ? { done: num(r.done) } : {}),
     ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),
     ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}), ...(r.updatedAt ? { updatedAt: String(r.updatedAt) } : {}),
@@ -130,7 +131,10 @@ export class SupabaseOnThiService implements OnThiService {
     return (list ?? []).map(fromSetJson);
   }
   async saveSet(input: OnThiSetInput): Promise<OnThiSet> {
-    return fromSetJson(await this.rpc<Row>('onthi_set_save', { p: input }, 'Chưa lưu được bài luyện.'));
+    const set = fromSetJson(await this.rpc<Row>('onthi_set_save', { p: input }, 'Chưa lưu được bài luyện.'));
+    // Sửa bài mới báo lỗi; tạo bài mới mà báo lỗi thì thầy/cô bấm lại sẽ thành hai bài.
+    if (input.id && input.spelling && set.spelling !== input.spelling) throw Object.assign(new Error('Đã lưu bài luyện, riêng cách chấm chính tả chưa lưu được: quản trị cần chạy SQL 53 trên Supabase.'), { friendly: true });
+    return set;
   }
   async deleteSet(id: string): Promise<void> {
     await this.rpc('onthi_set_delete', { p_id: id }, 'Chưa xoá được bài luyện.');

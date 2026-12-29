@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { GRADE_FLAG_LABEL, MISCONCEPTIONS, SKILL_BY_CODE, TT27_LEVEL_LABEL, isNoScore, type GradeFinal, type Profile, type Rubric, type SubmissionDetail, type Tt27Level } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
 import { clamp, fmtScore, isLegacyGrade, isLegacyWork, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
@@ -12,10 +12,11 @@ import { useDraftState } from '../../lib/useDraftState';
 
 function useQueue(classId: string, tabId: string, taskId: string) {
   const subs = useSubmissions(classId ? { classId } : undefined);
-  const tab = QUEUE_TABS.find((t) => t.id === tabId) ?? QUEUE_TABS[0];
   const all = (subs.data ?? []).filter((s) => !taskId || s.taskId === taskId);
-  const list = all.filter((s) => tab.status.includes(s.status));
   const counts = Object.fromEntries(QUEUE_TABS.map((t) => [t.id, all.filter((s) => t.status.includes(s.status)).length]));
+  // Chưa chọn mục: mở mục đầu tiên còn việc (lớp không dùng AI thì bài nằm ở Chờ chấm, không phải Cần xem lại).
+  const tab = QUEUE_TABS.find((t) => t.id === tabId) ?? ['can-xem', 'cho-cham', 'da-cham'].map((id) => QUEUE_TABS.find((t) => t.id === id && counts[id])).find((t) => !!t) ?? QUEUE_TABS[0];
+  const list = all.filter((s) => tab.status.includes(s.status));
   return { subs, tab, list, counts };
 }
 
@@ -28,7 +29,8 @@ function ConfBadge({ c }: { c: number }) {
 export default function ReviewQueue({ user }: { user: Profile }) {
   const { list: classes, cls, classId, setClassId, classes: cq } = useClassPick(user);
   const [sp, setSp] = useSearchParams();
-  const tabId = sp.get('tab') ?? QUEUE_TABS[0].id;
+  const tabId = sp.get('tab') ?? '';
+  const { state } = useLocation(); // mở từ Bài đã giao: giữ nút quay lại suốt lúc chấm
   const taskId = sp.get('bai') ?? '';
   const tasks = useWorkTasks(classId ? { classId } : undefined);
   const { subs, tab, list, counts } = useQueue(classId, tabId, taskId);
@@ -38,7 +40,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
   const grade = useRequestAiGrade();
   const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
   const setParam = (k: string, v: string) => setSp((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
-  const qs = sp.toString();
+  const qs = new URLSearchParams([...[...sp].filter(([k]) => k !== 'tab'), ['tab', tab.id]]).toString();
   const gradeAll = async () => {
     const ids = list.filter((s) => s.status !== 'grading' && !isLegacyWork(s)).map((s) => s.id);
     setBatch({ done: 0, total: ids.length });
@@ -85,7 +87,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
             const g = s.final ?? s.grade;
             return (
               <li key={s.id}>
-                <Link className="tc-queue__row" to={`/cham-bai/${s.id}?${qs}`}>
+                <Link className="tc-queue__row" to={`/cham-bai/${s.id}?${qs}`} state={state}>
                   {s.images[0] ? <img className="tc-queue__thumb" src={s.images[0].url} alt="" /> : <span className="tc-queue__thumb tc-queue__thumb--text" aria-hidden="true"><Icon name="pencil" size={18} /></span>}
                   <span className="tc-queue__who">
                     <span className="tc-row">{st ? <Avatar mascot={st.avatarMascot} color={st.avatarColor} size={22} /> : null}<strong>{s.studentName ?? st?.name ?? 'Học sinh'}</strong></span>
@@ -434,7 +436,8 @@ export function ReviewScreen({ user }: { user: Profile }) {
   const nav = useNavigate();
   const q = useSubmission(submissionId);
   const classId = sp.get('lop') ?? q.data?.classId ?? '';
-  const { list, tab } = useQueue(classId, sp.get('tab') ?? QUEUE_TABS[0].id, sp.get('bai') ?? '');
+  const { state } = useLocation();
+  const { list, tab } = useQueue(classId, sp.get('tab') ?? '', sp.get('bai') ?? '');
   const regrade = useRequestAiGrade();
   const [toast, setToast] = useState<string | null>(null);
   const [manualFor, setManualFor] = useState<string | null>(null);
@@ -444,7 +447,7 @@ export function ReviewScreen({ user }: { user: Profile }) {
   const ids = useMemo(() => list.map((s) => s.id), [list]);
   const idx = ids.indexOf(submissionId);
   const qs = sp.toString();
-  const go = (id?: string) => { if (id) nav(`/cham-bai/${id}?${qs}`); };
+  const go = (id?: string) => { if (id) nav(`/cham-bai/${id}?${qs}`, { state }); };
   const nextId = idx >= 0 ? ids[idx + 1] : ids[0];
   const prevId = idx > 0 ? ids[idx - 1] : undefined;
   useHotkeys({ j: () => go(nextId), k: () => go(prevId) });
@@ -462,7 +465,7 @@ export function ReviewScreen({ user }: { user: Profile }) {
   return (
     <div className="tc-page tc-page--wide tc-review">
       <div className="tc-row tc-wrap tc-review__bar">
-        <Link className="tc-btn tc-btn--ghost" to={`/cham-bai?${qs}`}><Icon name="back" size={18} /> {tab.label}</Link>
+        <Link className="tc-btn tc-btn--ghost" to={`/cham-bai?${qs}`} state={state}><Icon name="back" size={18} /> {tab.label}</Link>
         <span className="tc-review__title">
           <strong>{d.studentName}</strong>
           <span className="tc-muted"> · {d.taskTitle}</span>

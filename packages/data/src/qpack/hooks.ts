@@ -46,7 +46,7 @@ export function useQPackReport(assignmentId?: string, opts: { live?: boolean } =
   });
 }
 /**
- * Báo cáo nhiều bài giao một lúc (trang Báo cáo bài giao), dùng chung bộ nhớ đệm với trang theo dõi.
+ * Báo cáo nhiều bài giao một lúc (trang Giao bài & kết quả), dùng chung bộ nhớ đệm với trang theo dõi.
  * `firstAt`: lúc nộp lần đầu của các em làm lại sau hạn, để biết em có nộp muộn không.
  */
 export function useQPackReports(ids: string[]) {
