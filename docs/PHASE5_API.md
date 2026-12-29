@@ -40,7 +40,7 @@ Trang GV: `/bao-cao`, `/bao-cao/ban-do-khoi`.
 ## 3. Quản trị (admin)
 | Hàm | Hook | Ghi chú |
 |---|---|---|
-| `getSchoolSettings()` / `saveSchoolSettings(s)` | `useSchoolSettings`, `useSaveSchoolSettings` | `{ schoolName, schoolYear '2026-2027', termId, aiDailyQuota }` |
+| `getSchoolSettings()` / `saveSchoolSettings(s)` | `useSchoolSettings`, `useSaveSchoolSettings` | `{ schoolName, schoolYear '2026-2027', termId, aiDailyQuota, subjects?, terms?, aiLimits? }` |
 | `listSchoolUsers({ role?, classId? })` | `useSchoolUsers` | GV: chỉ HS lớp mình |
 | `saveClass({ id?, name, grade, teacherId? })` | `useSaveClass` | tên viết hoa, không trùng; đổi khối → khối HS |
 | `createTeacher({ name, username?, password? })` → `AccountSlip` | `useCreateTeacher` | tên tự sinh "thunt" |

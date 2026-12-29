@@ -109,6 +109,19 @@ describe('tài khoản hàng loạt', () => {
   it('tách danh sách dán từ Excel, bỏ STT, tiêu đề, dòng trống', () => {
     expect(parseNameList('STT\tHọ và tên\n1\tNguyễn Văn An\n2. Trần Thị Bích  Ngọc\n\n3) Lê Đức Anh;Nam\n  Phạm Quỳnh   Chi ')).toEqual(['Nguyễn Văn An', 'Trần Thị Bích Ngọc', 'Lê Đức Anh', 'Phạm Quỳnh Chi']);
   });
+  it('dán từ Excel: họ đệm và tên ở hai cột, có cột mã, giới tính, ngày sinh', () => {
+    const an = ['Nguyễn Văn An', 'Trần Thị Bình'];
+    expect(parseNameList('1\tNguyễn Văn\tAn\n2\tTrần Thị\tBình')).toEqual(an);
+    expect(parseNameList('Nguyễn Văn\tAn\nTrần Thị\tBình')).toEqual(an);
+    expect(parseNameList('STT\tHọ và tên đệm\tTên\tNgày sinh\n1\tNguyễn Văn\tAn\t1/2/2016\n2\tTrần Thị\tBình\t5/9/2016')).toEqual(an);
+    expect(parseNameList('1\t0123456\tNguyễn Văn An\tNam\n2\t0123457\tTrần Thị Bình\tNữ')).toEqual(an);
+    expect(parseNameList('HS01\tNguyễn Văn\tAn\tNam\nHS02\tTrần Thị\tBình\tNữ')).toEqual(an);
+    expect(parseNameList('Nguyễn Văn An\tNam\nTrần Thị Bình\tNữ')).toEqual(an);
+    expect(parseNameList('Mã HS\tHọ và tên\tLớp\n01\tNguyễn Văn An\t4A\n02\tTrần Thị Bình\t4A')).toEqual(an);
+    expect(parseNameList('Nguyễn Văn\tNam')).toEqual(['Nguyễn Văn Nam']);
+    expect(parseNameList('Nguyễn Văn\tNam\nLê\tHoa')).toEqual(['Nguyễn Văn Nam', 'Lê Hoa']);
+    expect(parseNameList('12\n0123\t44')).toEqual([]);
+  });
   it('bỏ dấu, theo số thứ tự trong lớp, không trùng cả trường', () => {
     expect(givenNameSlug('Nguyễn Thị Ngọc Ánh')).toBe('anh');
     expect(givenNameSlug('Đặng Đức')).toBe('duc');

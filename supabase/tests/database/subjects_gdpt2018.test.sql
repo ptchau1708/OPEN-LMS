@@ -15,7 +15,7 @@ select lives_ok($$ select v2._upsert_item('{"id":"mh-it1","type":"SHORT_ANSWER",
   '000000e1-0000-0000-0000-000000000001', '000000e1-0000-0000-0000-000000000001', true) $$, 'lưu câu hỏi môn Công nghệ');
 select throws_ok($$ select v2._upsert_item('{"id":"mh-it2","type":"SHORT_ANSWER","grade":5,"subject":"vat-li","prompt":{"text":"?"},"payload":{},"key":{"accepted":["x"]}}'::jsonb,
   '000000e1-0000-0000-0000-000000000001', '000000e1-0000-0000-0000-000000000001', true) $$, '22023', null, 'hàm lưu câu hỏi chặn môn lạ');
-select ok(position('dao-duc' in pg_get_functiondef('v2.save_lesson(jsonb)'::regprocedure)) > 0, 'save_lesson nhận môn mới');
+select ok(v2.subject_ok('dao-duc') and position('subject_ok' in pg_get_functiondef('v2.save_lesson(jsonb)'::regprocedure)) > 0, 'save_lesson nhận môn mới');
 
 select * from finish();
 rollback;

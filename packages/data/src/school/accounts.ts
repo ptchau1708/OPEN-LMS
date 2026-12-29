@@ -17,18 +17,55 @@ export function givenNameSlug(fullName: string): string {
   return 'hs';
 }
 
-const HEADER = /^(stt|họ\s*(và\s*)?tên|ho\s*(va\s*)?ten|tên|ten|name)$/i;
+const HEADER = /^(stt|tt|họ\s*(và\s*)?tên(\s*học\s*sinh)?|ho\s*(va\s*)?ten(\s*hoc\s*sinh)?|họ\s*(và\s*tên\s*)?(đệm|lót)|ho\s*(va\s*ten\s*)?(dem|lot)|họ|ho|tên(\s*học\s*sinh)?|ten(\s*hoc\s*sinh)?|name)$/i;
+const FULL = /^(họ\s*(và\s*)?tên(\s*học\s*sinh)?|ho\s*(va\s*)?ten(\s*hoc\s*sinh)?|tên\s*học\s*sinh|ten\s*hoc\s*sinh|name)$/i;
+const FAMILY = /^(họ\s*(và\s*tên\s*)?(đệm|lót)|ho\s*(va\s*ten\s*)?(dem|lot)|họ|ho)$/i;
+const GIVEN = /^(tên|ten)$/i;
+const wordy = (c: string): boolean => /\p{L}/u.test(c) && !/\d/.test(c);
+const oneWord = (c: string): boolean => wordy(c) && !/\s/.test(c);
 
-/** Dán từ Excel/Word: mỗi dòng một em; bỏ STT đầu dòng, cột thừa (tab, ;), dòng tiêu đề, dòng trống. */
+/**
+ * Các cột chứa tên: theo dòng tiêu đề nếu có; không thì cột chữ đầu tiên, và cột ngay sau nếu cột đó là TÊN GỌI
+ * (Excel tách "Họ đệm" | "Tên"). Cột Giới tính (chỉ có Nam / Nữ) đứng sau họ tên đầy đủ thì không phải tên gọi.
+ */
+function nameColumns(rows: string[][]): number[] {
+  for (const r of rows.slice(0, 10)) {
+    const full = r.findIndex((c) => FULL.test(c));
+    if (full >= 0) return [full];
+    const f = r.findIndex((c) => FAMILY.test(c));
+    const g = r.findIndex((c) => GIVEN.test(c));
+    if (f >= 0 && g >= 0) return [f, g];
+    if (g >= 0) return [g];
+  }
+  const body = rows.filter((r) => r.length > 1);
+  if (!body.length) return [0];
+  const width = Math.max(...body.map((r) => r.length));
+  const share = (i: number, ok: (c: string) => boolean): number => body.filter((r) => ok(r[i] ?? '')).length / body.length;
+  let a = 0;
+  while (a < width && share(a, wordy) < 0.5) a++;
+  if (a >= width) return [0];
+  const b = a + 1;
+  if (b < width && share(b, oneWord) > 0.8) {
+    const sex = body.every((r) => /^(nam|nữ|nu)$/i.test(r[b] ?? ''));
+    const long = body.filter((r) => (r[a] ?? '').split(/\s+/).length >= 3).length >= body.length / 2;
+    if (!sex || (!long && !body.some((r) => /^(nữ|nu)$/i.test(r[b] ?? '')))) return [a, b];
+  }
+  return [a];
+}
+
+/** Dán từ Excel/Word: mỗi dòng một em; bỏ STT, mã, cột thừa (tab, ;), dòng tiêu đề, dòng trống; ghép "Họ đệm" + "Tên" nếu ở hai cột. */
 export function parseNameList(text: string): string[] {
+  const rows = (text ?? '').split(/\r?\n/).map((raw) => raw.split(/\t|;/).map((c) => c.trim())).filter((r) => r.some(Boolean));
+  const cols = nameColumns(rows);
   const out: string[] = [];
-  for (const raw of (text ?? '').split(/\r?\n/)) {
-    let cols = raw.split(/\t|;/).map((c) => c.trim()).filter(Boolean);
-    if (cols.length > 1 && /^\d+[.)]?$/.test(cols[0])) cols = cols.slice(1);
-    let name = (cols[0] ?? '').replace(/^\d+\s*[.)\-–]\s*/, '').replace(/^\d+\s+(?=\p{L})/u, '').replace(/\s+/g, ' ').trim();
-    if (!name || HEADER.test(name) || !/\p{L}/u.test(name)) continue;
-    name = name.normalize('NFC');
-    out.push(name);
+  for (const r of rows) {
+    if (r.some((c) => HEADER.test(c))) continue;
+    // Dòng chỉ có tên, hoặc số thứ tự dính liền tên ("3) Lê Đức Anh"): tên nằm ở ô đầu dù các dòng khác xếp cột khác.
+    const alone = r.length === 1 || (cols[0] !== 0 && /^\d+\s*[.)\-–]?\s*\p{L}/u.test(r[0]));
+    let name = alone ? r[0] : cols.map((c) => r[c] ?? '').filter((c) => /\p{L}/u.test(c)).join(' ');
+    name = name.replace(/^\d+\s*[.)\-–]\s*/, '').replace(/^\d+\s+(?=\p{L})/u, '').replace(/\s+/g, ' ').trim();
+    if (!/\p{L}/u.test(name)) continue;
+    out.push(name.normalize('NFC'));
   }
   return out;
 }

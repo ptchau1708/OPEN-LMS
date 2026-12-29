@@ -7,7 +7,7 @@ import { Btn, ConfirmBar, Dialog, ErrorNote, Loading } from '../../components/co
 import { cx, fmtDateTime } from '../../lib/format';
 import { itemTitle, Thumb } from './lib';
 
-const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'application/pdf': 'pdf', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/webm': 'webm', 'audio/ogg': 'ogg' };
+export const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'application/pdf': 'pdf', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/webm': 'webm', 'audio/ogg': 'ogg' };
 const clean = (s: string) => s.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
 export function saveBlob(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
@@ -120,7 +120,7 @@ export function XemBai({ items, index, onIndex, onClose }: { items: DropItem[]; 
           <p className="tc-small tc-muted">{f.name} · {fmtBytes(f.size)}</p>
           <div className="tc-row tc-wrap">
             {f.kind === 'anh' ? <Btn size="sm" icon="retry" onClick={() => setTurn((t) => t + 90)}>Xoay ảnh</Btn> : null}
-            <Btn size="sm" icon="upload" className="nb-down" disabled={busy} onClick={() => void download([f])} data-testid="nb-download">{busy ? 'Đang tải…' : 'Tải tệp về'}</Btn>
+            <Btn size="sm" icon="download" className="nb-down" disabled={busy} onClick={() => void download([f])} data-testid="nb-download">{busy ? 'Đang tải…' : 'Tải tệp về'}</Btn>
             {item.files.length > 1 ? <Btn size="sm" disabled={busy} onClick={() => void download(item.files)}>Tải cả {item.files.length} tệp</Btn> : null}
           </div>
           <ErrorNote error={error ?? act.error} />

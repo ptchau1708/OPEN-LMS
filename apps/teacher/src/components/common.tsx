@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Children, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
 import { navFor, tint } from '../lib/nav';
@@ -59,12 +59,13 @@ export function ConfirmBar({ text, confirmLabel = 'Xóa', onConfirm, onCancel, b
   );
 }
 
+/** Câu giải thích có chữ đậm, đường dẫn xen giữa thì bọc lại để chữ chạy liền một dòng. */
 export function Empty({ icon = 'book', title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="tc-empty">
       <Icon name={icon} size={32} />
       <strong>{title}</strong>
-      {children}
+      {Children.toArray(children).some((c) => typeof c === 'string') ? <div>{children}</div> : children}
     </div>
   );
 }

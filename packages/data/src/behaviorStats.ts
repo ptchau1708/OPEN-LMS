@@ -3,6 +3,7 @@
  * Đầu vào: nhật kí hành vi trong đợt (tuần / tháng / học kì — dùng periodRange của báo cáo bài giao).
  */
 import type { Behavior, BehaviorLog, ClassInfo, Profile } from '@openedu/contracts';
+import { knownBehavior } from './engagement';
 
 export interface BehaviorCount { behaviorId: string; label: string; icon: string; points: number; count: number }
 export interface StudentBehaviorStats {
@@ -40,7 +41,7 @@ export function classBehaviorStats(input: {
   const count = (list: BehaviorLog[]): BehaviorCount[] => {
     const m = new Map<string, BehaviorCount>();
     for (const l of list) {
-      const b = bmap.get(l.behaviorId);
+      const b = bmap.get(l.behaviorId) ?? knownBehavior(l.behaviorId);
       const c = m.get(l.behaviorId) ?? { behaviorId: l.behaviorId, label: b?.label ?? 'Hành vi đã xóa', icon: b?.icon ?? '•', points: b?.points ?? l.points, count: 0 };
       c.count++;
       m.set(l.behaviorId, c);

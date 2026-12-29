@@ -96,7 +96,7 @@ Hợp đồng cho giao diện: `docs/PHASE5_API.md`. Triển khai: migration `20
 
 | Bảng | Ghi chú |
 |---|---|
-| `school_settings` (id bool pk = true, data jsonb `{schoolName, schoolYear, termId, aiDailyQuota}`) | ai cũng đọc; ghi qua `admin_save_settings` |
+| `school_settings` (id bool pk = true, data jsonb `{schoolName, schoolYear, termId, aiDailyQuota, subjects?, terms?, aiLimits?}`) | ai cũng đọc; ghi qua `admin_save_settings` |
 | `guardian_codes` (code pk 8 kí tự, student_id, class_id, created_by, created_at, expires_at +14 ngày, used_at, used_by, revoked_at) | GV lớp/admin đọc; chỉ RPC ghi |
 | `guardian_code_attempts` (user_id, day, failures) | đếm lần nhập sai (≤ 10/ngày) |
 | `guardian_links` | + trigger tối đa 4 phụ huynh/HS, chỉ profile role `parent` |

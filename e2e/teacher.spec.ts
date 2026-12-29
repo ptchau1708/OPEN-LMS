@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PRESENT, spaGo, teacherLogin, watchErrors, openAllNav } from './helpers';
+import { PRESENT, spaGo, teacherLogin, watchErrors, navGo, navLabels } from './helpers';
 
 test('giáo viên: Tổng quan có ô chỉ số và biểu đồ của lớp', async ({ page }) => {
   const w = watchErrors(page);
@@ -29,8 +29,8 @@ test('giáo viên: mọi trang trong menu đều mở được, không lỗi', a
 
 test('giáo viên thường không vào được trang quản trị', async ({ page }) => {
   await teacherLogin(page, 'cothu');
-  await openAllNav(page);
-  await expect(page.getByRole('link', { name: 'Quản lí lớp' })).toHaveCount(0);
+  expect(await navLabels(page)).not.toContain('Quản lí lớp');
+  await expect(page.getByTestId('nav-g-quan-tri')).toHaveCount(0);
   await spaGo(page, '/quan-tri/tai-khoan');
   // Mở thẳng địa chỉ: hiện trang giải thích, không có dữ liệu quản trị
   await expect(page.getByTestId('admin-only')).toBeVisible();
@@ -39,8 +39,7 @@ test('giáo viên thường không vào được trang quản trị', async ({ p
 test('quản trị: thêm học sinh vào lớp → hiện phiếu tài khoản, lớp có thêm học sinh', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'admin');
-  await openAllNav(page);
-  await expect(page.getByRole('link', { name: 'Quản lí lớp' })).toBeVisible();
+  expect(await navLabels(page)).toContain('Quản lí lớp');
   await spaGo(page, '/lop');
   const head = page.locator('.tc-classes .tc-card__head h2').first();
   const before = Number((await head.innerText()).match(/(\d+) học sinh/)?.[1]);
@@ -72,8 +71,7 @@ test('màn hình lớp (TV) mở được', async ({ page }) => {
 test('hồ sơ học sinh: danh sách có tìm kiếm + nhóm phân hóa; hồ sơ có ô chỉ số và biểu đồ 8 tuần', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
-  await openAllNav(page);
-  await page.getByRole('link', { name: 'Hồ sơ học sinh' }).click();
+  await navGo(page, 'lop', 'Hồ sơ học sinh');
   await expect(page.locator('.st-card')).toHaveCount(8);
   await page.getByRole('searchbox', { name: 'Tìm học sinh' }).fill('hoai nam');
   await expect(page.locator('.st-card')).toHaveCount(1);

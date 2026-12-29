@@ -1,7 +1,7 @@
 /** Trang quản trị — Supabase (SQL 47: 20261227000001_v2_trang_quan_tri.sql). */
 import type { AdminErrorRow, AdminLogRow, AdminOverview, ContentImpact, ContentKind, ContentPage, ContentPatch, ContentQuery, Site, SiteKey, SiteSource } from '@openedu/contracts';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
-import { NEED_SQL47 } from './need';
+import { NEED_SQL47, NEED_SQL52 } from './need';
 
 interface PgError { message: string; code?: string }
 const missing = (e: PgError) => e.code === 'PGRST202' || e.code === '42883';
@@ -25,7 +25,11 @@ export class SupabaseSiteSource implements SiteSource {
     if (error) throw new Error('Chưa đọc được phần giao diện.');
     return data && typeof data === 'object' && !Array.isArray(data) ? (data as Site) : {};
   }
-  async save<K extends SiteKey>(key: K, value: Site[K] | null): Promise<void> { await this.call('admin_site_save', { p_key: key, p_value: value ?? null }); }
+  async save<K extends SiteKey>(key: K, value: Site[K] | null): Promise<void> {
+    try { await this.call('admin_site_save', { p_key: key, p_value: value ?? null }); }
+    // CSDL chưa có SQL 52 thì chưa biết ba phần mẫu dùng chung.
+    catch (e) { throw (key === 'behaviors' || key === 'parentTpl' || key === 'comments') && /Không có phần cài đặt/.test((e as Error).message) ? new Error(NEED_SQL52) : e; }
+  }
   overview(): Promise<AdminOverview> { return this.call('admin_overview', {}, 'Chưa tải được tổng quan.'); }
   content(q: ContentQuery): Promise<ContentPage> {
     return this.call('admin_content', { p_kind: q.kind, p_q: q.q ?? '', p_owner: q.owner || null, p_class: q.classId || null, p_grade: q.grade ?? null, p_offset: q.offset ?? 0, p_limit: q.limit ?? 30 }, 'Chưa tải được danh sách.');

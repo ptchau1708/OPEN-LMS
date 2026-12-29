@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LEARNER, TEACHER, learnerLogin, openAllNav, spaGo, teacherLogin, watchErrors } from './helpers';
+import { LEARNER, TEACHER, learnerLogin, navLabels, openNav, spaGo, teacherLogin, watchErrors } from './helpers';
 
 /** Trang quản trị: giao diện, nội dung toàn trường, nhật ký, thùng rác; app học sinh nhận cài đặt. docs/QUAN_TRI.md */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC', 'base64');
@@ -98,12 +98,12 @@ test('thực đơn giáo viên: đổi tên, ẩn, xếp lại, thêm mục, v�
   await own.getByTestId('mn-label').fill('Trang trường');
   await own.getByTestId('mn-url').fill('https://truong.example/');
   await save(page);
-  await openAllNav(page);
-  const labels = await side(page).getByRole('link').allInnerTexts();
-  const at = (t: string) => labels.findIndex((l) => l.trim().startsWith(t));
+  const labels = await navLabels(page);
+  const at = (t: string) => labels.indexOf(t);
   expect(at('Kho câu hỏi')).toBeGreaterThan(-1);
   expect(at('Kho câu hỏi')).toBeLessThan(at('Bài giảng'));
   expect(at('Ôn thi')).toBe(-1);
+  await openNav(page, 'day');
   await expect(side(page).getByRole('link', { name: /Trang trường/ })).toHaveAttribute('href', 'https://truong.example/');
   await expect(side(page).getByRole('link', { name: /Trang trường/ })).toHaveAttribute('rel', /noopener/);
   // Mục ẩn vẫn mở được bằng địa chỉ.
@@ -112,6 +112,7 @@ test('thực đơn giáo viên: đổi tên, ẩn, xếp lại, thêm mục, v�
   await go(page, '/giao-dien?the=thuc-don');
   await page.getByTestId('qt-reset').click();
   await expect(page.getByTestId('qt-done')).toContainText('bản gốc');
+  await openNav(page, 'day');
   await expect(side(page).getByRole('link', { name: 'Ôn thi' })).toBeVisible();
   await expect(side(page).getByRole('link', { name: /Trang trường/ })).toHaveCount(0);
   w.expectClean();

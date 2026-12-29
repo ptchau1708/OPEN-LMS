@@ -1500,6 +1500,12 @@ export class DemoDataSource implements DataSource {
     return clone(this.behaviorsOf(classId));
   }
 
+  async resetBehaviors(classId: string): Promise<void> {
+    await this.ready();
+    this.requireStaff();
+    this.put(K.behaviors, this.get<Behavior[]>(K.behaviors, []).filter((x) => x.classId !== classId));
+  }
+
   async deleteBehavior(classId: string, id: string): Promise<void> {
     await this.ready();
     this.requireStaff();
@@ -1516,9 +1522,10 @@ export class DemoDataSource implements DataSource {
     // Lớp chưa có danh sách riêng: chép danh sách mặc định trước.
     if (!all.some((x) => x.classId === b.classId)) all.push(...defaultBehaviors(b.classId));
     const saved: Behavior = { ...b, id: b.id || uid('bh'), points: Math.max(-5, Math.min(5, Math.round(b.points) || 0)), kind: b.points >= 0 ? 'positive' : 'needs-work' };
-    const list = all.filter((x) => !(x.classId === saved.classId && x.id === saved.id));
-    list.push(saved);
-    this.put(K.behaviors, list);
+    // Sửa thì giữ nguyên chỗ trong danh sách, như trên máy chủ (cột position).
+    const at = all.findIndex((x) => x.classId === saved.classId && x.id === saved.id);
+    if (at >= 0) all[at] = saved; else all.push(saved);
+    this.put(K.behaviors, all);
     return clone(saved);
   }
 

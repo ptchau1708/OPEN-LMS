@@ -55,7 +55,7 @@ export default function AdminStorage() {
     <div className="tc-page ad-page ad-storage">
       <PageHead title="Lưu trữ" sub="Tải bản sao lưu dữ liệu. Dung lượng ảnh bài nộp và ảnh thảo luận theo từng tài khoản giáo viên — gồm ảnh của học sinh các lớp thầy/cô phụ trách." actions={<>
         <Btn icon="retry" onClick={() => void q.refetch()} disabled={q.isFetching}>{q.isFetching ? 'Đang tính…' : 'Tính lại'}</Btn>
-        <Btn icon="upload" disabled={!r} onClick={() => void exportXlsx()} data-testid="st-export">Xuất Excel</Btn>
+        <Btn icon="download" disabled={!r} onClick={() => void exportXlsx()} data-testid="st-export">Xuất Excel</Btn>
       </>} />
       <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       {msg ? <div className="tc-alert tc-alert--info" role="status">{msg}</div> : null}

@@ -7,11 +7,12 @@ import { itemTerm, itemTopics, qpackTopicsFor, skillsFitting, TERM_LABEL, termsF
 import { useClasses } from '../lib/focusGrade';
 import { Btn, ConfirmBar, Empty, ErrorNote, FoldBtn, Loading, PageHead, Seg } from '../components/common';
 import { HintExplain, PackDialog, PackList } from './qpack/packs';
-import { SampleContent } from './admin/Admin';
+import { SampleContent } from './admin/NoiDungMau';
 import { ItemPreview, ItemStudio, newItemOfType, TypeBadge, TypePickerDialog } from '../components/items';
 import { ShareBadge, ShareDialog, usedByOthers } from '../components/share';
 import { cx, relTime, shorten } from '../lib/format';
-import { exportBankXlsx, QuickAddDialog } from './itembank/QuickAdd';
+import { QuickAddDialog } from './itembank/QuickAdd';
+import { ExportDialog } from './itembank/xuat';
 import { MoveDialog } from './itembank/MoveDialog';
 import { SkillPicker } from './itembank/SkillPicker';
 import { GameSetupDialog } from './live/GameSetup';
@@ -266,17 +267,6 @@ export default function ItemBank() {
     setView('packs');
     setToast({ text: `Đã lưu gói “${p.title}” (${p.itemIds.length} câu). Bấm “Giao” để giao cho học sinh.` });
   };
-  const doExport = async () => {
-    setExporting(true);
-    try {
-      const r = await exportBankXlsx(await ds.getItems(list.map((it) => it.id)));
-      setToast({ text: `Đã xuất ${r.exported} câu ra Excel${r.skipped ? ` — ${r.skipped} hoạt động dạng khác (kéo thả, có ảnh trong lựa chọn…) chưa xuất được bằng mẫu Excel` : ''}. Sửa trong Excel rồi "Thêm nhanh → Từ tệp" để cập nhật.` });
-    } catch (e) {
-      setToast({ text: e instanceof Error ? e.message : String(e), error: true });
-    } finally {
-      setExporting(false);
-    }
-  };
 
   return (
     <div className={cx('tc-page tc-bank', open && 'has-drawer')}>
@@ -284,7 +274,7 @@ export default function ItemBank() {
         <FoldBtn open={actsOpen} onToggle={() => setActsOpen((o) => !o)} testId="qb-acts">Thêm</FoldBtn>
         <div className={cx('tc-fold', actsOpen && 'is-open')}>
         <Link className="tc-btn tc-btn--ghost" to="/ki-nang" title="Xem, thêm, sửa, xoá kĩ năng; xuất danh mục kĩ năng ra Excel" data-testid="qb-skills"><Icon name="puzzle" size={16} /><span>Danh mục kĩ năng</span></Link>
-        <Btn icon="upload" onClick={() => void doExport()} disabled={!list.length || exporting} title="Xuất các câu đang hiện (theo bộ lọc) ra Excel, cùng mẫu với nhập">{exporting ? 'Đang xuất…' : 'Xuất ra Excel'}</Btn>
+        <Btn icon="download" onClick={() => setExporting(true)} disabled={!list.length} title="Tải các câu đã chọn, hoặc các câu đang hiện, ra tệp Excel hay Word" data-testid="qb-export">{picked.length ? `Tải ${picked.length} câu về` : 'Tải câu hỏi về'}</Btn>
         <Btn icon="plus" onClick={() => setQuick(true)} data-testid="qb-open">Thêm nhanh nhiều câu</Btn>
         </div>
         <Btn kind="primary" icon="plus" onClick={() => setTypePick(true)}>Tạo hoạt động</Btn>
@@ -500,6 +490,7 @@ export default function ItemBank() {
       ) : null}
       {play && me ? <GameSetupDialog user={me} items={pickedItems()} onClose={() => setPlay(false)} /> : null}
       {arena && me ? <ArenaPoolDialog classes={myClasses} items={pickedItems()} onClose={() => setArena(false)} onDone={(text) => { setArena(false); setToast({ text }); }} /> : null}
+      {exporting ? <ExportDialog ds={ds} ids={picked.length ? picked : list.map((it) => it.id)} picked={picked.length > 0} packs={packs.data ?? []} onClose={() => setExporting(false)} onDone={(text) => { setExporting(false); setToast({ text }); }} /> : null}
       {sharing ? <ShareDialog kind="cau" rows={sharing.map((it) => ({ id: it.id, owner: it.ownerId, shared: it.shared, sharedByPack: it.sharedByPack }))} onClose={() => setSharing(null)} onDone={(text, x) => { setSharing(null); setToast({ text }); setOpen((o) => (o && x.ids.includes(o.item.id) ? { ...o, item: { ...o.item, shared: x.on } as Item } : o)); }} /> : null}
       {moving ? <MoveDialog items={editPicked} onClose={() => setMoving(false)} onMoved={moved} /> : null}
       {pack ? <PackDialog items={pack.items} pack={pack.pack} onClose={() => setPack(null)} onSaved={packSaved} /> : null}

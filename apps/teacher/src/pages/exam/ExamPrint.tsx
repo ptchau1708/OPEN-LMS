@@ -127,8 +127,8 @@ export default function ExamPrint() {
           actions={<>
             <Btn onClick={() => saveSetup()} disabled={save.isPending || !dirty} data-testid="print-save">{dirty ? 'Lưu cài đặt' : 'Đã lưu'}</Btn>
             <Btn icon="print" onClick={() => window.print()}>In</Btn>
-            <Btn icon="upload" disabled={busy} onClick={() => void exportWord(false)} data-testid="word-one">Tải Word (.docx)</Btn>
-            {built.coded.length > 1 ? <Btn kind="primary" icon="upload" disabled={busy} onClick={() => void exportWord(true)} data-testid="word-zip">Tải bộ {built.coded.length} mã đề (.zip)</Btn> : null}
+            <Btn icon="download" disabled={busy} onClick={() => void exportWord(false)} data-testid="word-one">Tải Word (.docx)</Btn>
+            {built.coded.length > 1 ? <Btn kind="primary" icon="download" disabled={busy} onClick={() => void exportWord(true)} data-testid="word-zip">Tải bộ {built.coded.length} mã đề (.zip)</Btn> : null}
           </>} />
         <ExamTabs exam={exam} />
         {msg ? <div className={`tc-alert ${msg.ok ? 'tc-alert--ok' : 'tc-alert--warn'}`} role="status">{msg.text}</div> : null}

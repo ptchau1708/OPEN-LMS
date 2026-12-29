@@ -19,6 +19,7 @@ const PLACES: { label: string; icon: IconName; items: Place[] }[] = [
     { label: 'Nội dung toàn trường', to: '/quan-tri/noi-dung', what: 'Bài giảng, câu hỏi, gói, bài đọc, đề, bài giao, thảo luận… của mọi thầy cô' },
     { label: 'Danh mục kĩ năng', to: '/ki-nang', what: 'Môn, mạch, kĩ năng của chương trình' },
     { label: 'Cửa hàng, huy hiệu', to: '/quan-tri/danh-muc', what: 'Tên, giá món đồ; tên, mốc nhận huy hiệu' },
+    { label: 'Mẫu dùng chung', to: '/quan-tri/mau', what: 'Hành vi thi đua, mẫu tin phụ huynh, câu nhận xét khi chấm bài' },
   ] },
   { label: 'Người dùng', icon: 'user', items: [
     { label: 'Tài khoản', to: '/quan-tri/tai-khoan', what: 'Tạo, sửa, khoá, cấp lại mật khẩu, đổi vai trò' },
@@ -27,7 +28,7 @@ const PLACES: { label: string; icon: IconName; items: Place[] }[] = [
     { label: 'Phân quyền', to: '/phan-quyen', what: 'Ai được dùng chức năng, ứng dụng nào' },
   ] },
   { label: 'Hệ thống', icon: 'settings', items: [
-    { label: 'Năm học, học kì', to: '/quan-tri/cai-dat', what: 'Mốc thời gian cho báo cáo' },
+    { label: 'Cài đặt trường', to: '/quan-tri/cai-dat', what: 'Ngày bắt đầu học kì, hạn mức AI, thêm hoặc ẩn môn' },
     { label: 'Lưu trữ, sao lưu', to: '/quan-tri/luu-tru', what: 'Dung lượng, Google Drive, tải bản sao lưu' },
     { label: 'Ứng dụng kết nối', to: '/quan-tri/ung-dung', what: 'Ứng dụng ngoài (LTI)' },
     { label: 'Nhật ký, thùng rác', to: '/quan-tri/nhat-ky', what: 'Ai đã đổi gì, hoàn tác, khôi phục, lỗi app' },

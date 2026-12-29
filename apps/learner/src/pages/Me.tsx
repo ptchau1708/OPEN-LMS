@@ -116,7 +116,7 @@ export default function Me() {
       </section>
 
       <div className="ln-me__actions">
-        <Button size="lg" block variant="secondary" onClick={() => nav('/toi/tai-ve')} icon={<Icon name="upload" size={26} style={{ transform: 'rotate(180deg)' }} />}>Bài đã tải về (học không cần mạng)</Button>
+        <Button size="lg" block variant="secondary" onClick={() => nav('/toi/tai-ve')} icon={<Icon name="download" size={26} />}>Bài đã tải về (học không cần mạng)</Button>
         <Button size="lg" block variant="secondary" onClick={() => nav('/phu-huynh')} icon={<Icon name="parent" size={26} />}>Chế độ phụ huynh</Button>
         <LegacyAppButton block />
         <Button size="lg" block variant="ghost" onClick={() => out.mutate(undefined, { onSuccess: () => nav('/dang-nhap', { replace: true }) })} icon={<Icon name="back" size={24} />}>Đăng xuất</Button>

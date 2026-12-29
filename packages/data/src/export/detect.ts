@@ -25,7 +25,7 @@ export const COLUMN_KIND_LABEL: Record<ColumnKind, string> = {
 const ALIASES: [ColumnKind, RegExp][] = [
   ['stt', /^(stt|tt|so tt|so thu tu|thu tu|no|#)$/],
   ['code', /^(ma hoc sinh|ma hs|mahs|ma dinh danh|ma so hoc sinh|ma so hs|so dinh danh|ma moet|student id|student code)( .*)?$|^(ma|ma so|id)$/],
-  ['name', /^(ho va ten|ho ten|ho va ten hoc sinh|ho ten hoc sinh|ho ten hs|ho va ten hs|ten hoc sinh|hoc sinh|full ?name|name|student name)$/],
+  ['name', /^(ho va ten|ho ten|ho va ten hoc sinh|ho ten hoc sinh|ho ten hs|ho va ten hs|ten hoc sinh|hoc sinh|ho va ten giao vien|ho ten giao vien|ho va ten gv|ho ten gv|ten giao vien|full ?name|name|student name)$/],
   ['lastName', /^(ho dem|ho va ten dem|ho lot|ho va chu dem|ho va ten lot|ho|last ?name|surname)$/],
   ['firstName', /^(ten|first ?name|given ?name)$/],
   ['dob', /^(ngay sinh|ngay thang nam sinh|ngay thang nam sinh|sinh ngay|nam sinh|ns|date of birth|dob|birthday)$/],
@@ -108,8 +108,11 @@ function looksLikeName(s: string): boolean {
   return t.length >= 2 && t.length <= 60 && /\p{L}/u.test(t) && !/\d{3,}/.test(t);
 }
 
-/** Tìm bảng học sinh trong một trang tính. Không thấy cột họ tên → null. */
-export function detectTable(sheet: XSheet, maxScan = 60): DetectedTable | null {
+/**
+ * Tìm bảng học sinh trong một trang tính. Không thấy cột họ tên → null.
+ * `all`: danh sách tự soạn có thể chừa nhiều dòng trống giữa các lớp — vẫn đọc tiếp nếu dòng sau có số thứ tự hoặc có tên lớp.
+ */
+export function detectTable(sheet: XSheet, maxScan = 60, all = false): DetectedTable | null {
   const rows = sheet.rows;
   let best: { r: number; score: number } | null = null;
   for (let r = 0; r < Math.min(rows.length, maxScan); r++) {
@@ -200,9 +203,11 @@ export function detectTable(sheet: XSheet, maxScan = 60): DetectedTable | null {
     const name = nameOf(row);
     const code = col.code !== undefined ? cellText(row[col.code]).trim() : '';
     const stt = col.stt !== undefined ? cellText(row[col.stt]).trim() : '';
-    const ok = looksLikeName(name) && (col.stt === undefined || /^\d+[.)]?$/.test(stt) || !!code);
+    const cls = col.class !== undefined ? cellText(row[col.class]).trim() : '';
+    const numbered = /^\d+[.)]?$/.test(stt);
+    const ok = looksLikeName(name) && (col.stt === undefined || numbered || !!code) && (gap < 3 || numbered || !!cls);
     if (!ok) {
-      if (students.length && ++gap >= 3) break;
+      if (students.length && ++gap >= 3 && !(all && (col.stt !== undefined || col.class !== undefined))) break;
       continue;
     }
     gap = 0;
@@ -211,7 +216,7 @@ export function detectTable(sheet: XSheet, maxScan = 60): DetectedTable | null {
       code,
       name: name.normalize('NFC'),
       dob: col.dob !== undefined ? cellText(row[col.dob]).trim() : '',
-      className: col.class !== undefined ? cellText(row[col.class]).trim() : '',
+      className: cls,
     });
   }
   const fingerprint = hash(columns.map((c) => normLabel(c.label)).join('|'));

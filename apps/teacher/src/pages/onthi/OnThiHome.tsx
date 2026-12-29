@@ -52,7 +52,7 @@ export default function OnThiHome({ user }: { user: Profile }) {
         title="Ôn thi"
         sub="Bài luyện cho cả khối với các dạng câu giống sân chơi Trạng Nguyên và Đấu trường VioEdu. Học sinh làm ở mục Ôn thi trong app học sinh."
         actions={<>
-          <Btn icon="upload" onClick={() => void downloadOnThiTemplate(style)} data-testid="ot-template">Tải tệp Word mẫu</Btn>
+          <Btn icon="download" onClick={() => void downloadOnThiTemplate(style)} data-testid="ot-template">Tải tệp Word mẫu</Btn>
           <Btn icon="plus" onClick={() => { setNotice(''); setImporting(true); }} data-testid="ot-import-open">Tạo bài từ tệp Word</Btn>
           <Btn kind="primary" icon="send" onClick={() => setAssign({})} disabled={!list.length} data-testid="ot-assign-open">Giao bài ôn</Btn>
         </>}

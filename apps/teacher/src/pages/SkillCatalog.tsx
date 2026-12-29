@@ -60,7 +60,7 @@ export default function SkillCatalog({ user }: { user: Profile }) {
     <div className="tc-page tc-skillcat">
       <PageHead title="Danh mục kĩ năng" sub="Yêu cầu cần đạt dùng để gắn vào câu hỏi, tính mức thành thạo và vẽ bản đồ kiến thức. Thầy/cô thêm, sửa chữ, ẩn hoặc xoá được — áp dụng chung toàn trường; kĩ năng gốc luôn khôi phục được." actions={<>
         <Link className="tc-btn tc-btn--ghost" to="/kien-thuc"><span>Bản đồ kiến thức</span></Link>
-        <Btn icon="upload" disabled={exporting} onClick={() => { setExporting(true); exportSkillsXlsx().then(() => setToast('Đã xuất toàn bộ danh mục kĩ năng ra Excel (mọi môn, lớp 1–5, kể cả kĩ năng đã ẩn).'), (e: unknown) => setToast(e instanceof Error ? e.message : String(e))).finally(() => setExporting(false)); }} data-testid="sk-export" title="Tải toàn bộ danh mục (mã, môn, lớp, chủ đề, tên, yêu cầu cần đạt) để tra mã khi soạn câu hỏi hoặc rà soát">Xuất Excel</Btn>
+        <Btn icon="download" disabled={exporting} onClick={() => { setExporting(true); exportSkillsXlsx().then(() => setToast('Đã xuất toàn bộ danh mục kĩ năng ra Excel (mọi môn, lớp 1–5, kể cả kĩ năng đã ẩn).'), (e: unknown) => setToast(e instanceof Error ? e.message : String(e))).finally(() => setExporting(false)); }} data-testid="sk-export" title="Tải toàn bộ danh mục (mã, môn, lớp, chủ đề, tên, yêu cầu cần đạt) để tra mã khi soạn câu hỏi hoặc rà soát">Xuất Excel</Btn>
         <Btn icon="plus" onClick={() => setImporting(true)} data-testid="sk-import" title="Thêm nhiều kĩ năng, sửa chữ, ẩn / hiện bằng tệp Excel">Nhập từ Excel</Btn>
         <Btn kind="primary" icon="plus" onClick={() => setEdit({})} data-testid="sk-add">Thêm kĩ năng</Btn>
       </>} />

@@ -18,6 +18,9 @@ hoặc khi thầy/cô bấm đóng. Mở cho cả lớp hoặc vài em. Bài cá
 **Phân loại, tìm kiếm.** Mỗi hộp có môn và tối đa 8 nhãn. Thẻ **Tìm bài đã nộp** tìm theo tên em, tên hộp, nhãn, lời nhắn, tên tệp, không cần gõ dấu;
 lọc theo loại tệp, môn, nhãn, ngày. Hộp dùng xong thì **Cất đi** cho gọn danh sách, bài vẫn còn.
 
+**Tải về cả hộp.** Trong hộp: **Tải cả hộp** gom mọi bài vào một tệp nén, mỗi em một thư mục; **Tải danh sách** ra Excel ai đã nộp, nộp lúc nào, ai chưa.
+Hộp nhiều tệp thì tải lâu, để nguyên trang cho tới khi xong; tệp nào không lấy được thì app ghi tên để tải riêng.
+
 | Giới hạn | |
 |---|---|
 | Ảnh | Máy em tự thu nhỏ trước khi gửi; tối đa 8 MB |

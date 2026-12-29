@@ -30,6 +30,7 @@ import {
   type Tt27TermId,
 } from '@openedu/contracts';
 import { mergeFinal } from './assess/rules';
+import { defaultBehaviors, knownBehavior } from './behaviors';
 import { vnDayKey } from './mastery';
 import { lowerFirst, shortOf } from './suggestions';
 
@@ -46,21 +47,7 @@ export function vnWeekStart(now: Date): string {
 }
 
 /* ======================= hành vi mặc định ======================= */
-export const DEFAULT_BEHAVIORS: Omit<Behavior, 'classId'>[] = [
-  { id: 'bh-phat-bieu', label: 'Hăng hái phát biểu', points: 1, icon: '🙋', kind: 'positive' },
-  { id: 'bh-giup-ban', label: 'Giúp đỡ bạn', points: 2, icon: '🤝', kind: 'positive' },
-  { id: 'bh-trat-tu', label: 'Giữ trật tự', points: 1, icon: '🤫', kind: 'positive' },
-  { id: 'bh-hoan-thanh', label: 'Hoàn thành bài tập', points: 1, icon: '✅', kind: 'positive' },
-  { id: 'bh-vo-sach', label: 'Vở sạch, chữ đẹp', points: 1, icon: '✍️', kind: 'positive' },
-  { id: 'bh-trung-thuc', label: 'Trung thực', points: 2, icon: '💎', kind: 'positive' },
-  { id: 'bh-quen-do', label: 'Quên đồ dùng học tập', points: -1, icon: '🎒', kind: 'needs-work' },
-  { id: 'bh-noi-chuyen', label: 'Nói chuyện riêng', points: -1, icon: '💬', kind: 'needs-work' },
-  { id: 'bh-chua-lam-bai', label: 'Chưa làm bài tập', points: -1, icon: '📒', kind: 'needs-work' },
-];
-
-export function defaultBehaviors(classId: string): Behavior[] {
-  return DEFAULT_BEHAVIORS.map((b) => ({ ...b, classId }));
-}
+export { DEFAULT_BEHAVIORS, defaultBehaviors, knownBehavior, setSchoolBehaviors } from './behaviors';
 
 /** Lớp 1–3 thi đua theo tổ trước. */
 export function leaderboardMode(grade: Grade | undefined): 'team' | 'student' {
@@ -106,7 +93,7 @@ export function behaviorSummary(logs: BehaviorLog[], behaviors: Behavior[], now:
   const top = (kind: Behavior['kind']) => {
     const c = new Map<string, number>();
     for (const l of month) {
-      const b = by.get(l.behaviorId);
+      const b = by.get(l.behaviorId) ?? knownBehavior(l.behaviorId);
       if (b?.kind === kind) c.set(b.label, (c.get(b.label) ?? 0) + 1);
     }
     return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
@@ -121,7 +108,7 @@ export function behaviorSummary(logs: BehaviorLog[], behaviors: Behavior[], now:
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, 10)
       .map((l) => {
-        const b = by.get(l.behaviorId);
+        const b = by.get(l.behaviorId) ?? knownBehavior(l.behaviorId);
         return { at: l.at, label: b?.label ?? 'Thầy/cô ghi nhận', icon: b?.icon ?? '⭐', points: l.points, ...(l.note ? { note: l.note } : {}) };
       }),
   };

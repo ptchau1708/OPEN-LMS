@@ -5,7 +5,7 @@
  *    → môn, lớp, kĩ năng chung cho cả đề.
  * Thuần, không ném lỗi.
  */
-import { SKILL_BY_CODE, SKILLS, SUBJECTS, type Grade, type ItemBase, type Skill, type SubjectId } from '@openedu/contracts';
+import { isExtraSubject, SKILL_BY_CODE, SKILLS, SUBJECTS, type Grade, type ItemBase, type Skill, type SubjectId } from '@openedu/contracts';
 import { foldVietnamese } from '../text';
 
 const fold = (s: string): string => foldVietnamese(String(s ?? '')).replace(/[():*]/g, ' ').replace(/[–—-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -164,6 +164,11 @@ const SUBJECT_PHRASES: [string, SubjectId][] = (() => {
 const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&');
 
 function phraseSubject(f: string, strong: boolean): SubjectId | undefined {
+  // Môn trường tự thêm: chỉ nhận khi ghi đủ tên (từ hai chữ trở lên).
+  for (const s of Object.values(SUBJECTS)) {
+    const p = fold(s.name);
+    if (isExtraSubject(s.id) && p.includes(' ') && new RegExp(`(?:^|[^a-z])${esc(p).replace(/ /g, '\\s*')}(?![a-z])`).test(f)) return s.id;
+  }
   for (const [p, id] of SUBJECT_PHRASES) {
     if (new RegExp(`(?:^|[^a-z])${esc(p).replace(/ /g, '\\s*')}(?![a-z])`).test(f)) return id;
   }

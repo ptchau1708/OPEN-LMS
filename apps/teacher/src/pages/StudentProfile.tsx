@@ -42,7 +42,7 @@ export default function StudentProfile({ user }: { user: Profile }) {
         <Btn kind="ghost" icon="back" size="sm" onClick={() => nav(p.class ? `/hoc-sinh?c=${p.class.id}` : '/hoc-sinh')}>Danh sách học sinh</Btn>
         <span className="tc-ebar__spacer" />
         <label className="tc-switch"><input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} /> Xem như phụ huynh</label>
-        <Btn size="sm" icon="upload" onClick={() => window.print()}>In cho họp phụ huynh</Btn>
+        <Btn size="sm" icon="print" onClick={() => window.print()}>In cho họp phụ huynh</Btn>
       </div>
 
       <header className="tc-card tc-phead">

@@ -10,7 +10,7 @@ import '../../../styles/admin.css';
 import './quan-tri.css';
 
 export const kindName = (k: string): string =>
-  SITE_KEY_LABEL[k as SiteKey] ?? CONTENT_KIND_BY_ID[k as ContentKind]?.label ?? ({ lop: 'Lớp', 'tai-khoan': 'Tài khoản', truong: 'Năm học, kì, môn học' } as Record<string, string>)[k] ?? k;
+  SITE_KEY_LABEL[k as SiteKey] ?? CONTENT_KIND_BY_ID[k as ContentKind]?.label ?? ({ lop: 'Lớp', 'tai-khoan': 'Tài khoản', truong: 'Cài đặt trường' } as Record<string, string>)[k] ?? k;
 
 /** Trang soạn đầy đủ của một mục. */
 export function openPath(kind: ContentKind, id: string): string {
@@ -69,7 +69,7 @@ const FIELD: Record<string, string> = {
   name: 'Tên', tagHs: 'Dòng chữ app học sinh', tagGv: 'Dòng chữ app giáo viên', logo: 'Logo', loginNote: 'Lời nhắn trang đăng nhập', colorHs: 'Màu app học sinh', colorGv: 'Màu app giáo viên',
   groups: 'Nhóm', items: 'Mục', links: 'Mục tự thêm', tabs: 'Thanh dưới', tiles: 'Ô ở góc lớp', hs: 'App học sinh', gv: 'App giáo viên',
   owner_id: 'Người phụ trách', created_by: 'Người phụ trách', author_id: 'Người phụ trách', ownerId: 'Người phụ trách', createdBy: 'Người phụ trách', teacher_id: 'Chủ nhiệm', class_id: 'Lớp', locked: 'Khoá', role: 'Vai trò', grade: 'Lớp',
-  years: 'Năm học', terms: 'Học kì', subjects: 'Môn học',
+  years: 'Năm học', terms: 'Học kì', subjects: 'Môn học', aiLimits: 'Hạn mức AI', aiDailyQuota: 'Hạn mức chấm bằng AI', schoolName: 'Tên trường', schoolYear: 'Năm học', termId: 'Kì đánh giá', T: 'Hoàn thành tốt', H: 'Hoàn thành', C: 'Chưa hoàn thành',
 };
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 const VALUE: Record<string, string> = { teacher: 'Giáo viên', admin: 'Quản trị' };
@@ -85,12 +85,15 @@ export function useLogText(): (r: AdminLogRow) => string[] {
     if (typeof v === 'boolean') return v ? 'có' : 'không';
     if (field === 'logo') return 'ảnh';
     const s = String(v);
+    if (/^\d+ mục$/.test(s)) return s;
     const opt = CONTENT_KIND_BY_ID[r.kind as ContentKind]?.fields.find((f) => f.id === field || camel(f.id) === field)?.options?.find((o) => o.value === s)?.label;
     return opt ?? (field.startsWith('color') ? SITE_COLOR_LABEL[s as SiteColor] : undefined) ?? who.get(s) ?? cls.get(s) ?? (field === 'subject' ? SUBJECTS[s as SubjectId]?.name : undefined) ?? (field === 'role' ? VALUE[s] : undefined)
       ?? (/^\d{4}-\d\d-\d\dT/.test(s) ? fmtDateTime(s) : `“${s}”`);
   };
   return (r) => r.changes.map((c) => {
     const label = (CONTENT_KIND_BY_ID[r.kind as ContentKind]?.fields.find((f) => f.id === c.field || camel(f.id) === c.field)?.label) ?? FIELD[c.field] ?? '';
+    // Phần có nhiều dòng bên trong: máy chủ chỉ trả dấu ba chấm.
+    if (c.from === '…' || c.to === '…') return `${label || 'Nội dung'}: ${c.to === null || c.to === undefined ? 'về bản gốc' : c.from === null || c.from === undefined ? 'đặt riêng cho trường' : 'đã sửa'}`;
     const from = show(r, c.field, c.from);
     const to = show(r, c.field, c.to);
     return `${label ? `${label}: ` : ''}${from} → ${to}`;

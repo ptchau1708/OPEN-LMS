@@ -177,12 +177,29 @@ export interface GradeHeatmap {
 }
 
 /* ======================= quản trị ======================= */
+/** '2026-2027' → ngày bắt đầu hai học kì (yyyy-mm-dd). */
+export type SchoolTerms = Record<string, { hk1: string; hk2: string }>;
+export type AiLimitId = 'generate' | 'grade' | 'gradeHs' | 'hint' | 'encourage' | 'speak';
+export type AiLimits = Partial<Record<AiLimitId, number>>;
+/** `base`: mức có sẵn của máy chủ (biến AI_DAILY_LIMIT_… của hàm ai-gateway, ai-grade). */
+export const AI_LIMITS: readonly { id: AiLimitId; label: string; who: string; base: number }[] = [
+  { id: 'generate', label: 'Soạn câu hỏi, bài giảng', who: 'mỗi giáo viên', base: 60 },
+  { id: 'grade', label: 'Chấm bài', who: 'mỗi giáo viên', base: 200 },
+  { id: 'gradeHs', label: 'Tự nhờ AI chấm bài đã nộp', who: 'mỗi học sinh', base: 10 },
+  { id: 'hint', label: 'Gợi ý khi làm bài', who: 'mỗi học sinh', base: 40 },
+  { id: 'encourage', label: 'Lời động viên', who: 'mỗi học sinh', base: 30 },
+  { id: 'speak', label: 'Giọng đọc bằng AI', who: 'mỗi người', base: 80 },
+];
 export interface SchoolSettings {
   schoolName: string;
   schoolYear: string;
   termId: Tt27TermId;
-  /** Hạn mức chấm AI / GV / ngày (Edge Function đọc AI_DAILY_LIMIT_GRADE; ở đây để hiển thị). */
+  /** Hạn mức chấm AI / GV / ngày, để so sánh ở Báo cáo trường (bằng aiLimits.grade khi trường đã đặt). */
   aiDailyQuota: number;
+  /** Ngày bắt đầu học kì I, II theo năm học (SQL 52). Trống = 1/9 và 16/1. */
+  terms?: SchoolTerms;
+  /** Hạn mức AI mỗi người mỗi ngày, chặn ở máy chủ (SQL 52). Mục không có = theo mức của máy chủ; 0 = tắt. */
+  aiLimits?: AiLimits;
   /** Môn học của trường: đổi tên, ẩn / hiện (SQL 19). Trống = theo CT GDPT 2018. */
   subjects?: SubjectOverrides;
 }

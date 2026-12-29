@@ -1371,6 +1371,11 @@ export class SupabaseDataSource implements DataSource {
     return fromBehavior(data as Row);
   }
 
+  async resetBehaviors(classId: string): Promise<void> {
+    const { error } = await (await this.db()).from('behaviors').delete().eq('class_id', classId);
+    if (error) fail(error, 'Chưa đổi được danh sách thi đua');
+  }
+
   async deleteBehavior(classId: string, id: string): Promise<void> {
     const sb = await this.db();
     const { count } = await sb.from('behaviors').select('id', { count: 'exact', head: true }).eq('class_id', classId);

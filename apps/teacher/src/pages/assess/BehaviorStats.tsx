@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { BehaviorLog, Profile } from '@openedu/contracts';
 import {
-  bridge, classBehaviorStats, honorBoard, PERIOD_LABEL, periodRange, useBehaviorLogs, useBehaviors, useUndoBehavior,
+  bridge, classBehaviorStats, honorBoard, PERIOD_LABEL, periodRange, useBehaviorLogs, useBehaviors, useSchoolSettings, useUndoBehavior, knownBehavior,
   type ReportPeriod, type StudentBehaviorStats,
 } from '@openedu/data';
 import { Icon } from '@openedu/ui';
@@ -33,7 +33,7 @@ function History({ logs, behaviors, names, onUndo, busy, showStudent }: {
       <table className="tc-table tc-table--compact" data-testid="bh-history">
         <thead><tr><th>Thời gian</th>{showStudent ? <th>Học sinh</th> : null}<th>Hành vi</th><th>Điểm</th><th>Ghi chú</th><th /></tr></thead>
         <tbody>{logs.slice(0, n).map((l) => {
-          const b = behaviors.get(l.behaviorId);
+          const b = behaviors.get(l.behaviorId) ?? knownBehavior(l.behaviorId);
           return (
             <tr key={l.id}>
               <td className="tc-small">{fmtDateTime(l.at)}</td>
@@ -58,8 +58,9 @@ export default function BehaviorStats({ user }: { user: Profile }) {
   const { roster, isLoading: rl } = useRoster(cls);
   const [period, setPeriod] = useState<P>('tuan');
   const [day, setDay] = useState(vnDay);
-  const range = useMemo(() => periodRange(period, new Date(`${day}T12:00:00+07:00`)), [period, day]);
-  const prevRange = useMemo(() => periodRange(period, new Date(Date.parse(range.from) - 3_600_000)), [period, range.from]);
+  const terms = useSchoolSettings().data?.terms;
+  const range = useMemo(() => periodRange(period, new Date(`${day}T12:00:00+07:00`), terms), [period, day, terms]);
+  const prevRange = useMemo(() => periodRange(period, new Date(Date.parse(range.from) - 3_600_000), terms), [period, range.from, terms]);
   const logsQ = useBehaviorLogs({ classId, from: range.from, to: range.to, limit: 20_000 });
   const prevQ = useBehaviorLogs({ classId, from: prevRange.from, to: prevRange.to, limit: 20_000 });
   const behaviors = useBehaviors(classId);
@@ -88,7 +89,7 @@ export default function BehaviorStats({ user }: { user: Profile }) {
       { name: 'Vinh danh', header: 1, rows: [[`Bảng vinh danh — ${range.label}`], ['Hạng', 'Học sinh', 'Điểm', 'Lần tích cực'], ...honor.map((s) => [s.rank, s.name, s.points, s.positive])] },
       ...(stats.teams.length ? [{ name: 'Tổ', header: 1, rows: [[title], ['Tổ', 'Điểm', 'Lần tích cực', 'Lần cần cố gắng'], ...stats.teams.map((t) => [t.name, t.points, t.positive, t.needsWork])] }] : []),
       { name: 'Lịch sử', header: 1, rows: [[title], ['Thời gian', 'Học sinh', 'Hành vi', 'Điểm', 'Ghi chú'],
-        ...[...(logsQ.data ?? [])].sort((a, b) => a.at.localeCompare(b.at)).map((l) => [fmtDateTime(l.at), names.get(l.studentId) ?? '', bmap.get(l.behaviorId)?.label ?? '', l.points, l.note ?? ''])] },
+        ...[...(logsQ.data ?? [])].sort((a, b) => a.at.localeCompare(b.at)).map((l) => [fmtDateTime(l.at), names.get(l.studentId) ?? '', (bmap.get(l.behaviorId) ?? knownBehavior(l.behaviorId))?.label ?? '', l.points, l.note ?? ''])] },
     ]));
   };
 
@@ -99,7 +100,7 @@ export default function BehaviorStats({ user }: { user: Profile }) {
         <ClassPicker list={list} value={classId} onChange={setClassId} />
         <Link className="tc-btn" to="/thi-dua">Về ghi nhận</Link>
         <Btn icon="tv" disabled={!honor.length} onClick={() => setShow(true)} data-testid="honor-show">Trình chiếu vinh danh</Btn>
-        <Btn icon="upload" disabled={!stats} onClick={exportXlsx} data-testid="bh-export">Xuất Excel</Btn>
+        <Btn icon="download" disabled={!stats} onClick={exportXlsx} data-testid="bh-export">Xuất Excel</Btn>
       </>} />
       <div className="tc-toolbar">
         <Seg label="Đợt" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))} />

@@ -134,7 +134,7 @@ export default function DiscussBoard({ user }: { user: Profile }) {
         )}
         <Btn icon="pencil" onClick={() => setEdit(true)}>Sửa phòng</Btn>
         <Link className="tc-btn" to={`/thao-luan/${d.id}/tv`} target="_blank" data-testid="dc-tv"><Icon name="tv" size={16} /> Mở trên TV</Link>
-        <Btn icon="upload" onClick={exportXlsx} data-testid="dc-export">Xuất Excel</Btn>
+        <Btn icon="download" onClick={exportXlsx} data-testid="dc-export">Xuất Excel</Btn>
         <Btn kind="ghost" onClick={() => { void navigator.clipboard?.writeText(discussionEmbedToken(d)).catch(() => undefined); setToast('Đã chép mã chèn. Vào Trang học → sửa trang → dán vào phần chữ (hoặc bấm “Chèn phòng thảo luận”).'); }} data-testid="dc-embed">Chèn vào Trang học</Btn>
         <Btn kind="ghost" onClick={() => setWords(true)}>Từ cần chặn</Btn>
       </>} />

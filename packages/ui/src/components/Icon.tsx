@@ -2,8 +2,9 @@ import type { CSSProperties } from 'react';
 
 export type IconName = 'home' | 'book' | 'play' | 'gift' | 'user' | 'speaker' | 'star' | 'close' | 'back' | 'next' | 'check' | 'retry'
   | 'lock' | 'tv' | 'pencil' | 'mic' | 'stop' | 'clock' | 'trophy' | 'map' | 'passport' | 'team' | 'plus' | 'trash' | 'eye'
-  | 'settings' | 'upload' | 'image' | 'video' | 'puzzle' | 'wheel' | 'hint' | 'flame' | 'tower' | 'qr' | 'parent' | 'menu' | 'drag' | 'camera' | 'print'
-  | 'bell' | 'chat' | 'send' | 'sprout' | 'search' | 'chevron' | 'bolt' | 'scroll';
+  | 'settings' | 'upload' | 'download' | 'image' | 'video' | 'puzzle' | 'wheel' | 'hint' | 'flame' | 'tower' | 'qr' | 'parent' | 'menu' | 'drag' | 'camera' | 'print'
+  | 'bell' | 'chat' | 'send' | 'sprout' | 'search' | 'chevron' | 'bolt' | 'scroll'
+  | 'board' | 'clip' | 'chart' | 'shield' | 'grid' | 'layers' | 'target' | 'page' | 'list' | 'inbox' | 'folder' | 'file' | 'calendar' | 'side';
 
 export interface IconProps {
   name: IconName;
@@ -67,6 +68,7 @@ const ICONS: Record<IconName, Def> = {
   trash: 'M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5',
   eye: 'M2.5 12C5 7.2 8.3 5 12 5s7 2.2 9.5 7c-2.5 4.8-5.8 7-9.5 7s-7-2.2-9.5-7z' + C(12, 12, 3),
   settings: gear(),
+  download: 'M12 4.5V15M7.5 10.5 12 15 16.5 10.5M4 14.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4.5',
   upload: 'M12 15V4.5M7.5 9 12 4.5 16.5 9M4 14.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4.5',
   camera: R(3, 7, 18, 13, 2.5) + C(12, 13.5, 3.6) + 'M8.5 7l1.5-2.5h4L15.5 7',
   print: R(3, 9, 18, 8, 2) + 'M7 9V4h10v5M7 14h10v6H7z',
@@ -84,6 +86,21 @@ const ICONS: Record<IconName, Def> = {
   bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4zM9.8 20.5a2.3 2.3 0 0 0 4.4 0',
   chat: 'M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h-1A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5zM7.5 9.5h9M7.5 13h6',
   send: 'M3.5 11.2 20.5 4l-6.8 16.6-2.6-6.8zM11.1 13.8 20.5 4',
+  // Thanh bên app giáo viên (apps/teacher/src/lib/nav.ts): mỗi mục một hình.
+  board: R(3, 4, 18, 12.5, 2) + 'M12 16.5v4M8.5 20.5h7M7.5 8.5h6M7.5 12h9',
+  clip: R(5, 5, 14, 15.5, 2) + R(9, 3, 6, 4, 1) + 'M8.8 13.4l2.2 2.2 4.4-4.6',
+  chart: 'M4 4v16h16.5M8.5 16v-4M12.7 16V8M17 16v-6.5',
+  shield: 'M12 3l7.5 2.8v5.4c0 4.6-3 8-7.5 9.8-4.5-1.8-7.5-5.2-7.5-9.8V5.8zM8.8 11.8l2.3 2.3 4.2-4.4',
+  grid: R(4, 4, 6.5, 6.5, 1.5) + R(13.5, 4, 6.5, 6.5, 1.5) + R(4, 13.5, 6.5, 6.5, 1.5) + R(13.5, 13.5, 6.5, 6.5, 1.5),
+  layers: 'M12 3.5 21 8l-9 4.5L3 8zM3.5 12.2 12 16.5l8.5-4.3M3.5 16.2 12 20.5l8.5-4.3',
+  target: C(12, 12, 9) + C(12, 12, 5) + C(12, 12, 1),
+  page: R(3, 4.5, 18, 15, 2) + 'M3 9.5h18M6.3 7h.01M9 7h.01',
+  list: 'M9 6.5h11.5M9 12h11.5M9 17.5h11.5M4.2 6.5h.01M4.2 12h.01M4.2 17.5h.01',
+  inbox: 'M3.5 13.5l2.5-8h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1zM3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5',
+  folder: 'M3.5 6.5A1.5 1.5 0 0 1 5 5h4.5l2 2.5H19A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z',
+  file: 'M6.5 3.5H14l5 5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V5a1.5 1.5 0 0 1 1.5-1.5zM13.5 3.8V9H19M8.5 13h7M8.5 16.5h5',
+  calendar: R(3.5, 5, 17, 15.5, 2) + 'M3.5 10h17M8 3v4M16 3v4',
+  side: R(3.5, 4.5, 17, 15, 2.5) + 'M9.5 4.5v15',
   drag: ['', C(9, 6, 1.7) + C(15, 6, 1.7) + C(9, 12, 1.7) + C(15, 12, 1.7) + C(9, 18, 1.7) + C(15, 18, 1.7)],
 };
 

@@ -276,6 +276,8 @@ export interface DataSource {
   saveBehavior(b: Behavior): Promise<Behavior>;
   /** Xoá một hành vi khỏi danh sách của lớp (nhật kí điểm đã ghi vẫn giữ). */
   deleteBehavior(classId: string, id: string): Promise<void>;
+  /** Bỏ danh sách riêng của lớp, dùng lại danh sách chung của trường. */
+  resetBehaviors(classId: string): Promise<void>;
   listBehaviorLogs(filter: { classId?: string; studentId?: string; from?: string; to?: string; limit?: number }): Promise<BehaviorLog[]>;
   /** Ghi cho 1 hoặc nhiều HS; điểm dương cộng sao (1 sao / điểm). */
   recordBehavior(input: RecordBehaviorInput): Promise<BehaviorLog[]>;

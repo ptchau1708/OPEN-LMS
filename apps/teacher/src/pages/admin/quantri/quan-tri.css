@@ -49,8 +49,7 @@
 .qt-logo { width: 56px; height: 56px; object-fit: contain; border: 1px solid var(--p-line); border-radius: 10px; background: #fff; }
 .qt-preview { display: grid; gap: 12px; }
 .qt-preview p { margin: 0; }
-.qt-pv-side { padding: 14px; border-radius: 12px; background: #13284a; color: #fff; overflow: hidden; }
-.qt-pv-side small { color: #b9c6de !important; }
+.qt-pv-side { padding: 14px; border-radius: 12px; background: var(--p-surface); border: 1px solid var(--p-line); overflow: hidden; }
 .qt-pv-btn { display: inline-block; padding: 8px 14px; border-radius: 9px; color: #fff; font-weight: 600; font-size: 14px; }
 .qt-pv-kid { display: grid; justify-items: center; gap: 6px; padding: 18px; border-radius: 12px; color: #15294a; text-align: center; overflow-wrap: anywhere; }
 .qt-pv-kid strong { font-size: 24px; }
@@ -117,3 +116,12 @@
 .qt-rank__name { padding: 2px 12px; border-radius: 999px; color: #fff; font-size: 14px; }
 .qt-rank .qt-price { font-size: 14px; font-weight: 500; }
 .qt-rank .qt-price .tc-input { width: 84px; }
+
+/* mẫu tin phụ huynh: bấm tên để mở phần sửa */
+.qt-tpl { list-style: none; margin: 0; padding: 0; }
+.qt-tpl > li { border-bottom: 1px solid var(--p-line); }
+.qt-tpl__head { display: flex; align-items: center; gap: 2px; }
+.qt-tpl__open { flex: 1 1 auto; min-width: 0; min-height: 52px; display: grid; gap: 1px; align-content: center; padding: 6px 8px 6px 0; border: 0; background: none; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
+.qt-tpl__open:hover b { color: var(--p-accent); }
+.qt-tpl__open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qt-tpl__body { padding: 4px 0 16px; }

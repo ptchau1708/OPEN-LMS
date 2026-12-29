@@ -9,8 +9,10 @@ import { resolveChoiceAnswer } from './textParser';
 import { DIFFICULTY_LABEL, isTrueFalse, letterId, makeMcq, makeShort, makeTrueFalse, newRowId, splitTopics, type DraftItem, type DraftPack, type DraftPassage, type ImportDefaults } from './types';
 import { passageCodeKey, PASSAGE_SHEET_GUIDE, PASSAGE_SHEET_NAME, passageSheet, readPassageRows, type PassageSheetResult } from './passageSheet';
 import { readXlsx, writeXlsx, type XlsxCell, type XlsxSheet } from './xlsx';
+import { bodyLines, hasMedia, IMAGE_ONLY } from './itemLines';
 import { parseDifficulty, parseGrade, parseSkills, parseSubject } from './meta';
 import { skillsSheet } from './skillsSheet';
+import { parseTypedBlock, parseTypedKind, TYPED_KIND_LABEL, type TypedKind } from './typedBlock';
 
 export type TemplateKind = 'MCQ' | 'MCQ_MULTIPLE' | 'SHORT_ANSWER' | 'ORDERING' | 'MATCHING' | 'TRUE_FALSE';
 
@@ -23,7 +25,7 @@ export const KIND_LABEL: Record<TemplateKind, string> = {
   TRUE_FALSE: 'Đúng – Sai',
 };
 
-type Col = 'kind' | 'prompt' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'answer' | 'hint' | 'explanation' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'id' | 'pack' | 'topics' | 'term'
+type Col = 'kind' | 'prompt' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'answer' | 'hint' | 'explanation' | 'difficulty' | 'subject' | 'grade' | 'skills' | 'unit' | 'id' | 'pack' | 'topics' | 'term' | 'body'
   | 'passage' | 'readSkill' | 'evidence';
 const OPT_COLS: Col[] = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -48,6 +50,7 @@ export const TEMPLATE_COLUMNS: { col: Col; header: string; width: number; aliase
   { col: 'pack', header: 'Tên gói', width: 30, aliases: ['ten goi', 'goi', 'goi cau hoi', 'ten goi cau hoi', 'chu de', 'ten bai', 'bai hoc'] },
   { col: 'topics', header: 'Mạch kiến thức', width: 34, aliases: ['mach kien thuc', 'mach', 'mach noi dung'] },
   { col: 'term', header: 'Học kì', width: 8, aliases: ['hoc ki', 'hoc ky', 'hk', 'ki', 'ky'] },
+  { col: 'body', header: 'Nội dung theo dạng', width: 46, aliases: ['noi dung theo dang', 'noi dung rieng', 'noi dung rieng cua dang'] },
 ];
 
 /** Cột đọc hiểu (mẫu Excel đọc hiểu — trang "Câu hỏi"): đọc được ở mọi tệp có các cột này. */
@@ -162,7 +165,7 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
       }
     }
     const prompt = get('prompt');
-    if (!prompt && !get('answer') && !OPT_COLS.some((c) => get(c))) {
+    if (!prompt && !get('answer') && !get('body') && !OPT_COLS.some((c) => get(c))) {
       // dòng chỉ ghi tên gói / mạch (dòng tiêu đề của gói)
       skippedBlank++;
       continue;
@@ -183,8 +186,10 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
     if (sk.unknown.length) notes.push(`Kĩ năng không có trong danh mục: ${sk.unknown.join(', ')} — xem trang "Danh mục kĩ năng" của mẫu`);
 
     let kind = parseKind(get('kind'));
-    if (get('kind') && !kind) notes.push(`Không hiểu loại «${get('kind')}» — đã tự đoán`);
-    if (!kind) {
+    // Các dạng còn lại (kéo thả, điền đoạn văn, phân loại…): phần riêng của dạng nằm ở cột "Nội dung theo dạng", viết như mẫu Word.
+    const typed: TypedKind | null = !kind || get('body') ? parseTypedKind(get('kind')) ?? kind : null;
+    if (get('kind') && !kind && !typed) notes.push(`Không hiểu loại «${get('kind')}» — đã tự đoán`);
+    if (!kind && !typed) {
       const filled = opts.filter(Boolean).length;
       if (filled >= 2) kind = (resolveChoiceAnswer(answer, opts)?.length ?? 0) > 1 ? 'MCQ_MULTIPLE' : 'MCQ';
       else if (/^(đúng|sai|đ|s)$/i.test(answer)) kind = 'TRUE_FALSE';
@@ -193,7 +198,17 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
 
     let item: Item;
     const gaps = opts.some((o) => !o);
-    switch (kind) {
+    if (typed) {
+      // Đoạn có chỗ trống ghi thẳng ở cột Câu hỏi: vẫn hiểu là đoạn văn.
+      const inPrompt = (typed === 'FILL_IN_PASSAGE' || typed === 'INLINE_DROPDOWN') && /\[[^\]]+\]/.test(prompt) && !/\[[^\]]+\]/.test(get('body'));
+      const t = parseTypedBlock([
+        `Dạng: ${TYPED_KIND_LABEL[typed]}`, ...opts.filter(Boolean).map((o, i) => `${letterId(i).toUpperCase()}. ${o.replace(/\s*\n\s*/g, ' ')}`),
+        ...(answer ? [`Đáp án: ${answer.replace(/\s*\n\s*/g, ' ')}`] : []), ...(inPrompt ? [`Đoạn văn: ${prompt.replace(/\n/g, ' ')}`] : []), ...get('body').split('\n'),
+      ], d, 'xlsx');
+      item = { ...t.item, prompt: { ...t.item.prompt, text: (!inPrompt && prompt) || t.item.prompt.text } } as Item;
+      notes.push(...t.notes);
+      if (t.review && !(t.review === 'Chưa có đề bài' && prompt)) review = t.review;
+    } else switch (kind) {
       case 'MCQ':
       case 'MCQ_MULTIPLE': {
         const correct = answer ? resolveChoiceAnswer(answer, opts) : null;
@@ -243,6 +258,8 @@ export function rowsToDrafts(rowsIn: (string | number | null | undefined)[][], d
 
     let updatesExisting = false;
     const old = get('id') ? bankById.get(get('id')) : undefined;
+    if (old?.type === 'HOTSPOT' && item.type === 'HOTSPOT') review = undefined; // ảnh và vùng chạm giữ như câu cũ
+    else if (!old && opts.includes(IMAGE_ONLY)) review = 'Lựa chọn là hình: bấm "Sửa chi tiết" để thêm ảnh';
     if (old) {
       item = mergeExisting(old, item);
       updatesExisting = true;
@@ -289,11 +306,21 @@ function resolveChoiceAnswerOrder(answer: string, n: number): number[] | null {
 
 /** Cập nhật câu đã có từ dòng Excel: giữ id, ảnh, âm thanh, thẻ, sao; lựa chọn giữ ảnh/câu đọc theo vị trí. */
 function mergeExisting(old: Item, next: Item): Item {
-  const keepChoice = (o: Choice | undefined, n: Choice): Choice => (o ? { ...n, ...(o.image ? { image: o.image } : {}), ...(o.speak ? { speak: o.speak } : {}), ...(o.misconception && o.text === n.text ? { misconception: o.misconception } : {}) } : n);
+  const keepChoice = (o: Choice | undefined, n: Choice): Choice => (o ? { ...n, ...(o.image && n.text === IMAGE_ONLY ? { text: o.text } : {}), ...(o.image ? { image: o.image } : {}), ...(o.speak ? { speak: o.speak } : {}), ...(o.misconception && o.text === n.text ? { misconception: o.misconception } : {}) } : n);
+  /** Thẻ cùng chữ với thẻ cũ thì giữ ảnh, câu đọc của thẻ cũ. */
+  const carry = (from: Choice[], to: Choice[]): Choice[] => {
+    const left = [...from];
+    return to.map((n) => {
+      const i = left.findIndex((o) => (o.text || (o.image ? IMAGE_ONLY : '')) === n.text);
+      return i < 0 ? n : keepChoice(left.splice(i, 1)[0], n);
+    });
+  };
+  // Phần trả lời không đổi: giữ nguyên thẻ, mã thẻ, ảnh, thiết lập của câu cũ (bài học sinh đã làm vẫn khớp).
+  if (old.type === next.type && bodyLines(old).join('\n') === bodyLines(next).join('\n')) next = { ...next, payload: old.payload, key: old.key } as Item;
   const merged = {
     ...next,
     id: old.id,
-    prompt: { ...old.prompt, text: next.prompt.text },
+    prompt: { ...old.prompt, text: next.prompt.text, ...(next.type === 'LISTEN_CHOOSE' && next.prompt.speak ? { speak: next.prompt.speak } : {}) },
     ...(old.stars !== undefined ? { stars: old.stars } : {}),
     ...(old.tags ? { tags: old.tags } : {}),
     ...(old.skill ? { skill: old.skill } : {}),
@@ -304,8 +331,21 @@ function mergeExisting(old: Item, next: Item): Item {
     merged.payload = { ...old.payload, ...merged.payload };
     if (old.key?.caseSensitive && merged.key) merged.key = { ...merged.key, caseSensitive: true };
   } else if (merged.type === 'ORDERING' && old.type === 'ORDERING') {
-    merged.payload = { ...old.payload, items: merged.payload.items };
-  }
+    merged.payload = { ...old.payload, items: carry(old.payload.items, merged.payload.items) };
+  } else if (merged.type === 'MATCHING' && old.type === 'MATCHING') {
+    merged.payload = { left: carry(old.payload.left, merged.payload.left), right: carry(old.payload.right, merged.payload.right) };
+  } else if (merged.type === 'DRAG_DROP' && old.type === 'DRAG_DROP') {
+    merged.payload = { ...merged.payload, tokens: carry(old.payload.tokens, merged.payload.tokens) };
+  } else if (merged.type === 'WORD_CLASSIFY' && old.type === 'WORD_CLASSIFY') {
+    merged.payload = { ...merged.payload, words: carry(old.payload.words, merged.payload.words) };
+  } else if (merged.type === 'POLL' && old.type === 'POLL') {
+    merged.payload = { options: carry(old.payload.options, merged.payload.options) };
+  } else if (merged.type === 'LISTEN_CHOOSE' && old.type === 'LISTEN_CHOOSE') {
+    merged.payload = { ...old.payload, options: merged.payload.options.map((c, i) => keepChoice(old.payload.options[i], c)) };
+  } else if (merged.type === 'HOTSPOT' && old.type === 'HOTSPOT') {
+    merged.payload = old.payload;
+    merged.key = old.key;
+  } else if (merged.type === 'DRAW' && old.type === 'DRAW') merged.payload = old.payload;
   return merged;
 }
 
@@ -331,11 +371,10 @@ export function templateKindOf(item: Item): TemplateKind | null {
 
 const letters = (idx: number[]): string => idx.filter((i) => i >= 0).map((i) => letterId(i).toUpperCase()).join(', ');
 
-export function itemToRow(item: Item, withId = true): XlsxCell[] | null {
+export function itemToRow(item: Item, withId = true, pack?: DraftPack): XlsxCell[] {
   const kind = templateKindOf(item);
-  if (!kind) return null;
   const cell: Partial<Record<Col, XlsxCell>> = {
-    kind: KIND_LABEL[kind],
+    kind: kind ? KIND_LABEL[kind] : TYPED_KIND_LABEL[item.type],
     prompt: item.prompt.text,
     hint: item.hint,
     explanation: item.explanation,
@@ -345,9 +384,20 @@ export function itemToRow(item: Item, withId = true): XlsxCell[] | null {
     skills: (item.skills ?? []).join(', '),
     term: termTagOf(item) || '',
     ...(withId ? { id: item.id } : {}),
+    ...(pack?.title ? { pack: pack.title, topics: pack.topics.join('; ') } : {}),
   };
   const setOpts = (texts: string[]): void => texts.forEach((t, i) => { cell[OPT_COLS[i]] = t; });
-  if (item.type === 'MCQ' && kind === 'TRUE_FALSE') cell.answer = item.key?.correct === item.payload.options[0].id ? 'Đúng' : item.key?.correct === item.payload.options[1].id ? 'Sai' : '';
+  if (!kind) {
+    // Lựa chọn / thẻ A–F và đáp án vào đúng cột của mẫu, phần còn lại vào "Nội dung theo dạng".
+    const lines = bodyLines(item);
+    const opt = lines.map((l) => l.match(/^([A-Ha-h])[.)] ([\s\S]*)$/));
+    const inCols = opt.filter(Boolean).length <= OPT_COLS.length;
+    if (inCols) setOpts(opt.filter((m): m is RegExpMatchArray => !!m).map((m) => m[2]!));
+    const rest = lines.filter((l, i) => !(inCols && opt[i]) && !l.startsWith('Đáp án: '));
+    cell.answer = lines.find((l) => l.startsWith('Đáp án: '))?.slice(8) ?? '';
+    if (item.prompt.lang === 'en-US') rest.push('Giọng: Tiếng Anh');
+    cell.body = rest.join('\n');
+  } else if (item.type === 'MCQ' && kind === 'TRUE_FALSE') cell.answer = item.key?.correct === item.payload.options[0].id ? 'Đúng' : item.key?.correct === item.payload.options[1].id ? 'Sai' : '';
   else if (item.type === 'MCQ') {
     setOpts(item.payload.options.map((o) => o.text ?? ''));
     cell.answer = letters([item.payload.options.findIndex((o) => o.id === item.key?.correct)]);
@@ -380,7 +430,7 @@ const GUIDE: XlsxCell[][] = [
   ['Viết nhiều dòng trong MỘT ô (lời giải từng bước): bấm Alt + Enter để xuống dòng trong ô.'],
   [''],
   ['Cột', 'Cách điền'],
-  ['Loại', 'Trắc nghiệm | Nhiều đáp án | Điền đáp án | Sắp xếp | Nối cặp | Đúng – Sai. Bỏ trống: có A, B… thì là Trắc nghiệm, không có thì là Điền đáp án.'],
+  ['Loại', 'Trắc nghiệm | Nhiều đáp án | Điền đáp án | Sắp xếp | Nối cặp | Đúng – Sai. Bỏ trống: có A, B… thì là Trắc nghiệm, không có thì là Điền đáp án. Các dạng khác (Phân loại từ, Kéo thả vào ô, Sắp xếp câu, Điền vào đoạn văn, Chọn trong câu, Đúng – Sai nhiều ý, Nghe và chọn, Trả lời viết…): xem dòng "Nội dung theo dạng" bên dưới.'],
   ['Câu hỏi', 'Đề bài. Bắt buộc.'],
   ['A … F', 'Trắc nghiệm / Nhiều đáp án: các lựa chọn (ít nhất 2). Sắp xếp: các thẻ, ghi theo ĐÚNG thứ tự. Nối cặp: mỗi ô một cặp "vế trái = vế phải". Điền đáp án, Đúng – Sai: bỏ trống.'],
   ['Đáp án đúng', 'Máy dùng cột này để CHẤM. Trắc nghiệm: B (hoặc b, 2, hoặc chép đúng nội dung lựa chọn). Nhiều đáp án: A, C. Điền đáp án: 25 (nhiều cách viết đúng ngăn bằng dấu ; ví dụ 0,5; 1/2). Đúng – Sai: Đúng hoặc Sai. Sắp xếp, Nối cặp: bỏ trống.'],
@@ -395,6 +445,7 @@ const GUIDE: XlsxCell[][] = [
   ['Tên gói', 'Tải lên là tạo luôn GÓI CÂU HỎI để giao cho học sinh. Ghi tên gói (chủ đề / bài / nhóm bài) ở dòng ĐẦU của gói; các dòng dưới để trống là cùng gói. Một tệp có nhiều gói: ghi tên gói mới ở câu đầu của gói đó. Bỏ trống cả cột: chỉ lưu câu (vẫn tạo gói được ở màn hình soát).'],
   ['Mạch kiến thức', 'Mạch của gói, 1 đến 3 mạch, ngăn bằng dấu chấm phẩy (;). Ghi đúng tên mạch như trang "Danh mục kĩ năng" (cột Mạch / chủ đề), ví dụ: Số thập phân; Các phép tính với số thập phân. Ghi ở dòng có Tên gói.'],
   ['Học kì', '1 hoặc 2: học kì dạy nội dung của câu, để lọc và chuyển câu trong ngân hàng. Bỏ trống: chưa xếp học kì (hoặc theo tên gói có ghi "HK1", "HK2").'],
+  ['Nội dung theo dạng', 'Chỉ dùng cho các dạng nhiều phần, mỗi ý một dòng (Alt + Enter), viết như mẫu Word.\nPhân loại từ: "Nhóm Danh từ: sông; núi" (mỗi nhóm một dòng), "Thẻ nhiễu: và".\nKéo thả vào ô: "Ô Nên làm: chào hỏi; xếp hàng".\nSắp xếp câu: "Câu đúng: Em / đi học / ."\nĐiền vào đoạn văn: "Đoạn văn: Cây [đâm|nảy] chồi.", muốn kéo từ thì thêm "Kho từ: ra; vào".\nChọn trong câu: "Đoạn văn: Trời [*nắng|nắn] to."\nNghe và chọn: "Đọc cho HS nghe: con mèo" (lựa chọn ở cột A–F).\nTrả lời viết: "Đáp án mẫu: …", "Ý cần có: …".\nĐúng – Sai nhiều ý: ghi nhận định ở cột A–F, đáp án "Đ, S, Đ".'],
 ];
 
 const PACK_EX = 'Bài 12. Số thập phân — ôn tập (ví dụ)';
@@ -434,7 +485,7 @@ function questionSheet(rows: XlsxCell[][]): XlsxSheet {
     rows: [HEADERS, ...rows],
     widths: TEMPLATE_COLUMNS.map((t) => t.width),
     lists: [
-      { col: col('kind'), values: Object.values(KIND_LABEL) },
+      { col: col('kind'), values: [...Object.values(KIND_LABEL), ...(['WORD_CLASSIFY', 'DRAG_DROP', 'SENTENCE_SCRAMBLE', 'FILL_IN_PASSAGE', 'INLINE_DROPDOWN', 'TRUE_FALSE_MULTI', 'LISTEN_CHOOSE'] as const).map((k) => TYPED_KIND_LABEL[k])] },
       { col: col('difficulty'), values: Object.values(DIFFICULTY_LABEL) },
       { col: col('subject'), values: SUBJECT_LIST.map((s) => s.name) },
       { col: col('grade'), values: ['1', '2', '3', '4', '5'] },
@@ -453,13 +504,19 @@ export function buildTemplateXlsx(): Uint8Array {
 export interface ExportResult {
   bytes: Uint8Array;
   exported: number;
-  /** Hoạt động thuộc dạng mẫu Excel chưa chứa được (kéo thả, có ảnh trong lựa chọn…). */
-  skipped: number;
+  /** Số câu có ảnh hoặc âm thanh: tệp chỉ ghi chữ; tải lên lại để cập nhật thì ảnh vẫn giữ. */
+  media: number;
 }
 
-export function exportItemsXlsx(items: Item[]): ExportResult {
-  const rows = items.map((it) => itemToRow(it)).filter((r): r is XlsxCell[] => !!r);
-  return { bytes: writeXlsx([questionSheet(rows), guideSheet(), skillsSheet()]), exported: rows.length, skipped: items.length - rows.length };
+/** `packs`: gói để ghi cột Tên gói (câu nằm ở nhiều gói thì ghi gói gặp đầu tiên). Câu không thuộc gói nào đứng trước. */
+export function exportItemsXlsx(items: Item[], packs: readonly (DraftPack & { itemIds: readonly string[] })[] = []): ExportResult {
+  const by = new Map<string, number>();
+  packs.forEach((p, i) => p.itemIds.forEach((id) => { if (!by.has(id)) by.set(id, i); }));
+  const at = (it: Item): number => by.get(it.id) ?? -1;
+  const pos = new Map(packs.flatMap((p) => p.itemIds.map((id, i) => [id, i] as const)).reverse());
+  const list = [...items].sort((a, b) => at(a) - at(b) || (at(a) < 0 ? 0 : (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0)));
+  const rows = list.map((it) => itemToRow(it, true, packs[at(it)]));
+  return { bytes: writeXlsx([questionSheet(rows), guideSheet(), skillsSheet()]), exported: rows.length, media: items.filter(hasMedia).length };
 }
 
 /** Đọc tệp .xlsx (trang "Câu hỏi" nếu có, không thì trang đầu; trang "Bài đọc" nếu có) → câu nháp. */

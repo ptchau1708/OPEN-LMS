@@ -724,6 +724,16 @@ function parseWithPassages(text: string, linesIn: string[] | null, defaults: Imp
   }
 }
 
+/**
+ * Dòng mà bộ đọc coi là mốc của đề (câu mới, tiêu đề phần, gói, bài đọc, bảng đáp án): bản xuất Word không để
+ * dòng như vậy nằm một mình trong đề bài hay lời giải.
+ */
+export function isBlockBreak(line: string): boolean {
+  const l = line.trim();
+  return Q_WORD.test(l) || SECTION.test(l) || PACK_LINE.test(l) || TOPIC_LINE.test(l) || PASSAGE_LINE.test(l) || PASSAGE_END.test(l)
+    || ANSWER_HEADING.test(l) || PAIRS_LINE.test(l) || ROW_NUMS.test(l) || ROW_KEYS.test(l);
+}
+
 function parseCore(text: string, linesIn: string[] | null, defaults: ImportDefaults, source: DraftSource): ParseTextResult {
   try {
     const lines = linesIn ?? cleanText(text);

@@ -61,6 +61,7 @@ import { ItemPickerDialog, ItemPreview, ItemStudio, newItemOfType, TypeBadge, Ty
 import { useFocusGrade } from '../../lib/focusGrade';
 import { cx, relTime, shorten } from '../../lib/format';
 import { QuickAddDialog } from '../itembank/QuickAdd';
+import { exportPassagesWord } from '../itembank/xuat';
 import { ShareBadge, ShareDialog } from '../../components/share';
 import { HintExplain, PackDialog } from '../qpack/packs';
 import '../qpack/qpack.css';
@@ -124,6 +125,8 @@ export default function DocHieu() {
   const [pack, setPack] = useState<Passage | null>(null);
   const [upload, setUpload] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<unknown>(null);
   const [sharing, setSharing] = useState<Passage | null>(null);
   const me = useCurrentUser().data;
   // ?bai=…: mở thẳng một bài đọc để sửa (vd từ Quản trị → Nội dung toàn trường).
@@ -145,6 +148,8 @@ export default function DocHieu() {
     return sort === 'name' ? [...out].sort((a, b) => a.title.localeCompare(b.title, 'vi')) : out;
   }, [all, genre, len, q, sort]);
   const dirty = !!(genre || len || q.trim());
+  const mine = shown.filter((p) => canEditBank(me, bankOwnerOf(p)));
+  const download = (key: string, ps: Passage[]) => { setSaving(key); setSaveErr(null); exportPassagesWord(ds, ps).then(setToast, setSaveErr).finally(() => setSaving(null)); };
 
   return (
     <div className="tc-page dh-page">
@@ -152,6 +157,7 @@ export default function DocHieu() {
         title="Đọc hiểu"
         sub="Bài đọc và câu hỏi đọc hiểu môn Tiếng Việt — để riêng, không lẫn với ngân hàng câu hỏi các môn. Học sinh phải đọc hết bài rồi mới làm câu hỏi; trên điện thoại bài đọc luôn mở lại được."
         actions={<>
+          {mine.length > 1 ? <Btn kind="ghost" icon="download" disabled={!!saving} onClick={() => download('tat-ca', mine)} title="Tải các bài đọc đang hiện của thầy/cô về một tệp Word" data-testid="dh-download-all">{saving === 'tat-ca' ? 'Đang tạo tệp…' : `Tải ${mine.length} bài về`}</Btn> : null}
           <Btn icon="pencil" onClick={() => setEdit('new')} data-testid="dh-new">Soạn bài đọc mới</Btn>
           <Btn kind="primary" icon="upload" onClick={() => setUpload(true)} data-testid="dh-upload">Tải lên từ Word / dán đề</Btn>
         </>}
@@ -176,7 +182,7 @@ export default function DocHieu() {
         {dirty ? <Btn size="sm" kind="ghost" icon="close" onClick={() => { setGenre(''); setLen(''); setQ(''); }}>Bỏ lọc</Btn> : null}
       </div>
 
-      <ErrorNote error={del.error} />
+      <ErrorNote error={del.error ?? saveErr} />
       {list.isLoading ? <Loading /> : list.error ? <ErrorNote error={list.error} onRetry={() => void list.refetch()} /> : !shown.length ? (
         <Empty icon="book" title={dirty || grade ? 'Không có bài đọc phù hợp' : 'Chưa có bài đọc'}>
           Bấm <strong>Tải lên từ Word / dán đề</strong> (có mẫu Word đọc hiểu) hoặc <strong>Soạn bài đọc mới</strong>.
@@ -201,6 +207,7 @@ export default function DocHieu() {
                 {own ? <Btn size="sm" icon="pencil" onClick={() => setEdit(p)} data-testid="dh-edit">Sửa</Btn> : null}
                 {own ? <Btn size="sm" icon="team" onClick={() => setSharing(p)} data-testid="dh-share">Chia sẻ</Btn> : null}
                 <Btn size="sm" kind="ghost" icon="book" onClick={() => nav(`/doc-hieu/${encodeURIComponent(p.id)}/in`)} data-testid="dh-print" title="In bài đọc cho học sinh đọc trên giấy">In</Btn>
+                {own ? <Btn size="sm" kind="ghost" icon="download" disabled={!!saving} onClick={() => download(p.id, [p])} data-testid="dh-download" title="Tải bài đọc và câu hỏi về tệp Word, sửa rồi tải lên lại được">{saving === p.id ? 'Đang tạo…' : 'Tải về'}</Btn> : null}
                 {own ? <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá bài đọc ${p.title}`} onClick={() => setAsk(p.id)} /> : null}
               </div>
               {ask === p.id ? (

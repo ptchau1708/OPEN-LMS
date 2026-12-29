@@ -1,6 +1,6 @@
 # Phase 7 — Tạo ngân hàng câu hỏi nhanh
 
-Trang **Ngân hàng hoạt động** (app GV) có thêm nút **Thêm nhanh nhiều câu**, **Xuất ra Excel**, và trong ngăn xem câu hỏi có nút **Nhân bản câu này**.
+Trang **Ngân hàng hoạt động** (app GV) có thêm nút **Thêm nhanh nhiều câu**, **Tải câu hỏi về** (Excel hoặc Word), và trong ngăn xem câu hỏi có nút **Nhân bản câu này**.
 
 ## Dành cho thầy/cô
 
@@ -33,11 +33,19 @@ Bấm **Tải mẫu Excel**. Tệp có trang "Câu hỏi" (6 dòng ví dụ) và
 | Môn, Lớp | Bỏ trống thì dùng môn, lớp chọn ở đầu hộp thoại |
 | Mã kĩ năng | Ví dụ `T4.PS.RUT-GON`, nhiều mã ngăn bằng dấu phẩy |
 | Đơn vị | Chỉ dùng cho Điền đáp án (cm, kg…) |
+| Nội dung theo dạng | Phần riêng của các dạng nhiều phần (phân loại, kéo thả, điền đoạn văn, đúng – sai nhiều ý…), mỗi ý một dòng, viết như mẫu Word. Trang "Hướng dẫn" trong tệp có ví dụ |
+| Tên gói | Câu ghi cùng tên gói thì lưu thành một gói |
 | Mã câu (không sửa) | Chỉ có khi xuất từ ngân hàng. Giữ nguyên thì khi nhập lại, câu đó được **cập nhật**, không tạo câu mới |
 
 Tiêu đề cột viết khác vẫn đọc được ("Nội dung câu hỏi", "Phương án A", "ĐÁP ÁN", "Khối"…). Dòng trống bị bỏ qua. Các dòng tiêu đề phụ phía trên bảng cũng không sao.
 
-**Xuất ra Excel** xuất đúng các câu đang hiện theo bộ lọc. Một số dạng không xuất được (kéo thả, phân loại, chạm hình, câu có ảnh trong lựa chọn…); ứng dụng sẽ báo số câu bị bỏ.
+**Tải câu hỏi về** lấy các câu đã tích, không tích thì lấy mọi câu đang hiện theo bộ lọc.
+- **Excel**: để sửa nhiều câu một lúc rồi nhập lại (câu cũ được cập nhật). Có tên gói.
+- **Word**: cùng cách viết với mẫu Word, để in, gửi đồng nghiệp hoặc soạn tiếp.
+
+Hình trong câu không nằm trong tệp: lựa chọn chỉ có hình ghi `(hình)`, nhập lại bằng Excel thì hình cũ vẫn giữ. Câu nào không ghi ra được, ứng dụng báo số câu bị bỏ.
+
+Gói câu hỏi, bài đọc, bài ôn thi của mình cũng có nút **Tải về** (Word). Của thầy cô khác chia sẻ thì chỉ dùng, không tải.
 
 ### Văn bản / Word đọc được những gì
 

@@ -3,6 +3,7 @@
  * ⚠ CHƯA KIỂM THỬ với project thật (môi trường dựng mã không có mạng tới Supabase).
  */
 import {
+  isExtraSubject,
   readClassSeats,
   SKILL_BY_CODE,
   type AccountSlip,
@@ -42,6 +43,7 @@ import {
 import { vnWeekStart } from '../engagement';
 import { readEnv } from '../env';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
+import { NEED_SQL52 } from '../site/need';
 import { fromProfile, type Row } from '../supabase/mapping';
 import { normalizeCode } from './codes';
 import { digestFromDataSource } from './generic';
@@ -276,7 +278,7 @@ export class SupabaseSchoolSource implements SchoolSource {
       schoolYear: String(d.schoolYear ?? `${y}-${y + 1}`),
       termId: (d.termId ?? 'GK1') as SchoolSettings['termId'],
       aiDailyQuota: num(d.aiDailyQuota ?? 200),
-      ...(d.subjects && typeof d.subjects === 'object' && !Array.isArray(d.subjects) ? { subjects: d.subjects as SchoolSettings['subjects'] } : {}),
+      ...(['subjects', 'terms', 'aiLimits'] as const).reduce<Partial<SchoolSettings>>((o, k) => { const v = d[k]; return v && typeof v === 'object' && !Array.isArray(v) ? { ...o, [k]: v } : o; }, {}),
     };
   }
   async getSchoolSettings(): Promise<SchoolSettings> {
@@ -289,7 +291,10 @@ export class SupabaseSchoolSource implements SchoolSource {
     const r = await this.rpc<Row>('admin_save_settings', { p_data: s }, 'Chưa lưu được cài đặt');
     const out = this.settingsOf(r);
     // CSDL chưa chạy SQL 19: hàm cũ bỏ qua phần môn học → báo rõ thay vì im lặng.
-    if (s.subjects && Object.keys(s.subjects).length && !out.subjects) throw new Error('Đã lưu cài đặt chung, nhưng phần môn học cần chạy tệp SQL 19 trên Supabase trước.');
+    if (s.subjects && Object.keys(s.subjects).some((k) => !isExtraSubject(k)) && !out.subjects) throw new Error('Đã lưu cài đặt chung, nhưng phần môn học cần chạy tệp SQL 19 trên Supabase trước.');
+    // Chưa chạy SQL 52: hàm cũ bỏ qua học kì, hạn mức AI, môn mới.
+    const lost = [s.terms && Object.keys(s.terms).length && !out.terms ? 'ngày học kì' : '', s.aiLimits && Object.keys(s.aiLimits).length && !out.aiLimits ? 'hạn mức AI' : '', Object.keys(s.subjects ?? {}).some((k) => isExtraSubject(k) && !out.subjects?.[k]) ? 'môn mới' : ''].filter(Boolean);
+    if (lost.length) throw new Error(`Chưa lưu được ${lost.join(', ')}. ${NEED_SQL52}`);
     return out;
   }
   async listSchoolUsers(filter: { role?: Role; classId?: string } = {}): Promise<SchoolUser[]> {

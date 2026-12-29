@@ -43,7 +43,7 @@ export function DownloadLessonButton({ lessonId }: { lessonId: string }) {
       </div>
     );
   return (
-    <Button size="lg" block variant="secondary" disabled={st === 'busy' || !online} onClick={() => void go()} icon={<Icon name="upload" size={24} style={{ transform: 'rotate(180deg)' }} />}>
+    <Button size="lg" block variant="secondary" disabled={st === 'busy' || !online} onClick={() => void go()} icon={<Icon name="download" size={24} />}>
       {st === 'busy' ? `Đang tải…${step}` : online ? 'Tải về' : 'Cần mạng để tải'}
     </Button>
   );
@@ -82,7 +82,7 @@ export function DownloadAssignedButton({ tasks }: { tasks: Task[] }) {
     toast(ok === ids.length ? 'Đã tải hết bài được giao. Mất mạng em vẫn học được!' : `Đã tải ${ok}/${ids.length} bài. Em thử lại sau nhé!`, ok === ids.length ? 'ok' : 'try');
   };
   return (
-    <Button size="md" variant="secondary" className="ln-dl__bulk" disabled={!!busy || !online} onClick={() => void go()} icon={<Icon name="upload" size={20} style={{ transform: 'rotate(180deg)' }} />}>
+    <Button size="md" variant="secondary" className="ln-dl__bulk" disabled={!!busy || !online} onClick={() => void go()} icon={<Icon name="download" size={20} />}>
       {busy ? `Đang tải ${busy}` : `Tải bài được giao (${left})`}
     </Button>
   );

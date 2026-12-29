@@ -7,7 +7,7 @@ import { Avatar, Btn, Dialog, Empty, ErrorNote, Loading, PageHead, Seg } from '.
 import { cx, relTime, shorten } from '../lib/format';
 import { LevelLegend, LevelSwatch, pct } from '../lib/mastery';
 import { useRemediate } from '../lib/remediate';
-import { SUBJECTS_WITH_SKILLS, defaultMapSubjects, useMapSubjects } from '../lib/subjectPrefs';
+import { defaultMapSubjects, hasSkills, useMapSubjects } from '../lib/subjectPrefs';
 
 const EMPTY: HeatmapCell = { level: 'chua-hoc', p: 0, attempts: 0 };
 
@@ -319,7 +319,7 @@ function MapSubjectPicker({ grade, className, value, custom, synced, onClose, on
                 <input type="checkbox" checked={sel.has(s)} onChange={() => toggle(s)} />
                 <span>{SUBJECTS[s].name}{SUBJECTS[s].elective?.includes(grade) ? ' (tự chọn)' : ''}</span>
               </label>
-              {!SUBJECTS_WITH_SKILLS.has(s) ? <small className="tc-muted">chưa có danh mục kĩ năng</small> : null}
+              {!hasSkills(s) ? <small className="tc-muted">chưa có danh mục kĩ năng</small> : null}
             </li>
           ))}
         </ul>

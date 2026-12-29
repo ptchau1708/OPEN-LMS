@@ -100,6 +100,8 @@ export function RenameStudentDialog({ who, onClose }: { who: { id: string; name:
 
 /** Phiếu tài khoản HS/GV (mật khẩu chỉ hiện một lần). */
 export function AccountSlipCard({ slip, schoolName }: { slip: AccountSlip; schoolName?: string }) {
+  const staff = slip.role === 'teacher' || slip.role === 'admin';
+  const at = staff ? window.location.host : learnerBase().replace(/^https?:\/\//, '');
   return (
     <article className="ad-slip ad-slip--acc">
       <header className="ad-slip__head"><strong>{schoolName || 'OPEN-EDU'}</strong><span>{slip.className ? `Lớp ${slip.className}` : slip.role === 'teacher' ? 'Giáo viên' : slip.role === 'parent' ? 'Phụ huynh' : slip.role === 'admin' ? 'Quản trị' : ''}</span></header>
@@ -109,8 +111,8 @@ export function AccountSlipCard({ slip, schoolName }: { slip: AccountSlip; schoo
         <dt>{slip.temporary ? 'Mật khẩu tạm' : 'Mật khẩu'}</dt><dd>{slip.password}</dd>
       </dl>
       {slip.temporary
-        ? <p className="ad-slip__fine">Mở {learnerBase().replace(/^https?:\/\//, '')} · Đăng nhập bằng mật khẩu tạm, hệ thống sẽ yêu cầu đặt mật khẩu mới ngay.</p>
-        : <p className="ad-slip__fine">Mở {learnerBase().replace(/^https?:\/\//, '')} · Giữ phiếu cẩn thận, không cho bạn khác xem.</p>}
+        ? <p className="ad-slip__fine">Mở {at} · Đăng nhập bằng mật khẩu tạm, hệ thống sẽ yêu cầu đặt mật khẩu mới ngay.</p>
+        : <p className="ad-slip__fine">Mở {at} · Giữ phiếu cẩn thận, không cho bạn khác xem.</p>}
     </article>
   );
 }

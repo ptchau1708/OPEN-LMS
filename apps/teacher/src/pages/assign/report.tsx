@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Assignment, Item, LatePolicy, LessonInfo, Profile } from '@openedu/contracts';
 import {
   bridge, buildAssignmentReport, inPeriod, needsRetry, PERIOD_LABEL, periodRange, roundsOf,
-  useAssignments, useCreateAssignment, useDataSource, useItemsByIds, useLessons, useStudents,
+  useAssignments, useCreateAssignment, useDataSource, useItemsByIds, useLessons, useSchoolSettings, useStudents,
   type AssignmentReport, type ReportPeriod, type StudentResult,
 } from '@openedu/data';
 import { Avatar, Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
@@ -145,7 +145,7 @@ export function AssignmentDetail({ a, all, me, className, onClose }: { a: Assign
   };
   return (
     <Dialog open wide title={`Báo cáo: ${(rounds[0] ?? a).title}`} onClose={onClose} footer={<>
-      <Btn icon="upload" disabled={!r} onClick={exportXlsx}>Xuất Excel</Btn>
+      <Btn icon="download" disabled={!r} onClick={exportXlsx}>Xuất Excel</Btn>
       <span className="tc-ebar__spacer" />
       <Btn onClick={onClose}>Đóng</Btn>
       <Btn kind="primary" icon="plus" onClick={() => setRetry(true)} data-testid="detail-retry">Giao lại</Btn>
@@ -214,7 +214,8 @@ export default function AssignReportPage({ user }: { user: Profile }) {
   const { list, cls, classId, setClassId, classes } = useClassPick(user);
   const [period, setPeriod] = useState<ReportPeriod>('tuan');
   const [day, setDay] = useState(() => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10));
-  const range = useMemo(() => periodRange(period, new Date(`${day}T12:00:00+07:00`)), [period, day]);
+  const terms = useSchoolSettings().data?.terms;
+  const range = useMemo(() => periodRange(period, new Date(`${day}T12:00:00+07:00`), terms), [period, day, terms]);
   const all = useAssignments({ classId: classId || undefined });
   const inRange = useMemo(() => (all.data ?? []).filter((a) => inPeriod(a, range)).sort((x, y) => x.openAt.localeCompare(y.openAt)), [all.data, range]);
   const students = useStudents(classId || undefined);
@@ -230,7 +231,7 @@ export default function AssignReportPage({ user }: { user: Profile }) {
     <div className="tc-page tc-page--wide">
       <PageHead title="Báo cáo bài giao" sub="Kết quả máy chấm của các bài đã giao, theo đợt. Bấm một bài để xem từng em, câu sai nhiều và giao lại." actions={<>
         <ClassPicker list={list} value={classId} onChange={setClassId} />
-        <Btn icon="upload" disabled={!reports.length} onClick={exportXlsx} data-testid="report-export">Xuất Excel</Btn>
+        <Btn icon="download" disabled={!reports.length} onClick={exportXlsx} data-testid="report-export">Xuất Excel</Btn>
       </>} />
       <div className="tc-toolbar">
         <Seg label="Đợt" value={period} onChange={setPeriod} options={(Object.keys(PERIOD_LABEL) as ReportPeriod[]).map((p) => ({ value: p, label: PERIOD_LABEL[p] }))} />

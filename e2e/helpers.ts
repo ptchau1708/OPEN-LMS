@@ -16,7 +16,8 @@ export async function teacherLogin(page: Page, username: string) {
   await page.locator('input.tc-input').first().fill(username);
   await page.locator('input[type=password]').fill('123456');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeVisible();
+  // Điện thoại: thanh bên là ngăn kéo đang đóng, chỉ cần có mặt.
+  await expect(page.getByTestId('side')).toBeAttached();
 }
 
 export async function learnerLogin(page: Page, name = 'Minh An') {
@@ -31,11 +32,29 @@ export async function learnerLogin(page: Page, name = 'Minh An') {
   }
 }
 
-/** Thanh bên gom nhóm: mở hết các nhóm để thấy mọi mục. */
-export async function openAllNav(page: Page) {
-  const all = page.getByTestId('nav-all');
-  if ((await all.innerText()).includes('Mở hết')) await all.click();
-  await expect(all).toHaveText('Thu gọn các nhóm');
+const sideNav = (page: Page) => page.getByRole('navigation', { name: 'Điều hướng chính' });
+/** Mở bảng của một nhóm trên thanh bên: day, giao, lop, vui, bao-cao, quan-tri. */
+export async function openNav(page: Page, group: string) {
+  const row = page.getByTestId(`nav-g-${group}`);
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await expect(page.getByTestId('nav-fly')).toBeVisible();
+  return page.getByTestId('nav-fly');
+}
+/** Vào một mục của nhóm như người dùng: bấm nhóm rồi bấm mục. */
+export async function navGo(page: Page, group: string, name: string) {
+  await (await openNav(page, group)).getByRole('link', { name, exact: true }).click();
+  await expect(page.getByTestId('nav-fly')).toHaveCount(0);
+}
+/** Tên mọi mục trong các nhóm, theo thứ tự hiện. */
+export async function navLabels(page: Page): Promise<string[]> {
+  const out: string[] = [];
+  for (const g of await sideNav(page).locator('[data-g]').all()) {
+    await g.click();
+    out.push(...(await page.getByTestId('nav-fly').getByRole('link').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label') ?? ''))));
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('nav-fly')).toHaveCount(0);
+  return out;
 }
 
 /** Chuyển trang trong SPA mà không tải lại (giữ phiên demo). */

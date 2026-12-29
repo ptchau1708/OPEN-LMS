@@ -158,3 +158,45 @@
 .ad-drive__facts dt { font-size: 13px; color: var(--p-muted); }
 .ad-drive__facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .ad-drive__bar { display: block; width: min(100%, 420px); }
+
+/* Nhập danh sách từ Excel (Tài khoản) */
+.nh-pick { display: grid; gap: 12px; max-width: 760px; }
+.nh-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.nh-group { display: grid; gap: 10px; }
+.nh-group.is-off { opacity: .72; }
+.nh-group__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.nh-group__head h2 { margin: 0; font-size: 17px; }
+.nh-group__head h2 .tc-muted { font-weight: 500; font-size: 14px; }
+.nh-group__to select { width: auto; min-width: 150px; }
+.nh-group__sum { margin-left: auto; gap: 6px; }
+.nh-scroll { max-height: 420px; overflow: auto; }
+.nh-scroll select { width: auto; min-width: 170px; }
+.nh-go { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.nh-go > p { margin: 0; flex: 1 1 260px; }
+.nh-go > .tc-alert { flex: 1 1 100%; }
+.nh-go--in { padding: 12px 16px; background: var(--p-surface); border-top: 1px solid var(--p-line); }
+.nh-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: 100%; }
+.nh-run progress { flex: 1 1 160px; height: 10px; accent-color: var(--p-accent); }
+@media (max-width: 640px) { .nh-group__sum { margin-left: 0; } }
+
+/* Cài đặt trường: học kì, hạn mức AI, môn của trường */
+.ad-terms { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.ad-terms label { display: grid; gap: 4px; font-size: 13px; }
+.ad-limits { list-style: none; margin: 0; padding: 0; }
+.ad-limits li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 62px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--p-line); }
+.ad-limits li:last-child { border-bottom: 0; }
+.ad-limits label { display: grid; gap: 1px; }
+.ad-limits b { font-weight: 600; }
+.ad-limits .tc-input--num { width: 84px; }
+.ad-grades { display: inline-flex; gap: 4px; }
+.ad-grade { min-width: 40px; min-height: 40px; border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-surface); color: var(--p-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ad-grade.is-on { background: var(--p-accent-soft); border-color: var(--p-accent); color: var(--p-accent); }
+.ad-extra { list-style: none; margin: 0; padding: 0; }
+.ad-extra li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-bottom: 1px solid var(--p-line); }
+.ad-extra li.is-off .tc-input { opacity: 0.6; }
+.ad-extra__name { flex: 1 1 200px; min-width: 0; width: auto; }
+.ad-extra__short { width: 96px; }
+.ad-extra select.tc-input { width: auto; }
+.ad-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.ad-new { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.ad-page .tc-stack > p, .ad-page .tc-stack > .tc-card__head { margin: 0; }

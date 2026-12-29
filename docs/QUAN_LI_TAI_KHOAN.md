@@ -19,6 +19,19 @@ Chưa chạy thì nút **Xoá khỏi lớp** báo *cần chạy tệp SQL 49*; q
 | Khoá tài khoản | **Sửa** → **Khoá tài khoản** → ghi lí do. Có thể đưa người đó ra khỏi lớp luôn |
 | Mở khoá | **Sửa** → **Mở khoá** |
 
+### Nhập học sinh, giáo viên từ một tệp Excel
+**Nhập từ Excel** ở thẻ *Học sinh* hoặc *Giáo viên* → **Tải tệp mẫu** → điền → **Chọn tệp** → xem lại → **Tạo … tài khoản** → in phiếu ngay.
+
+| Tệp | Cột |
+|---|---|
+| Học sinh | Họ và tên (hoặc *Họ đệm* + *Tên*), Lớp, Mã học sinh (không bắt buộc) |
+| Giáo viên | Họ và tên, Tên đăng nhập (để trống thì app tự đặt), Lớp chủ nhiệm |
+
+- Nhiều lớp ghi chung một trang, hoặc mỗi lớp một trang tính đặt tên theo lớp. Lớp chưa có thì app mở lớp mới.
+- Người đã có tài khoản được giữ nguyên, nhập lại cùng tệp không tạo trùng. Trùng tên mà app chưa chắc thì ghi *Có thể trùng* và để thầy/cô chọn.
+- **Tải danh sách**: học sinh hoặc giáo viên toàn trường ra Excel, cùng cột với tệp mẫu, không có mật khẩu.
+- Chủ nhiệm nhập lớp mình ở *Xuất / nhập dữ liệu → Nhập danh sách*. Tệp có nhiều lớp thì chỉ lấy đúng lớp đang chọn, app báo số em của lớp khác đã để lại.
+
 - Chuyển lớp: bài đã làm, sao, huy hiệu đi theo em. Em rời tổ của lớp cũ; giáo viên lớp cũ không xem được em nữa.
 - Khoá: người đó đăng nhập chỉ thấy màn *Tài khoản đang bị khoá* kèm lí do. Dữ liệu vẫn còn nguyên. Không tự khoá được mình.
 - Khoá chỉ có tác dụng trong OPEN-EDU, không đụng tới app khác dùng chung hệ thống đăng nhập.

@@ -36,7 +36,7 @@ export default function ExamResults() {
     <div className="tc-page ex-page">
       <PageHead title={`Kết quả: ${e.title}`} sub={`${fmtDateTime(e.openAt)} → ${fmtDateTime(e.closeAt)} · ${e.durationMin} phút`}
         actions={<>
-          <Btn icon="upload" onClick={() => downloadText(csvFileName(`ket-qua-${e.title}`), examReportCsv(r))}>Xuất CSV</Btn>
+          <Btn icon="download" onClick={() => downloadText(csvFileName(`ket-qua-${e.title}`), examReportCsv(r))}>Xuất CSV</Btn>
           {needsRelease ? <Btn kind="primary" icon="eye" disabled={release.isPending} onClick={() => release.mutate(e.id, { onSuccess: () => setMsg('Đã công bố. Học sinh xem được điểm ở trang Hôm nay.') })}>Công bố kết quả</Btn>
             : <span className="tc-chip tc-chip--ok">{e.resultsPolicy === 'immediate' ? 'Học sinh thấy điểm ngay khi nộp' : 'Đã công bố'}</span>}
         </>} />

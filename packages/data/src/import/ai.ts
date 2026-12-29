@@ -4,7 +4,7 @@
  *  - extract_items:  AI chép lại câu hỏi từ ảnh chụp / PDF.
  * Chế độ demo không có máy chủ AI → trả BẢN MẪU (đánh dấu `demo: true`) để GV thử luồng soát – lưu.
  */
-import { SKILL_BY_CODE, type DataSource, type Grade, type Item, type ItemBase, type ItemType, type SubjectId } from '@openedu/contracts';
+import { isExtraSubject, SKILL_BY_CODE, SUBJECTS, type DataSource, type Grade, type Item, type ItemBase, type ItemType, type SubjectId } from '@openedu/contracts';
 import { unzlibSync } from 'fflate';
 import { getSupabaseClient } from '../supabase/client';
 import { compressWorkImage } from '../workImage';
@@ -69,7 +69,7 @@ export function difficultyMix(count: number, preset: 'even' | 'easy' | 'hard' | 
 function toDrafts(items: Item[], d: ImportDefaults, demo: boolean): DraftItem[] {
   return items.map((item) => ({
     rowId: newRowId(),
-    item: { ...item, ...(d.skills?.length && !item.skills?.length ? { skills: [...d.skills] } : {}) } as Item,
+    item: { ...item, ...(isExtraSubject(d.subject) ? { subject: d.subject } : {}), ...(d.skills?.length && !item.skills?.length ? { skills: [...d.skills] } : {}) } as Item,
     source: 'ai' as const,
     notes: [],
     ...(demo ? { demo: true } : {}),
@@ -107,13 +107,16 @@ export async function aiGenerateItems(ds: DataSource, input: AiGenerateInput): P
   const d: ImportDefaults = { grade: input.grade, subject: input.subject, ...(input.skillCodes?.length ? { skills: input.skillCodes } : {}) };
   if (ds.mode !== 'supabase') return { drafts: toDrafts(demoGenerate(input), d, true), demo: true };
   const skills = (input.skillCodes ?? []).filter((c) => SKILL_BY_CODE[c]);
+  // Máy chủ AI chỉ biết các môn gốc: môn trường tự thêm gửi là "Khác", kèm tên môn ở chủ đề.
+  const own = isExtraSubject(input.subject) ? SUBJECTS[input.subject].name : '';
+  const topic = [own ? `Môn ${own}` : '', input.topic?.trim() ?? ''].filter(Boolean).join(': ');
   const res = await invoke('generate_items', {
     grade: input.grade,
-    subject: input.subject,
+    subject: own ? 'khac' : input.subject,
     count: input.count,
     ...(input.types?.length ? { types: input.types } : {}),
     ...(input.text?.trim() ? { text: input.text.trim() } : {}),
-    ...(input.topic?.trim() ? { topic: input.topic.trim() } : {}),
+    ...(topic ? { topic } : {}),
     ...(skills.length ? { skillCodes: skills, skillTexts: skills.map((c) => SKILL_BY_CODE[c].text) } : {}),
     ...(input.difficultyMix ? { difficultyMix: input.difficultyMix } : {}),
   });
@@ -130,7 +133,7 @@ export async function aiExtractItems(ds: DataSource, input: AiExtractInput): Pro
     fileBase64: input.fileBase64,
     mimeType: input.mimeType,
     ...(input.grade ? { grade: input.grade } : {}),
-    ...(input.subject ? { subject: input.subject } : {}),
+    ...(input.subject ? { subject: isExtraSubject(input.subject) ? 'khac' : input.subject } : {}),
   });
   if (!Array.isArray(res.items) || !res.items.length) throw new AiError('AI không đọc được câu hỏi nào trong tệp này.', 'ai_bad_output');
   return { drafts: toDrafts(res.items, d, false), demo: false, ...(res.provider ? { provider: res.provider } : {}) };

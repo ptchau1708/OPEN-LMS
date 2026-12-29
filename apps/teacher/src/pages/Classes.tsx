@@ -2,14 +2,15 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { mascotName, rankMap, rankState, sortByVnName, type ClassMascot, type NameOrder, type Profile } from '@openedu/contracts';
 import type { AccountSlip, LoginCard } from '@openedu/contracts';
-import { foldVietnamese, generateStudentAccounts, parseNameList, useBulkCreateStudents, useClassMascots, useDataSource, useRemovedStudents, useRestoreToClass, useSchoolUsers, useSite, useStudents } from '@openedu/data';
+import { foldVietnamese, useClassMascots, useDataSource, useRemovedStudents, useRestoreToClass, useSchoolUsers, useSite, useStudents } from '@openedu/data';
 import { DressedMascot } from '@openedu/ui';
 import { useClasses } from '../lib/focusGrade';
-import { Avatar, Btn, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../components/common';
+import { Avatar, Btn, Empty, Loading, PageHead, Seg } from '../components/common';
 import { SlipSheet } from './admin/Slips';
 import { LoginCardsDialog, LoginCardSheet } from './admin/The';
 import { RenameStudentDialog, ResetPasswordDialog } from './admin/util';
 import { RemovedStudentsDialog, RemoveStudentsDialog } from './lop/XoaHocSinh';
+import { AddStudentsDialog } from './lop/ThemHocSinh';
 import { canPersistTeams, defaultTeams, MAX_TEAMS, MIN_TEAMS, persistTeams, TEAM_COLORS, teamsFor, useTeamsStore, type TeamDef } from '../lib/teams';
 import { cx } from '../lib/format';
 import '../styles/linh-vat.css';
@@ -34,12 +35,10 @@ export default function Classes({ user }: { user: Profile }) {
   const [msg, setMsg] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const persist = canPersistTeams(ds);
-  const bulk = useBulkCreateStudents();
   const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string; username?: string } | null>(null);
   const allUsers = useSchoolUsers();
   const [addOpen, setAddOpen] = useState(false);
-  const [paste, setPaste] = useState('');
   const [slips, setSlips] = useState<{ list: AccountSlip[]; title: string } | null>(null);
   const [cardsOpen, setCardsOpen] = useState(false);
   const [cards, setCards] = useState<LoginCard[] | null>(null);
@@ -56,8 +55,6 @@ export default function Classes({ user }: { user: Profile }) {
   const [binOpen, setBinOpen] = useState(false);
   const bin = useRemovedStudents(mine ? cls?.id : undefined).data ?? [];
   const undo = useRestoreToClass();
-  const names = useMemo(() => parseNameList(paste), [paste]);
-  const preview = useMemo(() => (cls ? generateStudentAccounts(names, cls.name, (allUsers.data ?? []).map((u) => u.username ?? ''), (students.data?.length ?? 0) + 1) : []), [names, cls, allUsers.data, students.data]);
 
   useEffect(() => {
     if (!cls) return;
@@ -266,21 +263,7 @@ export default function Classes({ user }: { user: Profile }) {
       {binOpen && cls ? <RemovedStudentsDialog cls={cls} list={bin} onClose={() => setBinOpen(false)} onBack={broughtBack} /> : null}
       {renaming ? <RenameStudentDialog who={renaming} onClose={() => setRenaming(null)} /> : null}
       {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
-      <Dialog open={addOpen} onClose={() => setAddOpen(false)} title={`Thêm học sinh vào lớp ${cls?.name ?? ''}`} wide
-        footer={<><Btn onClick={() => setAddOpen(false)}>Hủy</Btn><Btn kind="primary" icon="plus" disabled={!names.length || bulk.isPending || !cls} onClick={() => cls && bulk.mutate({ classId: cls.id, names }, { onSuccess: (list) => { setPaste(''); setAddOpen(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); } })}>{bulk.isPending ? 'Đang tạo…' : `Tạo ${names.length || ''} tài khoản & in phiếu`}</Btn></>}>
-        <div className="tc-stack">
-          <ErrorNote error={bulk.error} />
-          <Field label="Dán danh sách “Họ tên” (mỗi dòng một em)" help="Dán thẳng cột từ Excel / Word được — STT, dòng tiêu đề và cột thừa tự bỏ. Mật khẩu tự sinh, chỉ hiện một lần trên phiếu.">
-            <textarea className="tc-input" rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Nguyễn Minh An\nTrần Bảo Ngọc\nLê Đức Anh'} />
-          </Field>
-          {preview.length ? (
-            <div>
-              <p className="tc-muted">{preview.length} em · tên đăng nhập dự kiến:</p>
-              <div className="tc-chips">{preview.map((a) => <span key={a.username} className="tc-chip" title={a.name}>{a.name} → <strong>{a.username}</strong></span>)}</div>
-            </div>
-          ) : null}
-        </div>
-      </Dialog>
+      {addOpen && cls ? <AddStudentsDialog cls={cls} count={students.data?.length ?? 0} taken={(allUsers.data ?? []).map((u) => u.username ?? '')} fromFile={<>Có tệp Excel hoặc tệp VnEdu của lớp? <Link to={`/xuat-nhap?tab=roster&lop=${encodeURIComponent(cls.id)}`}>Nhập từ tệp Excel</Link> (kèm được mã học sinh).</>} onClose={() => setAddOpen(false)} onDone={(list) => { setAddOpen(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); }} /> : null}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import './bridge.css';
 type Tab = 'fill' | 'roster' | 'export' | 'codes' | 'classroom';
 const TABS: { id: Tab; label: string; group: string }[] = [
   { id: 'fill', label: 'Điền vào mẫu', group: 'VnEdu' },
-  { id: 'roster', label: 'Nhập danh sách', group: 'VnEdu' },
+  { id: 'roster', label: 'Nhập danh sách lớp', group: 'VnEdu' },
   { id: 'export', label: 'Xuất nhanh', group: 'VnEdu' },
   { id: 'codes', label: 'Mã học sinh', group: 'VnEdu' },
   { id: 'classroom', label: 'Google Classroom', group: 'Google' },

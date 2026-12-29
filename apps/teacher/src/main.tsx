@@ -6,6 +6,7 @@ import { DataProvider, consumeHandoff, getCloudSpeaker, initDataSource, installC
 import '@openedu/ui/tokens.css';
 import '@openedu/ui/kid.css';
 import './styles/app.css';
+import './styles/side.css';
 import './styles/assess.css';
 import './styles/game.css';
 import './styles/discuss.css';

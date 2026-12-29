@@ -30,8 +30,8 @@ export function RubricTemplateButtons({ size }: { size?: 'sm' }) {
   const go = (k: 'word' | 'excel') => { setErr(null); downloadRubricTemplate(k).catch((e) => setErr(errText(e))); };
   return (
     <>
-      <Btn size={size} kind="ghost" icon="upload" onClick={() => go('word')} data-testid="rub-template-word">Tải mẫu Word</Btn>
-      <Btn size={size} kind="ghost" icon="upload" onClick={() => go('excel')} data-testid="rub-template-excel">Tải mẫu Excel</Btn>
+      <Btn size={size} kind="ghost" icon="download" onClick={() => go('word')} data-testid="rub-template-word">Tải mẫu Word</Btn>
+      <Btn size={size} kind="ghost" icon="download" onClick={() => go('excel')} data-testid="rub-template-excel">Tải mẫu Excel</Btn>
       {err ? <span className="tc-small tc-warn" role="alert">{err}</span> : null}
     </>
   );

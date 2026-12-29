@@ -24,28 +24,44 @@ export interface BridgeSource {
   setExternalIds(classId: string, rows: ExternalIdRow[]): Promise<number>;
   /** studentId → tài khoản Google đã lưu. */
   listGoogleIds(classId: string): Promise<Record<string, GoogleIdentity>>;
-  /** Tạo tài khoản HS (đường tạo hàng loạt sẵn có) rồi ghi mã bên ngoài. */
-  createStudents(classId: string, rows: NewStudentRow[]): Promise<AccountSlip[]>;
+  /** Tạo tài khoản HS (đường tạo hàng loạt sẵn có) rồi ghi mã bên ngoài. Lỗi giữa chừng → PartialCreateError kèm phiếu đã có. */
+  createStudents(classId: string, rows: NewStudentRow[], onSome?: (made: number) => void): Promise<AccountSlip[]>;
 }
 
-const CHUNK = 60;
+/** Máy chủ tạo lần lượt từng em: gửi từng nhóm nhỏ để không quá giờ, và biết đang tới đâu. */
+const CHUNK = 20;
 
-async function createVia(ds: DataSource, self: BridgeSource, classId: string, rows: NewStudentRow[]): Promise<AccountSlip[]> {
+/** Đang tạo thì lỗi: những tài khoản đã tạo xong vẫn phải in phiếu (mật khẩu chỉ hiện một lần). */
+export class PartialCreateError extends Error {
+  constructor(message: string, readonly slips: AccountSlip[]) { super(message); this.name = 'PartialCreateError'; }
+}
+
+async function createVia(ds: DataSource, self: BridgeSource, classId: string, rows: NewStudentRow[], onSome?: (n: number) => void): Promise<AccountSlip[]> {
   const clean = rows.map((r) => ({ ...r, name: r.name.trim() })).filter((r) => r.name);
   const school = getSchoolSource(ds);
   const slips: AccountSlip[] = [];
+  const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  let codeError = '';
   for (let i = 0; i < clean.length; i += CHUNK) {
     const part = clean.slice(i, i + CHUNK);
-    const made = await school.bulkCreateStudents(classId, part.map((r) => r.name));
+    let made: AccountSlip[];
+    try {
+      made = await school.bulkCreateStudents(classId, part.map((r) => r.name));
+    } catch (e) {
+      if (!slips.length) throw e;
+      throw new PartialCreateError(`Mới tạo được ${slips.length}/${clean.length} tài khoản: ${why(e)}`, slips);
+    }
     slips.push(...made);
+    onSome?.(slips.length);
     // Phiếu trả về đúng thứ tự tên gửi lên → ghép mã theo vị trí.
     const ids: ExternalIdRow[] = [];
     made.forEach((s, k) => {
       const r = part[k];
       if (r && (r.externalCode || r.googleId)) ids.push({ studentId: s.userId, ...(r.externalCode ? { externalCode: r.externalCode } : {}), ...(r.googleId ? { googleId: r.googleId, googleEmail: r.googleEmail } : {}) });
     });
-    if (ids.length) await self.setExternalIds(classId, ids);
+    if (ids.length) await self.setExternalIds(classId, ids).catch((e) => { codeError = why(e); });
   }
+  if (codeError) throw new PartialCreateError(`Đã tạo đủ ${slips.length} tài khoản nhưng chưa ghi được mã học sinh: ${codeError}`, slips);
   return slips;
 }
 
@@ -92,8 +108,8 @@ class DemoBridgeSource implements BridgeSource {
     return Object.fromEntries(Object.entries(all).filter(([id]) => cls?.studentIds.includes(id)));
   }
 
-  createStudents(classId: string, rows: NewStudentRow[]): Promise<AccountSlip[]> {
-    return createVia(this.ds, this, classId, rows);
+  createStudents(classId: string, rows: NewStudentRow[], onSome?: (made: number) => void): Promise<AccountSlip[]> {
+    return createVia(this.ds, this, classId, rows, onSome);
   }
 }
 
@@ -126,8 +142,8 @@ class SupabaseBridgeSource implements BridgeSource {
     return out;
   }
 
-  createStudents(classId: string, rows: NewStudentRow[]): Promise<AccountSlip[]> {
-    return createVia(this.ds, this, classId, rows);
+  createStudents(classId: string, rows: NewStudentRow[], onSome?: (made: number) => void): Promise<AccountSlip[]> {
+    return createVia(this.ds, this, classId, rows, onSome);
   }
 }
 

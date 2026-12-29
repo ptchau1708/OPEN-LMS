@@ -23,7 +23,7 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 - Tài khoản phụ huynh tạo **mới** bằng mã liên kết do GVCN in (mật khẩu phụ huynh của app cũ không dùng lại).
 
 ## 2. Các trang Quản trị trong app
-Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên (bấm tên nhóm để mở hoặc thu lại).
+Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên. Mục nào hay vào thì bấm ngôi sao để đưa lên **Hay dùng**.
 Năm mục đầu (Bảng quản trị, Nội dung toàn trường, Giao diện, Cửa hàng – huy hiệu, Nhật ký) cần chạy **SQL 47**: `docs/QUAN_TRI.md`.
 
 ### Bảng quản trị
@@ -95,13 +95,26 @@ Cài đặt và chi tiết: `docs/DUYET_TAI_KHOAN.md` (cần chạy **SQL 39**).
   Em chuyển trường thì thầy/cô quản trị vào **Sửa** → **Khoá tài khoản**.
 - **Chuyển nhiều em**: tích các em → chọn lớp ở thanh hiện ra → **Chuyển**.
 - **Thẻ QR**: làm thẻ đăng nhập cho học sinh lớp 1, lớp 2 rồi in. Em quét thẻ là vào học.
-- **Thêm học sinh**: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
-  tiêu đề tự bỏ) → **Tạo tài khoản & in phiếu**. **Mật khẩu chỉ hiện một lần** — in hoặc tải về ngay.
+- **Thêm học sinh** một lớp: chọn lớp → dán cột **Họ tên** (mỗi dòng một em; dán thẳng từ Excel/Word được, STT và dòng
+  tiêu đề tự bỏ, *Họ đệm* và *Tên* ở hai cột riêng cũng được) → **Tạo tài khoản & in phiếu**. **Mật khẩu chỉ hiện một lần** — in hoặc tải về ngay.
+- **Nhập từ Excel** (học sinh nhiều lớp, hoặc giáo viên): xem [bên dưới](#nhập-cả-trường-từ-một-tệp-excel).
+- **Tải danh sách**: tệp Excel học sinh hoặc giáo viên toàn trường, không có mật khẩu. Sửa rồi nhập lại được.
 - **Thêm giáo viên**: họ tên, tên đăng nhập (tuỳ chọn) → *Tạo & in phiếu*. Phân công lớp ở mục *Quản lí lớp*.
 - Giáo viên mới nhận **mật khẩu tạm**, lần đầu đăng nhập phải đặt mật khẩu mới.
 - **Cấp lại mật khẩu**: app hỏi xác nhận trước khi đổi. Học sinh nhận mật khẩu mới trên phiếu; giáo viên nhận **mật khẩu tạm** (phải đổi khi đăng nhập).
 - Cột **Email Google (Google Tasks)** ở bảng giáo viên: đăng kí email Google cho từng GV (mục [9](#9-google-tasks-classroom)).
 - Lớp nhiều em: GVCN cũng tạo được tài khoản cho lớp mình từ tệp VnEdu (*Xuất / nhập dữ liệu → Nhập danh sách*).
+
+#### Nhập cả trường từ một tệp Excel
+![Nhập học sinh từ Excel](img/qt-14-nhap-danh-sach.png)
+
+1. *Tài khoản* → thẻ **Học sinh** hoặc **Giáo viên** → **Nhập từ Excel** → **Tải tệp mẫu**.
+2. Điền họ tên, lớp (học sinh) hoặc họ tên, lớp chủ nhiệm (giáo viên). Nhiều lớp ghi chung một trang, hoặc mỗi lớp một trang tính.
+   Tệp danh sách tải từ VnEdu cũng đọc được.
+3. **Chọn tệp** → xem lại từng lớp: em mới, em đã có, em có thể trùng tên. Em *có thể trùng* thì app chưa tạo, thầy/cô chọn giúp.
+4. Bấm **Tạo … tài khoản** → **in phiếu mật khẩu ngay**, phiếu chỉ hiện một lần.
+
+Lớp chưa có thì được mở mới. Nhập lại cùng một tệp không tạo trùng ai.
 
 ### 2.3 Lưu trữ
 ![Lưu trữ](img/qt-03-luu-tru.png)
@@ -119,16 +132,32 @@ Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu t
 - Bấm **Gửi thử một tệp** sau khi nối, và mỗi khi giáo viên báo học sinh không gửi được bài.
 - **Đừng xoá hay chuyển tệp bằng tay trong Drive**, app sẽ không mở được bài. Thẻ báo Google không còn cho dùng kho thì bấm **Nối lại Google Drive**, chọn đúng tài khoản cũ.
 
-### 2.4 Năm học & kì
-![Năm học & kì](img/qt-04-nam-hoc.png)
+### 2.4 Cài đặt trường
+![Cài đặt trường](img/qt-04-nam-hoc.png)
 
 - **Tên trường** (in trên phiếu, giấy khen), **Năm học**, **Kì đánh giá hiện tại** (GK1, CK1, GK2, Cuối năm — dùng cho báo
   cáo "TT27 đã chốt" và mặc định khi xuất TT27).
-- **Hạn mức AI chấm bài / giáo viên / ngày**: con số hiện trên báo cáo. Mức chặn thật đặt ở máy chủ, xem [Hạn mức AI](#hạn-mức-ai).
-- **Môn học của trường**: đổi tên hiển thị (vd "Khác" → "Giáo dục địa phương"), tên ngắn, hoặc **ẩn** môn trường không dạy —
-  áp dụng cho mọi tài khoản. Câu hỏi, bài giảng cũ của môn bị ẩn vẫn dùng được.
+- **Ngày bắt đầu học kì I, học kì II**: báo cáo bài giao và thống kê thi đua theo học kì tính từ các ngày này. Để trống thì từ 1/9 và 16/1.
+- **Hạn mức AI mỗi ngày**: số lượt mỗi người được dùng, xem [Hạn mức AI](#hạn-mức-ai).
+- **Môn học của trường**: đổi tên hiển thị, tên ngắn, hoặc **ẩn** môn trường không dạy — áp dụng cho mọi tài khoản.
+  Câu hỏi, bài giảng cũ của môn bị ẩn vẫn dùng được.
+- **Thêm môn của trường** (vd Giáo dục địa phương, Kĩ năng sống): đặt tên, tên ngắn, lớp học môn đó, màu → **Thêm vào danh sách** →
+  **Lưu môn học**. Môn mới có ngay ở ngân hàng câu hỏi, bài giảng, giao bài, danh mục kĩ năng. Môn đã có câu hỏi, bài học thì không xoá được, bỏ tích *Dùng* để ẩn.
 - **Kho nội dung mẫu**: nạp khoảng 120 câu hỏi mẫu, 6 bài giảng mẫu và tiêu chí chấm vào ngân hàng của trường (làm một lần
   khi trường mới bắt đầu).
+
+![Môn học của trường](img/qt-15-mon-hoc.png)
+
+### Mẫu dùng chung
+![Mẫu dùng chung](img/qt-13-mau-dung-chung.png)
+
+Nhóm *Quản trị* → **Mẫu dùng chung**. Sửa một lần, cả trường dùng:
+- **Hành vi thi đua**: tên, biểu tượng, số điểm. Lớp nào thầy/cô đã tự sửa thì giữ danh sách riêng; muốn theo trường thì vào *Thi đua* của lớp →
+  **Sửa danh sách hành vi** → **Dùng danh sách của trường**.
+- **Mẫu tin phụ huynh**: các nút mẫu ở trang *Phụ huynh → Soạn tin*. Bấm tên mẫu để sửa chữ, mũi tên để đổi thứ tự.
+- **Câu nhận xét**: câu gợi ý khi chấm bài viết theo ba mức. Ai đã tự sửa mẫu của mình thì vẫn dùng mẫu riêng.
+
+**Về bản gốc** để bỏ hết phần đã sửa. Cần **SQL 52**.
 
 ### 2.5 Ứng dụng kết nối
 ![Ứng dụng kết nối](img/qt-05-ung-dung.png)
@@ -155,11 +184,14 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (cần SQL 44). Mặc định
 Tổng quan, Lớp học, Giao bài, Chấm bài, Cài đặt luôn mở với giáo viên; quản trị luôn dùng được mọi mục. Chi tiết: `docs/PHAN_QUYEN.md`.
 
 ### Hạn mức AI
-Mức chặn thật nằm ở **Supabase → Edge Functions → Secrets**. Không đặt thì dùng số mặc định; đổi xong có tác dụng ngay.
+Đặt ở **Cài đặt trường → Hạn mức AI mỗi ngày** (cần SQL 52): soạn câu hỏi, chấm bài, học sinh tự nhờ AI chấm, gợi ý, lời động viên, giọng đọc.
+Lưu là có tác dụng ngay. Ghi 0 để tắt; để trống thì theo mức của máy chủ dưới đây.
+
+Mức của máy chủ nằm ở **Supabase → Edge Functions → Secrets**. Không đặt thì dùng số mặc định.
 
 | Secret | Mặc định | Tính cho |
 |---|---|---|
-| `AI_DAILY_LIMIT_GRADE` | 200 | lượt chấm bài, mỗi giáo viên mỗi ngày (đặt cùng số ở *Năm học & kì*) |
+| `AI_DAILY_LIMIT_GRADE` | 200 | lượt chấm bài, mỗi giáo viên mỗi ngày |
 | `AI_DAILY_LIMIT_GENERATE` | 60 | lượt soạn câu hỏi, đọc đề từ ảnh, mỗi giáo viên mỗi ngày |
 | `AI_DAILY_LIMIT_HINT` | 40 | lượt gợi ý, mỗi học sinh mỗi ngày |
 | `AI_DAILY_LIMIT_SPEAK` / `AI_DAILY_LIMIT_SPEAK_SCHOOL` | 80 / 600 | câu mới cần đọc thành tiếng, mỗi người / cả trường mỗi ngày |
@@ -187,7 +219,7 @@ Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhậ
 | Hằng tuần (nghỉ hè/Tết) | Mở app ít nhất 1 lần — project gói Free bị tạm dừng sau 7 ngày không dùng |
 | Hằng tháng | `select v2.monthly_cleanup();` (nếu chưa bật `pg_cron`) |
 | Hằng tuần | **Bảng quản trị**: xem *Cần xử lí* |
-| Đầu học kì / năm học | **Năm học & kì**: đổi kì đánh giá; **Quản lí lớp**: lớp mới, GVCN; kiểm tra hạn mức AI (`AI_DAILY_LIMIT_*`) |
+| Đầu học kì / năm học | **Cài đặt trường**: đổi kì đánh giá, đặt ngày bắt đầu hai học kì, xem lại hạn mức AI; **Quản lí lớp**: lớp mới, GVCN |
 | Trước kì TT27 | Nhắc GV **Chốt chính thức** đúng hạn; *Báo cáo* xem tỉ lệ TT27 đã chốt; in bản in TT27 |
 
 ## 5. Sao lưu & khôi phục
@@ -251,6 +283,7 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Nút xoá học sinh ở trang Lớp học báo cần SQL 49 | Chạy `supabase/migrations/20261228000002_v2_xoa_hoc_sinh_khoi_lop.sql` trong SQL Editor (`docs/QUAN_LI_TAI_KHOAN.md`) |
 | Trang Sơ đồ lớp báo cần SQL 50 | Chạy `supabase/migrations/20261229000001_v2_so_do_lop.sql` trong SQL Editor (`docs/SO_DO_LOP.md`) |
 | Nút Rút lại ở trang Giao bài báo cần SQL 51 | Chạy `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
+| Cài đặt trường, Mẫu dùng chung báo cần SQL 52 | Chạy `supabase/migrations/20261230000001_v2_mo_them_cai_dat.sql` trong SQL Editor (`docs/QUAN_TRI.md`) |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |
 | Nút Chia sẻ câu hỏi, gói báo cần SQL 45 | Chạy `supabase/migrations/20261226000001_v2_chia_se_cau_hoi.sql` trong SQL Editor (`docs/CHIA_SE_CAU_HOI.md`) |
 | Hộp nộp bài báo cần SQL 46 | Chạy `supabase/migrations/20261226000002_v2_nop_bai.sql` trong SQL Editor (`docs/NOP_BAI.md`) |

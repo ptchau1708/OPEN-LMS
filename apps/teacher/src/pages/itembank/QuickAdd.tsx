@@ -214,29 +214,29 @@ function FilePane({ lib, def, onDrafts, mode }: PaneProps) {
           <p className="tc-small">Sau đó là các câu hỏi <b>"Câu 1:"</b>… có Đáp án, <b>Hướng dẫn</b>, <b>Lời giải</b>; kết thúc bằng dòng <b>"Hết bài đọc"</b>. Một tệp nhiều bài đọc được. Đề cũ không có dòng "Bài đọc:" thì đoạn văn trước Câu 1 được dùng làm bài đọc.</p>
           <p className="tc-small">Thêm (không bắt buộc): <b>"Bản dễ:"</b>, <b>"Bản vừa:"</b> (bài đọc ba mức), <b>"Sơ đồ ý: Trình tự"</b> + các dòng "- …", <b>"Luyện đọc to: có"</b>.</p>
           <div className="tc-row tc-wrap">
-            <Btn icon="upload" onClick={() => downloadBytes(lib.buildDocHieuTemplateDocx(), 'mau-doc-hieu-word.docx', lib.DOCX_MIME)} data-testid="qb-template-dochieu">Tải mẫu Word đọc hiểu</Btn>
+            <Btn icon="download" onClick={() => downloadBytes(lib.buildDocHieuTemplateDocx(), 'mau-doc-hieu-word.docx', lib.DOCX_MIME)} data-testid="qb-template-dochieu">Tải mẫu Word đọc hiểu</Btn>
           </div>
           <h3>Mẫu Excel đọc hiểu</h3>
           <p className="tc-small">Trang <b>"Bài đọc"</b>: mỗi dòng một bài (Mã bài đọc, tên, nội dung, bản dễ, bản vừa, chú giải, sơ đồ ý…). Trang <b>"Câu hỏi"</b>: như mẫu ngân hàng, thêm cột <b>Mã bài đọc</b>, <b>Kĩ năng đọc</b>, <b>Bằng chứng</b>.</p>
           <div className="tc-row tc-wrap">
-            <Btn icon="upload" onClick={() => downloadBytes(lib.buildDocHieuTemplateXlsx(), 'mau-doc-hieu-excel.xlsx', XLSX_MIME)} data-testid="qb-template-dochieu-xlsx">Tải mẫu Excel đọc hiểu</Btn>
+            <Btn icon="download" onClick={() => downloadBytes(lib.buildDocHieuTemplateXlsx(), 'mau-doc-hieu-excel.xlsx', XLSX_MIME)} data-testid="qb-template-dochieu-xlsx">Tải mẫu Excel đọc hiểu</Btn>
           </div>
         </div>
       ) : (
       <div className="tc-stack tc-qb-help">
         <h3>Mẫu Excel</h3>
-        <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, <b>Hướng dẫn / gợi ý cách làm</b>, <b>Lời giải chi tiết</b> (Alt + Enter để xuống dòng trong ô), Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>, <b>Tên gói</b>, <b>Mạch kiến thức</b>, Học kì. Ghi Tên gói là tải lên thành gói câu hỏi luôn (một tệp nhiều gói được). Mẫu có sẵn một gói ví dụ 6 câu, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (mã kĩ năng, mạch kiến thức các môn, lớp 1–5).</p>
+        <p className="tc-small">Mỗi dòng một câu: <b>Loại</b>, <b>Câu hỏi</b>, <b>A–F</b>, <b>Đáp án đúng</b>, <b>Hướng dẫn / gợi ý cách làm</b>, <b>Lời giải chi tiết</b> (Alt + Enter để xuống dòng trong ô), Mức độ, Môn, Lớp, <b>Mã kĩ năng</b>, <b>Tên gói</b>, <b>Mạch kiến thức</b>, Học kì. Dạng nhiều phần (phân loại từ, điền đoạn văn…) ghi thêm ở cột <b>Nội dung theo dạng</b>. Ghi Tên gói là tải lên thành gói câu hỏi luôn (một tệp nhiều gói được). Mẫu có sẵn một gói ví dụ 6 câu, trang "Hướng dẫn" và trang <b>"Danh mục kĩ năng"</b> (mã kĩ năng, mạch kiến thức các môn, lớp 1–5).</p>
         <div className="tc-row tc-wrap">
-          <Btn icon="upload" onClick={() => downloadBytes(lib.buildTemplateXlsx(), 'mau-ngan-hang-cau-hoi.xlsx', XLSX_MIME)} data-testid="qb-template">Tải mẫu Excel</Btn>
-          <Btn kind="ghost" icon="upload" onClick={() => downloadBytes(lib.buildSkillsXlsx({ withHidden: false }), 'danh-muc-ki-nang.xlsx', XLSX_MIME)} data-testid="qb-skills-xlsx">Tải danh mục kĩ năng</Btn>
+          <Btn icon="download" onClick={() => downloadBytes(lib.buildTemplateXlsx(), 'mau-ngan-hang-cau-hoi.xlsx', XLSX_MIME)} data-testid="qb-template">Tải mẫu Excel</Btn>
+          <Btn kind="ghost" icon="download" onClick={() => downloadBytes(lib.buildSkillsXlsx({ withHidden: false }), 'danh-muc-ki-nang.xlsx', XLSX_MIME)} data-testid="qb-skills-xlsx">Tải danh mục kĩ năng</Btn>
         </div>
         <h3>Tệp Word</h3>
         <p className="tc-small">Đề viết "Câu 1:", lựa chọn "A.", "B."… Đáp án ghi "Đáp án: B", bảng đáp án cuối đề, hoặc <b>tô đậm / gạch chân</b> lựa chọn đúng.</p>
         <p className="tc-small">Thêm dòng <b>"Dạng: …"</b> dưới mỗi câu để soạn <b>đủ 16 dạng</b>: nối cặp, sắp xếp, kéo thả, phân loại, điền vào đoạn văn, chọn trong câu, nghe và chọn, que tính, đồng hồ, ghi âm đọc to, vẽ và tô, thăm dò… Mẫu có ví dụ từng dạng.</p>
         <p className="tc-small">Mỗi câu thêm dòng <b>"Hướng dẫn: …"</b> (gợi ý cách làm, không ghi đáp án) và <b>"Lời giải:"</b> rồi viết từng bước ở các dòng dưới. Dòng <b>"Tên gói: …"</b> và <b>"Mạch kiến thức: …"</b> trước câu đầu của gói → tải lên thành gói câu hỏi.</p>
         <div className="tc-row tc-wrap">
-          <Btn icon="upload" onClick={() => downloadBytes(lib.buildPackTemplateDocx(), 'mau-goi-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-pack">Tải mẫu Word gói câu hỏi</Btn>
-          <Btn kind="ghost" icon="upload" onClick={() => downloadBytes(lib.buildWordTemplateDocx(), 'mau-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-word">Tải mẫu Word (đủ các dạng)</Btn>
+          <Btn icon="download" onClick={() => downloadBytes(lib.buildPackTemplateDocx(), 'mau-goi-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-pack">Tải mẫu Word gói câu hỏi</Btn>
+          <Btn kind="ghost" icon="download" onClick={() => downloadBytes(lib.buildWordTemplateDocx(), 'mau-cau-hoi-word.docx', lib.DOCX_MIME)} data-testid="qb-template-word">Tải mẫu Word (đủ các dạng)</Btn>
         </div>
         <p className="tc-small tc-muted">Đọc hiểu Tiếng Việt (bài đọc + câu hỏi) tải ở mục <b>Đọc hiểu</b>.</p>
       </div>
@@ -553,15 +553,5 @@ function GridPane({ lib, def, onDrafts }: PaneProps) {
       </div>
     </div>
   );
-}
-
-/** Xuất các câu đang lọc ra Excel (cùng mẫu với nhập). */
-export async function exportBankXlsx(items: Parameters<ImportLib['exportItemsXlsx']>[0]): Promise<{ exported: number; skipped: number }> {
-  const lib = await loadImportLib();
-  const r = lib.exportItemsXlsx(items);
-  const d = new Date();
-  const p = (n: number): string => String(n).padStart(2, '0');
-  downloadBytes(r.bytes, `ngan-hang-cau-hoi-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.xlsx`, XLSX_MIME);
-  return { exported: r.exported, skipped: r.skipped };
 }
 

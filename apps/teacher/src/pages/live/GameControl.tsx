@@ -251,7 +251,7 @@ export function GameControl({ user, view, lesson, items, cls }: { user: Profile;
           <Podium rows={board} />
           <div className="tc-row tc-wrap" style={{ justifyContent: 'center' }}>
             <Btn kind="primary" icon="star" disabled={awarded || !board.some((r) => r.points > 0)} onClick={giveTop}>{awarded ? 'Đã thưởng sao' : 'Thưởng sao top 3 (3★ 2★ 1★)'}</Btn>
-            <Btn icon="upload" onClick={exportXlsx} data-testid="game-export">Xuất Excel kết quả</Btn>
+            <Btn icon="download" onClick={exportXlsx} data-testid="game-export">Xuất Excel kết quả</Btn>
             <Btn onClick={() => nav('/ngan-hang')}>Về Ngân hàng câu hỏi</Btn>
           </div>
           <Board rows={board} total={questions.length} mode={game.mode} />

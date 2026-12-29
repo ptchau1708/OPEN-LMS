@@ -11,6 +11,7 @@ import { useClasses } from '../../lib/focusGrade';
 import { fmtDateTime } from '../../lib/format';
 import { GiaHanDialog, MoHopDialog } from './MoHop';
 import { SoanHop } from './SoanHop';
+import { TaiHop } from './TaiHop';
 import { XemBai } from './XemBai';
 import { NotReady, StateChip, stateText, Thumb, useNow } from './lib';
 import './nopbai.css';
@@ -77,7 +78,10 @@ export default function HopNopBai({ user }: { user: Profile }) {
       ) : null}
       <ErrorNote error={items.error} onRetry={() => void items.refetch()} />
       {items.isLoading ? <Loading /> : <>
-        <h2 className="tc-h3" data-testid="nb-sent-n">Đã nộp: {rows.sent.length} em</h2>
+        <div className="nb-headrow">
+          <h2 className="tc-h3" data-testid="nb-sent-n">Đã nộp: {rows.sent.length} em</h2>
+          <TaiHop box={box} rows={rows} roundName={round ? roundLabel(box.rounds.find((r) => r.id === round) ?? { no: 0, name: '' }) : ''} />
+        </div>
         {rows.sent.length ? (
           <ul className="nb-grid" data-testid="nb-sent">
             {rows.sent.map((s) => (

@@ -64,7 +64,7 @@ export function NotesExcelImport({ cls, students, onClose, onDone }: { cls: Clas
           <li>Điền dữ liệu rồi chọn tệp. OPEN-EDU ghép học sinh theo Tên đăng nhập → Mã HS → Họ và tên.</li>
         </ol>
         <div className="tc-row tc-wrap">
-          <Btn icon="upload" onClick={() => void template()} data-testid="nx-template">Tải tệp mẫu Excel</Btn>
+          <Btn icon="download" onClick={() => void template()} data-testid="nx-template">Tải tệp mẫu Excel</Btn>
           <Btn kind="primary" icon="upload" onClick={() => fileRef.current?.click()} data-testid="nx-pick">Chọn tệp Excel đã điền</Btn>
           <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden aria-label="Chọn tệp Excel" data-testid="nx-file"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />

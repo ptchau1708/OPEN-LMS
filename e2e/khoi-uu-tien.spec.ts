@@ -4,7 +4,7 @@ import { spaGo, teacherLogin, watchErrors } from './helpers';
 test('Khối ưu tiên: mặc định theo lớp đang dạy (4A) ở ngân hàng, bài giảng, tạo mới; đổi ở Cài đặt cá nhân', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
-  await expect(page.locator('.tc-user__text small').first()).toContainText('ưu tiên lớp 4');
+  await expect(page.locator('.tc-user__text small').first()).toHaveText('Ưu tiên lớp 4');
 
   // Ngân hàng: lọc sẵn lớp 4, chỉ hiện câu lớp 4
   await spaGo(page, '/ngan-hang');
@@ -33,7 +33,7 @@ test('Khối ưu tiên: mặc định theo lớp đang dạy (4A) ở ngân hàn
   const box = page.getByTestId('focus-grade');
   await box.getByRole('button', { name: 'Lớp 3' }).click();
   await expect(box.getByRole('status')).toContainText('Đang ưu tiên lớp 3');
-  await expect(page.locator('.tc-user__text small').first()).toContainText('ưu tiên lớp 3');
+  await expect(page.locator('.tc-user__text small').first()).toHaveText('Ưu tiên lớp 3');
   await spaGo(page, '/ngan-hang');
   await expect(page.getByLabel('Lớp', { exact: true }).first()).toHaveValue('3');
   w.expectClean();

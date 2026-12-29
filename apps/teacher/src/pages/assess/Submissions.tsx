@@ -168,8 +168,8 @@ export default function Submissions({ user }: { user: Profile }) {
 
       {by === 'bai' && task ? (
         <div className="tc-subs__tools tc-card tc-card--flat" role="group" aria-label="Tải bài làm và bảng chấm">
-          <Btn kind="primary" icon="upload" disabled={!!busy || !rows.length} onClick={() => void download(rows, true)} data-testid="subs-zip-all">Tải bài làm cả lớp (.zip + bảng chấm)</Btn>
-          <Btn icon="upload" disabled={!!busy} onClick={() => void downloadSheet()} data-testid="subs-sheet">Chỉ tải bảng chấm (Excel)</Btn>
+          <Btn kind="primary" icon="download" disabled={!!busy || !rows.length} onClick={() => void download(rows, true)} data-testid="subs-zip-all">Tải bài làm cả lớp (.zip + bảng chấm)</Btn>
+          <Btn icon="download" disabled={!!busy} onClick={() => void downloadSheet()} data-testid="subs-sheet">Chỉ tải bảng chấm (Excel)</Btn>
           <Btn icon="pencil" disabled={!!busy} onClick={() => setUpload(true)} data-testid="subs-upload">Tải lên bảng chấm</Btn>
           <span className="tc-small tc-muted">Chấm tay trên bảng chấm (mức T/H/C{isNoScore(rubric) ? '' : ', điểm'}, nhận xét) rồi tải lên: máy lưu &amp; duyệt cho nhiều em một lần.</span>
         </div>
@@ -187,7 +187,7 @@ export default function Submissions({ user }: { user: Profile }) {
               <strong className="tc-small">Đã chọn {picked.length} bài · {sumFiles(pickedRows)} ảnh{info.data ? ` · ${fmtBytes(sumBytes(pickedRows))}` : ''}</strong>
               <Btn size="sm" kind="ghost" onClick={() => setPicked([])}>Bỏ chọn</Btn>
               <span className="tc-ebar__spacer" />
-              <Btn size="sm" icon="upload" disabled={!!busy} onClick={() => void download(pickedRows, false)} data-testid="subs-zip">Tải về (.zip)</Btn>
+              <Btn size="sm" icon="download" disabled={!!busy} onClick={() => void download(pickedRows, false)} data-testid="subs-zip">Tải về (.zip)</Btn>
               <Btn size="sm" icon="trash" disabled={!sumFiles(pickedRows) || clear.isPending} onClick={() => setAsk('clear')} data-testid="subs-clear" title="Xoá ảnh bài làm, giữ mức, điểm, nhận xét và chữ đánh máy">Xoá ảnh, giữ kết quả</Btn>
               <Btn size="sm" kind="danger" icon="trash" disabled={remove.isPending} onClick={() => setAsk('remove')} data-testid="subs-remove">Xoá hẳn</Btn>
             </div>

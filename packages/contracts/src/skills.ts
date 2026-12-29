@@ -13,7 +13,7 @@ import { MISCONCEPTION_LIST } from './skills-misconceptions';
 import { CT2018_SKILLS } from './skills-ct2018';
 import { PROVISIONAL_SKILLS } from './skills-provisional';
 import { TOAN_SKILLS } from './skills-toan';
-import type { SubjectId } from './subjects';
+import { isExtraSubject, type SubjectId } from './subjects';
 
 /** Mạch kiến thức. TAM-THOI: kĩ năng tạm sinh từ câu hỏi mẫu. CHU-DE: theo chủ đề CT GDPT 2018 (môn ngoài Toán). */
 export type Strand = 'SO-PHEP-TINH' | 'HINH-DO-LUONG' | 'THONG-KE-XAC-SUAT' | 'TAM-THOI' | 'CHU-DE';
@@ -148,7 +148,9 @@ export function customSkillCode(subject: SubjectId, grade: Grade, short: string,
   };
   const slug = short.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').toUpperCase()
     .replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'KI-NANG';
-  const base = `${PFX[subject] ?? 'K'}${grade}.GV.${slug}`;
+  // Môn trường tự thêm: M + chữ đầu của tên, vd "Giáo dục địa phương" → MGDDP4.GV.LE-HOI.
+  const own = isExtraSubject(subject) ? `M${subject.slice(4).split('-').map((w) => w[0] ?? '').join('').replace(/[^a-z]/g, '').slice(0, 5).toUpperCase()}` : undefined;
+  const base = `${PFX[subject] ?? own ?? 'K'}${grade}.GV.${slug}`;
   if (!taken(base)) return base;
   for (let i = 2; i < 1000; i++) if (!taken(`${base}-${i}`)) return `${base}-${i}`;
   return `${base}-${Date.now().toString(36).toUpperCase()}`;

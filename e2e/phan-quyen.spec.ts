@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LEARNER, learnerLogin, openAllNav, spaGo, teacherLogin, TEACHER, watchErrors } from './helpers';
+import { LEARNER, learnerLogin, navGo, navLabels, spaGo, teacherLogin, TEACHER, watchErrors } from './helpers';
 
 // docs/PHAN_QUYEN.md.
 
@@ -8,8 +8,7 @@ const row = (page: Page, key: string) => page.getByTestId(`pq-${key}`);
 test('chủ nhiệm: tắt cả lớp, chỉ mở cho một em, rồi mở lại', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'colan');
-  await openAllNav(page);
-  await page.getByRole('link', { name: 'Phân quyền' }).click();
+  await navGo(page, 'lop', 'Phân quyền');
   const r = row(page, 'dau-truong');
   await expect(r).toContainText('Cả lớp vào được.');
   await r.getByRole('button', { name: 'Tắt' }).click();
@@ -42,10 +41,12 @@ test('quản trị tắt cho cả trường thì lớp không tự mở lại đ
   await page.locator('.tc-user__btn').click();
   await page.getByRole('menuitem', { name: /Đăng xuất/ }).click();
   await teacherLogin(page, 'colan');
-  await openAllNav(page);
-  const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(nav.getByRole('link', { name: 'Bài giảng' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Trực tiếp' })).toHaveCount(0);
+  // Mục đã tắt biến khỏi cả bảng của nhóm lẫn phần Hay dùng (mục này ghim sẵn)
+  const labels = await navLabels(page);
+  expect(labels).toContain('Bài giảng');
+  expect(labels).not.toContain('Trực tiếp');
+  await expect(page.getByTestId('nav-pins').getByRole('link', { name: 'Trực tiếp' })).toHaveCount(0);
+  await expect(page.getByTestId('nav-pins').getByRole('link', { name: 'Giao bài' })).toBeVisible();
   await spaGo(page, '/truc-tiep');
   await expect(page.getByTestId('feature-off')).toContainText('Quản trị chưa mở mục Trực tiếp');
   await spaGo(page, '/phan-quyen');

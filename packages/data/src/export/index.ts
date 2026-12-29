@@ -4,6 +4,7 @@ export * from './xlsxPatch';
 export * from './xls';
 export * from './detect';
 export * from './match';
+export * from './roster';
 export * from './fields';
 export * from './template';
 export * from './exports';

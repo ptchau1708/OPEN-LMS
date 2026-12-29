@@ -846,6 +846,12 @@ export function useSaveBehavior() {
   return useMutation({ mutationFn: (b: Behavior) => ds.saveBehavior(b), onSuccess: (b) => void qc.invalidateQueries({ queryKey: qk.behaviors(b.classId) }) });
 }
 
+export function useResetBehaviors() {
+  const ds = useDataSource();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (classId: string) => ds.resetBehaviors(classId), onSuccess: (_r, classId) => void qc.invalidateQueries({ queryKey: qk.behaviors(classId) }) });
+}
+
 export function useDeleteBehavior() {
   const ds = useDataSource();
   const qc = useQueryClient();

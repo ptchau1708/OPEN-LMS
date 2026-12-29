@@ -114,15 +114,16 @@ describe('mẫu Excel ngân hàng câu hỏi', () => {
     expect(res.drafts[0].item.explanation).toBe('1/2 = 2/4\n2/4 + 1/4 = 3/4');
   });
 
-  it('xuất → nhập lại giữ nguyên nội dung (round-trip), bỏ qua dạng không chứa được', () => {
+  it('xuất → nhập lại giữ nguyên nội dung (round-trip); dạng khác và câu có ảnh vẫn ghi ra', () => {
     const src = importXlsx(buildTemplateXlsx(), D).drafts.map((d) => ({ ...d.item, skills: ['T3.PT.NHAN-CHIA-BANG'].filter(() => false) }) as Item);
     const extra: Item = { id: 'x1', type: 'DRAW', grade: 1, subject: 'mi-thuat', prompt: { text: 'Vẽ con mèo' }, payload: {}, key: null };
     const withImg = makeMcq('Chọn hình', ['a', 'b'], [0], D);
     if (withImg.type === 'MCQ') withImg.payload.options[0].image = 'emoji:🐱';
     const out = exportItemsXlsx([...src, extra, withImg]);
-    expect(out.exported).toBe(6);
-    expect(out.skipped).toBe(2);
+    expect(out.exported).toBe(8);
+    expect(out.media).toBe(1);
     const back = importXlsx(out.bytes, { grade: 1, subject: 'khac' }, src);
+    expect(back.drafts.splice(6).map((d) => d.item.type)).toEqual(['DRAW', 'MCQ']);
     expect(back.drafts).toHaveLength(6);
     expect(back.drafts.every((d) => d.updatesExisting)).toBe(true);
     back.drafts.forEach((d, i) => {

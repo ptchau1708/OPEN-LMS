@@ -11,6 +11,8 @@ export { detectDocMeta, nearestGradeFor, type DocMeta } from './meta';
 export { buildSkillsXlsx, planSkillsImport, planSkillsRows, skillsSheet, SKILL_SHEET_NAME, type SkillPlanKind, type SkillPlanRow, type SkillsImportPlan } from './skillsSheet';
 export * from './ai';
 export { parseTypedBlock, parseTypedKind, isTypedBlock, TYPED_KIND_LABEL, type TypedKind } from './typedBlock';
+export { bodyLines, hasMedia, itemToLines, IMAGE_ONLY } from './itemLines';
+export { buildItemsDocx, passageLines, type WordExport, type WordSection } from './wordExport';
 export { buildDocHieuTemplateDocx, buildOnThiTemplateDocx, buildPackTemplateDocx, DOCHIEU_TEMPLATE_LINES, buildWordTemplateDocx, ONTHI_TEMPLATE_EXAMPLES, PACK_TEMPLATE_LINES, WORD_TEMPLATE_EXAMPLES, DOCX_MIME } from './wordTemplate';
 
 // Thông tin bổ sung của học sinh: mẫu Excel + đọc tệp (tải lười cùng mã nhập liệu).

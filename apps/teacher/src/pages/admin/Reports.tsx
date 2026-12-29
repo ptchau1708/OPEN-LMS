@@ -35,7 +35,7 @@ export default function Reports({ user }: { user: Profile }) {
         sub={<>{settings?.schoolName ? `${settings.schoolName} · ` : ''}Năm học {o?.schoolYear ?? settings?.schoolYear ?? ''} · {TT27_TERM_LABEL[o?.termId ?? settings?.termId ?? 'GK1']}{admin ? '' : ' · chỉ lớp thầy/cô chủ nhiệm'}</>}
         actions={<>
           <Seg label="Khoảng thời gian" value={rk} onChange={setRk} options={(['tuan', '7', '30'] as RangeKey[]).map((k) => ({ value: k, label: RANGE_LABEL[k] }))} />
-          <Btn icon="upload" disabled={!o} onClick={() => o && downloadText(csvFileName(`bao-cao-truong-${o.range.from.slice(0, 10)}`), schoolReportCsv(o))}>Xuất CSV</Btn>
+          <Btn icon="download" disabled={!o} onClick={() => o && downloadText(csvFileName(`bao-cao-truong-${o.range.from.slice(0, 10)}`), schoolReportCsv(o))}>Xuất CSV</Btn>
         </>}
       />
       <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
@@ -135,7 +135,7 @@ function Tt27Export({ user }: { user: Profile }) {
           </div>
           <p className="tc-muted">{students.length} học sinh · {done} đã chốt · {(evals.data ?? []).length - done} nháp. Cột: STT, Mã HS, Họ và tên, mỗi môn (Mức đạt T/H/C, Điểm KTĐK, Nhận xét), năng lực, phẩm chất (T/Đ/C), Nhận xét chung.</p>
           <div className="tc-row tc-wrap">
-            <Btn kind="primary" icon="upload" disabled={!rows.length || evals.isPending} onClick={() => downloadText(csvFileName(`tt27-${cls.name}-${term}-${year}`), toCsv(rows))}>Tải CSV</Btn>
+            <Btn kind="primary" icon="download" disabled={!rows.length || evals.isPending} onClick={() => downloadText(csvFileName(`tt27-${cls.name}-${term}-${year}`), toCsv(rows))}>Tải CSV</Btn>
             <Btn icon="check" disabled={!rows.length || evals.isPending} onClick={() => void copy()}>Sao chép để dán</Btn>
           </div>
           {msg ? <p className="tc-alert tc-alert--info" role="status">{msg}</p> : null}

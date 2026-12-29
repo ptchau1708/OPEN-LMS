@@ -50,17 +50,17 @@ Triển khai: chạy `25_linh-vat-moi.sql` trong SQL Editor (thêm 4 dòng vào 
 
 # App giáo viên (giai đoạn 3)
 
-## Thanh bên (`apps/teacher/src/lib/nav.ts`, `components/Layout.tsx`)
+## Thanh bên (`apps/teacher/src/lib/nav.ts`, `components/SideNav.tsx`, `components/Layout.tsx`, `styles/side.css`)
 
-- **Hay dùng** ở trên cùng: 5 mục ghim sẵn (Giao bài, Chấm bài, Điểm danh, Phụ huynh, Trực tiếp). Bấm **Chọn** rồi bấm ngôi sao cạnh mục để ghim / bỏ ghim (`components/SideNav.tsx`).
-- Các mục còn lại gom thành nhóm mở / đóng: **Dạy học · Giao và chấm · Lớp và học sinh · Thi đua, đấu trường · Báo cáo, dữ liệu · Quản trị**. Nhóm của trang đang xem tự mở, bấm tên nhóm để thu lại; nhóm đóng vẫn hiện tổng số việc đang chờ.
-- Muốn thấy hết như trước: **Mở hết các nhóm** ở cuối danh sách. Máy nhớ mục đã ghim và nhóm đang mở.
-- **Màu**: thanh bên nền xanh mực; mỗi mục có một ô biểu tượng màu riêng (Bài giảng chàm, Giao bài xanh lá, Trực tiếp đỏ, Đấu trường cam, Phụ huynh hồng, Chấm bài vàng…). Mục đang mở: ô biểu tượng tô đậm, vạch màu bên trái.
-- **Ẩn / hiện thanh bên**: nút "Ẩn thanh bên" ở cuối thanh bên, hoặc phím **Ctrl+\**.
-  - Khi ẩn, thanh bên chỉ còn dải biểu tượng màu (64px), nội dung rộng ra.
-  - Rê chuột vào dải (hoặc Tab bằng bàn phím) thì thanh bên tạm hiện đầy đủ, đè lên nội dung; rời chuột ra thì ẩn lại. Vừa bấm "Ẩn thanh bên" thì ẩn ngay, dù chuột còn nằm trên thanh.
-  - Máy nhớ lựa chọn ẩn / hiện. Trình soạn bài giảng luôn ẩn thanh bên cho rộng chỗ soạn.
-  - Điện thoại: ngăn kéo mở bằng nút ☰ hoặc **Tất cả** ở thanh dưới. Thanh dưới có sẵn Tổng quan, Điểm danh, Chấm bài, Tin nhắn.
+- **Nguyên tắc**: các mục trên thanh bên đứng yên và vừa một màn hình. Mở nhóm không đẩy mục khác đi chỗ khác.
+- Từ trên xuống: tên trường và chuông · Tìm nhanh · **Tổng quan** · **Hay dùng** (mục đã ghim, có màu) · **Tất cả mục** (mỗi nhóm một dòng, biểu tượng xám) · tài khoản và nút thu gọn.
+- **Bấm một nhóm** thì mở bảng bên cạnh: biểu tượng, tên, một dòng giải thích (`desc` trong `NAV`), số việc, ngôi sao ghim. Chỉ mở khi bấm, không mở khi rê chuột. Đóng: bấm ra ngoài, Esc, ×, hoặc chọn mục.
+- **Ghim**: ngôi sao trong bảng; trên thanh bên thì rê chuột vào mục đã ghim. Tối đa 8 mục, mục đã ghim vẫn còn trong nhóm. Ghim sẵn: Giao bài, Chấm bài, Điểm danh, Phụ huynh, Trực tiếp.
+- **Gợi ý ghim** (`lib/navUse.ts`): mục chưa ghim mà mở khoảng 5 đến 7 lần trong hai tuần thì có lời hỏi ở cuối thanh bên. Bấm *Không cần* thì thôi hẳn. Số lần mở chỉ nằm trên máy, theo từng tài khoản (`tc-nav:<id>`).
+- **Bàn phím**: ↑ ↓ đi giữa các mục, → mở bảng, ← hoặc Esc đóng và về lại nhóm.
+- **Thu gọn** (nút góc dưới hoặc **Ctrl+\**): còn dải biểu tượng 64px, rê chuột hoặc Tab tới thì hiện tên mục, bấm nhóm vẫn mở bảng. Máy nhớ lựa chọn; chưa chọn thì màn hẹp dưới 1100px tự thu gọn. Trình soạn bài giảng luôn thu gọn.
+- **Điện thoại**: ngăn kéo mở bằng nút ☰ hoặc **Tất cả** ở thanh dưới; bảng của nhóm phủ lên ngăn kéo, có nút quay lại. Thanh dưới có sẵn Tổng quan, Điểm danh, Chấm bài, Tin nhắn.
+- **Thêm mục mới**: thêm một dòng vào `NAV` với `desc` thật ngắn (dưới 35 chữ cái) và biểu tượng chưa dùng cho mục nào trong cùng nhóm.
 - Số việc cần làm hiện cạnh mục: **Chấm bài**, **Phụ huynh**, **Điểm danh**, **Duyệt tài khoản** (quản trị).
 - Chữ nhỏ nhất 13 px; trên màn cảm ứng nút cao ít nhất 40 px.
 - **Đầu trang**: tiêu đề mỗi trang có ô biểu tượng cùng màu với mục trên thanh bên.

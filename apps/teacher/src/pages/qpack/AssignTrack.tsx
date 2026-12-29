@@ -85,7 +85,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
         actions={<>
           <Btn icon="back" onClick={() => nav('/giao-bai')}>Giao bài</Btn>
           {r.withdrawnAt ? <span className="tc-chip" data-testid="qp-withdrawn">Đã rút, học sinh không thấy</span> : <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />}
-          <Btn icon="upload" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
+          <Btn icon="download" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
         </>}
       />
       <ErrorNote error={grant.error} />

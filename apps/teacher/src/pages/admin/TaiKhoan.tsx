@@ -1,7 +1,7 @@
 /** Quản trị → Tài khoản: tạo, sửa, chuyển lớp, khoá, cấp lại mật khẩu (docs/QUAN_LI_TAI_KHOAN.md). */
 import { useMemo, useState } from 'react';
 import type { AccountSlip, LoginCard, SchoolUser } from '@openedu/contracts';
-import { generateStudentAccounts, matchesSearch, parseNameList, useBulkCreateStudents, useClasses, useCreateTeacher, useMoveStudents, useSchoolUsers, useStaffGoogleEmails } from '@openedu/data';
+import { matchesSearch, useClasses, useCreateTeacher, useDataSource, useMoveStudents, useSchoolUsers, useStaffGoogleEmails } from '@openedu/data';
 import { Btn, Dialog, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { cx } from '../../lib/format';
 import { ResetPasswordDialog } from './util';
@@ -9,6 +9,8 @@ import { EditUserDialog } from './SuaTaiKhoan';
 import { SlipSheet } from './Slips';
 import { LoginCardsDialog, LoginCardSheet } from './The';
 import { GoogleEmailCell } from './GoogleEmail';
+import { AddStudentsDialog } from '../lop/ThemHocSinh';
+import { downloadStudentList, downloadTeacherList, ImportStudents, ImportTeachers } from './NhapDanhSach';
 import '../../styles/admin.css';
 
 type Tab = 'student' | 'teacher' | 'parent';
@@ -23,7 +25,12 @@ export default function AdminUsers() {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<SchoolUser | null>(null);
   const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null);
-  const [slips, setSlips] = useState<{ list: AccountSlip[]; title: string } | null>(null);
+  const [slips, setSlips] = useState<{ list: AccountSlip[]; title: string; note?: string; warn?: boolean } | null>(null);
+  const [importing, setImporting] = useState<'student' | 'teacher' | null>(null);
+  const [msg, setMsg] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveErr, setSaveErr] = useState<unknown>(null);
+  const ds = useDataSource();
   const [adding, setAdding] = useState(false);
   const [cardsOpen, setCardsOpen] = useState(false);
   const [cards, setCards] = useState<LoginCard[] | null>(null);
@@ -46,13 +53,26 @@ export default function AdminUsers() {
   const className = (id: string) => classes.find((c) => c.id === id)?.name;
   const go = (t: Tab) => { setTab(t); setSearch(''); setPicked(new Set()); };
 
-  if (slips) return <SlipSheet slips={slips.list} title={slips.title} onBack={() => setSlips(null)} />;
+  const download = async () => {
+    setSaveErr(null);
+    if (tab === 'teacher') { downloadTeacherList(everyone, classes); return; }
+    setSaving(true);
+    try { await downloadStudentList(ds, classes); } catch (e) { setSaveErr(e); } finally { setSaving(false); }
+  };
+
+  if (slips) return <SlipSheet slips={slips.list} title={slips.title} note={slips.note} warn={slips.warn} onBack={() => setSlips(null)} />;
+  if (importing) {
+    const Import = importing === 'student' ? ImportStudents : ImportTeachers;
+    return <Import onBack={() => setImporting(null)} onDone={(r) => { setImporting(null); if (r.slips.length) setSlips({ list: r.slips, title: r.title, note: r.note, warn: r.warn }); else setMsg(r.note); }} />;
+  }
   if (cards) return <LoginCardSheet cards={cards} onBack={() => setCards(null)} />;
 
   return (
     <div className="tc-page ad-page">
       <PageHead title="Tài khoản" sub="Tạo tài khoản, sửa tên, chuyển lớp, khoá, cấp lại mật khẩu." actions={<Seg label="Loại tài khoản" value={tab} onChange={go} options={[{ value: 'student', label: 'Học sinh' }, { value: 'teacher', label: 'Giáo viên' }, { value: 'parent', label: 'Phụ huynh' }]} />} />
       <ErrorNote error={all.error} onRetry={() => void all.refetch()} />
+      <ErrorNote error={saveErr} />
+      {msg ? <div className="tc-alert tc-alert--ok" role="status"><span>{msg}</span><Btn size="sm" kind="ghost" icon="close" aria-label="Đóng thông báo" onClick={() => setMsg('')} /></div> : null}
       <section className="tc-card tc-card--flush">
         <header className="ad-bar">
           {tab === 'student' ? (
@@ -66,6 +86,8 @@ export default function AdminUsers() {
           {tab === 'student' && cls && !finding ? <Btn kind="primary" icon="plus" onClick={() => setAdding(true)}>Thêm học sinh</Btn> : null}
           {tab === 'student' && cls && !finding && rows.length ? <Btn onClick={() => setCardsOpen(true)} data-testid="users-cards">Thẻ QR</Btn> : null}
           {tab === 'teacher' ? <Btn kind="primary" icon="plus" onClick={() => setTForm({ name: '', username: '' })}>Thêm giáo viên</Btn> : null}
+          {tab !== 'parent' ? <Btn icon="upload" onClick={() => { setMsg(''); setImporting(tab); }} data-testid="users-import">Nhập từ Excel</Btn> : null}
+          {tab !== 'parent' && everyone.some((u) => u.role === tab) ? <Btn icon="download" disabled={saving} onClick={() => void download()} title={tab === 'student' ? 'Danh sách học sinh mọi lớp, tệp Excel' : 'Danh sách giáo viên, tệp Excel'} data-testid="users-download">{saving ? 'Đang tạo tệp…' : 'Tải danh sách'}</Btn> : null}
         </header>
         {tab === 'student' && picked.size ? <MoveBar ids={[...picked]} classes={classes} from={cls?.id} onDone={() => setPicked(new Set())} /> : null}
         {all.isPending ? <Loading /> : !rows.length ? (
@@ -104,7 +126,7 @@ export default function AdminUsers() {
       {editing ? <EditUserDialog key={editing.id} user={editing} classes={classes} onClose={() => setEditing(null)} /> : null}
       {resetFor ? <ResetPasswordDialog who={resetFor} onClose={() => setResetFor(null)} onDone={(s) => { setResetFor(null); setSlips({ list: [s], title: `mat-khau-${s.username}` }); }} /> : null}
       {cardsOpen && cls ? <LoginCardsDialog cls={cls} students={rows.filter((u) => !u.locked)} onClose={() => setCardsOpen(false)} onIssued={(list) => { setCardsOpen(false); setCards(list); }} /> : null}
-      {adding && cls ? <AddStudents cls={cls} taken={everyone.map((u) => u.username ?? '')} onClose={() => setAdding(false)} onDone={(list) => { setAdding(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); }} /> : null}
+      {adding && cls ? <AddStudentsDialog cls={cls} count={cls.studentIds.length} taken={everyone.map((u) => u.username ?? '')} fromFile={<>Có nhiều lớp? <button type="button" className="tc-linkbtn" onClick={() => { setAdding(false); setImporting('student'); }}>Nhập từ một tệp Excel</button></>} onClose={() => setAdding(false)} onDone={(list) => { setAdding(false); setSlips({ list, title: `tai-khoan-${cls.name}` }); }} /> : null}
       <Dialog open={!!tForm} onClose={() => setTForm(null)} title="Thêm giáo viên"
         footer={<><Btn onClick={() => setTForm(null)}>Hủy</Btn><Btn kind="primary" disabled={!tForm?.name.trim() || createT.isPending} onClick={() => tForm && createT.mutate({ name: tForm.name, username: tForm.username || undefined }, { onSuccess: (s) => { setTForm(null); setSlips({ list: [s], title: `tai-khoan-${s.username}` }); } })}>Tạo & in phiếu</Btn></>}>
         {tForm ? (
@@ -138,29 +160,5 @@ function MoveBar({ ids, classes, from, onDone }: { ids: string[]; classes: { id:
       </span>
       <ErrorNote error={move.error} />
     </div>
-  );
-}
-
-function AddStudents({ cls, taken, onClose, onDone }: { cls: { id: string; name: string; studentIds: string[] }; taken: string[]; onClose: () => void; onDone: (list: AccountSlip[]) => void }) {
-  const bulk = useBulkCreateStudents();
-  const [paste, setPaste] = useState('');
-  const names = useMemo(() => parseNameList(paste), [paste]);
-  const preview = useMemo(() => generateStudentAccounts(names, cls.name, taken, cls.studentIds.length + 1), [names, cls, taken]);
-  return (
-    <Dialog open onClose={onClose} title={`Thêm học sinh vào lớp ${cls.name}`} wide
-      footer={<><Btn onClick={onClose}>Hủy</Btn><Btn kind="primary" icon="plus" disabled={!names.length || bulk.isPending} onClick={() => bulk.mutate({ classId: cls.id, names }, { onSuccess: onDone })}>{bulk.isPending ? 'Đang tạo…' : `Tạo ${names.length || ''} tài khoản & in phiếu`}</Btn></>}>
-      <div className="tc-stack">
-        <ErrorNote error={bulk.error} />
-        <Field label="Dán danh sách “Họ tên” (mỗi dòng một em)" help="Dán thẳng cột từ Excel / Word được — STT, dòng tiêu đề và cột thừa tự bỏ.">
-          <textarea className="tc-input ad-paste" rows={8} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Nguyễn Minh An\nTrần Bảo Ngọc\nLê Đức Anh'} />
-        </Field>
-        {preview.length ? (
-          <div className="ad-preview">
-            <p className="tc-muted">{preview.length} em · tên đăng nhập dự kiến (mật khẩu sinh khi tạo):</p>
-            <div className="tc-chips">{preview.map((a) => <span key={a.username} className="tc-chip" title={a.name}>{a.name} → <strong>{a.username}</strong></span>)}</div>
-          </div>
-        ) : null}
-      </div>
-    </Dialog>
   );
 }

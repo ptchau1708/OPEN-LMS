@@ -122,3 +122,12 @@
   .tc-bank .tc-qbbar .tc-ebar__spacer { display: none; }
   .tc-bank .tc-listrow__meta { white-space: normal; flex: 1 1 100%; }
 }
+
+/* Chọn loại tệp khi tải câu hỏi về */
+.qb-export { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.qb-export__opt { display: flex; align-items: flex-start; gap: 12px; padding: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.qb-export__opt:hover:not(:disabled) { border-color: var(--p-accent); }
+.qb-export__opt:disabled { opacity: .7; cursor: default; }
+.qb-export__opt > .oe-icon, .qb-export__opt > svg { flex: none; color: var(--p-accent); margin-top: 1px; }
+.qb-export__opt > span { display: grid; gap: 3px; min-width: 0; }
+@media (max-width: 560px) { .qb-export { grid-template-columns: 1fr; } }

@@ -1,4 +1,4 @@
-# Trang quản trị (SQL 47)
+# Trang quản trị (SQL 47, SQL 52)
 
 Quản trị trường sửa được giao diện, chữ, thực đơn, nội dung, người dùng của cả hai app ngay trên màn hình, không cần đụng tới mã nguồn.
 Đổi nhầm thì **Hoàn tác**; xoá nhầm thì **Khôi phục** từ thùng rác.
@@ -21,7 +21,8 @@ Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) m
 | Lớp, chủ nhiệm, thầy cô cùng dạy | **Quản lí lớp** |
 | Ai được dùng chức năng, ứng dụng nào | **Phân quyền** ([PHAN_QUYEN.md](PHAN_QUYEN.md)) |
 | Môn, mạch, kĩ năng | **Danh mục kĩ năng** |
-| Năm học, học kì, tên môn | **Năm học & kì** |
+| Tên trường, năm học, **ngày bắt đầu hai học kì**, **hạn mức AI**, đổi tên, ẩn, **thêm môn** (SQL 52) | **Cài đặt trường** |
+| Hành vi thi đua, mẫu tin phụ huynh, câu nhận xét khi chấm bài của cả trường (SQL 52) | **Mẫu dùng chung** |
 | Xem ai đã đổi gì, hoàn tác, khôi phục, xem lỗi app | **Nhật ký, thùng rác** |
 
 ## Quy tắc
@@ -32,6 +33,10 @@ Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) m
   đang thấy rồi thêm bằng tay. Nội dung thầy cô soạn thì sửa ở trang soạn.
 - Đổi giá: học sinh đã đổi quà rồi không bị trừ thêm. Ngừng bán hoặc thôi trao: em đã có vẫn giữ.
 - Quản trị xem và sửa được cả câu hỏi, gói thầy cô để riêng.
+- **Mẫu dùng chung không đè lên phần riêng**: lớp đã tự sửa danh sách hành vi, thầy/cô đã tự sửa câu nhận xét thì giữ của mình. Muốn theo trường: *Thi đua → Sửa danh sách hành vi → Dùng danh sách của trường*;
+  mẫu nhận xét có nút *Về câu mẫu ban đầu*.
+- **Môn trường tự thêm** có câu hỏi, bài giảng, kĩ năng rồi thì không xoá được, chỉ ẩn.
+- **Hạn mức AI** đặt ở đây thay cho số của máy chủ (`AI_DAILY_LIMIT_*`); để trống thì theo máy chủ, 0 là tắt.
 - Máy đang mở app thấy giao diện mới sau vài phút, hoặc ngay khi tải lại trang.
 
 ## Xoá, khôi phục
@@ -54,10 +59,15 @@ Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) m
 Supabase → **SQL Editor** → dán `supabase/migrations/20261227000001_v2_trang_quan_tri.sql` (**SQL 47**) → **Run**. Cần SQL 1–46. Chạy lại được.
 Chưa chạy thì hai app vẫn chạy như trước, chỉ các trang quản trị mới báo cần SQL 47. Không cần triển khai lại hàm máy chủ.
 
+Ngày học kì, hạn mức AI, thêm môn, mẫu dùng chung: chạy thêm `supabase/migrations/20261230000001_v2_mo_them_cai_dat.sql` (**SQL 52**). Cần SQL 1–51. Chạy lại được.
+Chưa chạy thì bấm Lưu ở các phần này báo *cần chạy tệp SQL 52*, phần còn lại dùng như cũ. Không cần triển khai lại hàm máy chủ. Có lỡ chạy lại SQL 45, 47 hoặc 48 thì chạy lại SQL 52 sau cùng.
+
 ## Bên trong
-- `v2.site_settings` (khoá: `brand`, `banners`, `menuGv`, `menuHs`, `words`; cửa hàng và huy hiệu ghi thẳng vào `shop_items`, `badges`), `v2.admin_log` (nhật ký kèm gói khôi phục).
+- `v2.site_settings` (khoá: `brand`, `banners`, `menuGv`, `menuHs`, `words`, `behaviors`, `parentTpl`, `comments`; cửa hàng và huy hiệu ghi thẳng vào `shop_items`, `badges`), `v2.admin_log` (nhật ký kèm gói khôi phục).
   Hai bảng không đọc, ghi trực tiếp được; mọi việc qua hàm `admin_*`, hàm nào cũng kiểm vai trò quản trị.
 - `site_info()` là phần hai app đọc. Người chưa đăng nhập chỉ nhận tên, logo, màu, bảng tin của trang đăng nhập và phần sửa chữ. Mỗi vai trò chỉ nhận bảng tin gửi cho mình.
 - Danh sách loại nội dung và cột sửa nhanh: `v2_private.content_kinds()` trong SQL, `CONTENT_KINDS` trong `packages/contracts/src/site.ts`. Thêm loại mới thì thêm cả hai (có kiểm thử đối chiếu).
 - Câu chữ cho *Sửa chữ* lấy tự động từ mã nguồn lúc dựng app: `tools/chu-goc.mjs`. Việc thay chữ: `packages/data/src/site/words.ts`. Vùng có `data-chu-goc` không bị thay.
-- Kiểm thử: `supabase/tests/database/quan_tri.test.sql`, `packages/data/src/__tests__/site.test.ts`, `e2e/quan-tri.spec.ts`, `tools/chu-goc.test.mjs`.
+- Ngày học kì, hạn mức AI, môn thêm nằm trong `v2.school_settings.data` (`terms`, `aiLimits`, `subjects`), ghi qua `admin_save_settings`. Mã môn thêm là `mon-<tên không dấu>`; cột môn nào cũng kiểm bằng `v2.subject_ok()`.
+  App đọc môn qua `SUBJECTS` trong `packages/contracts/src/subjects.ts`; học kì tính ở `periodRange()` trong `packages/data/src/assignReport.ts`.
+- Kiểm thử: `supabase/tests/database/cai_dat_them.test.sql`, `packages/data/src/__tests__/caiDatThem.test.ts`, `e2e/cai-dat-them.spec.ts`, `supabase/tests/database/quan_tri.test.sql`, `packages/data/src/__tests__/site.test.ts`, `e2e/quan-tri.spec.ts`, `tools/chu-goc.test.mjs`.

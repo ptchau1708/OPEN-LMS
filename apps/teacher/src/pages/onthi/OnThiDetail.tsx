@@ -2,11 +2,12 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { SUBJECTS, type Item, type OnThiReport, type OnThiSet, type Profile } from '@openedu/contracts';
-import { compareOnThi, fmtDuration, useDeleteOnThiSet, useItems, useItemsByIds, useOnThiReport, useSaveOnThiSet } from '@openedu/data';
+import { compareOnThi, fmtDuration, useDataSource, useDeleteOnThiSet, useItems, useItemsByIds, useOnThiReport, useSaveOnThiSet } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
 import { SubjectOptions } from '../../components/SubjectOptions';
 import { typeLabel } from '../../lib/format';
 import { STYLE_LABEL } from './OnThiHome';
+import { exportOnThiWord } from '../itembank/xuat';
 import './onthi.css';
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
@@ -18,6 +19,8 @@ export default function OnThiDetail({ user }: { user: Profile }) {
   const del = useDeleteOnThiSet();
   const [edit, setEdit] = useState(false);
   const [askDel, setAskDel] = useState(false);
+  const ds = useDataSource();
+  const [file, setFile] = useState<{ busy?: boolean; text?: string; error?: unknown }>({});
   if (q.isLoading) return <div className="tc-page"><Loading /></div>;
   if (q.error || !q.data) return <div className="tc-page"><ErrorNote error={q.error ?? new Error('Không tìm thấy bài luyện.')} onRetry={() => void q.refetch()} /></div>;
   const r = q.data;
@@ -31,12 +34,14 @@ export default function OnThiDetail({ user }: { user: Profile }) {
         sub={`Ôn thi ${STYLE_LABEL[s.style]} · ${SUBJECTS[s.subject]?.name ?? s.subject} khối ${s.grade} · ${s.itemIds.length} câu · ${s.minutes} phút · mức đạt ${fmt(s.passScore)}/${fmt(max)}`}
         actions={<>
           <Btn icon="back" onClick={() => nav('/on-thi')}>Danh sách</Btn>
+          {mine ? <Btn icon="download" disabled={file.busy} onClick={() => { setFile({ busy: true }); exportOnThiWord(ds, s).then((text) => setFile({ text }), (error) => setFile({ error })); }} title="Tệp Word có đủ câu, đáp án; sửa rồi tải lên lại được" data-testid="ot-download">{file.busy ? 'Đang tạo tệp…' : 'Tải đề về'}</Btn> : null}
           {mine ? <Btn icon="settings" onClick={() => setEdit(true)} data-testid="ot-edit">Sửa bài luyện</Btn> : null}
           {mine ? <Btn kind="ghost" icon="trash" onClick={() => setAskDel(true)}>Xoá</Btn> : null}
         </>}
       />
       {askDel ? <ConfirmBar text={`Xoá bài “${s.title}”? Bài làm của học sinh cũng bị xoá.`} busy={del.isPending} onCancel={() => setAskDel(false)} onConfirm={() => del.mutate(s.id, { onSuccess: () => nav('/on-thi') })} /> : null}
-      <ErrorNote error={del.error} />
+      <ErrorNote error={del.error ?? file.error} />
+      {file.text ? <p className="tc-alert tc-alert--ok" role="status">{file.text}</p> : null}
       {s.status === 'draft' ? <p className="tc-alert tc-alert--warn">Bài chỉ dùng để giao: học sinh chỉ thấy khi được giao một bài ôn có vòng này.</p> : null}
       <Results r={r} />
       <ItemStats r={r} />

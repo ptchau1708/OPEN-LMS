@@ -7,8 +7,8 @@ import { useCallback } from 'react';
 import { SKILLS, SUBJECTS, isPeriodicAt, subjectsForGrade, type SubjectId } from '@openedu/contracts';
 import { usePref } from '@openedu/data';
 
-/** Môn đã có danh mục kĩ năng trong OPEN-EDU (bản đồ có cột kĩ năng). */
-export const SUBJECTS_WITH_SKILLS: ReadonlySet<SubjectId> = new Set(SKILLS.map((s) => s.subject));
+/** Môn đã có danh mục kĩ năng trong OPEN-EDU (bản đồ có cột kĩ năng), kể cả kĩ năng trường tự thêm. */
+export const hasSkills = (id: SubjectId): boolean => SKILLS.some((s) => s.subject === id);
 
 /** Môn thường do GV bộ môn dạy — không bật sẵn, GV tự chọn khi cần. */
 const SPECIALIST: ReadonlySet<SubjectId> = new Set<SubjectId>(['tin-hoc', 'cong-nghe']);
@@ -18,7 +18,7 @@ const SPECIALIST: ReadonlySet<SubjectId> = new Set<SubjectId>(['tin-hoc', 'cong-
  * và đã có danh mục kĩ năng. Lớp 1–2: Tiếng Việt, Toán, TN&XH · lớp 3: + Tiếng Anh · lớp 4–5: Tiếng Việt, Toán, Tiếng Anh, LS&ĐL, Khoa học.
  */
 export function defaultMapSubjects(grade: number): SubjectId[] {
-  const list = subjectsForGrade(grade).filter((s) => SUBJECTS_WITH_SKILLS.has(s) && !SPECIALIST.has(s) && (isPeriodicAt(s, grade) || s === 'tnxh'));
+  const list = subjectsForGrade(grade).filter((s) => hasSkills(s) && !SPECIALIST.has(s) && (isPeriodicAt(s, grade) || s === 'tnxh'));
   return list.length ? list : ['toan'];
 }
 

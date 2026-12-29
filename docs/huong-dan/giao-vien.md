@@ -56,10 +56,15 @@
 - **Thông báo trên điện thoại**: bật để nhận tin ngay cả khi không mở app (cần cài app lên màn hình chính).
 
 ## 3. Thanh bên có gì
-- **Hay dùng** ở trên cùng: các mục ghim sẵn. Bấm **Chọn** rồi bấm ngôi sao cạnh mục để ghim hay bỏ ghim mục mình cần.
-- Các mục khác nằm trong **nhóm**: bấm tên nhóm để mở, bấm lần nữa để thu lại. Muốn thấy hết, bấm **Mở hết các nhóm** ở cuối danh sách.
-- Số bên cạnh (vd *Chấm bài 3*) là việc đang chờ. Ẩn / hiện thanh bên: **Ctrl+\\**.
-- Trên điện thoại có **thanh dưới**: Tổng quan, Điểm danh, Chấm bài, Tin nhắn, **Tất cả**.
+![Thanh bên](img/gv-41-thanh-ben.png)
+
+- **Hay dùng**: mục mình cần nhất, bấm một lần là tới.
+- **Tất cả mục**: bấm một nhóm (vd *Giao và chấm*) thì hiện bảng bên cạnh, mỗi mục có một dòng cho biết dùng để làm gì. Bấm ra ngoài thì bảng đóng.
+- **Đưa mục lên Hay dùng**: trong bảng, bấm **ngôi sao** cạnh mục. Bấm lần nữa thì bỏ. Được tối đa 8 mục.
+- Mục nào thầy/cô mở nhiều lần mà chưa ghim, app hỏi có đưa lên Hay dùng không.
+- Số đỏ bên cạnh (vd *Chấm bài 3*) là việc đang chờ.
+- **Thu gọn** cho rộng chỗ: nút ở góc dưới thanh bên, hoặc **Ctrl+\\**. Rê chuột vào biểu tượng thì hiện tên mục.
+- Trên điện thoại có **thanh dưới**: Tổng quan, Điểm danh, Chấm bài, Tin nhắn, **Tất cả**. Bấm *Tất cả* để mở thanh bên.
 
 | Nhóm | Mục | Làm gì | Xem |
 |---|---|---|---|
@@ -127,7 +132,7 @@ Danh sách hiện 40 câu đầu, bấm **Xem thêm** để hiện tiếp. Trên
 
 | Cách | Cần AI? | Dùng khi |
 |---|---|---|
-| **Từ tệp Excel** (bấm *Tải mẫu Excel*) | Không | Có sẵn bảng câu hỏi; hoặc sửa hàng loạt (Xuất ra Excel → sửa → nhập lại) |
+| **Từ tệp Excel** (bấm *Tải mẫu Excel*) | Không | Có sẵn bảng câu hỏi; hoặc sửa hàng loạt (Tải câu hỏi về → Excel → sửa → nhập lại) |
 | **Từ tệp Word** (.docx) / **Dán văn bản** | Không | Có đề dạng chữ (Word, PDF chọn được chữ, Zalo, trang web) |
 | **Ảnh chụp / PDF quét** | Có | Chỉ có giấy hoặc bản scan |
 | **AI soạn câu hỏi** | Có | Cần câu mới theo nội dung SGK, chủ đề, kĩ năng |
@@ -140,6 +145,11 @@ Mẹo viết đề Word: mỗi câu bắt đầu `Câu 1:`; lựa chọn `A.` `B
 **không ghi đáp án**) và `Lời giải:` (từng bước). Mẫu Word đủ các dạng có ở nút *Tải mẫu Word*.
 
 Đang dán hay gõ dở mà đóng hộp hoặc rời trang: mở lại vẫn còn. Bấm **Hủy** mới bỏ hẳn. Khi chấm bài, soạn ma trận đề, bài viết, thảo luận cũng vậy.
+
+**Tải câu hỏi về máy**: tích các câu cần lấy (không tích thì lấy mọi câu đang hiện) → **Tải câu hỏi về** → chọn **Tệp Excel** để sửa nhiều câu rồi
+tải lên lại, hoặc **Tệp Word** để in, gửi đồng nghiệp. Tệp có đáp án, hướng dẫn, lời giải, tên gói; hình trong câu không kèm theo.
+
+![Tải câu hỏi về máy](img/gv-42-xuat-cau-hoi.png)
 
 **Dùng câu đã chọn** (tích ô đầu mỗi câu): **Tạo gói / giao cho học sinh** (mục [6](#6-gói-câu-hỏi)) ·
 **Chơi trực tiếp** (mục [12](#12-đố-vui-trực-tiếp)) · **Đưa vào Đấu trường** (mục [13](#13-đấu-trường)).
@@ -179,7 +189,7 @@ Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) đ�
 - Khi nhập nhiều câu (mục 5): ô **Lưu thành một gói câu hỏi** bật sẵn → đặt tên, mạch → *Lưu n câu + gói câu hỏi*.
   Tệp Excel/Word ghi sẵn dòng `Tên gói:` thì một tệp tạo được nhiều gói.
 - Từ câu có sẵn: thẻ **Câu hỏi** → tích câu → **Tạo gói / giao cho học sinh** → sắp thứ tự, bỏ / thêm câu → *Lưu gói*.
-- Thẻ **Gói câu hỏi**: lọc theo môn, lớp, mạch, người tạo, đã giao hay chưa; *Giao*, *Sửa*, *Chia sẻ*, *Xoá* (gói đang giao không xoá
+- Thẻ **Gói câu hỏi**: lọc theo môn, lớp, mạch, người tạo, đã giao hay chưa; *Giao*, *Sửa*, *Chia sẻ*, *Tải về* (Word), *Xoá* (gói đang giao không xoá
   được; xoá gói không xoá câu). Gói thầy cô khác chia sẻ: *Giao*, *Xem*.
 
 **Giao gói** (Giao bài → *Gói câu hỏi*) — thêm các cài đặt riêng:
@@ -209,7 +219,8 @@ Bài đọc và câu hỏi đọc hiểu Tiếng Việt, để riêng, không l�
 3. Đề Word cũ có đoạn văn đứng trước câu hỏi: máy tự lấy đoạn đó làm bài đọc.
 
 **Thẻ bài đọc** ghi số câu theo mức (M1–M3) và theo **kĩ năng đọc**: *Tìm thông tin · Suy luận · Hiểu ý, tổng hợp ·
-Đánh giá, liên hệ*. Máy nhắc khi lệch (vd quá nhiều câu tìm thông tin). Nút: **Tạo gói & giao** · **Xem như HS** · **Sửa** · **Chia sẻ** · **In** (bản giấy).
+Đánh giá, liên hệ*. Máy nhắc khi lệch (vd quá nhiều câu tìm thông tin). Nút: **Tạo gói & giao** · **Xem như HS** · **Sửa** · **Chia sẻ** · **In** (bản giấy) · **Tải về** (Word, kèm câu hỏi).
+Nút **Tải … bài về** trên đầu trang gom mọi bài đang hiện của thầy/cô vào một tệp.
 
 **Phần thêm khi soạn bài đọc** (không bắt buộc, mở từng mục gập):
 - **Em cần biết** (kiến thức nền) · **Khởi động từ ngữ** (HS nối từ khó với nghĩa trước khi đọc).
@@ -239,7 +250,7 @@ Chỉ mô phỏng dạng câu và cách chấm, không phải đề thi thật.
 3. **Tạo bài từ tệp Word** → chọn một tệp, nhiều tệp hoặc **Chọn cả thư mục** (trên máy tính) → soát câu → đặt tên, thời gian, điểm mỗi câu, mức đạt, khoá thứ tự, bảng xếp hạng, cho xem
    đáp án; chọn *Cả khối tự luyện* hoặc *Chỉ dùng để giao*. Nhiều tệp thì mỗi tệp thành một bài, tạo trong một lần bấm;
    thời gian và mức đạt đặt theo số câu, sửa được ở từng bài. App nhớ kiểu bài luyện thầy/cô xem lần trước.
-4. **Kết quả**: điểm từng em, tỉ lệ đúng theo câu (3 câu nhiều em sai nhất tô cam).
+4. **Kết quả**: điểm từng em, tỉ lệ đúng theo câu (3 câu nhiều em sai nhất tô cam). **Tải đề về** để lấy bài luyện ra Word.
 
 **Giao bài ôn** (nhiều vòng): chọn chuỗi bài làm các vòng (1–20) → lớp / từng em → mở lúc, hạn nộp → số lần mỗi vòng →
 *Mở vòng sau khi* đạt / nộp vòng trước → sau hạn *vẫn cho làm* hay *khoá* → báo phụ huynh. Trang **Tiến độ**: từng em ×
@@ -440,6 +451,7 @@ Nơi học sinh gửi **ảnh, PDF, ghi âm** cho thầy/cô. Tệp nằm ở Go
 1. **Hộp nộp bài** → **Tạo hộp** → đặt tên, viết lời dặn, chọn môn, loại tệp nhận, gắn nhãn để dễ tìm → **Lưu và mở hộp**.
 2. Chọn lúc mở và lúc đóng (15 phút, 45 phút, hết ngày, ngày giờ khác hoặc *Khi tôi đóng*) → **Mở hộp**. Học sinh chỉ gửi được khi hộp đang mở.
 3. Bấm tên hộp để xem ai đã nộp, ai chưa. Bấm vào bài để xem, xoay ảnh, nghe, tải về; phím ← → để sang bài khác.
+   **Tải cả hộp** lấy mọi bài về một tệp nén, mỗi em một thư mục; **Tải danh sách** ra Excel ai đã nộp, ai chưa.
 4. **Mở lại** bao nhiêu lần cũng được: chọn **Vài em** khi chỉ nhận bù. Mỗi lần mở là một đợt, bài đợt trước vẫn còn.
 
 ![Trong một hộp](img/gv-37-trong-hop.png)
@@ -544,7 +556,8 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi t
 ## 24. Thi đua
 1. **Thi đua** → chọn em (hoặc **Chọn nhiều em** / **Theo tổ** / **Cả lớp**) → bấm hành vi (vd *Giúp bạn +2*).
 2. Lỡ tay → **Hoàn tác** ngay trên thông báo.
-3. **Sửa danh sách hành vi**: thêm *hành vi tích cực* / *điều cần cố gắng* (−5 … +5 sao).
+3. **Sửa danh sách hành vi**: thêm *hành vi tích cực* / *điều cần cố gắng* (−5 … +5 sao). Danh sách ban đầu do quản trị
+   đặt cho cả trường; lớp sửa riêng rồi mà muốn theo trường thì bấm **Dùng danh sách của trường**.
 4. **Bảng tuần này** để khen thưởng cuối tuần.
 
 ![Thi đua](img/gv-10-thi-dua.png)
@@ -612,7 +625,7 @@ hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được tr�
   gợi ý dữ liệu cho từng cột → **Xem trước** → **Tải tệp đã điền** → nhập lại vào VnEdu bằng "Nhập từ Excel".
   Tệp xử lí ngay trên máy, không gửi lên máy chủ. ⚠ Lần đầu thử với một lớp và kiểm tra vài em trên VnEdu.
 - Sổ điểm có mã từng em: bấm **Lưu mã học sinh VnEdu vào OPEN-EDU** để lần sau ghép chắc chắn.
-- **Nhập danh sách**: tệp danh sách lớp từ VnEdu → cập nhật mã cho em đã có, **tạo tài khoản** cho em mới (GVCN) → in
+- **Nhập danh sách**: tệp danh sách lớp từ VnEdu, hoặc **tệp mẫu** tải ngay ở đó. Tệp có nhiều lớp thì chỉ lấy lớp đang chọn → cập nhật mã cho em đã có, **tạo tài khoản** cho em mới (GVCN) → in
   phiếu mật khẩu ngay (chỉ hiện một lần).
 - **Xuất nhanh**: danh sách lớp, bảng điểm một đề, tổng hợp TT27, chuyên cần tháng.
 - **Mã học sinh**: xem / sửa mã VnEdu từng em.

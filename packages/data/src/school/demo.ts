@@ -4,6 +4,7 @@
  */
 import {
   cleanSeatPlan,
+  isExtraSubject,
   MAX_CODE_ATTEMPTS_PER_DAY,
   readClassSeats,
   schoolYearOf,
@@ -383,7 +384,13 @@ export class DemoSchoolSource implements SchoolSource {
     this.requireAdmin(s);
     if (!/^\d{4}-\d{4}$/.test(next.schoolYear)) throw err('Năm học có dạng 2026-2027.');
     const st = this.store(s);
-    st.settings = { ...next, schoolName: next.schoolName.trim(), aiDailyQuota: Math.max(0, Math.round(next.aiDailyQuota)) };
+    for (const [k, o] of Object.entries(st.settings.subjects ?? {})) {
+      if (!isExtraSubject(k) || next.subjects?.[k]) continue;
+      const used = ['items', 'lessons', 'qpack.packs', 'rubrics'].some((key) => Object.values(this.g<Record<string, { subject?: string }>>(s, key, {})).some((x) => x?.subject === k));
+      if (used) throw err(`Môn "${o?.name ?? ''}" đã có câu hỏi hoặc bài học nên không xoá được. Thầy/cô bỏ chọn "Dùng" để ẩn môn này.`);
+    }
+    for (const [y, t] of Object.entries(next.terms ?? {})) if (!(t.hk1 && t.hk2 && t.hk1 < t.hk2 && t.hk1.startsWith(y.slice(0, 4)))) throw err(`Năm học ${y}: học kì I bắt đầu từ tháng 7 đến tháng 11, học kì II từ tháng 12 đến tháng 4.`);
+    st.settings = { ...next, schoolName: next.schoolName.trim(), aiDailyQuota: Math.max(0, Math.round(next.aiLimits?.grade ?? next.aiDailyQuota)) };
     this.p(s, 'school', st);
     return st.settings;
   }

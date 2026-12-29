@@ -90,8 +90,9 @@ test('Câu vừa bị xoá ở máy khác: báo rõ, không mở khung sửa tr�
 test('Xuất ngân hàng ra Excel: cột "Đáp án đúng" có đủ đáp án', async ({ page }) => {
   const w = watchErrors(page);
   await openBank(page, 'MCQ');
+  await page.getByRole('button', { name: 'Tải câu hỏi về' }).click();
   const dl = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Xuất ra Excel' }).click();
+  await page.getByTestId('qb-export-xlsx').click();
   const rows = readXlsx(new Uint8Array(readFileSync(await (await dl).path())), { sheet: 'Câu hỏi' }).rows;
   const col = rows[0]!.findIndex((c) => String(c).startsWith('Đáp án đúng'));
   expect(col).toBeGreaterThan(0);

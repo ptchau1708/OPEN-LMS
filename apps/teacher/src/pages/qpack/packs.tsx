@@ -28,11 +28,12 @@ import {
   type QPackSettings,
   type SubjectId,
 } from '@openedu/contracts';
-import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDeleteQPack, useItemsByIds, usePassages, useQPacks, useSaveQPack } from '@openedu/data';
+import { qpackSuggestTopics, qpackTopicsFor, useCurrentUser, useDataSource, useDeleteQPack, useItemsByIds, usePassages, useQPacks, useSaveQPack } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, Empty, ErrorNote, Field, GroupField, Loading, Seg } from '../../components/common';
 import { ItemPickerDialog, ItemPreview, TypeBadge } from '../../components/items';
 import { ShareBadge, ShareDialog } from '../../components/share';
 import { cx, relTime, shorten } from '../../lib/format';
+import { exportPackWord } from '../itembank/xuat';
 import './qpack.css';
 
 export interface PackDraft {
@@ -330,6 +331,10 @@ export function PackList({ subject, grade, onEdit, onAssign, onNew, onDone }: { 
   const [sharing, setSharing] = useState<QPack[] | null>(null);
   const [view, setView] = useState<QPack | null>(null);
   const [f, setF] = useState<PackFilter>(EMPTY_PACK_FILTER);
+  const ds = useDataSource();
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saveErr, setSaveErr] = useState<unknown>(null);
+  const download = (p: QPack) => { setSaving(p.id); setSaveErr(null); exportPackWord(ds, p).then(onDone, setSaveErr).finally(() => setSaving(null)); };
   const all = useMemo(() => q.data ?? [], [q.data]);
   const shown = useMemo(() => filterPacks(all, f, me?.id), [all, f, me?.id]);
   const mine = shown.filter((p) => me && (me.role === 'admin' || p.createdBy === me.id));
@@ -346,7 +351,7 @@ export function PackList({ subject, grade, onEdit, onAssign, onNew, onDone }: { 
   return (
     <>
       <PackFilterBar all={all} value={f} onChange={setF} meId={me?.id} shown={shown.length} shareCount={mine.length} onShare={() => setSharing(mine)} />
-      <ErrorNote error={del.error} />
+      <ErrorNote error={del.error ?? saveErr} />
       {!shown.length ? <Empty icon="search" title="Không có gói phù hợp">Bỏ bớt điều kiện lọc nhé.</Empty> : (
         <ul className="tc-list tc-card tc-card--flush qp-list" data-testid="qp-list">
           {shown.map((p) => { const own = canEditBank(me, bankOwnerOf(p)); return (
@@ -367,6 +372,7 @@ export function PackList({ subject, grade, onEdit, onAssign, onNew, onDone }: { 
                 {own ? <>
                 <Btn size="sm" icon="pencil" onClick={() => onEdit(p)} data-testid="qp-edit">Sửa</Btn>
                 <Btn size="sm" icon="team" onClick={() => setSharing([p])} data-testid="qp-share">Chia sẻ</Btn>
+                <Btn size="sm" icon="download" disabled={saving === p.id} onClick={() => download(p)} title="Tải gói về máy: tệp Word có đáp án, lời giải; sửa rồi tải lên lại được" data-testid="qp-download">{saving === p.id ? 'Đang tạo…' : 'Tải về'}</Btn>
                 <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá gói ${p.title}`} disabled={!!p.assigned} title={p.assigned ? 'Gói đang được giao — xoá bài giao trước' : 'Xoá gói (câu hỏi vẫn còn trong ngân hàng)'} onClick={() => setAsk(p.id)} />
                 </> : <Btn size="sm" icon="eye" onClick={() => setView(p)} data-testid="qp-view">Xem</Btn>}
               </span>

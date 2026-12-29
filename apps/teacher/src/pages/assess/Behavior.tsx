@@ -2,50 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { Behavior as BehaviorDef, Profile } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
-import { useBehaviorLogs, useBehaviors, useClassLeaderboard, useDeleteBehavior, useRecordBehavior, useSaveBehavior, useUndoBehavior } from '@openedu/data';
+import { defaultBehaviors, knownBehavior, useBehaviorLogs, useBehaviors, useClassLeaderboard, useDeleteBehavior, useRecordBehavior, useResetBehaviors, useSaveBehavior, useUndoBehavior } from '@openedu/data';
 import { Avatar, Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ClassPicker, useClassPick, useRoster } from '../../lib/assess';
 import { cx, relTime } from '../../lib/format';
+import { ICONS_NEEDS, ICONS_POSITIVE, IconPick } from './IconPick';
 
 type Target = { kind: 'student' | 'team' | 'many'; ids: string[]; label: string };
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`.replace('-', '−'));
 
-/** Biểu tượng gợi ý cho hành vi (vẫn gõ / dán emoji khác được). */
-const ICONS_POSITIVE = ['🙋', '🤝', '🤫', '✅', '✍️', '💎', '⭐', '🌟', '👏', '💡', '📚', '🧹', '🎨', '🏃', '🎵', '🌱', '❤️', '😊', '🏆', '👍', '🧠', '🗣️', '⏰', '🎯'];
-const ICONS_NEEDS = ['🎒', '💬', '📒', '⏰', '🙉', '😴', '📵', '🚫', '🗑️', '😠', '✏️', '🏃', '⚠️', '🔇', '📝', '🤚'];
-
-function IconPick({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open]);
-  return (
-    <div className="tc-iconpick" ref={ref}>
-      <button type="button" className="tc-input tc-input--sm tc-bheditor__icon" aria-label="Đổi biểu tượng" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="bh-icon">{value || '＋'}</button>
-      {open && (
-        <div className="tc-iconpick__pop" role="dialog" aria-label="Chọn biểu tượng">
-          <div className="tc-iconpick__grid">
-            {options.map((ic) => (
-              <button key={ic} type="button" className={cx('tc-iconpick__opt', ic === value && 'is-on')} onClick={() => { onChange(ic); setOpen(false); }} aria-label={`Biểu tượng ${ic}`}>{ic}</button>
-            ))}
-          </div>
-          <label className="tc-iconpick__own">
-            <span className="tc-small tc-muted">Hoặc dán emoji khác</span>
-            <input className="tc-input tc-input--sm" value={value} maxLength={4} onChange={(e) => onChange(e.target.value)} aria-label="Emoji khác" />
-          </label>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function BehaviorEditor({ classId, list, onClose }: { classId: string; list: BehaviorDef[]; onClose: () => void }) {
   const save = useSaveBehavior();
   const remove = useDeleteBehavior();
+  const back = useResetBehaviors();
+  const [asking, setAsking] = useState(false);
+  // Lớp đã sửa riêng thì mới có nút về danh sách của trường.
+  const sig = (l: BehaviorDef[]) => l.map((x) => [x.id, x.label, x.points, x.icon].join('|')).sort().join('\n');
+  const own = sig(list) !== sig(defaultBehaviors(classId));
   const [rows, setRows] = useState<BehaviorDef[]>(list);
   const [changed, setChanged] = useState<Set<number>>(new Set());
   /** Chỉ số các dòng sẽ xoá khi bấm Lưu. */
@@ -89,16 +62,24 @@ function BehaviorEditor({ classId, list, onClose }: { classId: string; list: Beh
   };
   return (
     <Dialog open wide title="Danh sách hành vi thi đua" onClose={onClose} footer={<>
-      <span className="tc-small tc-muted">Điểm dương cộng sao cho học sinh (1 sao/điểm). Bấm vào biểu tượng để đổi.</span>
+      {own ? <Btn kind="ghost" icon="retry" disabled={back.isPending} onClick={() => setAsking(true)} data-testid="bh-reset">Dùng danh sách của trường</Btn> : null}
+      <span className="tc-ebar__spacer" />
       <Btn onClick={onClose}>Hủy</Btn>
       <Btn kind="primary" disabled={save.isPending || remove.isPending || (!changed.size && !gone.size)} onClick={() => void submit().catch(() => undefined)}>{save.isPending ? 'Đang lưu…' : 'Lưu'}</Btn>
     </>}>
+      <p className="tc-small tc-muted">Điểm dương cộng sao cho học sinh (1 sao mỗi điểm). Bấm vào biểu tượng để đổi.</p>
+      {asking ? (
+        <div className="tc-alert" role="alert">
+          <span>Bỏ danh sách riêng của lớp, dùng lại danh sách chung của trường? Điểm đã ghi vẫn giữ.</span>
+          <span className="tc-row"><Btn size="sm" kind="primary" disabled={back.isPending} onClick={() => back.mutate(classId, { onSuccess: onClose })} data-testid="bh-reset-yes">Đồng ý</Btn><Btn size="sm" onClick={() => setAsking(false)}>Thôi</Btn></span>
+        </div>
+      ) : null}
       <div className="tc-bhgroups">
         {group(true)}
         {group(false)}
       </div>
       {gone.size ? <p className="tc-small tc-warn">{gone.size} hành vi sẽ bị xoá khi bấm Lưu. Điểm đã ghi trước đây vẫn được giữ.</p> : null}
-      <ErrorNote error={save.error ?? remove.error} />
+      <ErrorNote error={save.error ?? remove.error ?? back.error} />
     </Dialog>
   );
 }
@@ -217,7 +198,7 @@ export default function BehaviorPage({ user }: { user: Profile }) {
               <header className="tc-card__head"><h2>Vừa ghi</h2></header>
               {!logs.data?.length ? <p className="tc-small tc-muted">Chưa có.</p> : (
                 <ul className="tc-bhrecent">{logs.data.map((l) => {
-                  const b = bl.find((x) => x.id === l.behaviorId);
+                  const b = bl.find((x) => x.id === l.behaviorId) ?? knownBehavior(l.behaviorId);
                   return <li key={l.id}><span>{b?.icon}</span><span className="tc-grow">{roster.find((s) => s.id === l.studentId)?.name} · {b?.label ?? 'hành vi đã xoá'}</span><b className={l.points < 0 ? 'tc-warn' : 'tc-ok'}>{signed(l.points)}</b><small className="tc-muted">{relTime(l.at)}</small></li>;
                 })}</ul>
               )}

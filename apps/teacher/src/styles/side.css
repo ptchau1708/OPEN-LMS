@@ -1,0 +1,141 @@
+/* Thanh bên app giáo viên (components/Layout.tsx, SideNav.tsx; docs/GIAO_DIEN_MOI.md).
+ * Nền sáng (tối theo máy). Mục trên thanh bên đứng yên: bấm nhóm thì mở bảng .tc-fly bên cạnh.
+ * Máy tính: đầy đủ 240px, hoặc thu gọn còn dải biểu tượng 64px (.tc-app--rail). Điện thoại: ngăn kéo, bảng của nhóm phủ lên ngăn kéo.
+ */
+.tc-app { --tc-side-bg: var(--p-surface); --tc-side-hover: var(--tc-hover); --tc-side-row: 38px; --tc-star: #e8a10a; }
+.tc-side { position: fixed; top: 0; left: 0; bottom: 0; width: var(--tc-side-w); z-index: 30; display: flex; flex-direction: column; overflow: hidden; background: var(--tc-side-bg); border-right: 1px solid var(--p-line); color: var(--p-ink); transition: width 0.18s ease; }
+.tc-side__top { display: flex; align-items: center; gap: 4px; padding: 12px 8px 10px 14px; }
+.tc-side__top .tc-brand { flex: 1; min-width: 0; }
+/* Tên trường dài: xuống tối đa hai dòng, vì phần khác nhau thường nằm cuối ("Trường Tiểu học …") */
+.tc-side__top .tc-brand__text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.25; letter-spacing: 0; }
+.tc-main { margin-left: var(--tc-side-w); min-height: 100vh; transition: margin-left 0.18s ease; }
+.tc-side-scrim { display: none; }
+
+.tc-search { flex: none; display: flex; align-items: center; gap: 8px; min-height: 38px; margin: 0 10px 8px; padding: 0 8px 0 11px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--tc-surface-2); color: var(--p-muted); font: inherit; cursor: pointer; text-align: left; white-space: nowrap; }
+.tc-search:hover { border-color: var(--p-accent); color: var(--p-ink); }
+.tc-search__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- danh sách mục ---------- */
+.tc-nav { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; padding: 2px 10px 10px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.tc-app .tc-nav__head { flex: none; margin: 12px 0 3px; padding: 0 9px; font-size: 13px; font-weight: 600; color: var(--p-muted); }
+.tc-nav__row { position: relative; flex: none; display: flex; align-items: center; }
+.tc-nav__link { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: var(--tc-side-row); padding: 4px 9px 4px 5px; border: 0; border-radius: 10px; background: transparent; color: var(--p-ink) !important; font: 500 14px/1.3 var(--f-pro); text-align: left; text-decoration: none !important; white-space: nowrap; cursor: pointer; }
+.tc-nav__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tc-nav__text > * { overflow: hidden; text-overflow: ellipsis; }
+.tc-nav__ico { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--c-soft); color: var(--c); }
+.tc-nav__link:hover { background: var(--tc-side-hover); }
+.tc-nav__link.is-active { background: var(--p-accent-soft); color: var(--p-accent) !important; font-weight: 600; }
+.tc-nav__link.is-active .tc-nav__ico { background: var(--c); color: #ffffff; }
+.tc-nav__badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #d92d3a; color: #ffffff; font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; }
+.tc-nav__hint { margin: 0 9px 4px; font-size: 13px; color: var(--p-muted); }
+/* Nhóm: biểu tượng một màu, để các mục hay dùng phía trên nổi hơn */
+.tc-nav__group { flex: none; }
+.tc-nav__group .tc-nav__ico, .tc-nav__group.is-active .tc-nav__ico { background: transparent; color: var(--p-muted); }
+.tc-nav__group.is-active .tc-nav__ico { color: var(--p-accent); }
+.tc-nav__group.is-open { background: var(--tc-side-hover); }
+.tc-nav__chev { flex: none; color: var(--p-muted); transition: transform 0.12s ease; }
+.tc-nav__group.is-open .tc-nav__chev { transform: translateX(3px); }
+
+/* Ngôi sao ghim: trên thanh bên chỉ hiện khi rê chuột / Tab tới; trong bảng của nhóm luôn hiện */
+.tc-nav__pin { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--p-muted); cursor: pointer; }
+.tc-nav__pin:hover:not(:disabled) { background: var(--tc-side-hover); color: var(--tc-star); }
+.tc-nav__pin[aria-pressed="true"] { color: var(--tc-star); }
+.tc-nav__pin[aria-pressed="true"] path { fill: currentColor; }
+.tc-nav__pin:disabled { opacity: 0.35; cursor: default; }
+.tc-nav__row:not(.tc-nav__row--big) .tc-nav__pin { position: absolute; right: 3px; opacity: 0; }
+.tc-nav__row:not(.tc-nav__row--big):hover .tc-nav__pin, .tc-nav__row:not(.tc-nav__row--big) .tc-nav__pin:focus-visible { opacity: 1; }
+.tc-nav__row:not(.tc-nav__row--big):hover .tc-nav__badge { margin-right: 26px; }
+
+/* Gợi ý ghim mục hay mở (lib/navUse.ts) — nằm cuối danh sách để không đẩy mục nào */
+.tc-nav__sug { flex: none; margin-top: 12px; padding: 10px; border-radius: 10px; background: var(--p-accent-soft); font-size: 13px; }
+.tc-nav__sug p { margin: 0 0 8px; }
+.tc-nav__sug button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--p-ink); font: 600 13px/1.3 var(--f-pro); cursor: pointer; }
+.tc-nav__sug button:hover { background: var(--p-surface); }
+.tc-nav__sug button.is-main { background: var(--p-accent); color: var(--tc-on-accent); }
+
+/* ---------- bảng của nhóm ---------- */
+.tc-fly { position: fixed; z-index: 45; left: calc(var(--tc-side-w) + 8px); top: var(--fly-top, 8px); width: 344px; max-height: calc(100vh - 16px); display: flex; flex-direction: column; border: 1px solid var(--p-line); border-radius: 14px; background: var(--p-surface); box-shadow: var(--tc-shadow-pop); animation: tc-fly 0.14s ease; }
+@keyframes tc-fly { from { opacity: 0; transform: translateX(-6px); } }
+.tc-fly > header { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 8px 6px 16px; }
+.tc-fly > header h2 { flex: 1; font-size: 16px; }
+.tc-fly__x, .tc-fly__back { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--p-muted); cursor: pointer; }
+.tc-fly__x:hover, .tc-fly__back:hover { background: var(--tc-side-hover); color: var(--p-ink); }
+.tc-fly__back { display: none; }
+.tc-fly__list { flex: 1 1 auto; overflow-y: auto; padding: 0 8px 8px; scrollbar-width: thin; }
+.tc-fly .tc-nav__link { min-height: 50px; gap: 11px; padding: 5px 8px; }
+.tc-fly .tc-nav__ico { width: 34px; height: 34px; border-radius: 10px; }
+.tc-fly .tc-nav__text { font-weight: 600; }
+.tc-fly .tc-nav__text small { white-space: normal; font-size: 13px; font-weight: 400; color: var(--p-muted); }
+.tc-fly__tip { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; padding: 9px 16px; border-top: 1px solid var(--p-line); font-size: 13px; color: var(--p-muted); }
+.tc-fly__tip svg { flex: none; color: var(--tc-star); }
+
+/* ---------- chân thanh bên ---------- */
+.tc-side__bottom { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--p-line); }
+.tc-side__bottom .tc-user { flex: 1; min-width: 0; }
+.tc-side__toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--p-muted); cursor: pointer; }
+.tc-side__toggle:hover { background: var(--tc-side-hover); color: var(--p-ink); }
+.tc-side .tc-user__menu { position: fixed; left: 10px; right: auto; bottom: 62px; width: 260px; margin: 0; }
+.tc-user__who { display: flex; flex-direction: column; margin: 0 0 4px; padding: 6px 10px 8px; border-bottom: 1px solid var(--p-line); line-height: 1.35; }
+.tc-user__who small { font-size: 13px; color: var(--p-muted); }
+/* Thông báo mở cạnh thanh bên như bảng của nhóm (fixed vì thanh bên cắt phần tràn ra ngoài) */
+.tc-side .tc-bell__panel { position: fixed; top: 8px; left: calc(var(--tc-side-w) + 8px); max-height: calc(100vh - 16px); }
+
+/* Tên mục khi thanh bên thu gọn */
+.tc-sidetip { position: fixed; z-index: 46; transform: translateY(-50%); padding: 6px 10px; border-radius: 8px; background: var(--p-ink); color: var(--p-bg); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+
+/* ---------- thu gọn ---------- */
+.tc-app--rail { --tc-side-w: 64px; }
+.tc-app--rail .tc-side .tc-brand__text, .tc-app--rail .tc-user__text, .tc-app--rail .tc-search__text, .tc-app--rail .tc-search__kbd,
+.tc-app--rail .tc-nav__row:not(.tc-nav__row--big) .tc-nav__text, .tc-app--rail .tc-nav__group .tc-nav__text, .tc-app--rail .tc-nav__chev, .tc-app--rail .tc-nav__row:not(.tc-nav__row--big) .tc-nav__pin, .tc-app--rail .tc-nav__sug, .tc-app--rail .tc-nav__hint { display: none; }
+.tc-app--rail .tc-side__top { flex-direction: column; gap: 8px; padding: 12px 0 8px; }
+.tc-app--rail .tc-side__top .tc-brand { flex: none; }
+.tc-app--rail .tc-search { justify-content: center; margin: 0 12px 6px; padding: 0; }
+.tc-app--rail .tc-nav { padding: 2px 12px 10px; scrollbar-width: none; }
+.tc-app--rail .tc-nav__head { height: 1px; margin: 8px 6px; padding: 0; overflow: hidden; background: var(--p-line); color: transparent; }
+.tc-app--rail .tc-nav__group, .tc-app--rail .tc-nav__row:not(.tc-nav__row--big) .tc-nav__link { justify-content: center; padding: 4px; }
+.tc-app--rail .tc-nav__group .tc-nav__badge, .tc-app--rail .tc-nav__row:not(.tc-nav__row--big) .tc-nav__badge { position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; margin: 0 !important; padding: 0 4px; border: 0; font-size: 11px; line-height: 17px; }
+.tc-app--rail .tc-side__bottom { flex-direction: column; padding: 8px 0; }
+.tc-app--rail .tc-side .tc-user { flex: none; }
+.tc-app--rail .tc-user__btn { padding: 3px; border-radius: 50%; }
+.tc-app--rail .tc-side .tc-user__menu { left: 72px; bottom: 10px; }
+
+.tc-nav__link:focus-visible, .tc-nav__pin:focus-visible { outline-offset: -2px !important; }
+
+/* Máy tính màn thấp: dòng sát hơn để khỏi phải cuộn */
+@media (min-width: 761px) and (max-height: 700px) and (hover: hover) {
+  .tc-app { --tc-side-row: 34px; }
+  .tc-app .tc-nav__head { margin: 7px 0 2px; }
+  .tc-fly .tc-nav__link { min-height: 46px; }
+  .tc-side__bottom { padding: 4px 10px; }
+}
+
+/* ---------- thanh trên (điện thoại) ---------- */
+.tc-topbar { display: none; }
+@media (max-width: 760px) {
+  .tc-topbar { display: flex; position: sticky; top: 0; z-index: 25; align-items: center; gap: 8px; height: 52px; padding: 0 10px; background: var(--p-surface); border-bottom: 1px solid var(--p-line); color: var(--p-ink); }
+  .tc-app { --tc-side-row: 46px; }
+  .tc-side { width: min(330px, 88vw); transform: translateX(-100%); visibility: hidden; transition: transform 0.2s ease, visibility 0.2s; box-shadow: var(--tc-shadow-pop); }
+  .tc-side.is-open { transform: none; visibility: visible; }
+  .tc-side-scrim { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 29; background: var(--tc-scrim); }
+  .tc-main { margin-left: 0; min-height: calc(100vh - 52px); }
+  .tc-search { min-height: 44px; }
+  .tc-search__kbd { display: none; }
+  .tc-side .tc-bell__panel { top: 56px; left: 8px; width: auto; right: 8px; max-height: 70vh; }
+  /* Bảng của nhóm phủ kín ngăn kéo, có nút quay lại */
+  .tc-fly { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: auto; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+  .tc-fly > header { padding: 10px 8px; border-bottom: 1px solid var(--p-line); }
+  .tc-fly__back { display: inline-flex; width: 44px; height: 44px; }
+  .tc-fly__x { display: none; }
+  .tc-fly__list { padding-top: 8px; }
+  .tc-fly .tc-nav__link { min-height: 56px; }
+}
+/* Màn cảm ứng: không có rê chuột, ghim / bỏ ghim trong bảng của nhóm; ô bấm rộng hơn */
+@media (hover: none), (pointer: coarse) {
+  .tc-app { --tc-side-row: 44px; }
+  .tc-nav__row:not(.tc-nav__row--big) .tc-nav__pin { display: none; }
+  .tc-nav__row:not(.tc-nav__row--big):hover .tc-nav__badge { margin-right: 0; }
+  .tc-app--rail { --tc-side-row: 40px; }
+  .tc-fly .tc-nav__pin { width: 44px; height: 44px; }
+  .tc-nav__sug button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .tc-side, .tc-main, .tc-nav__chev { transition: none; } .tc-fly { animation: none; } }

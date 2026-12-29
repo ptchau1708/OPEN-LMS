@@ -56,7 +56,7 @@ const NotifySettings = lazy(() => import('./pages/NotifySettings'));
 const PersonalSettings = lazy(() => import('./pages/PersonalSettings'));
 const AdminClasses = lazy(() => import('./pages/admin/Lop'));
 const AdminUsers = lazy(() => import('./pages/admin/TaiKhoan'));
-const AdminSettings = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.AdminSettings })));
+const AdminSettings = lazy(() => import('./pages/admin/CaiDatTruong'));
 const ConnectApps = lazy(() => import('./pages/admin/ConnectApps'));
 const AdminStorage = lazy(() => import('./pages/admin/Storage'));
 const BridgePage = lazy(() => import('./pages/bridge/BridgePage'));
@@ -76,6 +76,7 @@ const QuanTri = lazy(() => import('./pages/admin/quantri/BangQuanTri'));
 const NoiDung = lazy(() => import('./pages/admin/quantri/NoiDung'));
 const GiaoDien = lazy(() => import('./pages/admin/quantri/GiaoDien'));
 const DanhMuc = lazy(() => import('./pages/admin/quantri/DanhMuc'));
+const MauChung = lazy(() => import('./pages/admin/quantri/MauChung'));
 const NhatKy = lazy(() => import('./pages/admin/quantri/NhatKy'));
 const AdminSignups = lazy(() => import('./pages/admin/Signups'));
 const ForcedChange = lazy(() => import('./pages/Password').then((m) => ({ default: m.ForcedChange })));
@@ -162,6 +163,7 @@ export function App() {
         <Route path="quan-tri/noi-dung" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><NoiDung /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/giao-dien" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><GiaoDien /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/danh-muc" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><DanhMuc /></Suspense> : <AdminOnly />} />
+        <Route path="quan-tri/mau" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><MauChung /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/nhat-ky" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><NhatKy /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/lop" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminClasses /></Suspense> : <AdminOnly />} />
         <Route path="quan-tri/tai-khoan" element={user.role === 'admin' ? <Suspense fallback={<Loading />}><AdminUsers /></Suspense> : <AdminOnly />} />

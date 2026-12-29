@@ -113,8 +113,19 @@ for (const [k, list] of FIELDS) for (const n of list) FIELD_INDEX.set(n, k);
 const OPTION = /^[*✓✔☑]?\s*\(?([A-Ha-h])\s*[.)]\s*(.*)$/;
 const GROUP = /^(?:nhóm|ô|cột|hộp)\s+(.+?)\s*[:：]\s*(.*)$/i;
 const MARKS = /[✓✔☑]/g;
+/** Dòng chữ dài: các dòng sau nối tiếp vào cùng mục. */
+const LONG: ReadonlySet<string> = new Set<Field>(['passage', 'expl', 'hint', 'sample', 'criteria']);
+/** Các dạng có lựa chọn / thẻ ghi "A. …" hoặc "- …". */
+const LETTERED: ReadonlySet<TypedKind> = new Set<TypedKind>(['MCQ', 'MCQ_MULTIPLE', 'LISTEN_CHOOSE', 'POLL', 'ORDERING', 'MATCHING', 'TRUE_FALSE_MULTI']);
 
-interface Parsed {
+/** Danh sách thẻ: có dấu ; thì ngăn bằng ;. Không có thì bằng dấu phẩy ("3,5, 4,2": phẩy giữa hai chữ số là số thập phân). */
+export function splitCards(v: string): string[] {
+  const s = String(v ?? '');
+  const parts = s.includes(';') ? s.split(';') : (/,\s/.test(s) ? s.replace(/(\d),(?=\d)/g, '$1\u0001') : s).split(',');
+  return parts.map((x) => x.replace(/\u0001/g, ',').trim()).filter(Boolean);
+}
+
+export interface TypedScan {
   num: number | null;
   prompt: string[];
   kind: TypedKind | null;
@@ -125,10 +136,11 @@ interface Parsed {
   bullets: string[];
 }
 
-function scan(lines: string[]): Parsed {
-  const p: Parsed = { num: null, prompt: [], kind: null, kindRaw: '', fields: {}, options: [], groups: [], bullets: [] };
+/** Tách một khối câu thành đề, dạng, các mục, lựa chọn, nhóm (dùng cả ở chỗ xuất Word để soát tệp đọc lại được). */
+export function scanTyped(lines: string[]): TypedScan {
+  const p: TypedScan = { num: null, prompt: [], kind: null, kindRaw: '', fields: {}, options: [], groups: [], bullets: [] };
   let last: Field | 'prompt' | 'option' | null = 'prompt';
-  for (const raw of lines) {
+  for (const [li, raw] of lines.entries()) {
     const l = raw.trim();
     if (!l) {
       if (last === 'prompt' && p.prompt.length) last = null;
@@ -142,44 +154,50 @@ function scan(lines: string[]): Parsed {
       continue;
     }
     // "Hộp bánh dài 20 cm … khoảng:" ở ngay đầu câu là đề bài, không phải một nhóm để xếp thẻ
+    const long = !!last && LONG.has(last);
     const g = p.prompt.length || p.kind ? l.match(GROUP) : null;
-    if (g) {
-      p.groups.push({ label: g[1].trim(), items: g[2].split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean) });
+    if (g && !(long && p.kind && p.kind !== 'WORD_CLASSIFY' && p.kind !== 'DRAG_DROP')) {
+      p.groups.push({ label: g[1].trim(), items: splitCards(g[2]) });
       last = null;
       continue;
     }
     const f = l.match(/^([^:：]{1,40})[:：]\s*(.*)$/);
     const field = f ? FIELD_INDEX.get(fold(f[1])) : undefined;
-    if (f && field) {
+    // "Câu 3: Phép tính: 4 + 5 = ?" — ngay sau số câu là đề bài. "Đáp số: 25 cm" trong lời giải là một dòng của lời giải.
+    const isText = (li === 0 && !!field && !LONG.has(field) && field !== 'sentence' && field !== 'listen')
+      || (field === 'answer' && long && !!p.fields.answer && /^(?:đáp số|kết quả)/i.test(l));
+    if (f && field && !isText) {
       p.fields[field] = f[2].trim();
       last = field;
       continue;
     }
     const o = l.match(OPTION);
-    if (o && (p.kind || p.prompt.length)) {
+    // "a) …" trong lời giải (sau khi đã đủ lựa chọn, hoặc dạng không có lựa chọn) là một dòng của lời giải.
+    const inText = long && !!p.kind && (!LETTERED.has(p.kind) || (p.options.length >= 2 && o?.[1]?.toLowerCase() !== letterId(p.options.length)));
+    if (o && !inText && (p.kind || p.prompt.length)) {
       const marked = /^[*✓✔☑]/.test(l) || MARKS.test(o[2]) || /\s*\*\s*$/.test(o[2]);
       MARKS.lastIndex = 0;
       p.options.push({ text: o[2].replace(MARKS, '').replace(/\s*\*\s*$/, '').trim(), marked });
       last = 'option';
       continue;
     }
-    if (/^[-•+]\s+/.test(l) && p.kind) {
+    if (/^[-•+]\s+/.test(l) && p.kind && !long) {
       p.bullets.push(l.replace(/^[-•+]\s+/, '').trim());
       last = null;
       continue;
     }
     // dòng nối tiếp
     if (last === 'prompt' || (last === null && !p.kind && !p.options.length)) p.prompt.push(l.replace(MARKS, ''));
-    else if (last === 'passage' || last === 'expl' || last === 'hint' || last === 'sample' || last === 'criteria') p.fields[last] = `${p.fields[last] ?? ''}\n${l}`.trim();
+    else if (long) p.fields[last as Field] = `${p.fields[last as Field] ?? ''}\n${l}`.trim();
     else if (last === 'option' && p.options.length) p.options[p.options.length - 1].text += ` ${l}`;
     else p.prompt.push(l.replace(MARKS, ''));
   }
   return p;
 }
 
-const PAIR_SEP = /\s*(?:→|->|=>|\||=)\s*/;
+/** Mũi tên trước, rồi "|", cuối cùng mới tới "=" ("0,25 × 4 = → 1"). */
 function splitPair(cell: string): [string, string] | null {
-  const m = cell.match(PAIR_SEP);
+  const m = cell.match(/\s*(?:→|->|=>)\s*/) ?? cell.match(/\s*\|\s*/) ?? cell.match(/\s*=\s*/);
   if (!m || m.index === undefined) return null;
   const left = cell.slice(0, m.index).trim();
   const right = cell.slice(m.index + m[0].length).trim();
@@ -220,7 +238,7 @@ const num = (s: string): number | null => {
 /** Một khối câu có "Dạng:" → câu nháp. `fallbackAnswer`: đáp án lấy từ bảng đáp án cuối đề (nếu có). */
 export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: DraftSource, fallbackAnswer?: string): DraftItem {
   const raw = lines.join('\n').trim();
-  const p = scan(lines);
+  const p = scanTyped(lines);
   const notes: string[] = [];
   let review: string | undefined;
   const F = p.fields;
@@ -347,7 +365,7 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
         tokens.push({ id, text });
         placement[id] = `${gid}${gi + 1}`;
       }));
-      const extras = (F.extra ?? '').split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean);
+      const extras = splitCards(F.extra ?? '');
       if (kind === 'DRAG_DROP') {
         item = { ...base, type: 'DRAG_DROP', payload: { tokens, zones: groups.map((g, i) => ({ id: `z${i + 1}`, label: g.label })) }, key: { placement } };
         if (extras.length) notes.push('Dạng Kéo thả vào ô không dùng thẻ nhiễu — đã bỏ dòng "Thẻ nhiễu"');
@@ -368,7 +386,7 @@ export function parseTypedBlock(lines: string[], d0: ImportDefaults, source: Dra
       const keyBlanks = Object.fromEntries(b.parts.map((alts, i) => [`b${i + 1}`, alts]));
       let bank: Choice[] | undefined;
       if (F.bank !== undefined) {
-        const listed = F.bank.split(/\s*[,;]\s*/).map((x) => x.trim()).filter(Boolean);
+        const listed = splitCards(F.bank);
         const all = [...b.parts.map((a) => a[0]).filter(Boolean)];
         for (const w of listed) if (!all.some((x) => x.toLowerCase() === w.toLowerCase())) all.push(w);
         bank = all.map((text, i) => ({ id: `w${i + 1}`, text }));

@@ -3,7 +3,7 @@
  * Nguồn: learning_events 'answered' (máy chủ chấm) có assignment_id = lần giao. Mỗi câu lấy kết quả LẦN CUỐI
  * (điểm bài) và LẦN ĐẦU (đúng ngay lần đầu). "Xong" = đã trả lời đủ mọi câu của bài; "muộn" = xong sau hạn nộp.
  */
-import type { Assignment, LearningEvent, LessonInfo, Profile } from '@openedu/contracts';
+import type { Assignment, LearningEvent, LessonInfo, Profile, SchoolTerms } from '@openedu/contracts';
 
 /* ------------------------------ đợt báo cáo ------------------------------ */
 export type ReportPeriod = 'ngay' | 'tuan' | 'thang' | 'hoc-ki';
@@ -22,9 +22,10 @@ const fmt = (t: number) => { const p = vnParts(t); return `${String(p.d).padStar
 
 /**
  * Khoảng thời gian của một đợt chứa ngày `at` (giờ Việt Nam). Tuần: thứ Hai → Chủ nhật.
- * Học kì (theo năm học bắt đầu tháng 9): HK I 01/09 → 15/01, HK II 16/01 → 31/08.
+ * Học kì: theo ngày quản trị đặt cho từng năm học (`terms`); năm chưa đặt thì HK I từ 01/09, HK II từ 16/01.
+ * HK II kéo tới ngày bắt đầu HK I năm sau, nên kì nghỉ hè tính vào HK II.
  */
-export function periodRange(kind: ReportPeriod, at: Date): { from: string; to: string; label: string } {
+export function periodRange(kind: ReportPeriod, at: Date, terms?: SchoolTerms): { from: string; to: string; label: string } {
   const p = vnParts(at.getTime());
   let from: number; let to: number; let label: string;
   if (kind === 'ngay') {
@@ -38,9 +39,11 @@ export function periodRange(kind: ReportPeriod, at: Date): { from: string; to: s
     from = vnMidnight(p.y, p.m, 1); to = p.m === 12 ? vnMidnight(p.y + 1, 1, 1) : vnMidnight(p.y, p.m + 1, 1);
     label = `Tháng ${p.m}/${p.y}`;
   } else {
-    const sy = p.m >= 9 ? p.y : p.y - 1; // năm học sy–sy+1
-    const hk1From = vnMidnight(sy, 9, 1); const hk2From = vnMidnight(sy + 1, 1, 16); const end = vnMidnight(sy + 1, 9, 1);
     const t = at.getTime();
+    const own = (y: number, k: 'hk1' | 'hk2') => { const v = Date.parse(`${terms?.[`${y}-${y + 1}`]?.[k] ?? ''}T00:00:00+07:00`); return Number.isNaN(v) ? null : v; };
+    const start = (y: number) => own(y, 'hk1') ?? vnMidnight(y, 9, 1);
+    const sy = t >= start(p.y) ? p.y : p.y - 1; // năm học sy–sy+1
+    const hk1From = start(sy); const hk2From = own(sy, 'hk2') ?? vnMidnight(sy + 1, 1, 16); const end = start(sy + 1);
     if (t < hk2From) { from = hk1From; to = hk2From; label = `Học kì I năm học ${sy}–${sy + 1}`; }
     else { from = hk2From; to = end; label = `Học kì II năm học ${sy}–${sy + 1}`; }
   }

@@ -17,7 +17,7 @@ Danh mục có sẵn trong mã (kĩ năng, môn học, câu mẫu…) là **bả
 | **Hành vi thi đua** | ✓ | ✓ | **Mới** | Điểm đã ghi giữ nguyên (nhật kí ghi “hành vi đã xoá”) |
 | **Huy hiệu của thầy/cô** | ✓ | — | **Mới: thu hồi** | GV lớp / người tặng / quản trị |
 | **Danh mục kĩ năng** | **Mới** | **Mới** | **Mới** | Trang “Danh mục kĩ năng” (`/ki-nang`): thêm, sửa chữ, ẩn/hiện, khôi phục gốc, xoá kĩ năng tự thêm |
-| **Môn học** | — | **Mới (quản trị)** | **Mới: ẩn/hiện** | Quản trị → Năm học & kì: đổi tên (vd “Khác” → “Giáo dục địa phương”), tên ngắn, ẩn môn |
+| **Môn học** | ✓ (SQL 52) | **Mới (quản trị)** | **Mới: ẩn/hiện** | Quản trị → Cài đặt trường: đổi tên, tên ngắn, ẩn môn; thêm môn riêng của trường, chưa dùng thì xoá được |
 | **Mẫu nhận xét khi tự chấm** | **Mới** | **Mới** | **Mới** | Theo mức T/H/C, cho HS và phụ huynh; riêng từng GV; bấm để chèn |
 | **Câu trả lời nhanh (trò chuyện nhóm)** | **Mới** | **Mới** | **Mới** | Đặt cho từng phòng trong hộp sửa phòng |
 | Phòng thảo luận, từ cần lọc, trang học, ứng dụng kết nối, điểm danh, TT27 | ✓ | ✓ | ✓ | Đã có |

@@ -1,11 +1,11 @@
 /**
  * Ngân hàng nhận xét của thầy/cô — câu mẫu theo mức T / H / C, cho học sinh và cho phụ huynh.
- * Mặc định từ LEVEL_DEFAULT_FEEDBACK; thầy/cô thêm / sửa / xoá / đưa lên đầu (câu đầu tiên là câu mặc định khi để trống).
+ * Mặc định theo câu quản trị đặt cho cả trường (Site.comments), chưa đặt thì LEVEL_DEFAULT_FEEDBACK; thầy/cô thêm / sửa / xoá / đưa lên đầu (câu đầu tiên là câu mặc định khi để trống).
  * Lưu theo tài khoản (cài đặt cá nhân, đồng bộ giữa các máy khi đã chạy SQL 18).
  */
 import { useState } from 'react';
 import { TT27_LEVEL_LABEL, type Tt27Level } from '@openedu/contracts';
-import { LEVEL_DEFAULT_FEEDBACK, usePref } from '@openedu/data';
+import { LEVEL_DEFAULT_FEEDBACK, usePref, useSite } from '@openedu/data';
 import { Btn, Dialog, ErrorNote, Seg } from '../components/common';
 
 export type BankSide = 'student' | 'parent';
@@ -18,8 +18,8 @@ export const DEFAULT_BANK: CommentBank = {
   C: { student: [LEVEL_DEFAULT_FEEDBACK.C.student], parent: [LEVEL_DEFAULT_FEEDBACK.C.parent] },
 };
 
-function clean(v: unknown): CommentBank {
-  const out: CommentBank = JSON.parse(JSON.stringify(DEFAULT_BANK)) as CommentBank;
+function clean(v: unknown, base: CommentBank): CommentBank {
+  const out: CommentBank = JSON.parse(JSON.stringify(base)) as CommentBank;
   if (!v || typeof v !== 'object') return out;
   const o = v as Record<string, Record<string, unknown>>;
   for (const l of LEVELS) for (const side of ['student', 'parent'] as BankSide[]) {
@@ -33,9 +33,12 @@ export const COMMENT_BANK_KEY = 'nhan-xet.muc';
 
 export function useCommentBank(userId: string) {
   const pref = usePref<CommentBank>(userId, COMMENT_BANK_KEY);
-  const bank = clean(pref.value);
+  const base = useSite().comments ?? DEFAULT_BANK;
+  const bank = clean(pref.value, base);
   return {
     bank,
+    /** Câu của trường (hoặc câu gốc), để "Về câu mẫu ban đầu". */
+    base,
     /** Câu mặc định (câu đầu) của mức, dùng khi thầy/cô để trống. */
     first: (l: Tt27Level, side: BankSide) => bank[l][side][0] ?? LEVEL_DEFAULT_FEEDBACK[l][side],
     save: (b: CommentBank | null) => pref.set(b),
@@ -89,7 +92,7 @@ export function CommentBankDialog({ userId, onClose, initialLevel = 'T' }: { use
   };
   return (
     <Dialog open wide title="Mẫu nhận xét của tôi" onClose={onClose} footer={<>
-      <Btn kind="ghost" onClick={() => setBank(JSON.parse(JSON.stringify(DEFAULT_BANK)) as CommentBank)}>Về câu mẫu ban đầu</Btn>
+      <Btn kind="ghost" onClick={() => setBank(JSON.parse(JSON.stringify(cb.base)) as CommentBank)}>Về câu mẫu ban đầu</Btn>
       <span className="tc-ebar__spacer" />
       <Btn onClick={onClose}>Hủy</Btn>
       <Btn kind="primary" onClick={submit} data-testid="bank-save">Lưu</Btn>

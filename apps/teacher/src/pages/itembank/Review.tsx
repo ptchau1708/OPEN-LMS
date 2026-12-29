@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cleanEvidence, hintLeak, itemSkill, PASSAGE_GENRE_LABEL, TEXT_STRUCTURE_LABEL, passageError, passageWords, qpackError, quoteBlock, READING_SKILL_LABEL, type Grade, type Item, type ItemBase, type Passage, type PassageEvidence, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
-import { qpackResolveTopics, useDataSource, useItems, useSavePassage, useSaveQPack, withTermTag, type Term } from '@openedu/data';
+import { qpackResolveTopics, useCurrentUser, useDataSource, useItems, useQPacks, useSavePassage, useSaveQPack, withTermTag, type Term } from '@openedu/data';
 import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
 import { ItemPreview, ItemStudio, TypeBadge } from '../../components/items';
@@ -31,10 +31,11 @@ const AI_ANSWER_TAG = 'dap-an-ai';
 const SOURCE_TEXT: Record<string, string> = { text: 'văn bản dán', xlsx: 'tệp Excel', docx: 'tệp Word', ai: 'AI', manual: 'gõ nhanh' };
 
 /** Khoá gói của một câu (tên gói ghi trong tệp); null = câu không thuộc gói nào trong tệp. */
-const groupKey = (d: Draft): string | null => (d.pack?.title ? d.pack.title.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim() : null);
+const groupKey = (d: Draft): string | null => (d.pack?.title ? titleKey(d.pack.title) : null);
 
 /** Gói ghi trong tệp (dòng "Tên gói:" / cột Tên gói): mỗi gói một bản nháp sửa được. */
-interface FileGroup { key: string; on: boolean; open: boolean; draft: PackDraft; unknown: string[]; saved?: QPack }
+interface FileGroup { key: string; on: boolean; open: boolean; draft: PackDraft; unknown: string[]; saved?: QPack; /** Tệp có ghi mạch cho gói. */ topicsGiven: boolean; /** Trùng tên gói đã có mà vẫn muốn tạo gói mới. */ fresh?: boolean }
+const titleKey = (t: string): string => t.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 function initGroups(drafts: Draft[]): FileGroup[] {
   const by = new Map<string, Draft[]>();
@@ -46,7 +47,7 @@ function initGroups(drafts: Draft[]): FileGroup[] {
     const base = packDraftFor(ds.map((d) => d.item));
     const res = qpackResolveTopics([...new Set(ds.flatMap((d) => d.pack?.topics ?? []))], base.subject, base.grade);
     const draft: PackDraft = { ...base, title: ds[0]!.pack!.title, topics: res.topics.length ? res.topics : base.topics.length ? base.topics : readingTopics(ds, base) };
-    return { key, on: true, open: false, draft, unknown: res.unknown };
+    return { key, on: true, open: false, draft, unknown: res.unknown, topicsGiven: res.topics.length > 0 };
   });
 }
 
@@ -58,7 +59,8 @@ function initLoose(drafts: Draft[]): { on: boolean; draft: PackDraft; unknown: s
   const res = raw.length ? qpackResolveTopics(raw, draft.subject, draft.grade) : { topics: [], unknown: [] };
   const sameSet = loose.length > 1 && new Set(loose.map((d) => `${d.item.subject}:${d.item.grade}`)).size === 1;
   const topics = res.topics.length ? res.topics : draft.topics.length ? draft.topics : readingTopics(loose, draft);
-  return { on: raw.length > 0 || sameSet, draft: { ...draft, topics }, unknown: res.unknown };
+  // Tệp xuất ra rồi tải lên lại để cập nhật câu cũ: không tự gom thành gói mới.
+  return { on: raw.length > 0 || (sameSet && !loose.every((d) => d.updatesExisting)), draft: { ...draft, topics }, unknown: res.unknown };
 }
 
 /** Gói có câu đọc hiểu mà chưa có mạch → mạch "Đọc" (nếu môn / lớp có mạch này). */
@@ -97,6 +99,10 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
   const patchGroup = (key: string, fn: (g: FileGroup) => FileGroup): void => setGroups((gs) => gs.map((g) => (g.key === key ? fn(g) : g)));
   const qc = useQueryClient();
   const bank = useItems();
+  const me = useCurrentUser().data;
+  const packList = useQPacks().data;
+  /** Gói của thầy/cô đã có cùng tên, môn, lớp: mặc định thêm câu vào gói đó, không tạo gói trùng. */
+  const sameGroup = (g: FileGroup): QPack | undefined => packList?.find((p) => titleKey(p.title) === titleKey(g.draft.title) && p.subject === g.draft.subject && p.grade === g.draft.grade && !!me && p.createdBy === me.id);
   const [rows, setRows] = useState<Row[]>(() => drafts.map((d) => ({ d, selected: true })));
   const [focus, setFocus] = useState<string | null>(drafts[0]?.rowId ?? null);
   const [skipDup, setSkipDup] = useState(true);
@@ -248,7 +254,10 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
       packDone();
     }
     for (const g of groupsOn) {
-      const p = await put(g.saved, g.draft, idsOf(groupRows(g.key)));
+      const old = g.saved ?? (g.fresh ? undefined : sameGroup(g));
+      const ids = idsOf(groupRows(g.key));
+      const p = await put(old, old && !g.saved ? { ...g.draft, topics: g.topicsGiven || g.open || !old.topics.length ? g.draft.topics : old.topics, note: g.draft.note || (old.note ?? '') } : g.draft,
+        old && ids.length ? [...new Set([...old.itemIds, ...ids])].slice(0, 100) : ids);
       if (p) patchGroup(g.key, (x) => ({ ...x, saved: p }));
       packDone();
     }
@@ -324,6 +333,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
                   {liveGroups.map((g) => {
                     const n = groupRows(g.key).length;
                     const err = g.on ? qpackError({ ...g.draft, itemIds: ['x'] }) : null;
+                    const same = g.on && !g.saved ? sameGroup(g) : undefined;
                     return (
                       <li key={g.key} className={cx('tc-qb-group', g.on && 'is-on', err && 'is-bad')} data-testid="qb-group">
                         <div className="tc-qb-group__head">
@@ -335,6 +345,9 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
                           {g.saved && onAssignPack ? <Btn size="sm" icon="check" onClick={() => onAssignPack(g.saved!)}>Giao gói này</Btn> : null}
                           <Btn size="sm" kind="ghost" icon="pencil" aria-expanded={g.open} onClick={() => patchGroup(g.key, (x) => ({ ...x, open: !x.open }))} data-testid="qb-group-edit">Sửa tên, mạch</Btn>
                         </div>
+                        {same ? (
+                          <label className="tc-switch tc-small" data-testid="qb-group-same"><input type="checkbox" checked={!g.fresh} onChange={(e) => patchGroup(g.key, (x) => ({ ...x, fresh: !e.target.checked }))} /> Thầy/cô đã có gói này ({same.itemIds.length} câu): cập nhật gói đó, không tạo gói trùng tên</label>
+                        ) : null}
                         {g.unknown.length ? <p className="tc-small tc-warn">Mạch không có trong danh mục {g.draft.subject ? `môn, lớp ${g.draft.grade}` : ''}: {g.unknown.join('; ')} — chọn lại ở “Sửa tên, mạch”.</p> : null}
                         {g.open || err ? <PackFields value={g.draft} onChange={(v) => patchGroup(g.key, (x) => ({ ...x, draft: v }))} items={groupRows(g.key).map((r) => r.d.item)} idPrefix={`qb-group-${liveGroups.indexOf(g)}`} /> : null}
                       </li>

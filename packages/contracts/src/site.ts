@@ -83,6 +83,13 @@ export interface SiteBadgeRow { id: string; title: string; hint: string; min: nu
 
 export interface SiteRankRow { id: RankId; stars: number }
 
+/** Hành vi thi đua chung: lớp chưa tự sửa danh sách riêng thì dùng danh sách này. */
+export interface SiteBehavior { id: string; label: string; points: number; icon: string; kind: 'positive' | 'needs-work' }
+/** Mẫu tin gửi phụ huynh. `one`: mẫu gửi riêng từng gia đình; `ack`: nhờ phụ huynh bấm xác nhận. */
+export interface SiteParentTpl { id: string; label: string; title: string; body: string; ack?: boolean; one?: boolean }
+/** Câu nhận xét khi chấm bài, theo mức. Câu đầu của mỗi ô là câu dùng khi thầy/cô để trống. */
+export type SiteComments = Record<'T' | 'H' | 'C', { student: string[]; parent: string[] }>;
+
 export interface Site {
   brand?: SiteBrand;
   banners?: SiteBanner[];
@@ -94,10 +101,15 @@ export interface Site {
   badges?: SiteBadgeRow[];
   /** Mốc sao của các hạng linh vật (SQL 48). */
   ranks?: SiteRankRow[];
+  /** Mẫu dùng chung của trường (SQL 52). Học sinh, phụ huynh chỉ nhận `behaviors`. */
+  behaviors?: SiteBehavior[];
+  parentTpl?: SiteParentTpl[];
+  comments?: SiteComments;
 }
 export type SiteKey = keyof Site;
 export const SITE_KEY_LABEL: Record<SiteKey, string> = {
   brand: 'Tên, logo, màu', banners: 'Bảng tin', menuGv: 'Thực đơn giáo viên', menuHs: 'Trang nhà học sinh', words: 'Sửa chữ', shop: 'Cửa hàng', badges: 'Huy hiệu', ranks: 'Hạng linh vật',
+  behaviors: 'Hành vi thi đua', parentTpl: 'Mẫu tin phụ huynh', comments: 'Câu nhận xét',
 };
 
 /** Biểu tượng chọn được cho mục tự thêm (có trong bộ biểu tượng của app). */

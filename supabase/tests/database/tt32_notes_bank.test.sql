@@ -20,8 +20,8 @@ select lives_ok($$ insert into v2.lessons (id, title, subject, grade, owner_id) 
 select throws_ok($$ insert into v2.lessons (id, title, subject, grade, owner_id) values ('nb-x', 'Lạ', 'vat-li', 4, '000000ea-0000-0000-0000-000000000001') $$, '23514', null, 'môn lạ vẫn bị chặn');
 select lives_ok($$ select v2._upsert_item('{"id":"nb-it","type":"SHORT_ANSWER","grade":3,"subject":"tieng-dan-toc","prompt":{"text":"?"},"payload":{},"key":{"accepted":["x"]}}'::jsonb,
   '000000ea-0000-0000-0000-000000000001', '000000ea-0000-0000-0000-000000000001', true) $$, 'lưu câu hỏi môn Tiếng dân tộc');
-select ok(position('tieng-dan-toc' in pg_get_functiondef('v2.save_skill(jsonb)'::regprocedure)) > 0, 'save_skill nhận môn mới');
-select ok(position('tieng-dan-toc' in pg_get_functiondef('v2.admin_save_settings(jsonb)'::regprocedure)) > 0, 'cài đặt môn học nhận môn mới');
+select ok(v2.subject_ok('tieng-dan-toc') and position('subject_ok' in pg_get_functiondef('v2.save_skill(jsonb)'::regprocedure)) > 0, 'save_skill nhận môn mới');
+select ok(position('subject_ok' in pg_get_functiondef('v2.admin_save_settings(jsonb)'::regprocedure)) > 0, 'cài đặt môn học nhận môn mới');
 select is((select count(*)::int from v2.skills where subject = 'tieng-dan-toc'), 20, 'có 20 kĩ năng Tiếng dân tộc');
 
 -- 2) Ngân hàng nhận xét

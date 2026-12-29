@@ -1,5 +1,5 @@
 /**
- * Điều hướng app giáo viên: mục hay dùng ghim ở đầu, các mục khác gom theo nhóm mở / đóng được (NAV_GROUPS).
+ * Điều hướng app giáo viên: mục hay dùng ghim ở đầu; bấm một nhóm (NAV_GROUPS) thì mở bảng các mục của nhóm.
  * Mỗi mục có một màu riêng — dùng cho ô biểu tượng trên thanh bên và ô biểu tượng ở đầu trang.
  * Dùng chung cho thanh bên, đầu trang (PageHead) và ô tìm nhanh (Ctrl+K).
  */
@@ -9,6 +9,8 @@ import type { IconName } from '@openedu/ui';
 export interface NavItem {
   to: string;
   label: string;
+  /** Một dòng ngắn: mục này để làm gì (bảng của nhóm trên thanh bên). */
+  desc?: string;
   icon: IconName;
   /** Màu riêng của mục (hex). */
   color: string;
@@ -38,60 +40,63 @@ export const C = {
 
 export type NavGroupId = 'day' | 'giao' | 'lop' | 'vui' | 'bao-cao' | 'quan-tri';
 /** Nhóm trên thanh bên, theo thứ tự hiện. */
-export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
-  { id: 'day', label: 'Dạy học' },
-  { id: 'giao', label: 'Giao và chấm' },
-  { id: 'lop', label: 'Lớp và học sinh' },
-  { id: 'vui', label: 'Thi đua, đấu trường' },
-  { id: 'bao-cao', label: 'Báo cáo, dữ liệu' },
-  { id: 'quan-tri', label: 'Quản trị' },
+export const NAV_GROUPS: { id: NavGroupId; label: string; icon: IconName }[] = [
+  { id: 'day', label: 'Dạy học', icon: 'board' },
+  { id: 'giao', label: 'Giao và chấm', icon: 'clip' },
+  { id: 'lop', label: 'Lớp và học sinh', icon: 'team' },
+  { id: 'vui', label: 'Thi đua, đấu trường', icon: 'trophy' },
+  { id: 'bao-cao', label: 'Báo cáo, dữ liệu', icon: 'chart' },
+  { id: 'quan-tri', label: 'Quản trị', icon: 'shield' },
 ];
+/** Biểu tượng của nhóm; nhóm quản trị tự thêm dùng chung một hình. */
+export const groupIcon = (id: string): IconName => NAV_GROUPS.find((g) => g.id === id)?.icon ?? 'grid';
 /** Mục ghim sẵn ở đầu thanh bên; mỗi người đổi được (lưu trên máy). */
 export const DEFAULT_PINS = ['/giao-bai', '/cham-bai', '/diem-danh', '/phu-huynh', '/truc-tiep'];
 export const MAX_PINS = 8;
 
 export const NAV: NavItem[] = [
-  { to: '/', label: 'Tổng quan', icon: 'home', color: C.sky, end: true, keywords: 'trang chu viec hom nay dashboard' },
-  { group: 'day', to: '/bai-giang', feature: 'bai-giang', label: 'Bài giảng', icon: 'book', color: C.indigo, match: /^\/bai-giang/, keywords: 'soan bai slide' },
-  { group: 'day', to: '/ngan-hang', feature: 'ngan-hang', label: 'Ngân hàng câu hỏi', icon: 'puzzle', color: C.violet, keywords: 'cau hoi de item' },
-  { group: 'day', to: '/doc-hieu', feature: 'doc-hieu', label: 'Đọc hiểu', icon: 'scroll', color: C.orange, keywords: 'doc hieu bai doc tieng viet van ban tho' },
-  { group: 'day', to: '/truc-tiep', feature: 'truc-tiep', label: 'Trực tiếp', icon: 'tv', color: C.red, match: /^\/truc-tiep/, keywords: 'lop truc tiep tv trinh chieu' },
-  { group: 'day', to: '/on-thi', feature: 'on-thi', label: 'Ôn thi', icon: 'scroll', color: C.amber, match: /^\/on-thi/, keywords: 'on thi trang nguyen vioedu violympic luyen thi de word' },
-  { group: 'day', to: '/trang-hoc', feature: 'trang-hoc', label: 'Trang học', icon: 'puzzle', color: C.indigo, keywords: 'trang noi dung nhung web' },
-  { group: 'day', to: '/ung-dung-cua-toi', feature: 'ung-dung-rieng', label: 'Ứng dụng của tôi', icon: 'puzzle', color: C.violet, teacher: true, keywords: 'them app rieng lti ung dung ngoai ket noi' },
-  { group: 'day', to: '/thao-luan', feature: 'thao-luan', label: 'Thảo luận', icon: 'team', color: C.cyan, match: /^\/thao-luan/, keywords: 'thao luan tro chuyen y kien' },
-  { group: 'day', to: '/ki-nang', label: 'Danh mục kĩ năng', icon: 'puzzle', color: C.violet, keywords: 'ky nang chuong trinh' },
-  { group: 'giao', to: '/giao-bai', label: 'Giao bài', icon: 'check', color: C.green, keywords: 'bai tap ve nha han nop' },
-  { group: 'giao', to: '/bao-cao-bai-giao', label: 'Báo cáo bài giao', icon: 'map', color: C.teal, keywords: 'tien do bai giao' },
-  { group: 'giao', to: '/de-kiem-tra', feature: 'de-kiem-tra', label: 'Đề kiểm tra', icon: 'check', color: C.red, match: /^\/de-kiem-tra/, keywords: 'kiem tra ma tran ra de' },
-  { group: 'giao', to: '/bai-viet', feature: 'bai-viet', label: 'Bài viết', icon: 'pencil', color: C.orange, match: /^\/bai-viet/, keywords: 'tap lam van viet doan' },
-  { group: 'giao', to: '/cham-bai', label: 'Chấm bài', icon: 'eye', color: C.amber, match: /^\/cham-bai/, badge: 'review', keywords: 'duyet bai cham ai' },
-  { group: 'giao', to: '/nop-bai', feature: 'nop-bai', label: 'Hộp nộp bài', icon: 'image', color: C.cyan, match: /^\/nop-bai/, keywords: 'nop bai hop nop bai anh pdf mp3 am thanh ghi am google drive thu bai tim bai' },
-  { group: 'giao', to: '/bai-nop', label: 'Bài nộp & lưu trữ', icon: 'upload', color: C.slate, match: /^\/bai-nop/, keywords: 'tai bai lam ca lop xoa bai nop bang cham dung luong luu tru zip' },
-  { group: 'giao', to: '/rubric', label: 'Tiêu chí chấm', icon: 'settings', color: C.slate, keywords: 'rubric thang diem' },
-  { group: 'lop', to: '/lop', label: 'Lớp học', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so so do lop cho ngoi ban ghe' },
-  { group: 'lop', to: '/hoc-sinh', label: 'Hồ sơ học sinh', icon: 'user', color: C.cyan, match: /^\/hoc-sinh/, keywords: 'ho so hoc sinh' },
-  { group: 'lop', to: '/phan-quyen', label: 'Phân quyền', icon: 'lock', color: C.slate, keywords: 'phan quyen chan an tat mo khoa chuc nang ung dung cho hoc sinh giao vien duoc phep' },
-  { group: 'lop', to: '/phu-huynh', feature: 'phu-huynh', label: 'Phụ huynh', icon: 'parent', color: C.pink, match: /^\/phu-huynh/, badge: 'parents', keywords: 'phu huynh tin nhan thong bao lien ket' },
-  { group: 'lop', to: '/diem-danh', feature: 'diem-danh', label: 'Điểm danh', icon: 'clock', color: C.teal, badge: 'attendance', keywords: 'chuyen can vang' },
-  { group: 'lop', to: '/tt27', feature: 'tt27', label: 'Nhận xét TT27', icon: 'passport', color: C.green, keywords: 'thong tu 27 danh gia nhan xet hoc ba' },
-  { group: 'lop', to: '/kien-thuc', label: 'Kiến thức', icon: 'map', color: C.teal, match: /^\/(kien-thuc|lop\/[^/]+\/ban-do-kien-thuc)/, keywords: 'ban do kien thuc thanh thao lo hong' },
-  { group: 'vui', to: '/thi-dua', feature: 'thi-dua', label: 'Thi đua', icon: 'trophy', color: C.amber, match: /^\/thi-dua/, keywords: 'khen nhac nho diem thi dua' },
-  { group: 'vui', to: '/dau-truong', feature: 'dau-truong', label: 'Đấu trường', icon: 'trophy', color: C.orange, match: /^\/dau-truong/, keywords: 'giai dau leo thap doi khang' },
-  { group: 'vui', to: '/vuon-lop', feature: 'vuon-lop', label: 'Vườn lớp & huy hiệu', icon: 'star', color: C.lime, keywords: 'huy hieu sao vuon' },
-  { group: 'bao-cao', to: '/bao-cao', feature: 'bao-cao', label: 'Báo cáo', icon: 'map', color: C.sky, match: /^\/bao-cao(?!-bai-giao)/, keywords: 'bao cao truong khoi' },
-  { group: 'bao-cao', to: '/xuat-nhap', feature: 'xuat-nhap', label: 'Xuất / nhập dữ liệu', icon: 'upload', color: C.slate, keywords: 'excel vnedu classroom xuat nhap' },
-  { group: 'quan-tri', to: '/quan-tri', label: 'Bảng quản trị', icon: 'home', color: C.sky, end: true, admin: true, keywords: 'quan tri admin bang dieu khien control tong quan toan quyen' },
-  { group: 'quan-tri', to: '/quan-tri/noi-dung', label: 'Nội dung toàn trường', icon: 'book', color: C.indigo, admin: true, keywords: 'quan tri sua xoa bai giang cau hoi goi bai giao de cua moi giao vien' },
-  { group: 'quan-tri', to: '/quan-tri/giao-dien', label: 'Giao diện', icon: 'image', color: C.pink, admin: true, keywords: 'quan tri ten logo mau thuong hieu bang tin thuc don menu sua chu trang nha' },
-  { group: 'quan-tri', to: '/quan-tri/danh-muc', label: 'Cửa hàng, huy hiệu', icon: 'gift', color: C.amber, admin: true, keywords: 'quan tri gia xu mon do huy hieu moc danh muc' },
-  { group: 'quan-tri', to: '/quan-tri/nhat-ky', label: 'Nhật ký, thùng rác', icon: 'clock', color: C.teal, admin: true, keywords: 'quan tri lich su hoan tac khoi phuc thung rac loi app' },
-  { group: 'quan-tri', to: '/quan-tri/duyet-tai-khoan', label: 'Duyệt tài khoản', icon: 'check', color: C.green, admin: true, badge: 'signups', keywords: 'quan tri duyet dang ky nguoi moi cho duyet' },
-  { group: 'quan-tri', to: '/quan-tri/lop', label: 'Quản lí lớp', icon: 'team', color: C.indigo, admin: true, keywords: 'quan tri tao lop' },
-  { group: 'quan-tri', to: '/quan-tri/tai-khoan', label: 'Tài khoản', icon: 'user', color: C.indigo, admin: true, keywords: 'quan tri tai khoan mat khau' },
-  { group: 'quan-tri', to: '/quan-tri/luu-tru', label: 'Lưu trữ', icon: 'map', color: C.slate, admin: true, keywords: 'quan tri luu tru dung luong anh bai nop' },
-  { group: 'quan-tri', to: '/quan-tri/cai-dat', label: 'Năm học & kì', icon: 'settings', color: C.slate, admin: true, keywords: 'nam hoc hoc ki' },
-  { group: 'quan-tri', to: '/quan-tri/ung-dung', label: 'Ứng dụng kết nối', icon: 'puzzle', color: C.violet, admin: true, keywords: 'lti ung dung ngoai' },
+  { to: '/', label: 'Tổng quan', desc: 'Việc hôm nay, số liệu của lớp', icon: 'home', color: C.sky, end: true, keywords: 'trang chu viec hom nay dashboard' },
+  { group: 'day', to: '/bai-giang', feature: 'bai-giang', label: 'Bài giảng', desc: 'Soạn bài, trò chơi, hoạt động', icon: 'book', color: C.indigo, match: /^\/bai-giang/, keywords: 'soan bai slide' },
+  { group: 'day', to: '/ngan-hang', feature: 'ngan-hang', label: 'Ngân hàng câu hỏi', desc: 'Câu hỏi, gói câu hỏi, chia sẻ', icon: 'layers', color: C.violet, keywords: 'cau hoi de item' },
+  { group: 'day', to: '/doc-hieu', feature: 'doc-hieu', label: 'Đọc hiểu', desc: 'Bài đọc kèm câu hỏi Tiếng Việt', icon: 'scroll', color: C.orange, keywords: 'doc hieu bai doc tieng viet van ban tho' },
+  { group: 'day', to: '/truc-tiep', feature: 'truc-tiep', label: 'Trực tiếp', desc: 'Dạy trên TV, cả lớp cùng trả lời', icon: 'tv', color: C.red, match: /^\/truc-tiep/, keywords: 'lop truc tiep tv trinh chieu' },
+  { group: 'day', to: '/on-thi', feature: 'on-thi', label: 'Ôn thi', desc: 'Luyện kiểu Trạng Nguyên, VioEdu', icon: 'target', color: C.amber, match: /^\/on-thi/, keywords: 'on thi trang nguyen vioedu violympic luyen thi de word' },
+  { group: 'day', to: '/trang-hoc', feature: 'trang-hoc', label: 'Trang học', desc: 'Trang nội dung riêng cho lớp', icon: 'page', color: C.indigo, keywords: 'trang noi dung nhung web' },
+  { group: 'day', to: '/ung-dung-cua-toi', feature: 'ung-dung-rieng', label: 'Ứng dụng của tôi', desc: 'Thêm ứng dụng ngoài cho lớp', icon: 'puzzle', color: C.violet, teacher: true, keywords: 'them app rieng lti ung dung ngoai ket noi' },
+  { group: 'day', to: '/thao-luan', feature: 'thao-luan', label: 'Thảo luận', desc: 'Hỏi đáp, nêu ý kiến cùng lớp', icon: 'chat', color: C.cyan, match: /^\/thao-luan/, keywords: 'thao luan tro chuyen y kien' },
+  { group: 'day', to: '/ki-nang', label: 'Danh mục kĩ năng', desc: 'Yêu cầu cần đạt của từng môn', icon: 'list', color: C.violet, keywords: 'ky nang chuong trinh' },
+  { group: 'giao', to: '/giao-bai', label: 'Giao bài', desc: 'Giao cho cả lớp hoặc từng em', icon: 'check', color: C.green, keywords: 'bai tap ve nha han nop' },
+  { group: 'giao', to: '/bao-cao-bai-giao', label: 'Báo cáo bài giao', desc: 'Ai xong, ai chưa, câu nào sai nhiều', icon: 'chart', color: C.teal, keywords: 'tien do bai giao' },
+  { group: 'giao', to: '/de-kiem-tra', feature: 'de-kiem-tra', label: 'Đề kiểm tra', desc: 'Ma trận, ra đề, in, làm trên máy', icon: 'file', color: C.red, match: /^\/de-kiem-tra/, keywords: 'kiem tra ma tran ra de' },
+  { group: 'giao', to: '/bai-viet', feature: 'bai-viet', label: 'Bài viết', desc: 'Giao đề viết, học sinh gửi bài', icon: 'pencil', color: C.orange, match: /^\/bai-viet/, keywords: 'tap lam van viet doan' },
+  { group: 'giao', to: '/cham-bai', label: 'Chấm bài', desc: 'Chấm bài viết, câu tự luận', icon: 'eye', color: C.amber, match: /^\/cham-bai/, badge: 'review', keywords: 'duyet bai cham ai' },
+  { group: 'giao', to: '/nop-bai', feature: 'nop-bai', label: 'Hộp nộp bài', desc: 'Thu ảnh, PDF, ghi âm của học sinh', icon: 'inbox', color: C.cyan, match: /^\/nop-bai/, keywords: 'nop bai hop nop bai anh pdf mp3 am thanh ghi am google drive thu bai tim bai' },
+  { group: 'giao', to: '/bai-nop', label: 'Bài nộp & lưu trữ', desc: 'Tải về, dọn bài làm cũ', icon: 'folder', color: C.slate, match: /^\/bai-nop/, keywords: 'tai bai lam ca lop xoa bai nop bang cham dung luong luu tru zip' },
+  { group: 'giao', to: '/rubric', label: 'Tiêu chí chấm', desc: 'Thang điểm để chấm bài viết', icon: 'clip', color: C.slate, keywords: 'rubric thang diem' },
+  { group: 'lop', to: '/lop', label: 'Lớp học', desc: 'Danh sách, tổ, sơ đồ chỗ ngồi', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so so do lop cho ngoi ban ghe' },
+  { group: 'lop', to: '/hoc-sinh', label: 'Hồ sơ học sinh', desc: 'Kết quả và tiến bộ của từng em', icon: 'user', color: C.cyan, match: /^\/hoc-sinh/, keywords: 'ho so hoc sinh' },
+  { group: 'lop', to: '/phan-quyen', label: 'Phân quyền', desc: 'Mở, tắt chức năng cho học sinh', icon: 'lock', color: C.slate, keywords: 'phan quyen chan an tat mo khoa chuc nang ung dung cho hoc sinh giao vien duoc phep' },
+  { group: 'lop', to: '/phu-huynh', feature: 'phu-huynh', label: 'Phụ huynh', desc: 'Nhắn tin, gửi thông báo', icon: 'parent', color: C.pink, match: /^\/phu-huynh/, badge: 'parents', keywords: 'phu huynh tin nhan thong bao lien ket' },
+  { group: 'lop', to: '/diem-danh', feature: 'diem-danh', label: 'Điểm danh', desc: 'Có mặt, vắng, đi muộn', icon: 'clock', color: C.teal, badge: 'attendance', keywords: 'chuyen can vang' },
+  { group: 'lop', to: '/tt27', feature: 'tt27', label: 'Nhận xét TT27', desc: 'Viết nhận xét theo Thông tư 27', icon: 'passport', color: C.green, keywords: 'thong tu 27 danh gia nhan xet hoc ba' },
+  { group: 'lop', to: '/kien-thuc', label: 'Kiến thức', desc: 'Lớp vững phần nào, hổng phần nào', icon: 'map', color: C.teal, match: /^\/(kien-thuc|lop\/[^/]+\/ban-do-kien-thuc)/, keywords: 'ban do kien thuc thanh thao lo hong' },
+  { group: 'vui', to: '/thi-dua', feature: 'thi-dua', label: 'Thi đua', desc: 'Khen, nhắc nhở, điểm từng tổ', icon: 'trophy', color: C.amber, match: /^\/thi-dua/, keywords: 'khen nhac nho diem thi dua' },
+  { group: 'vui', to: '/dau-truong', feature: 'dau-truong', label: 'Đấu trường', desc: 'Giải đấu giữa các em, các lớp', icon: 'bolt', color: C.orange, match: /^\/dau-truong/, keywords: 'giai dau leo thap doi khang' },
+  { group: 'vui', to: '/vuon-lop', feature: 'vuon-lop', label: 'Vườn lớp & huy hiệu', desc: 'Cây của lớp lớn theo số sao', icon: 'sprout', color: C.lime, keywords: 'huy hieu sao vuon' },
+  { group: 'bao-cao', to: '/bao-cao', feature: 'bao-cao', label: 'Báo cáo', desc: 'Kết quả theo lớp, khối, cả trường', icon: 'chart', color: C.sky, match: /^\/bao-cao(?!-bai-giao)/, keywords: 'bao cao truong khoi' },
+  { group: 'bao-cao', to: '/xuat-nhap', feature: 'xuat-nhap', label: 'Xuất / nhập dữ liệu', desc: 'Excel, VnEdu, Google Classroom', icon: 'upload', color: C.slate, keywords: 'excel vnedu classroom xuat nhap' },
+  { group: 'quan-tri', to: '/quan-tri', label: 'Bảng quản trị', desc: 'Tình hình chung của cả trường', icon: 'grid', color: C.sky, end: true, admin: true, keywords: 'quan tri admin bang dieu khien control tong quan toan quyen' },
+  { group: 'quan-tri', to: '/quan-tri/noi-dung', label: 'Nội dung toàn trường', desc: 'Sửa, xoá bài của mọi giáo viên', icon: 'book', color: C.indigo, admin: true, keywords: 'quan tri sua xoa bai giang cau hoi goi bai giao de cua moi giao vien' },
+  { group: 'quan-tri', to: '/quan-tri/giao-dien', label: 'Giao diện', desc: 'Tên trường, logo, màu, thực đơn', icon: 'image', color: C.pink, admin: true, keywords: 'quan tri ten logo mau thuong hieu bang tin thuc don menu sua chu trang nha' },
+  { group: 'quan-tri', to: '/quan-tri/danh-muc', label: 'Cửa hàng, huy hiệu', desc: 'Giá xu, mốc đạt huy hiệu', icon: 'gift', color: C.amber, admin: true, keywords: 'quan tri gia xu mon do huy hieu moc danh muc' },
+  { group: 'quan-tri', to: '/quan-tri/mau', label: 'Mẫu dùng chung', desc: 'Hành vi thi đua, mẫu tin, câu nhận xét', icon: 'scroll', color: C.orange, admin: true, keywords: 'quan tri mau thi dua hanh vi khen nhac nho mau tin phu huynh cau nhan xet' },
+  { group: 'quan-tri', to: '/quan-tri/nhat-ky', label: 'Nhật ký, thùng rác', desc: 'Xem lại, hoàn tác, khôi phục', icon: 'clock', color: C.teal, admin: true, keywords: 'quan tri lich su hoan tac khoi phuc thung rac loi app' },
+  { group: 'quan-tri', to: '/quan-tri/duyet-tai-khoan', label: 'Duyệt tài khoản', desc: 'Người mới đăng kí đang chờ', icon: 'check', color: C.green, admin: true, badge: 'signups', keywords: 'quan tri duyet dang ky nguoi moi cho duyet' },
+  { group: 'quan-tri', to: '/quan-tri/lop', label: 'Quản lí lớp', desc: 'Tạo lớp, đổi chủ nhiệm', icon: 'team', color: C.indigo, admin: true, keywords: 'quan tri tao lop' },
+  { group: 'quan-tri', to: '/quan-tri/tai-khoan', label: 'Tài khoản', desc: 'Mật khẩu, khoá, phiếu đăng nhập', icon: 'user', color: C.indigo, admin: true, keywords: 'quan tri tai khoan mat khau' },
+  { group: 'quan-tri', to: '/quan-tri/luu-tru', label: 'Lưu trữ', desc: 'Dung lượng, bản sao lưu', icon: 'folder', color: C.slate, admin: true, keywords: 'quan tri luu tru dung luong anh bai nop' },
+  { group: 'quan-tri', to: '/quan-tri/cai-dat', label: 'Cài đặt trường', desc: 'Học kì, hạn mức AI, môn học', icon: 'calendar', color: C.slate, admin: true, keywords: 'nam hoc hoc ki ngay bat dau han muc ai mon hoc them mon ten truong cai dat' },
+  { group: 'quan-tri', to: '/quan-tri/ung-dung', label: 'Ứng dụng kết nối', desc: 'Ứng dụng ngoài của cả trường', icon: 'puzzle', color: C.violet, admin: true, keywords: 'lti ung dung ngoai' },
 ];
 
 /** Mục luôn phải có trên thanh bên: Tổng quan và nhóm Quản trị (ẩn mất thì không vào sửa lại được). */
@@ -102,7 +107,7 @@ export function buildNav(m: SiteMenuGv | undefined): { groups: { id: string; lab
   const groups = arrangeMenu([...NAV_GROUPS, ...own], m?.groups).map(({ id, label }) => ({ id: id as string, label }));
   const has = new Set(groups.map((g) => g.id));
   const moved = new Map((m?.items ?? []).map((i) => [i.id, i.group]));
-  const links = (m?.links ?? []).filter((l) => !l.hidden).map((l): NavItem & { id: string } => ({ id: l.id, to: l.url, label: l.label, icon: l.icon ?? 'star', color: C.slate, group: l.group, ext: /^https?:/i.test(l.url) }));
+  const links = (m?.links ?? []).filter((l) => !l.hidden).map((l): NavItem & { id: string } => ({ id: l.id, to: l.url, label: l.label, icon: l.icon ?? 'star', color: C.slate, desc: /^https?:/i.test(l.url) ? 'Mở trang web khác' : undefined, group: l.group, ext: /^https?:/i.test(l.url) }));
   const items = arrangeMenu([...NAV.map((n) => ({ ...n, id: n.to })), ...links], m?.items, navKeep)
     .filter((n) => !n.hidden)
     .map(({ id, hidden: _h, ...n }): NavItem => {

@@ -56,6 +56,7 @@ function RosterFromClassroom({ data, g, onChanged }: { data: BridgeData; g: Retu
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [msg, setMsg] = useState('');
   const [slips, setSlips] = useState<AccountSlip[] | null>(null);
+  const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const rows = useMemo(() => (students ?? []).map((s, i) => ({ row: i, code: '', name: s.fullName })), [students]);
@@ -71,15 +72,16 @@ function RosterFromClassroom({ data, g, onChanged }: { data: BridgeData; g: Retu
       const b = bridge.getBridgeSource(ds);
       const n = await b.setExternalIds(data.cls.id, matches.filter((m) => m.studentId).map((m) => ({ studentId: m.studentId as string, googleId: students[m.row].userId, googleEmail: students[m.row].email ?? '' })));
       let made: AccountSlip[] = [];
-      if (toCreate.length) made = await b.createStudents(data.cls.id, toCreate.map((m) => ({ name: students[m.row].fullName, googleId: students[m.row].userId, googleEmail: students[m.row].email })));
+      let note = '';
+      if (toCreate.length) made = await b.createStudents(data.cls.id, toCreate.map((m) => ({ name: students[m.row].fullName, googleId: students[m.row].userId, googleEmail: students[m.row].email }))).catch((e) => { if (!(e instanceof bridge.PartialCreateError)) throw e; note = e.message; return e.slips; });
       setMsg(`Đã lưu tài khoản Google cho ${n} em${made.length ? `, tạo ${made.length} tài khoản mới` : ''}.`);
-      if (made.length) setSlips(made);
+      if (made.length) { setSlips(made); setNote(note); }
       void qc.invalidateQueries({ queryKey: ['students'] });
       onChanged();
     } catch (e) { setErr(e); } finally { setSaving(false); }
   };
 
-  if (slips) return <SlipSheet slips={slips} title={`Tài khoản lớp ${data.cls.name}`} onBack={() => setSlips(null)} />;
+  if (slips) return <SlipSheet slips={slips} note={note} warn title={`Tài khoản lớp ${data.cls.name}`} onBack={() => setSlips(null)} />;
   return (
     <section className="tc-card br-step">
       <header className="tc-card__head"><h2>Nhập danh sách từ Classroom</h2></header>

@@ -9,7 +9,6 @@
   .theme-pro { --tc-private-soft: #1d1a3a; --tc-img-bg: #0a0d19; }
 }
 
-.tc-nav__section { display: block; margin: 14px 10px 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--p-muted); }
 .tc-page--narrow { max-width: 760px; }
 .tc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tc-app kbd { font-family: var(--f-mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--p-line); border-bottom-width: 2px; border-radius: 4px; background: var(--p-surface); }
@@ -213,6 +212,7 @@
 .tc-bhrecent li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .tc-bheditor { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tc-bheditor li { display: flex; gap: 6px; align-items: center; }
+.tc-bheditor li > .tc-grow { min-width: 0; width: auto; }
 .tc-bheditor li.is-gone { opacity: .45; }
 .tc-bheditor li.is-gone input { text-decoration: line-through; }
 .tc-bheditor__icon { width: 52px !important; text-align: center; font-size: 18px; }
@@ -260,8 +260,8 @@
 }
 
 /* Danh sách hành vi: hai nhóm + chọn biểu tượng */
-.tc-bhgroups { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 900px) { .tc-bhgroups { grid-template-columns: 1fr 1fr; } }
+.tc-bhgroups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .tc-bhgroups { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .tc-bhgroup { border: 1px solid var(--tc-line, #e4e4ef); border-radius: 12px; padding: 12px; }
 .tc-bhgroup--pos { border-top: 4px solid #22a06b; }
 .tc-bhgroup--neg { border-top: 4px solid #e2a03f; }

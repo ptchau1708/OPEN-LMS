@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ContentKind, ContentQuery, Site, SiteBrand, SiteSource } from '@openedu/contracts';
+import { setSchoolBehaviors } from '../behaviors';
 import { useCurrentUser, useDataSource } from '../react';
 import { getSiteSource } from './source';
 
@@ -14,19 +15,29 @@ function readLast(): Site {
     const v: unknown = JSON.parse(window.localStorage.getItem(LAST) ?? 'null');
     last = v && typeof v === 'object' && !Array.isArray(v) ? (v as Site) : {};
   } catch { last = {}; }
+  setSchoolBehaviors(last.behaviors);
   return last;
 }
 function keepLast(s: Site): void {
   last = s;
+  setSchoolBehaviors(s.behaviors);
   try { window.localStorage.setItem(LAST, JSON.stringify(s)); } catch { /* máy không cho lưu */ }
 }
 
 export function useSiteQuery() {
   const ds = useDataSource();
+  const qc = useQueryClient();
   const uid = useCurrentUser().data?.id ?? '';
   return useQuery({
     queryKey: ['site', 'info', uid],
-    queryFn: async () => { const s = await (await getSiteSource(ds)).get(); keepLast(s); return s; },
+    queryFn: async () => {
+      const was = JSON.stringify(readLast().behaviors ?? null);
+      const s = await (await getSiteSource(ds)).get();
+      keepLast(s);
+      // Lớp chưa có danh sách thi đua riêng đang dùng danh sách của trường: đọc lại.
+      if (JSON.stringify(s.behaviors ?? null) !== was) void qc.invalidateQueries({ queryKey: ['behaviors'] });
+      return s;
+    },
     staleTime: 3 * 60_000, refetchInterval: 15 * 60_000, refetchOnWindowFocus: true, retry: 1, placeholderData: readLast,
   });
 }

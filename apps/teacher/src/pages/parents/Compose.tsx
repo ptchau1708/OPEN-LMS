@@ -1,20 +1,12 @@
 /** Soạn thông báo gửi phụ huynh: cả lớp hoặc chọn em, mẫu soạn sẵn, cần xác nhận, hẹn giờ. */
 import { useEffect, useMemo, useState } from 'react';
 import type { ClassInfo } from '@openedu/contracts';
-import { useCreateParentPost, useGuardianLinks } from '@openedu/data';
+import { useCreateParentPost, useGuardianLinks, useSite } from '@openedu/data';
 import { Btn, DateInput, DraftNote, ErrorNote, Field, GroupField, Seg } from '../../components/common';
 import { useRoster } from '../../lib/assess';
 import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 import { cx, fmtDateTime, toLocalInput } from '../../lib/format';
-
-const TEMPLATES: { id: string; label: string; title: string; body: string; ack?: boolean; one?: boolean }[] = [
-  { id: 'hop', label: 'Họp phụ huynh', title: 'Mời họp phụ huynh', body: 'Kính mời quý phụ huynh dự họp phụ huynh lúc …… giờ, ngày ……, tại phòng học lớp.\nNội dung: tình hình học tập, rèn luyện của các con và kế hoạch thời gian tới.\nRất mong quý phụ huynh sắp xếp thời gian tham dự.', ack: true },
-  { id: 'nghi', label: 'Lịch nghỉ học', title: 'Thông báo lịch nghỉ', body: 'Các con được nghỉ học từ ngày …… đến hết ngày ……. Các con đi học lại vào ngày …….\nKính mong quý phụ huynh nhắc các con ôn bài trong những ngày nghỉ.' },
-  { id: 'do-dung', label: 'Chuẩn bị đồ dùng', title: 'Nhắc chuẩn bị đồ dùng học tập', body: 'Ngày ……, các con mang theo: …….\nCảm ơn quý phụ huynh đã nhắc con chuẩn bị.' },
-  { id: 'tuan', label: 'Tình hình tuần', title: 'Tình hình lớp trong tuần', body: 'Tuần qua, lớp …….\nTuần tới, các con sẽ học …….\nKính mong quý phụ huynh tiếp tục đồng hành cùng các con.' },
-  { id: 'khen', label: 'Khen ngợi (gửi riêng)', title: 'Thầy/cô khen con', body: 'Chào gia đình, tuần này con đã …….\nThầy/cô rất vui và mong gia đình cùng động viên con.', one: true },
-  { id: 'trao-doi', label: 'Mời trao đổi (gửi riêng)', title: 'Thầy/cô muốn trao đổi về con', body: 'Chào gia đình, thầy/cô muốn trao đổi thêm về ……. Gia đình nhắn lại cho thầy/cô thời gian thuận tiện nhé.', one: true, ack: true },
-];
+import { PARENT_TPL } from '../../lib/parentTpl';
 
 interface PostDraft { title: string; body: string; ack: boolean; audience: 'class' | 'students'; picked: string[] }
 
@@ -22,6 +14,7 @@ export function ComposePanel({ userId, cls, onSent, onLinks }: { userId: string;
   const { roster } = useRoster(cls);
   const links = useGuardianLinks(cls.id);
   const create = useCreateParentPost();
+  const templates = useSite().parentTpl ?? PARENT_TPL;
   // Tin soạn dở được giữ trên máy theo từng lớp (lib/draft.ts).
   const draftKey = `${userId}.gui-ph.${cls.id}`;
   const [first] = useState(() => readDraft<PostDraft>(draftKey));
@@ -48,7 +41,7 @@ export function ComposePanel({ userId, cls, onSent, onLinks }: { userId: string;
   const noParents = !links.isLoading && !links.error && roster.length > 0 && linked.size === 0;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const applyTpl = (id: string) => {
-    const t = TEMPLATES.find((x) => x.id === id);
+    const t = templates.find((x) => x.id === id);
     if (!t) return;
     setTitle(t.title); setBody(t.body); setAck(!!t.ack);
     if (t.one) setAudience('students');
@@ -108,7 +101,7 @@ export function ComposePanel({ userId, cls, onSent, onLinks }: { userId: string;
             </GroupField>
           ) : null}
           <GroupField label="Mẫu soạn sẵn">
-            <div className="tc-row tc-wrap">{TEMPLATES.map((t) => <Btn key={t.id} size="sm" onClick={() => applyTpl(t.id)}>{t.label}</Btn>)}</div>
+            <div className="tc-row tc-wrap">{templates.map((t) => <Btn key={t.id} size="sm" onClick={() => applyTpl(t.id)}>{t.label}</Btn>)}</div>
           </GroupField>
         </div>
         <div className="tc-col">

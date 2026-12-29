@@ -1,7 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
-import { Icon, type IconName } from '@openedu/ui';
+import { Icon, useMediaQuery, type IconName } from '@openedu/ui';
 import { legacyAppUrl, useDataSource, useMyAccess, useNotifications, usePushSync, useSignOut, useSignupCount } from '@openedu/data';
 import { Banners, Brand } from './Site';
 import { Avatar, Empty } from './common';
@@ -15,15 +15,10 @@ import { navBadge, TodayWorkProvider, useTodayWork } from '../lib/todayWork';
 
 const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })));
 
-/** Thanh bên: "full" = hiện đầy đủ; "mini" = ẩn chữ, chỉ còn dải biểu tượng (rê chuột / Tab vào thì tạm hiện đầy đủ). */
+/** Thanh bên: "full" = đầy đủ; "mini" = thu gọn, chỉ còn biểu tượng. Chưa chọn thì theo bề ngang màn hình. */
 const SIDE_KEY = 'tc-side';
-function readSide(): 'full' | 'mini' {
-  try { return window.localStorage.getItem(SIDE_KEY) === 'mini' ? 'mini' : 'full'; } catch { return 'full'; }
-}
-function flipSide(v: 'full' | 'mini'): 'full' | 'mini' {
-  const next = v === 'mini' ? 'full' : 'mini';
-  try { window.localStorage.setItem(SIDE_KEY, next); } catch { /* bỏ qua */ }
-  return next;
+function readSide(): 'full' | 'mini' | null {
+  try { const v = window.localStorage.getItem(SIDE_KEY); return v === 'mini' || v === 'full' ? v : null; } catch { return null; }
 }
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -39,34 +34,55 @@ function Shell({ user }: { user: Profile }) {
   const [menu, setMenu] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
   const [cmdk, setCmdk] = useState(false);
-  const [side, setSide] = useState<'full' | 'mini'>(readSide);
-  // Thanh bên đang ẩn mà rê chuột hoặc Tab (bàn phím) vào → tạm hiện đầy đủ; rời ra thì ẩn lại.
-  // Vừa bấm "Ẩn thanh bên" thì ẩn ngay dù chuột còn nằm trên thanh; muốn xem lại thì rê chuột ra rồi vào.
-  const [hover, setHover] = useState(false);
-  const [focusIn, setFocusIn] = useState(false);
+  const [side, setSide] = useState(readSide);
+  const phone = useMediaQuery('(max-width: 760px)');
+  const narrow = useMediaQuery('(max-width: 1099px)');
+  // Tên mục hiện cạnh biểu tượng khi thanh bên thu gọn (rê chuột hoặc Tab tới).
+  const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
+  const userRef = useRef<HTMLDivElement>(null);
   const work = useTodayWork();
   // Mục quản trị đã tắt với giáo viên này (docs/PHAN_QUYEN.md).
   const { can } = useMyAccess();
   const here = navFor(loc.pathname);
   // Trình soạn bài giảng luôn thu gọn thanh bên cho rộng chỗ soạn.
   const editor = /^\/bai-giang\/[^/]+/.test(loc.pathname);
-  const rail = editor || side === 'mini';
+  const mini = side ? side === 'mini' : narrow;
+  const rail = !phone && (editor || mini);
   // Thanh dưới (điện thoại) nhường chỗ cho trình soạn và bảng điều khiển lớp trực tiếp (đã có thanh riêng ở đáy).
   const bottomBar = !editor && !/^\/truc-tiep\/(?!the-giay)[^/]+/.test(loc.pathname);
-  const peek = rail && (hover || focusIn);
-  const toggleSide = useCallback(() => { setSide(flipSide); setHover(false); setFocusIn(false); }, []);
+  const toggleSide = useCallback(() => {
+    const next = mini ? 'full' : 'mini';
+    try { window.localStorage.setItem(SIDE_KEY, next); } catch { /* máy không cho lưu */ }
+    setSide(next);
+    setTip(null);
+  }, [mini]);
+  const showTip = (e: SyntheticEvent) => {
+    const el = rail ? (e.target as HTMLElement).closest<HTMLElement>('[data-tip]') : null;
+    if (!el || el.closest('.tc-fly') || el.getAttribute('aria-expanded') === 'true') { setTip(null); return; }
+    const r = el.getBoundingClientRect();
+    setTip({ text: el.dataset.tip!, top: r.top + r.height / 2, left: r.right + 10 });
+  };
   const signups = useSignupCount(user.role === 'admin');
   const badgeOf = (n: NavItem) => (n.badge === 'signups' ? signups : navBadge(work, n.badge));
   const notes = useNotifications();
   const focus = useFocusGrade().grade;
   const legacy = legacyAppUrl();
   usePushSync('gv');
-  useEffect(() => { setMenu(false); setUserMenu(false); }, [loc.pathname]);
+  useEffect(() => { setMenu(false); setUserMenu(false); setTip(null); }, [loc.pathname]);
+  // Bảng tài khoản: bấm ra ngoài hoặc Esc thì đóng.
+  useEffect(() => {
+    if (!userMenu) return;
+    const out = (e: PointerEvent) => { if (!userRef.current?.contains(e.target as Node)) setUserMenu(false); };
+    document.addEventListener('pointerdown', out);
+    return () => document.removeEventListener('pointerdown', out);
+  }, [userMenu]);
   // Ctrl+K / ⌘K: mở ô tìm nhanh ở mọi trang.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); setCmdk((v) => !v); }
-      // Ctrl+\ : ẩn / hiện thanh bên.
+      // Bảng của nhóm (SideNav) tự nhận Esc trước; còn lại thì đóng ngăn kéo, bảng tài khoản.
+      if (e.key === 'Escape' && !e.defaultPrevented) { setMenu(false); setUserMenu(false); }
+      // Ctrl+\ : thu gọn / mở rộng thanh bên.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '\\') { e.preventDefault(); toggleSide(); }
     };
     window.addEventListener('keydown', onKey);
@@ -74,13 +90,14 @@ function Shell({ user }: { user: Profile }) {
   }, [toggleSide]);
 
   const userBox = (
-    <div className="tc-user">
-      <button type="button" className="tc-user__btn" aria-expanded={userMenu} aria-label={`Tài khoản của ${user.name}`} title={user.name} onClick={() => setUserMenu((v) => !v)}>
+    <div className="tc-user" ref={userRef}>
+      <button type="button" className="tc-user__btn" aria-expanded={userMenu} aria-label={`Tài khoản của ${user.name}`} data-tip={user.name} onClick={() => setUserMenu((v) => !v)}>
         <Avatar mascot={user.avatarMascot} color={user.avatarColor} size={34} />
-        <span className="tc-user__text"><strong>{user.name}</strong><small>{user.role === 'admin' ? 'Quản trị' : 'Giáo viên'} · ưu tiên lớp {focus}{ds.mode === 'demo' ? ' · demo' : ''}</small></span>
+        <span className="tc-user__text"><strong>{user.name}</strong><small>Ưu tiên lớp {focus}</small></span>
       </button>
       {userMenu ? (
         <div className="tc-menu tc-user__menu" role="menu">
+          <p className="tc-user__who"><strong>{user.name}</strong><small>{user.role === 'admin' ? 'Quản trị' : 'Giáo viên'}{ds.mode === 'demo' ? ' · dữ liệu demo' : ''}</small></p>
           <button type="button" role="menuitem" onClick={() => nav('/cai-dat')} data-testid="menu-settings">
             <Icon name="settings" size={16} /> Cài đặt cá nhân (khối ưu tiên)
           </button>
@@ -103,35 +120,35 @@ function Shell({ user }: { user: Profile }) {
   return (
     <div className={cx('tc-app theme-pro', rail && 'tc-app--rail', bottomBar && 'tc-app--bottombar')}>
       <aside
-        className={cx('tc-side', menu && 'is-open', peek && 'is-peek')}
+        className={cx('tc-side', menu && 'is-open')}
         data-testid="side"
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        onFocus={(e) => { if (rail && (e.target as HTMLElement).matches?.(':focus-visible')) setFocusIn(true); }}
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusIn(false); }}
+        onMouseOver={showTip}
+        onMouseLeave={() => setTip(null)}
+        onFocus={(e) => { if ((e.target as HTMLElement).matches?.(':focus-visible')) showTip(e); }}
+        onBlur={() => setTip(null)}
+        onClick={() => setTip(null)}
       >
         <div className="tc-side__top">
           <Brand />
-          <NotifyBell data={notes.data} id="bell-side" shown={!rail || peek || menu} />
+          <NotifyBell data={notes.data} id="bell-side" shown={!phone || menu} />
         </div>
-        <button type="button" className="tc-search" onClick={() => setCmdk(true)} data-testid="cmdk-open" title="Tìm nhanh (Ctrl+K)">
-          <Icon name="search" size={16} />
+        <button type="button" className="tc-search" onClick={() => { setMenu(false); setCmdk(true); }} data-testid="cmdk-open" aria-label={rail ? 'Tìm nhanh' : undefined} data-tip={`Tìm nhanh (${isMac ? '⌘K' : 'Ctrl+K'})`}>
+          <Icon name="search" size={17} />
           <span className="tc-search__text">Tìm nhanh…</span>
           <kbd className="tc-search__kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
-        <SideNav admin={user.role === 'admin'} badgeOf={badgeOf} />
+        <SideNav key={user.id} uid={user.id} admin={user.role === 'admin'} badgeOf={badgeOf} onGo={() => setMenu(false)} />
         <div className="tc-side__bottom">
-          {editor ? null : (
-            <button type="button" className="tc-side__toggle" onClick={(e) => { toggleSide(); if (e.detail > 0) e.currentTarget.blur(); }} aria-pressed={side === 'mini'} data-testid="side-toggle"
-              aria-label={side === 'mini' ? 'Hiện thanh bên' : 'Ẩn thanh bên'} title={`${side === 'mini' ? 'Hiện' : 'Ẩn'} thanh bên (Ctrl+\\)`}>
-              <Icon name={side === 'mini' ? 'next' : 'back'} size={16} />
-              <span>{side === 'mini' ? 'Hiện thanh bên' : 'Ẩn thanh bên'}</span>
-              <kbd>{'Ctrl+\\'}</kbd>
+          {userBox}
+          {editor || phone ? null : (
+            <button type="button" className="tc-side__toggle" onClick={toggleSide} aria-pressed={mini} data-testid="side-toggle"
+              aria-label={mini ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} data-tip={'Mở rộng (Ctrl+\\)'} title={mini ? undefined : 'Thu gọn thanh bên (Ctrl+\\)'}>
+              <Icon name="side" size={20} />
             </button>
           )}
-          {userBox}
         </div>
       </aside>
+      {tip && rail ? <div className="tc-sidetip" role="presentation" style={{ top: tip.top, left: tip.left }}>{tip.text}</div> : null}
       <header className="tc-topbar">
         <button type="button" className="tc-btn tc-btn--ghost tc-btn--icon" aria-label="Mở menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
           <Icon name={menu ? 'close' : 'menu'} size={22} />
