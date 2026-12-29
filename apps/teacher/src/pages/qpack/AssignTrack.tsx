@@ -4,7 +4,7 @@
  * kĩ năng đọc (câu gắn kĩ năng: cả lớp, từng em, gợi ý nhóm cần hỗ trợ), cách cho em đọc (đổi được), xuất Excel. docs/GOI_CAU_HOI.md
  */
 import { Fragment, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   itemSkill, QPACK_GRADE_STEPS, READING_SKILL_HINT, READING_SKILL_LABEL, READING_SKILL_SHORT, READING_SKILLS, skillPct, skillStats, skillSupportGroups, SUBJECTS,
   TEACHER_GRADED_TYPES, type Item, type Passage, type Profile, type QPackItemResult, type QPackReport, type QPackReportRow, type QPackResult, type ReadingSkill,
@@ -36,6 +36,8 @@ function rowState(r: QPackReportRow, overdue: boolean): { text: string; tone: ''
 export default function AssignTrack({ user }: { user: Profile }) {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  /** Mở từ trang Báo cáo bài giao thì quay lại đúng đợt đang xem. */
+  const from = (useLocation().state as { from?: string } | null)?.from;
   const q = useQPackReport(id, { live: true });
   const grant = useGrantQPack();
   const items = useItemsByIds(q.data?.pack.itemIds ?? []);
@@ -83,7 +85,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
         title={r.title}
         sub={`Gói “${r.pack.title}” · ${SUBJECTS[r.pack.subject]?.name ?? ''} lớp ${r.pack.grade} · ${r.pack.itemIds.length} câu · mạch: ${r.pack.topics.join(', ')} · ${qpackSettingsText(r.settings)}${r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : ''}`}
         actions={<>
-          <Btn icon="back" onClick={() => nav('/giao-bai')}>Giao bài</Btn>
+          {from ? <Btn icon="back" onClick={() => nav(from)} data-testid="qp-back-report">Báo cáo bài giao</Btn> : <Btn icon="back" onClick={() => nav('/giao-bai')}>Giao bài</Btn>}
           {r.withdrawnAt ? <span className="tc-chip" data-testid="qp-withdrawn">Đã rút, học sinh không thấy</span> : <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />}
           <Btn icon="download" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
         </>}

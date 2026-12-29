@@ -25,6 +25,8 @@ Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) m
 | Hành vi thi đua, mẫu tin phụ huynh, câu nhận xét khi chấm bài của cả trường (SQL 52) | **Mẫu dùng chung** |
 | Xem ai đã đổi gì, hoàn tác, khôi phục, xem lỗi app | **Nhật ký, thùng rác** |
 
+Cần sửa thứ không có trong bảng: xem [Sơ đồ app](SO_DO_APP.md) mục 2.
+
 ## Quy tắc
 - **Ẩn khác với khoá.** Ẩn một mục trên thực đơn chỉ cho gọn: vẫn mở được bằng Ctrl+K hoặc bằng địa chỉ. Muốn khoá hẳn thì dùng *Phân quyền*.
 - Bảng quản trị và các mục nhóm Quản trị không ẩn được; *Nhà* và *Tôi* ở app học sinh cũng vậy, để không ai bị kẹt.

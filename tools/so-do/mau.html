@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sơ đồ app OPEN-EDU</title>
+<meta name="claude:search" content="Sơ đồ các trang của app học tập OPEN-EDU và bảng tra muốn sửa gì thì vào đâu. Người xem gõ vào ô tìm hoặc bấm một trang để thấy nó mở sang trang nào, trang nào mở tới, sửa trên app hay trong tệp mã nào. Nền xanh mực và trắng, sơ đồ xếp theo cột nhóm trang. Còn gọi là bản đồ trang, sitemap, hướng dẫn tiếp nhận.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1526);--ink:light-dark(#15294a,#e8effb);--sub:light-dark(#4c5b77,#a9b8d3);--line:light-dark(#d3dfef,#26385a);--soft:light-dark(#f1f6fd,#13203a);--navy:light-dark(#15294a,#101d36);--day:light-dark(#15294a,#e8effb);--dayi:light-dark(#fff,#0c1526);--sky:light-dark(#1f63cf,#7db4ff);--skyf:light-dark(#dceaff,#17386b);--sun:light-dark(#a34700,#ffb877);--sunf:light-dark(#ffe9d1,#4a2a0c);--sea:light-dark(#0b7070,#5fd6cf);--seaf:light-dark(#d8f3f0,#0f3b3c);--gre:light-dark(#4c5b77,#b7c4dc);--gref:light-dark(#e7ecf4,#243352)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif;font-weight:700;line-height:1.12;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:19px;font-weight:600}
+p{margin:0;max-width:68ch}a{color:var(--sky);text-underline-offset:3px}code{font:500 14px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffb31a;outline-offset:2px;border-radius:6px}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1320px;margin:auto;display:grid;gap:18px}
+.top{background:var(--navy);color:#fff;padding-bottom:clamp(20px,3vw,36px)}.top p{color:#c9d8f2}
+.top nav{display:flex;gap:4px 22px;overflow-x:auto}.top nav a{color:#fff;flex:none;padding:10px 0}
+.find{display:grid;gap:8px}.find label{font-weight:600}
+.find input{width:100%;min-height:54px;border:0;border-radius:12px;background:#fff;color:#15294a;padding:0 18px;font-size:18px}
+.goi{display:flex;flex-wrap:wrap;gap:8px}.goi button{min-height:44px;border:1px solid #4d6ea6;background:none;color:#fff;border-radius:22px;padding:0 16px;font-size:15px;cursor:pointer}.goi button:hover{background:#24417a}
+#kq{display:grid;gap:10px;background:var(--bg);color:var(--ink);border-radius:12px;padding:18px}#kq[hidden]{display:none}#kq p{color:var(--sub)}
+.viec{list-style:none;margin:0;padding:0}.viec li{display:grid;grid-template-columns:minmax(0,5fr) 92px minmax(0,7fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--line)}.viec li:first-child{border-top:0}
+.viec b{font-weight:600}.viec small{display:block;color:var(--sub);font-size:14px}.viec .tep{display:flex;flex-wrap:wrap;gap:2px 14px}
+.dau{justify-self:start;align-self:start;border-radius:6px;padding:3px 9px;font-size:13px;font-weight:600;white-space:nowrap}
+.qt{background:var(--skyf);color:var(--sky)}.gv{background:var(--seaf);color:var(--sea)}.ma{background:var(--sunf);color:var(--sun)}.mc{background:var(--gref);color:var(--gre)}
+.link{border:0;background:none;padding:0;color:var(--sky);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.chon{display:flex;flex-wrap:wrap;gap:8px}.chon button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:none;padding:0 18px;cursor:pointer}.chon button[aria-pressed=true]{background:var(--day);border-color:var(--day);color:var(--dayi);font-weight:600}
+.ban{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start}
+#map{position:relative;columns:4 170px;column-gap:26px}#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#map section{break-inside:avoid;padding-bottom:22px}#map h3{position:relative;z-index:1;width:fit-content;padding:0 8px 8px 0;background:var(--bg)}
+#map ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#map ul ul{margin:6px 0 0 9px;padding-left:9px;border-left:2px solid var(--line)}
+.o{position:relative;z-index:1;width:100%;min-height:40px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px;font-size:14.5px;line-height:1.3;cursor:pointer}.o:hover{border-color:var(--sky)}
+.co .o{color:var(--sub)}.co .o.ra{background:var(--skyf);border-color:var(--sky);color:var(--ink)}.co .o.vao{background:var(--sunf);border-color:var(--sun);color:var(--ink)}.co .o.ra.vao{background:linear-gradient(90deg,var(--skyf) 50%,var(--sunf) 50%)}.co .o.day{background:var(--day);border-color:var(--day);color:var(--dayi);font-weight:600}
+#the{position:sticky;top:16px;background:var(--soft);border-radius:14px;padding:18px;display:grid;gap:14px;max-height:calc(100vh - 32px);overflow:auto}
+#the h3{font-size:24px}#the h4{margin:0 0 4px;font-size:14px;font-weight:600}#the ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}#the p{font-size:15px}
+#the .nut{border:0;border-radius:7px;padding:6px 10px;min-height:36px;font-size:14px;text-align:left;cursor:pointer}.nut.ra{background:var(--skyf);color:var(--ink)}.nut.vao{background:var(--sunf);color:var(--ink)}.nut.khac{background:var(--gref);color:var(--ink)}.nut:hover{text-decoration:underline}
+#the li:not(:has(button)){padding:5px 4px;font-size:15px}#the .tep{display:grid;gap:4px;font-size:14px}
+.chu{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--sub)}.chu i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-2px}
+.nhom{display:grid;gap:6px;padding-top:14px}.muc{display:grid;gap:26px 40px}
+.xam{background:var(--soft)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:13px 4px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:2px 20px}summary b{font-weight:600}summary span{color:var(--sub);font-size:15px}
+.tn{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 26px;padding:4px 4px 20px;font-size:15px}.tn h4{margin:0 0 4px;font-size:14px}.tn div>*{display:block;margin-bottom:3px}
+.buoc{margin:0;padding-left:1.3em;display:grid;gap:10px;max-width:80ch}.hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:26px 48px}
+dl{margin:0;display:grid;gap:12px}dt{font-weight:600}dd{margin:2px 0 0;color:var(--sub)}
+@media(max-width:960px){.ban{grid-template-columns:minmax(0,1fr)}#the{position:sticky;top:auto;bottom:0;z-index:3;max-height:36vh;border-radius:14px 14px 0 0;box-shadow:0 -6px 20px rgb(0 0 0/.18);background:var(--bg);border:1px solid var(--line);margin-inline:-6px}}
+@media(max-width:640px){#map{columns:2 140px;column-gap:14px}.o{font-size:14px;padding:6px 8px;min-height:44px}.viec li{grid-template-columns:minmax(0,1fr)}summary{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+  <h1>Sơ đồ app OPEN-EDU</h1>
+  <p id="tom">Trang nào nối với trang nào, và muốn sửa một thứ thì vào đâu.</p>
+  <div class="find">
+    <label for="tim">Muốn sửa gì?</label>
+    <input id="tim" type="search" autocomplete="off" placeholder="Gõ: logo, học kì, mẫu tin, điểm danh…">
+  </div>
+  <div class="goi" id="goi"></div>
+  <div id="kq" hidden aria-live="polite"></div>
+  <nav aria-label="Các phần"><a href="#trang">Sơ đồ trang</a><a href="#sua">Muốn sửa gì</a><a href="#tinh-nang">Từng tính năng</a><a href="#ma-nguon">Sửa mã nguồn</a></nav>
+</div></header>
+
+<section class="band" id="trang"><div class="in">
+  <h2>Bấm một trang để thấy nó nối đi đâu</h2>
+  <div class="chon" id="app" role="group" aria-label="Chọn app"></div>
+  <div class="chu"><span><i style="background:var(--day)"></i>Trang đang chọn</span><span><i style="background:var(--skyf);outline:1px solid var(--sky)"></i>Mở được từ trang này</span><span><i style="background:var(--sunf);outline:1px solid var(--sun)"></i>Có nút mở tới trang này</span></div>
+  <div class="ban"><div id="map"></div><aside id="the" aria-live="polite"></aside></div>
+</div></section>
+
+<section class="band xam" id="sua"><div class="in">
+  <h2>Muốn sửa gì, vào đâu</h2>
+  <p>Thử từ trên xuống: phần lớn việc hằng ngày sửa ngay trên app, không cần đụng tới mã nguồn.</p>
+  <ul class="viec" id="loai"></ul>
+  <div class="chon" id="loc" role="group" aria-label="Lọc theo người sửa"></div>
+  <div class="muc" id="viec"></div>
+</div></section>
+
+<section class="band" id="tinh-nang"><div class="in">
+  <h2>Từng tính năng nằm ở đâu</h2>
+  <p>Sửa một tính năng thì xem đủ: trang, mã dùng chung, SQL, hàm máy chủ. Bấm vào từng dòng để mở.</p>
+  <div id="tn"></div>
+</div></section>
+
+<section class="band xam" id="ma-nguon"><div class="in">
+  <h2>Sửa mã nguồn cho an toàn</h2>
+  <div class="hai">
+    <ol class="buoc">
+      <li><b>Lấy mã về, chạy thử bản demo.</b> <code>pnpm install</code>, rồi <code>pnpm dev:teacher</code> hoặc <code>pnpm dev:learner</code>. Bản demo có dữ liệu mẫu, không đụng tới dữ liệu thật.</li>
+      <li><b>Tạo nhánh riêng trước khi sửa.</b> Đẩy lên nhánh <code>main</code> là web thật tự cập nhật.</li>
+      <li><b>Tìm đúng tệp</b> bằng sơ đồ và bảng tra ở trên. Với chữ trên màn hình, tìm nguyên câu trong thư mục <code>apps</code>.</li>
+      <li><b>Chạy kiểm tra:</b> <code>pnpm typecheck</code>, <code>pnpm lint</code>, <code>pnpm test</code>, và <code>pnpm e2e</code> với bài kiểm tra của tính năng vừa sửa.</li>
+      <li><b>Đẩy lên GitHub.</b> GitHub chạy kiểm tra, Vercel dựng lại ba app trong vài phút.</li>
+    </ol>
+    <dl>
+      <div><dt>Đụng tới cách chấm, mức thành thạo, lời dặn AI chấm</dt><dd>Chạy <code>node tools/sync-scoring.mjs</code> rồi triển khai lại hàm máy chủ liên quan.</dd></div>
+      <div><dt>Đụng tới hàm máy chủ</dt><dd>Phải tự triển khai lại hàm đó, GitHub không làm thay.</dd></div>
+      <div><dt>Đụng tới cơ sở dữ liệu</dt><dd>Viết tệp SQL mới, quản trị chạy trong Supabase → SQL Editor. Không sửa tệp cũ đã chạy.</dd></div>
+      <div><dt>Thêm hoặc bớt trang</dt><dd>Ghi vào <code>tools/so-do/du-lieu.mjs</code>, chạy <code>node tools/so-do/tao.mjs</code> để sơ đồ này đúng.</dd></div>
+      <div><dt>Không đưa lên GitHub</dt><dd>Mật khẩu, khoá bí mật, danh sách học sinh thật, sách có bản quyền.</dd></div>
+    </dl>
+  </div>
+  <h3>Các thư mục chính</h3>
+  <ul class="viec" id="khoi"></ul>
+</div></section>
+
+<script id="dl" type="application/json">__DU_LIEU__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('dl').textContent);
+const $ = (i) => document.getElementById(i);
+const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const P = new Map(D.trang.map((p) => [p.i, p]));
+const VAO = new Map(D.trang.map((p) => [p.i, D.trang.filter((q) => q.r.includes(p.i)).map((q) => q.i)]));
+const bo = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const tep = (f, chu) => `<a href="${D.kho}/${/\.\w+$/.test(f) ? 'blob' : 'tree'}/main/${encodeURI(f)}"><code>${e(chu ?? f)}</code></a>`;
+const nut = (i, k) => { const p = P.get(i); return `<li><button type="button" class="nut ${k}" data-mo="${e(i)}">${e(p.t)}</button></li>`; };
+const dongViec = (v) => `<li><b>${e(v.m)}</b><span class="dau ${v.loai}">${e(D.loai[v.loai].ngan)}</span><div>${v.o ? (v.trang ? `<button type="button" class="link" data-mo="${e(v.trang)}">${e(v.o)}</button> <code>${e(P.get(v.trang).p)}</code>` : e(v.o)) : ''}${v.tep.length ? `<div class="tep">${v.tep.map((f) => tep(f)).join('')}</div>` : ''}${v.ghi ? `<small>${e(v.ghi)}</small>` : ''}</div></li>`;
+
+let app = 'teacher', chon = 'teacher:/giao-bai';
+
+$('tom').textContent = `${D.trang.length} trang của ba app, trang nào nối với trang nào, và muốn sửa một thứ thì vào đâu.`;
+$('goi').innerHTML = ['logo', 'học kì', 'mẫu tin phụ huynh', 'thi đua', 'tài khoản', 'cách chấm'].map((x) => `<button type="button" data-tim="${x}">${x}</button>`).join('');
+$('app').innerHTML = Object.entries(D.apps).map(([k, a]) => `<button type="button" data-app="${k}">${e(a.ten)} · ${D.trang.filter((p) => p.a === k).length} trang</button>`).join('');
+$('loai').innerHTML = Object.entries(D.loai).map(([k, l]) => `<li><b>${e(l.ten)}</b><span class="dau ${k}">${e(l.ngan)}</span><div>${e(l.y)}</div></li>`).join('');
+$('loc').innerHTML = [['', 'Tất cả'], ...Object.entries(D.loai).map(([k, l]) => [k, l.ngan])].map(([k, t]) => `<button type="button" data-loc="${k}" aria-pressed="${!k}">${t}</button>`).join('');
+$('khoi').innerHTML = D.khoi.map(([f, t]) => `<li><b>${tep(f)}</b><span></span><div>${e(t)}</div></li>`).join('');
+
+const veViec = (k) => { $('viec').innerHTML = D.sua.map((g) => { const v = g.viec.filter((x) => !k || x.loai === k); return v.length ? `<div class="nhom"><h3>${e(g.nhom)}</h3><ul class="viec">${v.map(dongViec).join('')}</ul></div>` : ''; }).join(''); };
+veViec('');
+
+$('tn').innerHTML = D.tn.map((t) => {
+  const c = (ten, x) => x.length ? `<div><h4>${ten}</h4>${x.join('')}</div>` : '';
+  const tr = Object.keys(D.apps).map((a) => c(`Trang của ${D.apps[a].ngan === 'TV' ? 'TV' : D.apps[a].ngan.toLowerCase()}`, t.trang.filter((i) => P.get(i).a === a).map((i) => `<button type="button" class="link" data-mo="${e(i)}">${e(P.get(i).t)}</button>`))).join('');
+  return `<details id="tn-${t.id}"><summary><b>${e(t.ten)}</b><span>${e(t.tom)}</span></summary><div class="tn">${c('Quản trị chỉnh trên app', t.qt ? [`<span>${e(t.qt)}</span>`] : [])}${tr}${c('Mã dùng chung', t.goi.map((f) => tep(f)))}${c('SQL', t.sql.map((f) => tep(f, f.replace(/^.*_v2_|\.sql$/g, ''))))}${c('Hàm máy chủ', t.ham.map((h) => `<span>${tep('supabase/functions/' + h, h)} ${e(D.ham[h])}</span>`))}${c('Tài liệu', t.tl.map((f) => tep(f, f.slice(5))))}${c('Bài kiểm tra', t.kt.map((f) => tep(f, f.slice(4))))}</div></details>`;
+}).join('');
+
+const o = (p) => { const con = D.trang.filter((q) => q.c === p.i && q.g === p.g); return `<li><button type="button" class="o" data-mo="${e(p.i)}">${e(p.t)}</button>${con.length ? `<ul>${con.map(o).join('')}</ul>` : ''}</li>`; };
+function veBan() {
+  for (const b of $('app').children) b.setAttribute('aria-pressed', b.dataset.app === app);
+  $('map').innerHTML = '<svg aria-hidden="true"></svg>' + D.nhom[app].map((g) => { const x = D.trang.filter((p) => p.a === app && p.g === g.id && !(p.c && P.get(p.c)?.g === p.g)); return x.length ? `<section><h3>${e(g.ten)}</h3><ul>${x.map(o).join('')}</ul></section>` : ''; }).join('');
+}
+function to() {
+  const p = P.get(chon), vao = VAO.get(chon), m = $('map');
+  m.classList.add('co');
+  for (const b of m.querySelectorAll('.o')) { const i = b.dataset.mo; b.classList.toggle('day', i === chon); b.classList.toggle('ra', p.r.includes(i)); b.classList.toggle('vao', vao.includes(i)); b.setAttribute('aria-pressed', i === chon); }
+  noi();
+  const di = D.duong.filter((d) => d[0] === chon), den = D.duong.filter((d) => d[2] === chon), tn = D.tn.filter((t) => t.trang.includes(chon));
+  const viec = D.sua.flatMap((g) => g.viec).filter((v) => v.trang === chon);
+  const ds = (ten, x) => x ? `<div><h4>${ten}</h4><ul>${x}</ul></div>` : '';
+  const kia = (d, k) => `<li><button type="button" class="nut khac" data-mo="${e(d[k])}">${k ? '→' : '←'} <b>${e(D.apps[P.get(d[k]).a].ngan)}: ${e(P.get(d[k]).t)}</b><br>${e(d[1])}</button></li>`;
+  $('the').innerHTML = `<div><h3>${e(p.t)}</h3><p>${e(p.m)}</p><code>${e(p.p)}</code></div>
+    ${ds('Mở sang', p.r.map((i) => nut(i, 'ra')).join(''))}
+    ${ds('Mở từ', (p.n ? `<li>${p.a === 'teacher' ? 'Thanh bên' : ''}</li>` : '') + (D.vao[p.i] ? `<li>${e(D.vao[p.i])}</li>` : '') + vao.map((i) => nut(i, 'vao')).join(''))}
+    ${ds('Nối sang app khác', di.map((d) => kia(d, 2)).join('') + den.map((d) => kia(d, 0)).join(''))}
+    ${viec.length ? `<div><h4>Sửa được ngay trên trang này</h4>${viec.map((v) => `<p>${e(v.m)}</p>`).join('')}</div>` : ''}
+    <div class="tep"><h4>Sửa trong mã nguồn</h4>${tep(p.f, p.f.split('/src/')[1])}</div>
+    ${tn.length ? `<div class="tep"><h4>Thuộc tính năng</h4>${tn.map((t) => `<a href="#tn-${t.id}" data-tn="${t.id}">${e(t.ten)}</a>`).join('')}</div>` : ''}`;
+  $('the').scrollTop = 0;
+}
+function noi() {
+  const m = $('map'), s = m.querySelector('svg'), k = m.getBoundingClientRect(), tu = m.querySelector('.o.day');
+  if (!s) return;
+  s.innerHTML = '';
+  if (!tu) return;
+  const a = tu.getBoundingClientRect();
+  s.innerHTML = [...m.querySelectorAll('.o.ra,.o.vao')].map((b) => {
+    const r = b.getBoundingClientRect(), ra = b.classList.contains('ra'), cung = Math.abs(r.left - a.left) < 40, phai = r.left > a.left;
+    const x1 = (cung || !phai ? a.left : a.right) - k.left, x2 = (cung ? r.left : phai ? r.left : r.right) - k.left, y1 = a.top + a.height / 2 - k.top, y2 = r.top + r.height / 2 - k.top;
+    const w = cung ? -22 : (x2 - x1) / 2;
+    return `<path d="M${x1} ${y1}C${x1 + w} ${y1} ${cung ? x2 + w : x2 - w} ${y2} ${x2} ${y2}" fill="none" stroke="var(${ra ? '--sky' : '--sun'})" stroke-width="2" opacity=".75"/>`;
+  }).join('');
+}
+function mo(i, cuon) { chon = i; const a = P.get(i).a; if (a !== app) { app = a; veBan(); } to(); if (cuon) { $('trang').scrollIntoView(); } }
+
+function tim(chu) {
+  const q = bo(chu.trim()).split(/\s+/).filter(Boolean), h = $('kq');
+  h.hidden = !q.length;
+  if (!q.length) { h.innerHTML = ''; return; }
+  const co = (s) => { const b = bo(s); return q.every((x) => b.includes(x)); };
+  const v = D.sua.flatMap((g) => g.viec).filter((x) => co([x.m, x.o, x.tu, x.tep.join(' ')].join(' '))), t = D.trang.filter((p) => co([p.t, p.m, p.p].join(' ')));
+  h.innerHTML = v.length || t.length ? `${v.length ? `<h3>Chỗ sửa</h3><ul class="viec">${v.slice(0, 10).map(dongViec).join('')}</ul>${v.length > 10 ? `<p>Còn ${v.length - 10} việc nữa, gõ thêm chữ để thu hẹp.</p>` : ''}` : ''}${t.length ? `<h3>Trang</h3><ul class="viec">${t.slice(0, 8).map((p) => `<li><button type="button" class="link" data-mo="${e(p.i)}">${e(p.t)}</button><span class="dau mc">${e(D.apps[p.a].ngan)}</span><div>${e(p.m)} <code>${e(p.p)}</code></div></li>`).join('')}</ul>${t.length > 8 ? `<p>Còn ${t.length - 8} trang nữa, gõ thêm chữ để thu hẹp.</p>` : ''}` : ''}` : '<p>Chưa thấy. Thử từ ngắn hơn, ví dụ “màu”, “điểm”, “tệp”. Chữ trên màn hình thì sửa ở Giao diện → Sửa chữ.</p>';
+}
+
+$('tim').addEventListener('input', (ev) => tim(ev.target.value));
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-mo],[data-app],[data-tim],[data-loc],[data-tn]');
+  if (!b) return;
+  if (b.dataset.mo) mo(b.dataset.mo, !b.closest('#trang'));
+  else if (b.dataset.app) { app = b.dataset.app; veBan(); chon = { teacher: 'teacher:/giao-bai', learner: 'learner:/', present: 'present:/' }[app]; to(); }
+  else if (b.dataset.tim) { $('tim').value = b.dataset.tim; tim(b.dataset.tim); }
+  else if (b.dataset.tn) $(`tn-${b.dataset.tn}`).open = true;
+  else { for (const x of $('loc').children) x.setAttribute('aria-pressed', x === b); veViec(b.dataset.loc); }
+});
+veBan(); to();
+const ro = new ResizeObserver(noi); ro.observe($('map'));
+document.fonts?.ready.then(noi);
+}
+</script>
+</body>
+</html>

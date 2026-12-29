@@ -1,0 +1,326 @@
+/**
+ * Phần viết tay của sơ đồ app (docs/SO_DO_APP.md, docs/so-do-app.html).
+ * Đường dẫn trang, tệp mã và liên kết giữa các trang thì tools/so-do/tao.mjs tự đọc từ mã nguồn.
+ * Thêm trang mới: ghi tên trang vào TEN, ghi vào một TINH_NANG, rồi chạy `node tools/so-do/tao.mjs`.
+ */
+
+export const APPS = {
+  teacher: { ten: 'Bàn làm việc giáo viên', ngan: 'Giáo viên', ai: 'Giáo viên, quản trị', dir: 'apps/teacher' },
+  learner: { ten: 'Góc học tập', ngan: 'Học sinh', ai: 'Học sinh, phụ huynh', dir: 'apps/learner' },
+  present: { ten: 'Màn hình lớp', ngan: 'TV', ai: 'Chiếu cho cả lớp, không cần đăng nhập', dir: 'apps/present' },
+};
+
+/** Nhóm trang của app học sinh và TV (app giáo viên lấy nhóm từ apps/teacher/src/lib/nav.ts). */
+export const NHOM = {
+  learner: [
+    { id: 'vao', ten: 'Đăng nhập, tài khoản' }, { id: 'nha', ten: 'Nhà và bài được giao' }, { id: 'hoc', ten: 'Học' },
+    { id: 'choi', ten: 'Chơi' }, { id: 'qua', ten: 'Quà' }, { id: 'toi', ten: 'Tôi' }, { id: 'lop', ten: 'Cùng lớp' }, { id: 'ph', ten: 'Phụ huynh' },
+  ],
+  present: [{ id: 'tv', ten: 'Màn hình lớp' }],
+};
+
+/** Tên trang: [tên, để làm gì, nhóm, trang cha]. Trang chính của app giáo viên lấy tên từ thực đơn nên không cần ghi. */
+export const TEN = {
+  teacher: {
+    '/lti/auth': ['Cửa vào ứng dụng ngoài', 'Xác nhận thầy/cô khi mở một ứng dụng ngoài', 'day', '/trang-hoc'],
+    '/bai-giang/:id': ['Soạn bài giảng', 'Trình soạn từng slide, hoạt động, trò chơi', 'day', '/bai-giang'],
+    '/doc-hieu/:id/in': ['In bài đọc', 'Bản in bài đọc và câu hỏi', 'day', '/doc-hieu'],
+    '/truc-tiep/the-giay': ['Thẻ giấy', 'In thẻ trả lời cho lớp không có máy', 'day', '/truc-tiep'],
+    '/truc-tiep/:sessionId': ['Điều khiển lớp trực tiếp', 'Chuyển câu, xem ai trả lời, bật tắt TV', 'day', '/truc-tiep'],
+    '/on-thi/:id': ['Đề ôn thi', 'Xem, sửa câu, giao, tải về một đề', 'day', '/on-thi'],
+    '/on-thi/giao/:id': ['Theo dõi bài ôn thi đã giao', 'Vòng của từng em, gia hạn, nhắc', 'day', '/on-thi'],
+    '/thao-luan/:id': ['Phòng thảo luận', 'Bảng ý kiến hoặc trò chuyện của lớp', 'day', '/thao-luan'],
+    '/thao-luan/:id/tv': ['Thảo luận trên TV', 'Chiếu ý kiến lên màn hình lớp', 'day', '/thao-luan/:id'],
+    '/giao-bai/goi/:id': ['Theo dõi gói đã giao', 'Kết quả từng em, chấm câu viết, giao lại', 'giao', '/giao-bai'],
+    '/de-kiem-tra/ma-tran/:id': ['Ma trận đề', 'Số câu theo mạch kiến thức và mức', 'giao', '/de-kiem-tra'],
+    '/de-kiem-tra/ra-de': ['Ra đề mới', 'Lấy câu theo ma trận, chọn lớp, giờ làm', 'giao', '/de-kiem-tra'],
+    '/de-kiem-tra/:examId/sua': ['Sửa đề', 'Đổi câu, điểm, thời gian', 'giao', '/de-kiem-tra'],
+    '/de-kiem-tra/:examId/in': ['In đề', 'Đề giấy, mã đề, đáp án', 'giao', '/de-kiem-tra'],
+    '/de-kiem-tra/:examId/ket-qua': ['Kết quả đề', 'Điểm, câu sai nhiều, chấm tự luận', 'giao', '/de-kiem-tra'],
+    '/bai-viet/:taskId/chup': ['Chụp bài cả lớp', 'Đưa ảnh bài viết tay lên, chia theo từng em', 'giao', '/bai-viet'],
+    '/cham-bai/:submissionId': ['Chấm một bài', 'Ảnh bài làm, AI gợi ý, tiêu chí, nhận xét', 'giao', '/cham-bai'],
+    '/nop-bai/:id': ['Một hộp nộp bài', 'Ai đã nộp, xem bài, nhận xét, tải về', 'giao', '/nop-bai'],
+    '/lop/:classId/so-do': ['Sơ đồ chỗ ngồi', 'Xếp chỗ, in, chiếu', 'lop', '/lop'],
+    '/lop/:classId/ban-do-kien-thuc': ['Bản đồ kiến thức của lớp', 'Từng em, từng kĩ năng', 'lop', '/kien-thuc'],
+    '/hoc-sinh/:studentId': ['Hồ sơ một học sinh', 'Kết quả, lỗ hổng, ghi chép, sao', 'lop', '/hoc-sinh'],
+    '/thi-dua/thong-ke': ['Thống kê thi đua', 'Bảng tuần, tháng, vinh danh', 'vui', '/thi-dua'],
+    '/dau-truong/giai/:id': ['Một giải đấu', 'Nhánh đấu, lịch, kết quả', 'vui', '/dau-truong'],
+    '/dau-truong/giai/:id/tv': ['Giải đấu trên TV', 'Chiếu nhánh đấu', 'vui', '/dau-truong/giai/:id'],
+    '/dau-truong/giay-khen': ['Giấy khen', 'In giấy khen cho các em', 'vui', '/dau-truong'],
+    '/bao-cao/ban-do-khoi': ['Bản đồ kiến thức của khối', 'So các lớp cùng khối', 'bao-cao', '/bao-cao'],
+    '/cai-dat': ['Cài đặt cá nhân', 'Khối ưu tiên, thông báo, mật khẩu', 'toi', null],
+    '/thong-bao': ['Cài đặt thông báo', 'Nhận gì, giờ yên lặng, thông báo trên điện thoại', 'toi', '/cai-dat'],
+    '/doi-mat-khau': ['Đổi mật khẩu', 'Thầy/cô tự đổi mật khẩu', 'toi', '/cai-dat'],
+  },
+  learner: {
+    '/dang-nhap': ['Đăng nhập', 'Cửa chung của cả trường; thầy/cô tự chuyển sang app giáo viên', 'vao', null],
+    '/vao-the': ['Vào bằng thẻ QR', 'Lớp 1, lớp 2 quét thẻ là vào', 'vao', '/dang-nhap'],
+    '/dang-ky': ['Đăng kí', 'Tạo tài khoản, chờ quản trị duyệt', 'vao', '/dang-nhap'],
+    '/quen-mat-khau': ['Quên mật khẩu', 'Gửi thư đặt lại, hoặc nhờ thầy/cô', 'vao', '/dang-nhap'],
+    '/dat-lai-mat-khau': ['Đặt lại mật khẩu', 'Mở từ thư đặt lại', 'vao', '/quen-mat-khau'],
+    '/doi-mat-khau': ['Đổi mật khẩu', 'Em hoặc phụ huynh tự đổi', 'vao', '/toi'],
+    '/ket-noi': ['Cho phép ứng dụng ngoài', 'Hỏi em trước khi ứng dụng ngoài nhận tên', 'vao', null],
+    '/lti/auth': ['Cửa vào ứng dụng ngoài', 'Xác nhận em khi mở ứng dụng ngoài', 'vao', '/ung-dung'],
+    '/': ['Nhà (Hôm nay)', 'Nhiệm vụ hôm nay, bài được giao, góc lớp', 'nha', null],
+    '/goi-cau-hoi/:id': ['Gói câu hỏi được giao', 'Xem trước, bắt đầu, các lượt đã làm', 'nha', '/'],
+    '/goi-cau-hoi/:id/lam': ['Làm gói câu hỏi', 'Phòng làm bài, có bài đọc nếu là đọc hiểu', 'nha', '/goi-cau-hoi/:id'],
+    '/goi-cau-hoi/:id/ket-qua/:attemptId': ['Kết quả gói câu hỏi', 'Đúng sai từng câu, lời thầy/cô', 'nha', '/goi-cau-hoi/:id'],
+    '/kiem-tra/:examId': ['Làm bài kiểm tra', 'Có giờ, tự nộp khi hết giờ', 'nha', '/'],
+    '/bai-viet/:taskId': ['Bài viết', 'Chụp ảnh hoặc gõ bài, xem lời chấm', 'nha', '/'],
+    '/on-tap/:setId': ['Ôn lại chỗ hổng', 'Bài ôn thầy/cô gửi riêng', 'nha', '/'],
+    '/hoc': ['Học', 'Bản đồ bài học theo môn', 'hoc', null],
+    '/bai/:lessonId': ['Học một bài', 'Tự học bài giảng', 'hoc', '/hoc'],
+    '/goi/:packageId': ['Gói bài học HTML5', 'Gói H5P, SCORM thầy/cô tải lên', 'hoc', '/hoc'],
+    '/on-thi': ['Ôn thi', 'Chọn kiểu Trạng Nguyên hay VioEdu', 'hoc', '/choi'],
+    '/on-thi/giao/:id': ['Ôn thi được giao', 'Các vòng thầy/cô giao', 'hoc', '/on-thi'],
+    '/on-thi/:style': ['Ôn thi theo kiểu', 'Danh sách đề và dạng câu', 'hoc', '/on-thi'],
+    '/on-thi/:style/bai/:setId': ['Phòng ôn thi', 'Làm một đề có giờ', 'hoc', '/on-thi/:style'],
+    '/on-thi/:style/ket-qua/:attemptId': ['Kết quả ôn thi', 'Điểm, câu cần xem lại', 'hoc', '/on-thi/:style'],
+    '/on-thi/:style/dang/:type': ['Luyện một dạng câu', 'Làm từng câu, biết ngay đúng sai', 'hoc', '/on-thi/:style'],
+    '/choi': ['Chơi', 'Đấu trường và ôn thi', 'choi', null],
+    '/choi/thap': ['Leo tháp', 'Trả lời để lên tầng', 'choi', '/choi'],
+    '/choi/doi-dau': ['Đấu 1–1', 'Hai em cùng trả lời, hoặc đấu với Robo', 'choi', '/choi'],
+    '/choi/giai/:id': ['Giải đấu', 'Trận của em trong giải', 'choi', '/choi'],
+    '/qua': ['Quà (hộ chiếu)', 'Linh vật, huy hiệu, nước đã tới', 'qua', null],
+    '/cua-hang': ['Tủ đồ', 'Dùng xu đổi đồ cho linh vật', 'qua', '/qua'],
+    '/vuon-lop': ['Vườn lớp', 'Cây chung lớn theo sao của cả lớp', 'qua', '/qua'],
+    '/toi': ['Tôi', 'Cài đặt, linh vật, mật khẩu', 'toi', null],
+    '/toi/tai-ve': ['Học khi mất mạng', 'Tải bài về máy', 'toi', '/toi'],
+    '/lop': ['Vào lớp trực tiếp', 'Nhập mã 6 số trên TV', 'lop', '/choi'],
+    '/lop/:sessionId': ['Phòng học trực tiếp', 'Trả lời cùng cả lớp', 'lop', '/lop'],
+    '/ung-dung': ['Ứng dụng học', 'Trang học của lớp và ứng dụng ngoài', 'lop', '/'],
+    '/ung-dung/:appId': ['Mở một ứng dụng', 'Chạy ứng dụng ngoài trong khung', 'lop', '/ung-dung'],
+    '/trang/:pageId': ['Mở một trang học', 'Trang nội dung thầy/cô soạn', 'lop', '/ung-dung'],
+    '/nop-bai': ['Nộp bài', 'Các hộp đang mở', 'lop', '/'],
+    '/nop-bai/:id': ['Nộp vào một hộp', 'Gửi ảnh, PDF, ghi âm', 'lop', '/nop-bai'],
+    '/thao-luan': ['Thảo luận', 'Các phòng của lớp', 'lop', '/'],
+    '/thao-luan/:id': ['Phòng thảo luận', 'Đọc và viết ý kiến', 'lop', '/thao-luan'],
+    '/phu-huynh': ['Xem việc học của con', 'Tuần này, bài giao, lời thầy/cô', 'ph', null],
+    '/phu-huynh/lien-ket': ['Liên kết với con', 'Nhập mã hoặc quét phiếu', 'ph', '/phu-huynh'],
+    '/phu-huynh/nhan-tin': ['Nhắn tin thầy/cô', 'Trò chuyện hai chiều', 'ph', '/phu-huynh'],
+    '/thong-bao': ['Thông báo', 'Tin gửi cho em và phụ huynh', 'ph', '/phu-huynh'],
+  },
+  present: {
+    '/': ['Màn hình lớp trực tiếp', 'Nhập mã, chờ, câu hỏi, kết quả, trò chơi', 'tv', null],
+    '/vuon-lop': ['Vườn lớp trên TV', 'Chiếu cây chung của lớp', 'tv', null],
+  },
+};
+
+/**
+ * Một tính năng trải trên nhiều trang, nhiều app. `qt` = quản trị chỉnh được gì ngay trên app.
+ * goi: thư mục/tệp mã dùng chung · sql: phần đuôi tên tệp trong supabase/migrations · ham: hàm máy chủ · tl: tài liệu · kt: bài kiểm tra e2e.
+ */
+export const TINH_NANG = [
+  { id: 'tong-quan', ten: 'Tổng quan của giáo viên', tom: 'Việc hôm nay, số liệu lớp, việc từ Google Tasks.', gv: ['/'], goi: ['apps/teacher/src/lib/todayWork.tsx', 'apps/teacher/src/components/GoogleTasksCard.tsx', 'packages/data/src/googletasks', 'packages/data/src/classActivity.ts'], sql: ['tong_quan_nhanh', 'google_tasks'], ham: ['google-tasks'], tl: ['TOC_DO.md', 'GOOGLE_TASKS.md'], kt: ['google-tasks', 'gv-tien-ich'] },
+  { id: 'tai-khoan', ten: 'Tài khoản, đăng nhập, mật khẩu', tom: 'Đăng nhập chung, duyệt người mới, cấp lại mật khẩu, thẻ QR, nhập danh sách.', gv: ['/quan-tri/tai-khoan', '/quan-tri/duyet-tai-khoan', '/doi-mat-khau'], hs: ['/dang-nhap', '/vao-the', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau', '/doi-mat-khau'], qt: 'Tài khoản, Duyệt tài khoản', goi: ['packages/data/src/school', 'packages/data/src/password.ts', 'packages/data/src/handoff.ts', 'packages/contracts/src/users.ts'], sql: ['school', 'duyet_tai_khoan', 'quan_li_tai_khoan', 'sua_ten_hoc_sinh'], ham: ['school-admin'], tl: ['QUAN_LI_TAI_KHOAN.md', 'DUYET_TAI_KHOAN.md', 'MAT_KHAU.md', 'DANG_NHAP_CHUNG.md'], kt: ['quan-li-tai-khoan', 'duyet-tai-khoan', 'mat-khau', 'login-chung', 'dang-xuat'] },
+  { id: 'lop', ten: 'Lớp học, sơ đồ chỗ ngồi', tom: 'Danh sách lớp, tổ, chỗ ngồi, chủ nhiệm và thầy/cô cùng dạy.', gv: ['/lop', '/lop/:classId/so-do', '/quan-tri/lop'], qt: 'Quản lí lớp', goi: ['packages/contracts/src/sodo.ts', 'packages/data/src/school', 'apps/teacher/src/lib/groups.ts', 'apps/teacher/src/lib/teams.ts'], sql: ['so_do_lop', 'xoa_hoc_sinh_khoi_lop', 'quan_li_tai_khoan'], ham: ['school-admin'], tl: ['SO_DO_LOP.md', 'QUAN_LI_TAI_KHOAN.md'], kt: ['so-do-lop', 'nhap-xuat', 'quan-li-tai-khoan'] },
+  { id: 'bai-giang', ten: 'Bài giảng tương tác', tom: 'Thầy/cô soạn slide và hoạt động; em tự học hoặc học trực tiếp.', gv: ['/bai-giang', '/bai-giang/:id'], hs: ['/hoc', '/bai/:lessonId', '/goi/:packageId'], qt: 'Nội dung toàn trường', goi: ['packages/lesson-player', 'packages/activity-engine', 'packages/contracts/src/lessons.ts', 'packages/data/src/media'], sql: ['schema', 'rpc', 'quan_li_tai_khoan'], ham: ['pkg-sign', 'ai-gateway', 'grade'], tl: ['KHO_ANH_AM_THANH.md', 'CONVENTIONS.md'], kt: ['teacher', 'learner'] },
+  { id: 'ngan-hang', ten: 'Ngân hàng câu hỏi, gói câu hỏi', tom: 'Soạn, nhập Word/Excel, chia sẻ, giao gói cho em luyện.', gv: ['/ngan-hang', '/giao-bai/goi/:id'], hs: ['/goi-cau-hoi/:id', '/goi-cau-hoi/:id/lam', '/goi-cau-hoi/:id/ket-qua/:attemptId'], qt: 'Nội dung toàn trường', goi: ['packages/data/src/bank', 'packages/data/src/qpack', 'packages/data/src/import', 'packages/contracts/src/items.ts', 'packages/contracts/src/qpack.ts'], sql: ['qpack', 'chia_se_cau_hoi'], ham: ['grade', 'ai-gateway'], tl: ['GOI_CAU_HOI.md', 'CHIA_SE_CAU_HOI.md', 'MAU_WORD.md', 'PHASE7_QUESTION_BANK.md', 'TV_NGAN_HANG.md'], kt: ['goi-cau-hoi', 'chia-se-cau-hoi', 'mau-word', 'ngan-hang-chuyen-cho', 'ngan-hang-dap-an', 'nhap-xuat'] },
+  { id: 'doc-hieu', ten: 'Đọc hiểu', tom: 'Bài đọc nhiều mức, câu hỏi theo bài, hỗ trợ đọc, đọc to.', gv: ['/doc-hieu', '/doc-hieu/:id/in'], hs: ['/goi-cau-hoi/:id/lam'], qt: 'Nội dung toàn trường', goi: ['packages/data/src/dochieu', 'packages/data/src/reading', 'packages/activity-engine/src/reading', 'packages/contracts/src/dochieu.ts'], sql: ['doc_hieu', 'doc_hieu_cham_tay', 'doc_hieu_ho_tro', 'doc_hieu_dot2', 'cach_doc', 'doc_hieu_dot3'], ham: ['grade', 'ai-gateway'], tl: ['DOC_HIEU.md'], kt: ['doc-hieu', 'doc-hieu-dot2', 'doc-hieu-dot3', 'ho-tro-doc', 'cach-doc'] },
+  { id: 'truc-tiep', ten: 'Lớp trực tiếp, đố vui trên TV', tom: 'Thầy/cô điều khiển, TV chiếu, em trả lời bằng máy hoặc thẻ giấy.', gv: ['/truc-tiep', '/truc-tiep/the-giay', '/truc-tiep/:sessionId'], hs: ['/lop', '/lop/:sessionId'], tv: ['/'], goi: ['packages/data/src/live', 'packages/contracts/src/live.ts', 'packages/lesson-player/src/games.tsx', 'apps/teacher/src/lib/paperScan.ts', 'tools/live-relay'], sql: ['realtime', 'live_screen'], tl: ['DO_VUI_TRUC_TIEP.md', 'TV_NGAN_HANG.md'], kt: ['do-vui', 'tv-ngan-hang'] },
+  { id: 'on-thi', ten: 'Ôn thi', tom: 'Luyện kiểu Trạng Nguyên, VioEdu; giao theo vòng.', gv: ['/on-thi', '/on-thi/:id', '/on-thi/giao/:id'], hs: ['/on-thi', '/on-thi/giao/:id', '/on-thi/:style', '/on-thi/:style/bai/:setId', '/on-thi/:style/ket-qua/:attemptId', '/on-thi/:style/dang/:type'], qt: 'Nội dung toàn trường', goi: ['packages/data/src/onthi', 'packages/contracts/src/onthi.ts'], sql: ['on_thi', 'on_thi_giao', 'on_thi_nhac'], ham: ['grade'], tl: ['ON_THI.md'], kt: ['on-thi'] },
+  { id: 'trang-hoc', ten: 'Trang học, ứng dụng ngoài', tom: 'Nhúng trang web, nối app khác theo LTI 1.3 hoặc "Đăng nhập bằng OPEN-EDU".', gv: ['/trang-hoc', '/ung-dung-cua-toi', '/quan-tri/ung-dung', '/lti/auth'], hs: ['/ung-dung', '/ung-dung/:appId', '/trang/:pageId', '/lti/auth', '/ket-noi'], qt: 'Ứng dụng kết nối', goi: ['packages/data/src/pages', 'packages/data/src/lti', 'packages/data/src/connect'], sql: ['connect', 'lti', 'embed_pages_xapi', 'page_tree', 'ung_dung_rieng'], ham: ['lti'], tl: ['TRANG_HOC.md', 'UNG_DUNG_RIENG.md', 'KET_NOI_LTI.md', 'LTI13_HUONG_DAN_KET_NOI.md', 'KET_NOI_APP_NGOAI.md'], kt: ['bridge-lti', 'trang-con'] },
+  { id: 'thao-luan', ten: 'Thảo luận', tom: 'Bảng ý kiến và trò chuyện nhóm của lớp, chiếu được lên TV.', gv: ['/thao-luan', '/thao-luan/:id', '/thao-luan/:id/tv'], hs: ['/thao-luan', '/thao-luan/:id'], qt: 'Nội dung toàn trường', goi: ['packages/data/src/discuss'], sql: ['discussions', 'discussion_chat'], tl: ['THAO_LUAN.md'], kt: ['thao-luan'] },
+  { id: 'ki-nang', ten: 'Kĩ năng, bản đồ kiến thức', tom: 'Yêu cầu cần đạt từng môn; em vững phần nào, hổng phần nào; bài ôn lại.', gv: ['/ki-nang', '/kien-thuc', '/lop/:classId/ban-do-kien-thuc'], hs: ['/on-tap/:setId'], qt: 'Danh mục kĩ năng', goi: ['packages/data/src/mastery', 'packages/data/src/catalog', 'packages/contracts/src/skills.ts', 'packages/contracts/src/skills-ct2018.ts', 'packages/contracts/src/skills-toan.ts'], sql: ['skills', 'open_catalog', 'subjects_gdpt2018'], ham: ['grade'], tl: ['STUDENT_PROFILE_API.md', 'MO_NOI_DUNG.md'], kt: ['ban-do-mon', 'mo-noi-dung'] },
+  { id: 'giao-bai', ten: 'Giao bài, báo cáo bài giao', tom: 'Giao cho lớp hoặc từng em, hạn nộp, giao lại, rút lại, gửi link.', gv: ['/giao-bai', '/bao-cao-bai-giao'], hs: ['/'], qt: 'Nội dung toàn trường', goi: ['packages/data/src/tasks.ts', 'packages/data/src/assignReport.ts', 'apps/teacher/src/components/ShareLink.tsx'], sql: ['assign_rounds', 'rut_bai_da_giao'], tl: ['BAO_CAO_BAI_GIAO.md', 'CHIA_SE_LINK.md'], kt: ['bao-cao-bai-giao', 'rut-bai', 'chia-se-link'] },
+  { id: 'de-kiem-tra', ten: 'Đề kiểm tra', tom: 'Ma trận, ra đề, in, làm trên máy, chấm tự luận.', gv: ['/de-kiem-tra', '/de-kiem-tra/ma-tran/:id', '/de-kiem-tra/ra-de', '/de-kiem-tra/:examId/sua', '/de-kiem-tra/:examId/in', '/de-kiem-tra/:examId/ket-qua'], hs: ['/kiem-tra/:examId'], qt: 'Nội dung toàn trường', goi: ['packages/data/src/exam', 'packages/contracts/src/exam.ts'], sql: ['exam', 'exam_essay'], ham: ['grade'], tl: ['PHASE6_EXAM.md'], kt: ['de-kiem-tra'] },
+  { id: 'bai-viet', ten: 'Bài viết và chấm bài', tom: 'Giao đề viết, chụp bài, AI gợi ý chấm, thầy/cô duyệt.', gv: ['/bai-viet', '/bai-viet/:taskId/chup', '/cham-bai', '/cham-bai/:submissionId', '/rubric', '/bai-nop'], hs: ['/bai-viet/:taskId'], qt: 'Mẫu dùng chung (câu nhận xét)', goi: ['packages/data/src/assess', 'packages/data/src/commentbank', 'packages/data/src/luutru', 'packages/data/src/workImage.ts', 'packages/contracts/src/assess.ts'], sql: ['assess', 'luu_tru'], ham: ['ai-grade'], tl: ['CHAM_BAI.md', 'LUU_TRU.md', 'PHASE4_API.md'], kt: ['tu-cham', 'luu-tru'] },
+  { id: 'nop-bai', ten: 'Hộp nộp bài', tom: 'Thu ảnh, PDF, ghi âm; tệp gốc nằm ở Google Drive của trường.', gv: ['/nop-bai', '/nop-bai/:id'], hs: ['/nop-bai', '/nop-bai/:id'], qt: 'Lưu trữ (nối Google Drive)', goi: ['packages/data/src/nopbai', 'packages/data/src/gdrive', 'packages/contracts/src/nopbai.ts'], sql: ['nop_bai'], ham: ['nop-bai'], tl: ['NOP_BAI.md'], kt: ['nop-bai'] },
+  { id: 'ho-so', ten: 'Hồ sơ học sinh', tom: 'Kết quả, tiến bộ, ghi chép, linh vật của từng em.', gv: ['/hoc-sinh', '/hoc-sinh/:studentId'], goi: ['packages/data/src/profile.ts', 'packages/data/src/results', 'packages/contracts/src/profile.ts', 'apps/teacher/src/components/StudentResults.tsx'], sql: ['skills', 'doc_hieu_cham_tay'], tl: ['STUDENT_PROFILE_API.md', 'TT27_HO_SO.md'], kt: ['tt27-ho-so'] },
+  { id: 'phan-quyen', ten: 'Phân quyền', tom: 'Mở, tắt chức năng và ứng dụng cho học sinh, giáo viên.', gv: ['/phan-quyen'], qt: 'Phân quyền', goi: ['packages/contracts/src/access.ts', 'packages/data/src/access', 'apps/learner/src/lib/access.ts'], sql: ['phan_quyen'], tl: ['PHAN_QUYEN.md'], kt: ['phan-quyen'] },
+  { id: 'phu-huynh', ten: 'Phụ huynh', tom: 'Gửi thông báo, nhắn tin, duyệt trước khi gửi, mã liên kết.', gv: ['/phu-huynh'], hs: ['/phu-huynh', '/phu-huynh/lien-ket', '/phu-huynh/nhan-tin'], qt: 'Mẫu dùng chung (mẫu tin phụ huynh)', goi: ['packages/data/src/parenthub', 'packages/contracts/src/parentHub.ts', 'apps/teacher/src/lib/parentTpl.ts'], sql: ['parent_hub_notify', 'school'], tl: ['PHU_HUYNH_THONG_BAO.md', 'PHASE5_API.md'], kt: ['phu-huynh', 'phu-huynh-thong-bao'] },
+  { id: 'thong-bao', ten: 'Thông báo', tom: 'Chuông trong app và thông báo đẩy trên điện thoại.', gv: ['/thong-bao'], hs: ['/thong-bao'], goi: ['packages/data/src/notify', 'packages/data/src/webpush', 'apps/teacher/src/components/NotifyBell.tsx', 'apps/learner/src/components/NotifyBell.tsx'], sql: ['parent_hub_notify'], ham: ['push'], tl: ['PHU_HUYNH_THONG_BAO.md'], kt: ['phu-huynh-thong-bao'] },
+  { id: 'diem-danh', ten: 'Điểm danh', tom: 'Chuyên cần hằng ngày, báo phụ huynh khi vắng.', gv: ['/diem-danh'], goi: ['packages/contracts/src/assess.ts'], sql: ['assess'], tl: ['PHASE4_API.md', 'PHU_HUYNH_THONG_BAO.md'], kt: ['gv-tien-ich'] },
+  { id: 'tt27', ten: 'Nhận xét TT27', tom: 'Đánh giá phẩm chất, năng lực, môn học; ngân hàng câu nhận xét.', gv: ['/tt27'], goi: ['packages/data/src/notes', 'packages/contracts/src/assess.ts'], sql: ['tt32_notes_bank'], tl: ['TT27_HO_SO.md'], kt: ['tt27-ho-so'] },
+  { id: 'thi-dua', ten: 'Thi đua', tom: 'Khen, nhắc nhở, điểm tổ, bảng vinh danh.', gv: ['/thi-dua', '/thi-dua/thong-ke'], hs: ['/phu-huynh'], qt: 'Mẫu dùng chung (hành vi thi đua)', goi: ['packages/data/src/behaviors.ts', 'packages/data/src/behaviorStats.ts', 'packages/data/src/engagement.ts'], sql: ['assess', 'mo_them_cai_dat'], tl: ['THI_DUA.md', 'QUAN_TRI.md'], kt: ['thi-dua-thong-ke', 'cai-dat-them'] },
+  { id: 'dau-truong', ten: 'Đấu trường', tom: 'Leo tháp, đấu 1–1, giải đấu, bảng xếp hạng, giấy khen.', gv: ['/dau-truong', '/dau-truong/giai/:id', '/dau-truong/giai/:id/tv', '/dau-truong/giay-khen'], hs: ['/choi', '/choi/thap', '/choi/doi-dau', '/choi/giai/:id'], goi: ['packages/data/src/arena', 'packages/data/src/duel', 'packages/contracts/src/arena.ts', 'packages/contracts/src/duel.ts'], sql: ['duels', 'arena_cup'], tl: ['DAU_TRUONG.md'], kt: ['dau-truong'] },
+  { id: 'phan-thuong', ten: 'Sao, huy hiệu, linh vật, vườn lớp', tom: 'Em học được sao và xu, mở linh vật, đổi đồ; cả lớp cùng nuôi cây.', gv: ['/vuon-lop', '/quan-tri/danh-muc'], hs: ['/qua', '/cua-hang', '/vuon-lop', '/toi'], tv: ['/vuon-lop'], qt: 'Cửa hàng, huy hiệu', goi: ['packages/data/src/rewards.ts', 'packages/data/src/badges', 'packages/contracts/src/mascots.ts', 'packages/contracts/src/linhvat.ts', 'packages/contracts/src/badges.ts', 'packages/ui/src/mascots', 'packages/ui/src/outfits', 'packages/ui/src/badges', 'packages/ui/src/garden'], sql: ['rewards', 'linh_vat_moi', 'linh_vat_cua_em', 'garden_tv'], tl: ['PHASE6_REWARDS.md', 'LINH_VAT.md'], kt: ['linh-vat', 'vuon-lop-tv'] },
+  { id: 'bao-cao', ten: 'Báo cáo của trường', tom: 'Kết quả theo lớp, khối, cả trường; tải Excel.', gv: ['/bao-cao', '/bao-cao/ban-do-khoi'], goi: ['packages/data/src/school/reports.ts'], sql: ['school', 'tong_quan_nhanh'], tl: ['PHASE5_API.md'], kt: ['teacher'] },
+  { id: 'xuat-nhap', ten: 'Xuất, nhập dữ liệu', tom: 'Excel, VnEdu, Google Classroom, tệp mẫu.', gv: ['/xuat-nhap'], goi: ['packages/data/src/export', 'packages/data/src/school/accounts.ts'], sql: ['external_ids'], tl: ['CAU_NOI_VNEDU_CLASSROOM.md'], kt: ['nhap-xuat', 'bridge-lti'] },
+  { id: 'quan-tri', ten: 'Trang quản trị', tom: 'Đổi giao diện, chữ, thực đơn, nội dung toàn trường, mẫu chung; hoàn tác, thùng rác.', gv: ['/quan-tri', '/quan-tri/noi-dung', '/quan-tri/giao-dien', '/quan-tri/mau', '/quan-tri/nhat-ky', '/quan-tri/cai-dat'], qt: 'Toàn bộ nhóm Quản trị', goi: ['packages/contracts/src/site.ts', 'packages/data/src/site', 'tools/chu-goc.mjs'], sql: ['trang_quan_tri', 'mo_them_cai_dat'], tl: ['QUAN_TRI.md'], kt: ['quan-tri', 'cai-dat-them'] },
+  { id: 'luu-tru', ten: 'Lưu trữ, sao lưu', tom: 'Dung lượng, dọn bài cũ, tải bản sao lưu, nối Google Drive.', gv: ['/quan-tri/luu-tru'], qt: 'Lưu trữ', goi: ['packages/data/src/storage.ts', 'packages/data/src/luutru', 'packages/contracts/src/storage.ts', 'packages/data/src/gdrive'], sql: ['luu_tru', 'maintenance'], ham: ['nop-bai'], tl: ['LUU_TRU.md', 'VAN_HANH.md', 'NOP_BAI.md'], kt: ['luu-tru'] },
+  { id: 'cai-dat', ten: 'Cài đặt riêng của thầy/cô', tom: 'Khối ưu tiên và lựa chọn riêng, theo tài khoản sang máy khác.', gv: ['/cai-dat'], goi: ['packages/data/src/prefs', 'apps/teacher/src/lib/focusGrade.tsx'], sql: ['user_prefs_skills'], tl: ['KHOI_UU_TIEN.md'], kt: ['khoi-uu-tien'] },
+  { id: 'offline', ten: 'Học khi mất mạng', tom: 'Tải bài về máy, làm xong có mạng thì tự gửi.', hs: ['/toi/tai-ve'], goi: ['packages/data/src/offline', 'apps/learner/src/offline'], sql: ['offline'], tl: ['PHASE6_OFFLINE.md'], kt: ['chong-mat-du-lieu', 'cap-nhat-ban-moi'] },
+];
+
+/** Đường đi giữa các app: thầy/cô làm ở đây thì hiện ở kia. [từ, việc, tới] — trang viết dạng app:đường-dẫn. */
+export const DUONG_DI = [
+  { ten: 'Giao bài, làm bài, chấm bài', canh: [
+    ['teacher:/giao-bai', 'bài hiện ở Nhà', 'learner:/'],
+    ['teacher:/giao-bai', 'giao bài giảng', 'learner:/bai/:lessonId'],
+    ['teacher:/giao-bai', 'giao gói, bài đọc', 'learner:/goi-cau-hoi/:id'],
+    ['teacher:/on-thi', 'giao vòng ôn', 'learner:/on-thi/giao/:id'],
+    ['teacher:/de-kiem-tra', 'mở đề cho lớp', 'learner:/kiem-tra/:examId'],
+    ['teacher:/bai-viet', 'giao đề viết', 'learner:/bai-viet/:taskId'],
+    ['learner:/bai-viet/:taskId', 'em nộp bài', 'teacher:/cham-bai'],
+    ['learner:/kiem-tra/:examId', 'em nộp bài', 'teacher:/de-kiem-tra/:examId/ket-qua'],
+    ['learner:/goi-cau-hoi/:id/lam', 'em làm xong', 'teacher:/giao-bai/goi/:id'],
+    ['learner:/on-thi/:style/bai/:setId', 'em làm xong', 'teacher:/on-thi/giao/:id'],
+    ['learner:/bai/:lessonId', 'em học xong', 'teacher:/bao-cao-bai-giao'],
+    ['learner:/goi-cau-hoi/:id/lam', 'em nộp bài', 'teacher:/bao-cao-bai-giao'],
+    ['teacher:/lop/:classId/ban-do-kien-thuc', 'gửi bài ôn', 'learner:/on-tap/:setId'],
+  ] },
+  { ten: 'Cùng lớp: trực tiếp, nộp bài, thảo luận, thi đấu', canh: [
+    ['teacher:/nop-bai', 'mở hộp', 'learner:/nop-bai'],
+    ['learner:/nop-bai/:id', 'em gửi tệp', 'teacher:/nop-bai/:id'],
+    ['teacher:/truc-tiep/:sessionId', 'chiếu câu hỏi', 'present:/'],
+    ['teacher:/truc-tiep/:sessionId', 'câu hỏi về máy em', 'learner:/lop/:sessionId'],
+    ['present:/', 'mã 6 số', 'learner:/lop'],
+    ['learner:/lop/:sessionId', 'câu trả lời', 'teacher:/truc-tiep/:sessionId'],
+    ['teacher:/thao-luan', 'mở phòng', 'learner:/thao-luan'],
+    ['teacher:/trang-hoc', 'trang của lớp', 'learner:/ung-dung'],
+    ['teacher:/dau-truong', 'mở giải, đặt giờ chơi', 'learner:/choi'],
+    ['teacher:/vuon-lop', 'chiếu vườn', 'present:/vuon-lop'],
+    ['teacher:/vuon-lop', 'mục tiêu, huy hiệu', 'learner:/vuon-lop'],
+  ] },
+  { ten: 'Phụ huynh, tài khoản, quản trị', canh: [
+    ['teacher:/phu-huynh', 'thông báo, tin nhắn', 'learner:/phu-huynh'],
+    ['learner:/phu-huynh/nhan-tin', 'phụ huynh trả lời', 'teacher:/phu-huynh'],
+    ['teacher:/diem-danh', 'báo vắng', 'learner:/phu-huynh'],
+    ['teacher:/thi-dua', 'lời khen, nề nếp', 'learner:/phu-huynh'],
+    ['teacher:/tt27', 'kết quả TT27', 'learner:/phu-huynh'],
+    ['teacher:/phan-quyen', 'ẩn, hiện chức năng', 'learner:/'],
+    ['teacher:/quan-tri/giao-dien', 'tên, màu, thực đơn, tin', 'learner:/'],
+    ['teacher:/quan-tri/danh-muc', 'giá đồ, mốc huy hiệu', 'learner:/cua-hang'],
+    ['learner:/dang-ky', 'người mới chờ duyệt', 'teacher:/quan-tri/duyet-tai-khoan'],
+    ['learner:/dang-nhap', 'thầy/cô tự chuyển sang', 'teacher:/'],
+  ] },
+];
+
+export const LOAI_SUA = {
+  qt: { ten: 'Quản trị sửa trên app', ngan: 'Quản trị', y: 'Đăng nhập tài khoản quản trị, đổi xong là có, phần lớn hoàn tác được. Không cần biết lập trình.' },
+  gv: { ten: 'Thầy/cô tự sửa trên app', ngan: 'Thầy/cô', y: 'Mỗi thầy/cô sửa cho lớp mình hoặc nội dung mình soạn.' },
+  ma: { ten: 'Sửa trong mã nguồn', ngan: 'Mã nguồn', y: 'Cần người biết lập trình: sửa tệp, chạy kiểm tra, đẩy lên GitHub.' },
+  mc: { ten: 'Sửa ở dịch vụ ngoài', ngan: 'Máy chủ', y: 'Vào Supabase, Vercel hoặc Google. Dành cho người quản lí kĩ thuật.' },
+};
+
+/** Muốn sửa gì → vào đâu. loai: qt | gv | ma | mc · trang: trang trên app · tep: tệp mã · ghi: lưu ý · tu: từ khoá tìm thêm. */
+export const SUA_GI = [
+  { nhom: 'Chữ, màu, thực đơn', viec: [
+    { m: 'Tên ứng dụng, logo, màu, lời ở trang đăng nhập', loai: 'qt', trang: '/quan-tri/giao-dien', o: 'Giao diện → Tên, logo, màu', tu: 'thương hiệu ten truong' },
+    { m: 'Một câu chữ bất kì đang thấy trên màn hình', loai: 'qt', trang: '/quan-tri/giao-dien', o: 'Giao diện → Sửa chữ', tu: 'nhãn nút tiêu đề lỗi chính tả' },
+    { m: 'Dòng tin đầu trang (nghỉ học, họp phụ huynh…)', loai: 'qt', trang: '/quan-tri/giao-dien', o: 'Giao diện → Bảng tin', tu: 'banner thông báo toàn trường' },
+    { m: 'Thanh bên của giáo viên: tên, thứ tự, ẩn, thêm liên kết', loai: 'qt', trang: '/quan-tri/giao-dien', o: 'Giao diện → Thực đơn giáo viên', tu: 'menu thực đơn' },
+    { m: 'Nút dưới cùng và các ô ở trang Nhà của học sinh', loai: 'qt', trang: '/quan-tri/giao-dien', o: 'Giao diện → Trang nhà học sinh', tu: 'menu học sinh góc lớp' },
+    { m: 'Mục ghim ở đầu thanh bên của riêng mình', loai: 'gv', trang: '/', o: 'Thanh bên → nút ghim ở từng mục', tu: 'pin hay dùng' },
+    { m: 'Thêm hẳn một mục, một trang mới vào thanh bên', loai: 'ma', tep: ['apps/teacher/src/lib/nav.ts', 'apps/teacher/src/App.tsx', 'tools/so-do/du-lieu.mjs'], ghi: 'Thêm vào thực đơn, thêm đường dẫn, rồi ghi tên trang vào sơ đồ này.', tu: 'route đường dẫn chức năng mới' },
+    { m: 'Bảng màu, cỡ chữ, bo góc của cả hai app', loai: 'ma', tep: ['packages/ui/src/tokens.css', 'apps/teacher/src/styles/app.css', 'apps/learner/src/styles/app.css'], tu: 'css font theme tối sáng' },
+    { m: 'Kiểu dáng của một trang cụ thể', loai: 'ma', tep: ['apps/teacher/src/styles', 'apps/learner/src/styles'], ghi: 'Mỗi nhóm trang có một tệp .css riêng; một số trang để .css cạnh tệp trang.', tu: 'css bố cục giao diện' },
+    { m: 'Biểu tượng trong app', loai: 'ma', tep: ['packages/ui/src/components/Icon.tsx'], tu: 'icon hình nút' },
+    { m: 'Tên và hình app khi cài lên điện thoại', loai: 'ma', tep: ['apps/learner/vite.config.ts', 'apps/teacher/vite.config.ts', 'tools/gen-app-icons.mjs'], ghi: 'Máy đã cài phải gỡ ra cài lại mới thấy tên mới.', tu: 'pwa icon màn hình chính' },
+  ] },
+  { nhom: 'Nội dung dạy học', viec: [
+    { m: 'Bài giảng, câu hỏi, gói, bài đọc, đề của mình', loai: 'gv', trang: '/bai-giang', o: 'Mở đúng trang soạn: Bài giảng, Ngân hàng câu hỏi, Đọc hiểu, Ôn thi, Đề kiểm tra', tu: 'soạn sửa nội dung' },
+    { m: 'Bài của thầy/cô khác, xoá, khôi phục', loai: 'qt', trang: '/quan-tri/noi-dung', o: 'Nội dung toàn trường; xoá nhầm thì vào Nhật ký, thùng rác', tu: 'toàn trường xoá hàng loạt' },
+    { m: 'Tên kĩ năng, mạch kiến thức, thêm kĩ năng', loai: 'gv', trang: '/ki-nang', o: 'Danh mục kĩ năng', tu: 'yêu cầu cần đạt chương trình' },
+    { m: 'Thêm môn, đổi tên hoặc ẩn môn', loai: 'qt', trang: '/quan-tri/cai-dat', o: 'Cài đặt trường → Môn học của trường', tu: 'giáo dục địa phương môn mới' },
+    { m: 'Chuyển câu hỏi sang kĩ năng, học kì, lớp khác', loai: 'gv', trang: '/ngan-hang', o: 'Ngân hàng câu hỏi → đánh dấu các câu → Chuyển', tu: 'đổi chương trình sách giáo khoa' },
+    { m: 'Tệp mẫu Word, Excel để nhập câu hỏi', loai: 'ma', tep: ['packages/data/src/import/wordTemplate.ts', 'packages/data/src/import/template.ts'], tu: 'mẫu tải về nhập' },
+    { m: 'Thêm một dạng câu hỏi mới', loai: 'ma', tep: ['packages/activity-engine/src/types', 'packages/activity-engine/src/registry.ts', 'packages/activity-engine/src/scoring.ts', 'packages/contracts/src/items.ts'], ghi: 'Sửa cách chấm thì chạy tools/sync-scoring.mjs và triển khai lại hàm grade.', tu: 'loại câu hoạt động tương tác' },
+    { m: 'Trò chơi trong bài giảng và trên TV', loai: 'ma', tep: ['packages/lesson-player/src/games.tsx', 'packages/lesson-player/src/games.css', 'apps/present/src/GameStage.tsx'], tu: 'đố vui game' },
+  ] },
+  { nhom: 'Người dùng, lớp, quyền', viec: [
+    { m: 'Thêm, sửa, khoá tài khoản; cấp lại mật khẩu; đổi vai trò', loai: 'qt', trang: '/quan-tri/tai-khoan', o: 'Tài khoản', tu: 'giáo viên học sinh reset' },
+    { m: 'Nhập danh sách học sinh, giáo viên từ Excel', loai: 'qt', trang: '/quan-tri/tai-khoan', o: 'Tài khoản → Nhập từ Excel (có tệp mẫu)', tu: 'danh sách lớp file mẫu' },
+    { m: 'Thêm học sinh, sửa tên, xoá em khỏi lớp mình', loai: 'gv', trang: '/lop', o: 'Lớp học', tu: 'chủ nhiệm danh sách' },
+    { m: 'Tạo lớp, đổi chủ nhiệm, thêm thầy/cô cùng dạy', loai: 'qt', trang: '/quan-tri/lop', o: 'Quản lí lớp', tu: 'năm học mới' },
+    { m: 'Duyệt người mới đăng kí', loai: 'qt', trang: '/quan-tri/duyet-tai-khoan', o: 'Duyệt tài khoản', tu: 'chờ duyệt' },
+    { m: 'Cho hoặc không cho dùng một chức năng, một ứng dụng', loai: 'qt', trang: '/phan-quyen', o: 'Phân quyền (chủ nhiệm đặt được cho lớp mình)', tu: 'chặn ẩn tắt mở khoá' },
+    { m: 'Thêm một mục mới vào danh sách phân quyền', loai: 'ma', tep: ['packages/contracts/src/access.ts', 'apps/teacher/src/lib/nav.ts', 'apps/learner/src/lib/access.ts'], tu: 'quyền chức năng' },
+    { m: 'Ai được đọc, ghi dữ liệu nào', loai: 'ma', tep: ['supabase/migrations'], ghi: 'Quyền đặt trong SQL. Viết tệp SQL mới kèm bài kiểm tra trong supabase/tests, không sửa tệp cũ đã chạy.', tu: 'rls bảo mật' },
+  ] },
+  { nhom: 'Quy tắc, điểm, phần thưởng', viec: [
+    { m: 'Ngày bắt đầu học kì, năm học, tên trường', loai: 'qt', trang: '/quan-tri/cai-dat', o: 'Cài đặt trường → Trường, năm học', tu: 'hk1 hk2 tuần học' },
+    { m: 'Số lượt AI mỗi người mỗi ngày', loai: 'qt', trang: '/quan-tri/cai-dat', o: 'Cài đặt trường → Hạn mức AI mỗi ngày', tu: 'giới hạn trí tuệ nhân tạo' },
+    { m: 'Hành vi thi đua của cả trường', loai: 'qt', trang: '/quan-tri/mau', o: 'Mẫu dùng chung → Hành vi thi đua', tu: 'khen nhắc nhở điểm cộng trừ' },
+    { m: 'Hành vi thi đua của riêng lớp mình', loai: 'gv', trang: '/thi-dua', o: 'Thi đua → Sửa danh sách hành vi', tu: 'khen nhắc nhở' },
+    { m: 'Giá món đồ, mốc huy hiệu, đồ cao cấp', loai: 'qt', trang: '/quan-tri/danh-muc', o: 'Cửa hàng, huy hiệu', tu: 'xu sao cửa hàng' },
+    { m: 'Tiêu chí, thang điểm chấm bài viết', loai: 'gv', trang: '/rubric', o: 'Tiêu chí chấm', tu: 'rubric' },
+    { m: 'Giờ chơi, câu hỏi dùng trong Đấu trường của lớp', loai: 'gv', trang: '/dau-truong', o: 'Đấu trường → Cài đặt', tu: 'leo tháp đấu 1-1' },
+    { m: 'Cách chấm từng dạng câu', loai: 'ma', tep: ['packages/activity-engine/src/scoring.ts', 'packages/data/src/qpack/scoring.ts', 'packages/data/src/onthi/scoring.ts', 'packages/data/src/exam/scoring.ts'], ghi: 'Chạy tools/sync-scoring.mjs rồi triển khai lại hàm grade, nếu không máy chủ vẫn chấm theo cách cũ.', tu: 'điểm đúng sai' },
+    { m: 'Mức thành thạo kĩ năng (vững, đang học, chưa)', loai: 'ma', tep: ['packages/data/src/mastery/constants.ts', 'packages/data/src/mastery/compute.ts'], ghi: 'Chạy tools/sync-scoring.mjs rồi triển khai lại hàm grade.', tu: 'ngưỡng bản đồ kiến thức' },
+    { m: 'Số sao, xu nhận được khi học', loai: 'ma', tep: ['supabase/migrations/20261106000003_v2_rpc.sql', 'packages/data/src/rewards.ts'], ghi: 'Sao tính trong các hàm SQL (ví dụ complete_lesson). Viết tệp SQL mới thay hàm đó, đừng sửa tệp cũ.', tu: 'thưởng cấp' },
+    { m: 'Linh vật, trang phục, huy hiệu mới', loai: 'ma', tep: ['packages/contracts/src/mascots.ts', 'packages/ui/src/mascots/species.tsx', 'packages/ui/src/outfits', 'packages/ui/src/badges/BadgeArt.tsx'], ghi: 'Hình vẽ nằm trong mã. Linh vật mới còn cần một tệp SQL.', tu: 'nghé con vật quần áo' },
+  ] },
+  { nhom: 'Phụ huynh, tin nhắn, nhận xét', viec: [
+    { m: 'Mẫu tin gửi phụ huynh của trường', loai: 'qt', trang: '/quan-tri/mau', o: 'Mẫu dùng chung → Mẫu tin phụ huynh', tu: 'họp nghỉ thông báo' },
+    { m: 'Câu nhận xét khi chấm bài', loai: 'qt', trang: '/quan-tri/mau', o: 'Mẫu dùng chung → Câu nhận xét (thầy/cô vẫn sửa riêng được)', tu: 'lời phê' },
+    { m: 'Ngân hàng nhận xét TT27', loai: 'gv', trang: '/tt27', o: 'Nhận xét TT27 → Ngân hàng nhận xét', tu: 'thông tư 27 phẩm chất năng lực' },
+    { m: 'Phụ huynh được thấy những gì', loai: 'gv', trang: '/phu-huynh', o: 'Phụ huynh → Phụ huynh thấy gì', tu: 'tự động duyệt không gửi' },
+    { m: 'Loại thông báo, giờ gửi, câu chữ thông báo tự động', loai: 'ma', tep: ['supabase/migrations/20261127000001_v2_parent_hub_notify.sql', 'packages/data/src/notify', 'packages/data/src/webpush/message.ts'], tu: 'push chuông nhắc' },
+  ] },
+  { nhom: 'Trợ giúp AI', viec: [
+    { m: 'Lời dặn AI khi soạn câu hỏi, giải nghĩa, đọc', loai: 'ma', tep: ['supabase/functions/ai-gateway/index.ts', 'supabase/functions/ai-gateway/extract.ts'], ghi: 'Triển khai lại hàm ai-gateway.', tu: 'prompt' },
+    { m: 'Lời dặn AI khi chấm bài viết', loai: 'ma', tep: ['packages/data/src/assess/prompt.ts'], ghi: 'Chạy tools/sync-scoring.mjs, triển khai lại hàm ai-grade.', tu: 'prompt chấm' },
+    { m: 'Gợi ý khi học sinh làm sai', loai: 'ma', tep: ['packages/data/src/hint/hint.ts', 'supabase/functions/ai-gateway/hint.ts'], ghi: 'Chạy tools/sync-scoring.mjs, triển khai lại hàm ai-gateway.', tu: 'hint' },
+    { m: 'Đổi loại AI, khoá AI', loai: 'mc', o: 'Supabase → Edge Functions → Secrets: OPENROUTER_MODEL, GEMINI_MODEL và khoá đi kèm', tu: 'gemini openrouter key' },
+  ] },
+  { nhom: 'Tệp, xuất nhập, in', viec: [
+    { m: 'Loại tệp, cỡ tệp học sinh được nộp', loai: 'ma', tep: ['packages/contracts/src/nopbai.ts', 'supabase/functions/nop-bai/index.ts'], ghi: 'Hiện nay: ảnh 8 MB, PDF và âm thanh 25 MB, mỗi lần 10 tệp.', tu: 'giới hạn mb pdf mp3' },
+    { m: 'Cột trong tệp Excel xuất ra, tệp VnEdu', loai: 'ma', tep: ['packages/data/src/export', 'packages/data/src/import/template.ts'], tu: 'xlsx cột' },
+    { m: 'Mẫu in: đề kiểm tra, bài đọc, phiếu tài khoản, giấy khen', loai: 'ma', tep: ['apps/teacher/src/pages/exam/PrintSheets.tsx', 'apps/teacher/src/pages/dochieu/PassagePrint.tsx', 'apps/teacher/src/pages/admin/Slips.tsx', 'apps/teacher/src/pages/arena/Certificates.tsx'], tu: 'khổ giấy a4' },
+    { m: 'Nơi cất bài nộp (Google Drive)', loai: 'qt', trang: '/quan-tri/luu-tru', o: 'Lưu trữ → Google Drive chứa bài nộp', tu: 'dung lượng' },
+    { m: 'Tải bản sao lưu', loai: 'qt', trang: '/quan-tri/luu-tru', o: 'Lưu trữ → Tải bản sao lưu', tu: 'backup' },
+  ] },
+  { nhom: 'Kết nối, máy chủ, đưa lên web', viec: [
+    { m: 'Thêm ứng dụng ngoài cho cả trường', loai: 'qt', trang: '/quan-tri/ung-dung', o: 'Ứng dụng kết nối', tu: 'lti' },
+    { m: 'Thêm ứng dụng ngoài cho lớp mình', loai: 'gv', trang: '/ung-dung-cua-toi', o: 'Ứng dụng của tôi', tu: 'lti riêng' },
+    { m: 'Trang web nào được nhúng, được tải', loai: 'gv', trang: '/trang-hoc', o: 'Trang học → Trang được phép nhúng', tu: 'iframe chặn' },
+    { m: 'Quy tắc chặn của trình duyệt (CSP)', loai: 'ma', tep: ['tools/make-headers.mjs'], tu: 'refused to bảo mật' },
+    { m: 'Thêm cột, bảng, đổi hàm trong cơ sở dữ liệu', loai: 'ma', tep: ['supabase/migrations', 'supabase/tests/database'], ghi: 'Mỗi lần đổi là một tệp SQL mới; quản trị dán vào Supabase → SQL Editor → Run.', tu: 'sql bảng' },
+    { m: 'Địa chỉ web, biến môi trường', loai: 'mc', o: 'Vercel → dự án → Settings → Domains, Environment Variables; đổi xong bấm Redeploy', tu: 'tên miền vercel' },
+    { m: 'Xoá hẳn một tài khoản, sửa thẳng dữ liệu', loai: 'mc', o: 'Supabase → Authentication, Table Editor. Tải bản sao lưu trước khi làm.', tu: 'xoá vĩnh viễn' },
+  ] },
+];
+
+/** Các phần dùng chung trong mã nguồn. */
+export const KHOI = [
+  ['apps/teacher', 'Bàn làm việc giáo viên, trang quản trị'],
+  ['apps/learner', 'Góc học tập của học sinh, phụ huynh'],
+  ['apps/present', 'Màn hình lớp (TV)'],
+  ['packages/contracts', 'Khuôn dữ liệu, danh mục gốc (môn, kĩ năng, linh vật, quyền)'],
+  ['packages/ui', 'Màu, phông chữ, nút, biểu tượng, linh vật, âm thanh'],
+  ['packages/activity-engine', 'Các dạng câu hỏi: làm, soạn, chấm'],
+  ['packages/lesson-player', 'Phát bài giảng, trò chơi, gói HTML5'],
+  ['packages/data', 'Đọc, ghi dữ liệu; nhập xuất tệp; dữ liệu mẫu của bản demo'],
+  ['supabase/migrations', 'Cơ sở dữ liệu: bảng, quyền, hàm (SQL)'],
+  ['supabase/functions', 'Hàm máy chủ: chấm điểm, AI, tài khoản, Drive, thông báo'],
+  ['e2e', 'Bài kiểm tra bấm thử như người dùng'],
+  ['docs', 'Tài liệu từng tính năng, hướng dẫn sử dụng'],
+];
+
+/** Hàm máy chủ. */
+export const HAM = {
+  grade: 'Chấm câu trả lời, đề, ôn thi, gói câu hỏi',
+  'ai-gateway': 'Soạn câu hỏi, gợi ý, đọc to bằng AI',
+  'ai-grade': 'AI chấm bài viết',
+  'school-admin': 'Tạo, khoá tài khoản, cấp mật khẩu',
+  lti: 'Nối ứng dụng ngoài (LTI 1.3)',
+  'nop-bai': 'Nhận tệp, cất vào Google Drive',
+  'google-tasks': 'Việc từ Google Tasks',
+  push: 'Thông báo đẩy lên điện thoại',
+  'pkg-sign': 'Tải gói HTML5 lên kho tệp',
+};
+
+/** Trang mở từ chỗ không phải một trang khác (đầu trang, thư, TV…). */
+export const VAO_TU = {
+  'teacher:/cai-dat': 'Menu tài khoản ở góc trên',
+  'teacher:/doi-mat-khau': 'Menu tài khoản ở góc trên',
+  'teacher:/lti/auth': 'Tự mở khi vào ứng dụng ngoài',
+  'learner:/': 'Thanh dưới',
+  'learner:/hoc': 'Thanh dưới',
+  'learner:/choi': 'Thanh dưới',
+  'learner:/qua': 'Thanh dưới',
+  'learner:/toi': 'Thanh dưới',
+  'learner:/thong-bao': 'Chuông ở đầu trang',
+  'learner:/dat-lai-mat-khau': 'Nút trong thư đặt lại mật khẩu',
+  'learner:/vao-the': 'Quét thẻ QR',
+  'learner:/ket-noi': 'Ứng dụng ngoài mở',
+  'learner:/lti/auth': 'Tự mở khi vào ứng dụng ngoài',
+  'learner:/phu-huynh/lien-ket': 'Quét phiếu liên kết',
+  'present:/': 'Nút Mở trên TV ở trang Trực tiếp',
+  'present:/vuon-lop': 'Nút chiếu TV ở trang Vườn lớp',
+};
+
+/** Kho mã trên GitHub, để bấm vào tên tệp là mở được. */
+export const KHO = 'https://github.com/ptchau1708/OPEN-LMS';

@@ -16,6 +16,7 @@ Màn hình lớp học (TV) mở từ nút *Mở trên TV* của thầy/cô, kh�
 | 👩‍🏫 **Giáo viên** | [giao-vien.md](giao-vien.md) | 30 mục theo thanh bên: soạn bài, ngân hàng câu hỏi, đọc hiểu, ôn thi, dạy trên TV, đố vui, đấu trường, thảo luận, giao bài, đề kiểm tra, AI chấm, TT27, hồ sơ HS, thi đua, phụ huynh, VnEdu / Classroom |
 | 🛠 **Quản trị trường** | [quan-tri.md](quan-tri.md) | Duyệt, sửa, khoá tài khoản, lớp, mật khẩu, lưu trữ, năm học & kì, ứng dụng kết nối, sao lưu, chuyển dữ liệu, bảo mật, sự cố |
 | 📋 **Người tập huấn** | [tap-huan.md](tap-huan.md) | Kế hoạch buổi tập huấn GV 90 phút, 5 bài thực hành |
+| 🗺 **Người tiếp nhận, sửa app** | [Sơ đồ app](../SO_DO_APP.md) | Trang nào nối với trang nào; muốn sửa một thứ thì vào trang nào hoặc tệp mã nào |
 | 📅 **GV dùng Google Tasks** | [google-tasks.md](google-tasks.md) | Đưa việc ghi trên điện thoại lên Tổng quan; phần cài đặt cho quản trị |
 
 ## Bắt đầu trong 5 phút

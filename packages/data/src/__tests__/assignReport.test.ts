@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Assignment, LearningEvent, Lesson } from '@openedu/contracts';
-import { buildAssignmentReport, inPeriod, needsRetry, periodRange, roundsOf } from '../assignReport';
+import type { Assignment, LearningEvent, Lesson, QPackReport } from '@openedu/contracts';
+import { buildAssignmentReport, buildQPackAssignmentReport, inPeriod, needsRetry, periodRange, qpackRedoAfterDue, roundsOf } from '../assignReport';
 import { reportXlsx } from '../export/assignReportXlsx';
 import { readXlsx } from '../export/xlsx';
 
@@ -60,6 +60,54 @@ describe('báo cáo bài giao', () => {
     expect(wb.sheets.map((s) => s.name)).toEqual(['Tổng hợp', 'Điểm theo học sinh', 'Chi tiết', 'Câu hỏi']);
     const grid = wb.sheets[1]!.rows;
     expect(grid.flat()).toContain('Quá hạn');
+  });
+});
+
+describe('báo cáo bài đọc, gói câu hỏi (điểm lấy từ báo cáo gói)', () => {
+  const g: Assignment = { ...a, id: 'g1', targetType: 'qpack', targetId: 'p1', title: 'Đọc hiểu' };
+  const kid = (studentId: string, x: Partial<QPackReport['students'][number]>) => ({ studentId, name: studentId, attempts: 0, attemptsLeft: null, extra: 0, inProgress: false, ...x });
+  const report = {
+    assignmentId: 'g1', title: 'Đọc hiểu', dueAt: g.dueAt, pack: { id: 'p1', title: 'P', subject: 'tieng-viet', grade: 5, topics: [], itemIds: ['i1', 'i2'] }, settings: {},
+    students: [
+      kid('dung-han', { attempts: 1, best: 9, last: 9, lastAt: '2026-11-20T02:00:00Z' }),
+      kid('muon', { attempts: 1, best: 4.5, last: 4.5, lastAt: '2026-11-21T14:00:00Z', pending: 1 }),
+      kid('lam-lai-sau-han', { attempts: 2, best: 10, last: 8, lastAt: '2026-11-22T02:00:00Z' }),
+      kid('muon-ca-hai', { attempts: 2, best: 6, last: 6, lastAt: '2026-11-22T03:00:00Z', inProgress: true }),
+      kid('dang-lam', { inProgress: true }), kid('chua', {}),
+    ],
+    itemStats: [{ itemId: 'i1', type: 'MCQ', done: 4, correct: 1 }, { itemId: 'i2', type: 'MCQ', done: 0, correct: 0 }],
+  } as unknown as QPackReport;
+  const firstAt = { 'lam-lai-sau-han': '2026-11-20T05:00:00Z', 'muon-ca-hai': '2026-11-21T20:00:00Z' };
+  const r = buildQPackAssignmentReport({ assignment: g, report, firstAt, now: new Date('2026-11-23T00:00:00Z') });
+  const of = (id: string) => r.students.find((s) => s.studentId === id)!;
+
+  it('đã nộp là hoàn thành, điểm là lần tốt nhất, đang làm lại vẫn tính đã xong', () => {
+    expect(of('dung-han')).toMatchObject({ status: 'hoan-thanh', percent: 90, attempts: 1, late: false, overdue: false });
+    expect(of('muon-ca-hai')).toMatchObject({ status: 'hoan-thanh', percent: 60 });
+    expect(of('dang-lam')).toMatchObject({ status: 'dang-lam', percent: null, overdue: true });
+    expect(of('chua')).toMatchObject({ status: 'chua-lam', percent: null, overdue: true });
+    expect(r.summary).toEqual({ assigned: 6, started: 5, completed: 4, late: 2, overdue: 2, avgPercent: 74, pending: 1 });
+  });
+  it('nộp muộn tính theo lần nộp đầu: nộp đúng hạn rồi làm lại sau hạn không bị ghi muộn', () => {
+    expect(r.students.filter((s) => s.late).map((s) => s.studentId)).toEqual(['muon', 'muon-ca-hai']);
+    expect(qpackRedoAfterDue(report)).toEqual(['lam-lai-sau-han', 'muon-ca-hai']);
+    expect(qpackRedoAfterDue({ ...report, dueAt: null })).toEqual([]);
+  });
+  it('em được 0 điểm vẫn là đã làm; không có hạn thì không muộn, không quá hạn', () => {
+    const { dueAt: _bo, ...khongHan } = g;
+    const x = buildQPackAssignmentReport({ assignment: khongHan, report: { ...report, students: [kid('khong', { attempts: 1, best: 0, last: 0, lastAt: '2026-11-22T00:00:00Z' }), kid('chua', {})] } });
+    expect(x.students[0]).toMatchObject({ status: 'hoan-thanh', percent: 0, late: false });
+    expect(x.summary).toEqual({ assigned: 2, started: 1, completed: 1, late: 0, overdue: 0, avgPercent: 0 });
+  });
+  it('câu hỏi: tỉ lệ đúng; Excel có số lần nộp, câu chờ chấm, để trống số không biết', () => {
+    expect(r.questions.map((q) => [q.index, q.answered, q.percent])).toEqual([[0, 4, 25], [1, 0, null]]);
+    const [sum, grid, detail] = readXlsx(reportXlsx({ title: 'T', className: '5A', reports: [r] })).sheets.map((s) => s.rows);
+    expect(sum![2]!.slice(4)).toEqual([6, 5, 4, 2, 2, 74, 1]);
+    expect(grid!.find((x) => x[1] === 'dung-han')).toContain(90);
+    const row = Object.fromEntries(detail![1]!.map((h, i) => [String(h), detail!.find((x) => x[1] === 'muon')![i]]));
+    expect(row).toMatchObject({ 'Trạng thái': 'Hoàn thành', 'Điểm (%)': 45, 'Nộp muộn': 'Muộn', 'Số lần nộp': 1, 'Câu chờ chấm': 1 });
+    expect(row['Đã trả lời'] ?? '').toBe('');
+    expect(row['Đúng ngay lần đầu'] ?? '').toBe('');
   });
 });
 

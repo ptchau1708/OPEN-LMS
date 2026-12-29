@@ -15,6 +15,8 @@ content-host/            launcher.html + openedu-bridge.js cho gói HTML5 (tri�
 tools/live-relay         Máy chủ WebSocket nhỏ cho lớp học trực tiếp ở chế độ demo / mạng LAN
 ```
 
+Trang nào ở tệp nào, tính năng nào gồm những phần nào: [SO_DO_APP.md](SO_DO_APP.md).
+
 ## Quy tắc chung
 - TypeScript strict. Không `any` trừ chỗ bắt buộc (ghi chú lý do).
 - Gói dùng dưới dạng mã nguồn (workspace, `main: src/index.ts`); Vite biên dịch.

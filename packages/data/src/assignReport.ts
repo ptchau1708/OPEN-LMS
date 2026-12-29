@@ -2,8 +2,9 @@
  * Báo cáo bài giao (docs/BAO_CAO_BAI_GIAO.md) — hàm thuần, chạy được cả demo lẫn Supabase.
  * Nguồn: learning_events 'answered' (máy chủ chấm) có assignment_id = lần giao. Mỗi câu lấy kết quả LẦN CUỐI
  * (điểm bài) và LẦN ĐẦU (đúng ngay lần đầu). "Xong" = đã trả lời đủ mọi câu của bài; "muộn" = xong sau hạn nộp.
+ * Gói câu hỏi, bài đọc: nguồn là báo cáo gói (v2.qpack_report), KHÔNG có learning_events → buildQPackAssignmentReport.
  */
-import type { Assignment, LearningEvent, LessonInfo, Profile, SchoolTerms } from '@openedu/contracts';
+import type { Assignment, LearningEvent, LessonInfo, Profile, QPackReport, SchoolTerms } from '@openedu/contracts';
 
 /* ------------------------------ đợt báo cáo ------------------------------ */
 export type ReportPeriod = 'ngay' | 'tuan' | 'thang' | 'hoc-ki';
@@ -62,7 +63,7 @@ export interface StudentResult {
   studentId: string;
   name: string;
   status: StudentStatus;
-  /** Số câu đã trả lời / tổng số câu của bài. */
+  /** Số câu đã trả lời / tổng số câu của bài. Gói câu hỏi không có số này (để 0), xem `attempts`. */
   answered: number;
   total: number;
   /** Điểm theo lần trả lời cuối của từng câu (câu nhiều ý tính điểm từng phần). */
@@ -79,6 +80,10 @@ export interface StudentResult {
   overdue: boolean;
   /** Phút từ câu đầu tới câu cuối (ước lượng thời gian làm). */
   minutes?: number;
+  /** Gói câu hỏi: số lần đã nộp. */
+  attempts?: number;
+  /** Gói câu hỏi: số câu viết chờ thầy/cô chấm (điểm còn có thể tăng). */
+  pending?: number;
 }
 export interface QuestionResult { itemId: string; index: number; answered: number; correct: number; percent: number | null }
 export interface AssignmentReport {
@@ -86,7 +91,7 @@ export interface AssignmentReport {
   total: number;
   students: StudentResult[];
   questions: QuestionResult[];
-  summary: { assigned: number; started: number; completed: number; late: number; overdue: number; avgPercent: number | null };
+  summary: { assigned: number; started: number; completed: number; late: number; overdue: number; avgPercent: number | null; /** Số em có câu chờ chấm (gói câu hỏi). */ pending?: number };
 }
 
 /** Câu của bài theo thứ tự trang (bài giảng); không có bài thì theo các câu HS đã trả lời. */
@@ -164,18 +169,54 @@ export function buildAssignmentReport(input: {
     const q = qAgg.get(itemId) ?? { answered: 0, correct: 0 };
     return { itemId, index, answered: q.answered, correct: q.correct, percent: q.answered ? Math.round((q.correct / q.answered) * 100) : null };
   });
+  return { assignment: a, total, students, questions, summary: summarize(students) };
+}
+
+function summarize(students: StudentResult[]): AssignmentReport['summary'] {
   const done = students.filter((s) => s.percent !== null);
+  const pending = students.filter((s) => s.pending).length;
   return {
-    assignment: a, total, students, questions,
-    summary: {
-      assigned: students.length,
-      started: students.filter((s) => s.status !== 'chua-lam').length,
-      completed: students.filter((s) => s.status === 'hoan-thanh').length,
-      late: students.filter((s) => s.late).length,
-      overdue: students.filter((s) => s.overdue).length,
-      avgPercent: done.length ? Math.round(done.reduce((t, s) => t + (s.percent ?? 0), 0) / done.length) : null,
-    },
+    assigned: students.length,
+    started: students.filter((s) => s.status !== 'chua-lam').length,
+    completed: students.filter((s) => s.status === 'hoan-thanh').length,
+    late: students.filter((s) => s.late).length,
+    overdue: students.filter((s) => s.overdue).length,
+    avgPercent: done.length ? Math.round(done.reduce((t, s) => t + (s.percent ?? 0), 0) / done.length) : null,
+    ...(pending ? { pending } : {}),
   };
+}
+
+/**
+ * Gói câu hỏi, bài đọc: đổi báo cáo gói (thang 10, lấy lần làm TỐT NHẤT) sang cùng dạng với bài giảng.
+ * "Xong" = đã nộp ít nhất một lần, dù đang làm lại. "Muộn" = lần nộp ĐẦU TIÊN sau hạn; báo cáo gói chỉ có lần nộp cuối,
+ * nên em làm lại sau hạn cần thêm `firstAt` (id em → lúc nộp lần đầu), xem qpackRedoAfterDue.
+ */
+export function buildQPackAssignmentReport(input: { assignment: Assignment; report: QPackReport; firstAt?: Record<string, string>; now?: Date }): AssignmentReport {
+  const { assignment: a, report } = input;
+  const now = (input.now ?? new Date()).getTime();
+  const due = a.dueAt ? Date.parse(a.dueAt) : null;
+  const total = report.pack.itemIds.length;
+  const students: StudentResult[] = report.students.map((s) => {
+    const status: StudentStatus = s.attempts > 0 ? 'hoan-thanh' : s.inProgress ? 'dang-lam' : 'chua-lam';
+    const first = input.firstAt?.[s.studentId] ?? (s.attempts === 1 ? s.lastAt : undefined);
+    return {
+      studentId: s.studentId, name: s.name, status, answered: 0, total, firstTry: 0,
+      points: s.best ?? 0, percent: s.best === undefined ? null : Math.round(s.best * 10),
+      ...(s.lastAt ? { finishedAt: s.lastAt } : {}),
+      late: !!first && due !== null && Date.parse(first) > due,
+      overdue: status !== 'hoan-thanh' && due !== null && now > due,
+      attempts: s.attempts, ...(s.pending ? { pending: s.pending } : {}),
+    };
+  });
+  const questions: QuestionResult[] = report.itemStats.map((q, index) => (
+    { itemId: q.itemId, index, answered: q.done, correct: q.correct, percent: q.done ? Math.round((q.correct / q.done) * 100) : null }));
+  return { assignment: a, total, students, questions, summary: summarize(students) };
+}
+
+/** Em nộp nhiều lần mà lần cuối sau hạn: phải xem lần nộp đầu mới biết em có nộp muộn không. */
+export function qpackRedoAfterDue(r: QPackReport): string[] {
+  const due = r.dueAt ? Date.parse(r.dueAt) : NaN;
+  return r.students.filter((s) => s.attempts > 1 && !!s.lastAt && Date.parse(s.lastAt) > due).map((s) => s.studentId);
 }
 
 /** Các lượt của cùng một chuỗi giao (lần đầu + các lần giao lại), theo thứ tự lượt. */

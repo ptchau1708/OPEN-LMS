@@ -1,16 +1,17 @@
 /**
  * Báo cáo bài giao + giao lại (docs/BAO_CAO_BAI_GIAO.md).
- * - useAssignmentReports: kết quả máy chấm của các lần giao (learning_events có assignment_id).
+ * - useAssignmentReports: kết quả của các lần giao (bài giảng: learning_events có assignment_id; gói câu hỏi, bài đọc: báo cáo gói).
  * - AssignmentDetail: điểm từng em, câu sai nhiều, nộp muộn, so sánh các lượt, giao lại, xuất Excel.
  * - RetryDialog: giao lại cùng bài (lượt mới, làm lại từ đầu) cho cả lớp / em chưa đạt / em tự chọn.
  * - AssignReportPage (/bao-cao-bai-giao): báo cáo theo đợt ngày / tuần / tháng / học kì, xuất Excel.
  */
 import { useMemo, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { Assignment, Item, LatePolicy, LessonInfo, Profile } from '@openedu/contracts';
 import {
-  bridge, buildAssignmentReport, inPeriod, needsRetry, PERIOD_LABEL, periodRange, roundsOf,
-  useAssignments, useCreateAssignment, useDataSource, useItemsByIds, useLessons, useSchoolSettings, useStudents,
+  bridge, buildAssignmentReport, buildQPackAssignmentReport, inPeriod, needsRetry, PERIOD_LABEL, periodRange, roundsOf,
+  useAssignments, useCreateAssignment, useDataSource, useItemsByIds, useLessons, useQPackReports, useSchoolSettings, useStudents,
   type AssignmentReport, type ReportPeriod, type StudentResult,
 } from '@openedu/data';
 import { Avatar, Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
@@ -22,10 +23,11 @@ async function saveXlsx(name: string, build: (m: typeof bridge) => Uint8Array) {
   bridge.downloadBytes(name, build(bridge));
 }
 
-/** Kết quả của nhiều lần giao một lúc (một truy vấn). */
+/** Kết quả của nhiều lần giao một lúc: bài giảng một truy vấn chung, gói câu hỏi mỗi bài một truy vấn (bài nào xong hiện trước). */
 export function useAssignmentReports(assignments: Assignment[], students: Pick<Profile, 'id' | 'name'>[], lessons: LessonInfo[]) {
   const ds = useDataSource();
-  const ids = assignments.map((a) => a.id).sort();
+  const ids = assignments.filter((a) => a.targetType !== 'qpack').map((a) => a.id).sort();
+  const packs = useQPackReports(assignments.filter((a) => a.targetType === 'qpack').map((a) => a.id));
   const ev = useQuery({
     queryKey: ['assign-report-events', ids],
     queryFn: () => ds.listEvents({ assignmentIds: ids, limit: 50_000 }),
@@ -33,13 +35,15 @@ export function useAssignmentReports(assignments: Assignment[], students: Pick<P
     staleTime: 30_000,
   });
   const byLesson = useMemo(() => Object.fromEntries(lessons.map((l) => [l.id, l])), [lessons]);
-  const reports = useMemo(() => {
+  const byEvents = useMemo(() => {
     const m: Record<string, AssignmentReport> = {};
     if (!ev.data) return m;
-    for (const a of assignments) m[a.id] = buildAssignmentReport({ assignment: a, lesson: byLesson[a.targetId], students, events: ev.data });
+    for (const a of assignments) if (a.targetType !== 'qpack') m[a.id] = buildAssignmentReport({ assignment: a, lesson: byLesson[a.targetId], students, events: ev.data });
     return m;
   }, [assignments, students, byLesson, ev.data]);
-  return { reports, isLoading: ev.isLoading, error: ev.error, refetch: ev.refetch };
+  const reports = { ...byEvents };
+  for (const a of assignments) { const p = packs.data[a.id]; if (p) reports[a.id] = buildQPackAssignmentReport({ assignment: a, ...p }); }
+  return { reports, isLoading: ev.isLoading, error: ev.error ?? packs.error, refetch: () => Promise.all([...(ev.error ? [ev.refetch()] : []), packs.refetch()]) };
 }
 
 const STATUS: Record<StudentResult['status'], string> = { 'chua-lam': 'Chưa làm', 'dang-lam': 'Đang làm', 'hoan-thanh': 'Hoàn thành' };
@@ -212,8 +216,17 @@ export function AssignmentDetail({ a, all, me, className, onClose }: { a: Assign
 /* ------------------------------- báo cáo theo đợt ------------------------------- */
 export default function AssignReportPage({ user }: { user: Profile }) {
   const { list, cls, classId, setClassId, classes } = useClassPick(user);
-  const [period, setPeriod] = useState<ReportPeriod>('tuan');
-  const [day, setDay] = useState(() => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10));
+  const nav = useNavigate();
+  const here = useLocation();
+  // Đợt đang xem nằm trên địa chỉ: mở một bài đọc rồi quay lại vẫn đúng đợt.
+  const [sp, setSp] = useSearchParams();
+  const put = (k: string, v: string) => setSp((p) => { const n = new URLSearchParams(p); n.set(k, v); return n; }, { replace: true });
+  const dot = sp.get('dot') as ReportPeriod | null;
+  const period: ReportPeriod = dot && dot in PERIOD_LABEL ? dot : 'tuan';
+  const setPeriod = (v: ReportPeriod) => put('dot', v);
+  const ngay = sp.get('ngay') ?? '';
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(ngay) && !Number.isNaN(Date.parse(ngay)) ? ngay : new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  const setDay = (v: string) => put('ngay', v);
   const terms = useSchoolSettings().data?.terms;
   const range = useMemo(() => periodRange(period, new Date(`${day}T12:00:00+07:00`), terms), [period, day, terms]);
   const all = useAssignments({ classId: classId || undefined });
@@ -223,22 +236,30 @@ export default function AssignReportPage({ user }: { user: Profile }) {
   const rep = useAssignmentReports(inRange, students.data ?? [], lessons.data ?? []);
   const [detail, setDetail] = useState<Assignment | null>(null);
   const reports = inRange.map((a) => rep.reports[a.id]).filter((x): x is AssignmentReport => !!x);
+  const ready = reports.length === inRange.length;
   const avg = (() => { const v = reports.map((r) => r.summary.avgPercent).filter((x): x is number => x !== null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; })();
-  const exportXlsx = () => { if (cls) void saveXlsx(`bao-cao-bai-giao-${cls.name}-${period}-${day}.xlsx`, (m) => m.reportXlsx({ title: `Báo cáo bài giao — ${range.label}`, className: cls.name, reports })); };
+  const ds = useDataSource();
+  const exportXlsx = async () => {
+    if (!cls) return;
+    // Đề câu hỏi để trang tính “Câu hỏi” đọc được; tải không được thì vẫn xuất (ghi mã câu).
+    const items = await ds.getItems([...new Set(reports.flatMap((r) => r.questions.map((q) => q.itemId)))]).catch(() => [] as Item[]);
+    const text = new Map(items.map((i) => [i.id, i.prompt.text]));
+    await saveXlsx(`bao-cao-bai-giao-${cls.name}-${period}-${day}.xlsx`, (m) => m.reportXlsx({ title: `Báo cáo bài giao — ${range.label}`, className: cls.name, reports, itemLabel: (id) => shorten(text.get(id) || id, 90) }));
+  };
 
   if (classes.isLoading) return <Loading />;
   return (
     <div className="tc-page tc-page--wide">
-      <PageHead title="Báo cáo bài giao" sub="Kết quả máy chấm của các bài đã giao, theo đợt. Bấm một bài để xem từng em, câu sai nhiều và giao lại." actions={<>
+      <PageHead title="Báo cáo bài giao" sub="Kết quả các bài giảng, bài đọc, gói câu hỏi đã giao, theo đợt. Bấm Xem để xem từng em và câu sai nhiều." actions={<>
         <ClassPicker list={list} value={classId} onChange={setClassId} />
-        <Btn icon="download" disabled={!reports.length} onClick={exportXlsx} data-testid="report-export">Xuất Excel</Btn>
+        <Btn icon="download" disabled={!reports.length || !ready} onClick={() => void exportXlsx()} data-testid="report-export">Xuất Excel</Btn>
       </>} />
       <div className="tc-toolbar">
         <Seg label="Đợt" value={period} onChange={setPeriod} options={(Object.keys(PERIOD_LABEL) as ReportPeriod[]).map((p) => ({ value: p, label: PERIOD_LABEL[p] }))} />
         <DateInput className="tc-input" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày trong đợt" />
         <strong data-testid="report-range">{range.label}</strong>
         <span className="tc-ebar__spacer" />
-        {reports.length ? <span className="tc-small tc-muted">{reports.length} bài · điểm TB {avg ?? '—'}{avg !== null ? '%' : ''}</span> : null}
+        {reports.length && ready ? <span className="tc-small tc-muted">{reports.length} bài · điểm TB {avg ?? '—'}{avg !== null ? '%' : ''}</span> : null}
       </div>
       <ErrorNote error={all.error ?? rep.error} onRetry={() => void rep.refetch()} />
       {all.isLoading || rep.isLoading ? <Loading /> : !inRange.length ? <Empty icon="check" title="Không có bài nào mở trong đợt này">Chọn đợt khác hoặc giao bài ở mục Giao bài.</Empty> : (
@@ -248,14 +269,14 @@ export default function AssignReportPage({ user }: { user: Profile }) {
               <thead><tr><th>Bài giao</th><th>Mở</th><th>Hạn</th><th>Hoàn thành</th><th>Muộn</th><th>Quá hạn</th><th>Điểm TB</th><th /></tr></thead>
               <tbody>{inRange.map((a) => { const r = rep.reports[a.id]; return (
                 <tr key={a.id}>
-                  <td><strong>{a.title}</strong>{(a.round ?? 1) > 1 ? <span className="tc-chip tc-small"> {roundLabel(a)}</span> : null}{a.withdrawnAt ? <span className="tc-chip tc-small">Đã rút</span> : null}</td>
+                  <td><strong>{a.title}</strong>{(a.round ?? 1) > 1 ? <span className="tc-chip tc-small"> {roundLabel(a)}</span> : null}{a.targetType === 'qpack' ? <> <span className="tc-chip tc-small">Gói câu hỏi</span></> : null}{a.withdrawnAt ? <> <span className="tc-chip tc-small">Đã rút</span></> : null}{r?.summary.pending ? <> <span className="tc-chip tc-chip--warn tc-small" data-testid="report-pending">Chờ chấm {r.summary.pending} em</span></> : null}</td>
                   <td className="tc-small">{fmtDateTime(a.openAt)}</td>
                   <td className="tc-small">{a.dueAt ? fmtDateTime(a.dueAt) : '—'}{a.latePolicy === 'lock' ? ' 🔒' : ''}</td>
                   <td>{r ? `${r.summary.completed}/${r.summary.assigned}` : '…'}</td>
                   <td>{r?.summary.late ?? '…'}</td>
                   <td>{r?.summary.overdue ?? '…'}</td>
-                  <td>{r?.summary.avgPercent != null ? `${r.summary.avgPercent}%` : '—'}</td>
-                  <td><Btn size="sm" onClick={() => setDetail(a)}>Xem</Btn></td>
+                  <td>{r ? (r.summary.avgPercent != null ? `${r.summary.avgPercent}%` : '—') : '…'}</td>
+                  <td><Btn size="sm" aria-label={`Xem ${a.title}`} onClick={() => (a.targetType === 'qpack' ? nav(`/giao-bai/goi/${encodeURIComponent(a.id)}`, { state: { from: `${here.pathname}${here.search}` } }) : setDetail(a))}>Xem</Btn></td>
                 </tr>
               ); })}</tbody>
             </table>

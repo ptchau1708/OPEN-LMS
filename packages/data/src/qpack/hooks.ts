@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Grade, QPackInput, QPackItemGrade, QPackService, SubjectId } from '@openedu/contracts';
+import { qpackRedoAfterDue } from '../assignReport';
 import { useDataSource } from '../react';
 import { getQPackService } from './service';
 
@@ -43,6 +44,31 @@ export function useQPackReport(assignmentId?: string, opts: { live?: boolean } =
     queryKey: qpackKeys.report(assignmentId), queryFn: () => s.report(assignmentId as string), enabled: !!assignmentId,
     ...(opts.live ? { refetchInterval: 30_000 } : { staleTime: 30_000 }),
   });
+}
+/**
+ * Báo cáo nhiều bài giao một lúc (trang Báo cáo bài giao), dùng chung bộ nhớ đệm với trang theo dõi.
+ * `firstAt`: lúc nộp lần đầu của các em làm lại sau hạn, để biết em có nộp muộn không.
+ */
+export function useQPackReports(ids: string[]) {
+  const s = useQPackService();
+  const reps = useQueries({ queries: ids.map((id) => ({ queryKey: qpackKeys.report(id), queryFn: () => s.report(id), staleTime: 30_000 })) });
+  const redo = reps.flatMap((q) => (q.data ? qpackRedoAfterDue(q.data).map((student) => ({ id: q.data.assignmentId, student })) : []));
+  const runs = useQueries({ queries: redo.map((x) => ({ queryKey: qpackKeys.attempts(x.id, x.student), queryFn: () => s.studentAttempts(x.id, x.student), staleTime: 30_000 })) });
+  const firstAt: Record<string, Record<string, string>> = {};
+  const wait = new Set<string>();
+  redo.forEach((x, i) => {
+    const list = runs[i]?.data;
+    if (!list) { wait.add(x.id); return; }
+    const at = list.map((t) => t.submittedAt).sort()[0];
+    if (at) (firstAt[x.id] ??= {})[x.student] = at;
+  });
+  const all = [...reps, ...runs];
+  return {
+    /** Chỉ có bài đã đủ dữ liệu. */
+    data: Object.fromEntries(reps.flatMap((q) => (q.data && !wait.has(q.data.assignmentId) ? [[q.data.assignmentId, { report: q.data, firstAt: firstAt[q.data.assignmentId] ?? {} }]] : []))),
+    error: all.find((q) => q.error)?.error ?? null,
+    refetch: () => Promise.all(all.filter((q) => q.error).map((q) => q.refetch())),
+  };
 }
 export function useQPackStudentAttempts(assignmentId?: string, studentId?: string) {
   const s = useQPackService();

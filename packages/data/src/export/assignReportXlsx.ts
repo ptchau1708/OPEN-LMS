@@ -8,6 +8,8 @@ const fmt = (t: number) => { const x = new Date(t + VN); return `${String(x.getU
 /* ------------------------------ xuất Excel ------------------------------ */
 const STATUS_LABEL: Record<StudentResult['status'], string> = { 'chua-lam': 'Chưa làm', 'dang-lam': 'Đang làm', 'hoan-thanh': 'Hoàn thành' };
 const dt = (iso?: string) => (iso ? `${fmt(Date.parse(iso))} ${new Date(Date.parse(iso) + VN).toISOString().slice(11, 16)}` : '');
+/** Gói câu hỏi, bài đọc: chấm theo lần nộp, không có số câu đã trả lời / đúng ngay lần đầu. */
+const isPack = (r: AssignmentReport) => r.assignment.targetType === 'qpack';
 const roundName = (a: Assignment) => `${a.title}${(a.round ?? 1) > 1 ? ` (lượt ${a.round})` : ''}`;
 
 /**
@@ -19,8 +21,8 @@ export function reportXlsx(input: { title: string; className: string; reports: A
   const head = (cols: string[]): XCell[][] => [[`${input.title} — Lớp ${input.className}`], cols];
   const sum: XSheetSpec = {
     name: 'Tổng hợp', header: 1,
-    rows: [...head(['Bài giao', 'Ngày mở', 'Hạn nộp', 'Quá hạn', 'Số em', 'Đã làm', 'Hoàn thành', 'Nộp muộn', 'Quá hạn chưa xong', 'Điểm TB (%)']),
-      ...reports.map((r) => [roundName(r.assignment), dt(r.assignment.openAt), dt(r.assignment.dueAt), r.assignment.latePolicy === 'lock' ? 'Khóa bài' : 'Cho nộp muộn', r.summary.assigned, r.summary.started, r.summary.completed, r.summary.late, r.summary.overdue, r.summary.avgPercent ?? ''] as XCell[])],
+    rows: [...head(['Bài giao', 'Ngày mở', 'Hạn nộp', 'Quá hạn', 'Số em', 'Đã làm', 'Hoàn thành', 'Nộp muộn', 'Quá hạn chưa xong', 'Điểm TB (%)', 'Số em chờ chấm']),
+      ...reports.map((r) => [roundName(r.assignment), dt(r.assignment.openAt), dt(r.assignment.dueAt), r.assignment.latePolicy === 'lock' ? 'Khóa bài' : 'Cho nộp muộn', r.summary.assigned, r.summary.started, r.summary.completed, r.summary.late, r.summary.overdue, r.summary.avgPercent ?? '', r.summary.pending ?? ''] as XCell[])],
   };
   const studentIds: { id: string; name: string }[] = [];
   const seen = new Set<string>();
@@ -37,8 +39,8 @@ export function reportXlsx(input: { title: string; className: string; reports: A
   };
   const detail: XSheetSpec = {
     name: 'Chi tiết', header: 1,
-    rows: [...head(['Bài giao', 'Học sinh', 'Trạng thái', 'Đã trả lời', 'Tổng câu', 'Điểm (%)', 'Đúng ngay lần đầu', 'Bắt đầu', 'Xong lúc', 'Nộp muộn', 'Số phút']),
-      ...reports.flatMap((r) => r.students.map((s) => [roundName(r.assignment), s.name, s.overdue ? 'Quá hạn chưa xong' : STATUS_LABEL[s.status], s.answered, s.total, s.percent ?? '', s.firstTry, dt(s.startedAt), dt(s.finishedAt), s.late ? 'Muộn' : '', s.minutes ?? ''] as XCell[]))],
+    rows: [...head(['Bài giao', 'Học sinh', 'Trạng thái', 'Đã trả lời', 'Tổng câu', 'Điểm (%)', 'Đúng ngay lần đầu', 'Bắt đầu', 'Xong lúc', 'Nộp muộn', 'Số phút', 'Số lần nộp', 'Câu chờ chấm']),
+      ...reports.flatMap((r) => r.students.map((s) => [roundName(r.assignment), s.name, s.overdue ? 'Quá hạn chưa xong' : STATUS_LABEL[s.status], isPack(r) ? '' : s.answered, s.total, s.percent ?? '', isPack(r) ? '' : s.firstTry, dt(s.startedAt), dt(s.finishedAt), s.late ? 'Muộn' : '', s.minutes ?? '', s.attempts ?? '', s.pending ?? ''] as XCell[]))],
   };
   const qs: XSheetSpec = {
     name: 'Câu hỏi', header: 1,

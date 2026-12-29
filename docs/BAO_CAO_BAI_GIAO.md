@@ -6,6 +6,9 @@
 - Báo cáo đọc từ đó: mỗi câu lấy kết quả **lần trả lời cuối** (điểm bài, câu nhiều ý tính từng phần) và **lần đầu**
   ("đúng ngay lần đầu"). **Hoàn thành** = đã trả lời đủ mọi câu của bài; **muộn** = hoàn thành sau hạn nộp;
   **quá hạn** = qua hạn mà chưa xong. Thời gian làm = từ câu đầu tới câu cuối.
+- **Gói câu hỏi, bài đọc** không ghi vào `learning_events`: báo cáo lấy từ `v2.qpack_report` (như trang Theo dõi). Điểm = lần nộp **cao nhất**,
+  đổi sang %; **hoàn thành** = đã nộp ít nhất một lần; **muộn** = lần nộp **đầu tiên** sau hạn (làm lại sau hạn không tính muộn).
+  Còn câu viết chưa chấm thì có nhãn *Chờ chấm N em*, điểm còn có thể tăng.
 - Bài viết tự luận không chấm tự động (GV chấm ở mục Chấm bài).
 - Kết quả làm bài trước khi có bản này (không kèm mã lần giao) không hiện trong báo cáo bài giao — vẫn có trong hồ sơ HS.
 
@@ -13,7 +16,8 @@
 - **Giao bài**: mỗi bài đã giao hiện điểm / trạng thái từng em, nút **Báo cáo** (điểm từng em, câu sai nhiều lên
   trước, so sánh các lượt, xuất Excel) và **Giao lại**.
 - **Báo cáo bài giao** (menu): chọn lớp, đợt **Ngày / Tuần / Tháng / Học kì** và một ngày trong đợt → các bài **mở**
-  trong đợt. Xuất Excel 4 trang: Tổng hợp, Điểm theo học sinh (bảng HS × bài), Chi tiết, Câu hỏi.
+  trong đợt. Bấm **Xem**: bài giảng mở hộp chi tiết, gói câu hỏi và bài đọc mở trang **Theo dõi** (quay lại vẫn đúng đợt).
+  Xuất Excel 4 trang: Tổng hợp, Điểm theo học sinh (bảng HS × bài), Chi tiết, Câu hỏi.
   Tuần: thứ Hai → Chủ nhật. Học kì: HK I 01/09 → 15/01, HK II 16/01 → 31/08 (giờ Việt Nam).
 
 ## Giao lại

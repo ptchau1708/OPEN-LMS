@@ -382,6 +382,9 @@ xếp trên theo hạn nộp, bài đã xong xuống cuối. Quá hạn bài v�
 **Báo cáo bài giao** → chọn lớp, đợt **Ngày / Tuần / Tháng / Học kì** → các bài mở trong đợt; bấm một bài để xem từng em,
 câu sai nhiều, giao lại. **Xuất Excel** 4 trang: Tổng hợp, Điểm theo học sinh, Chi tiết, Câu hỏi.
 
+Bài đọc và gói câu hỏi cũng nằm ở đây: điểm là lần nộp cao nhất, nhãn *Chờ chấm N em* nghĩa là còn câu viết thầy/cô chưa chấm. Bấm **Xem** để mở
+trang Theo dõi của bài đó, xong bấm **Báo cáo bài giao** để quay lại.
+
 ![Báo cáo bài giao](img/gv-22-bao-cao-bai-giao.png)
 
 Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08. Bài viết tự luận không vào đây (xem Chấm bài).

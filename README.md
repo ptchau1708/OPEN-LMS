@@ -37,6 +37,8 @@ Xem `docs/CONVENTIONS.md` và `docs/SUPABASE_API.md`.
 - **CI** (`.github/workflows/ci.yml`): typecheck, test, build 3 app, ngân sách chunk chính app HS ≤ 170 KB gzip
   (`node tools/check-budget.mjs`), pgTAP + ETL.
 - **App Android/iOS** (Capacitor, `vn.openedu.hocsinh`): `apps/learner/resources/README.md`. App GV: cài PWA.
+- **Sơ đồ app, muốn sửa gì thì vào đâu**: `docs/SO_DO_APP.md` (bản tra cứu bấm được: `docs/so-do-app.html`). Thêm, bớt trang thì ghi vào
+  `tools/so-do/du-lieu.mjs` rồi chạy `node tools/so-do/tao.mjs`.
 - **Hướng dẫn sử dụng**: `docs/huong-dan/README.md` — học sinh, phụ huynh, giáo viên (30 mục), quản trị, Google Tasks,
   buổi tập huấn 90 phút.
 - **Kết nối app ngoài theo LTI 1.3** (cho người viết app): `docs/LTI13_HUONG_DAN_KET_NOI.md`.
