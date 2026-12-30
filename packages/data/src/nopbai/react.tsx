@@ -129,7 +129,8 @@ export function useDriveAction() {
   });
   const disconnect = useMutation({ mutationFn: () => run((s) => s.disconnectDrive()), onSuccess: put });
   const test = useMutation({ mutationFn: () => run((s) => s.testDrive()) });
-  return { connect, disconnect, test };
+  const carry = useMutation({ mutationFn: () => run((s) => s.carryDrive()), onSettled: () => qc.invalidateQueries({ queryKey: ['nopbai', 'drive'] }) });
+  return { connect, disconnect, test, carry };
 }
 
 const PAGE = 200;

@@ -12,6 +12,7 @@
 .ln-next__text { flex: 1; min-width: 0; }
 .ln-next__text strong { display: block; margin-bottom: 6px; }
 .ln-next--all .k-icon { margin-right: 8px; color: var(--k-star-dark); }
+.ln-stamps__tip { margin: 0 0 18px; text-align: center; font-weight: 700; color: var(--k-sub); }
 .ln-stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-gap: 16px 12px; }
 @media (max-width: 420px) { .ln-stamps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ln-stamp { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 168px; padding: 12px 6px 10px; border: 3px dashed var(--k-line); border-radius: 18px; background: var(--k-card); color: var(--k-ink); font-family: var(--f-kid); cursor: pointer; transform: rotate(var(--tilt, 0deg)); transition: transform 160ms var(--k-ease); touch-action: manipulation; }

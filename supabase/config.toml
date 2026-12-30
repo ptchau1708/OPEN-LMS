@@ -52,3 +52,7 @@ verify_jwt = false
 # Thông báo đẩy: GET khoá công khai (ai cũng gọi được), POST chỉ CSDL gọi (header x-openedu-push).
 [functions.push]
 verify_jwt = false
+
+# Ảnh bài làm trên Google Drive: GET mở tệp bằng mã có hạn, CSDL gọi bằng header x-openedu-push; action khác tự kiểm tra quyền.
+[functions.kho-anh]
+verify_jwt = false

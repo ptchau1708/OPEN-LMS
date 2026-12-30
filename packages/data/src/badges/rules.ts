@@ -1,5 +1,5 @@
 /**
- * Phase 6 — quy tắc THUẦN: huy hiệu, xu, Vườn lớp. Demo dùng trực tiếp; Supabase tính lại trên máy chủ
+ * Phase 6 — quy tắc THUẦN: huy hiệu, bông hoa, Vườn lớp. Demo dùng trực tiếp; Supabase tính lại trên máy chủ
  * (migration 20261113000009_v2_rewards.sql — cùng ngưỡng, cùng mốc lớn lên của cây).
  */
 import {
@@ -125,8 +125,8 @@ export function newlyEarnedBadges(s: BadgeStats, have: Iterable<string>, defs: B
   return badgeProgress(s, defs).filter((p) => p.earned && !got.has(p.badgeId)).map((p) => p.badgeId);
 }
 
-/* ======================= xu ======================= */
-/** Mỗi sao kiếm được kèm 1 xu (demo, Edge Function và `_award` trên máy chủ). */
+/* ======================= bông hoa ======================= */
+/** Mỗi sao kiếm được kèm một bông hoa (demo, Edge Function và `_award` trên máy chủ). */
 export const COINS_PER_STAR = 1;
 export function coinsForStars(stars: number): number {
   return Math.max(0, Math.floor(stars)) * COINS_PER_STAR;
@@ -140,9 +140,9 @@ export function checkPurchase(balance: number, item: ShopItem | undefined, owned
   return { ok: true, after: balance - item.price };
 }
 
-/** Dòng sổ thưởng khi mua: xu âm, không sao, không điểm kinh nghiệm. */
+/** Dòng sổ thưởng khi đổi đồ: số hoa âm, không sao, không điểm kinh nghiệm. */
 export function purchaseEntry(userId: string, item: ShopItem): Omit<RewardEntry, 'id' | 'at'> {
-  return { userId, stars: 0, coins: -item.price, xp: 0, reason: `Đổi xu lấy: ${item.name}`, sourceType: 'shop', sourceId: item.id };
+  return { userId, stars: 0, coins: -item.price, xp: 0, reason: `Đổi hoa lấy: ${item.name}`, sourceType: 'shop', sourceId: item.id };
 }
 
 /* ======================= Vườn lớp ======================= */

@@ -81,7 +81,7 @@ import {
   type WorkTask,
   type WorkTaskFilter,
 } from '@openedu/contracts';
-import { teachesClass } from '@openedu/contracts';
+import { STARTER_MASCOTS, teachesClass } from '@openedu/contracts';
 import { lockedState } from '../school/lock';
 import { approvalEvents, approvalReward, isLegacyTaskId, LEGACY_NO_REDO, LEGACY_NO_REGRADE, mergeFinal, mockGrade, statusAfterGrade, teacherGrade } from '../assess';
 import { attendanceSummary, classLeaderboard, defaultBehaviors, suggestTt27, vnWeekStart, workEntryOf } from '../engagement';
@@ -242,7 +242,7 @@ export class DemoDataSource implements DataSource {
     for (const u of data.users) {
       if (u.role !== 'student') continue;
       const total = computeWallet(u.id, data.rewards, now).stars;
-      passports[u.id] = { userId: u.id, unlocked: ['nghe', ...newlyUnlockable(total, ['nghe'])], companion: 'nghe' };
+      passports[u.id] = { userId: u.id, unlocked: newlyUnlockable(total, []), companion: 'nghe' };
     }
     this.put(K.passports, passports);
     this.put(K.live, {});
@@ -958,7 +958,7 @@ export class DemoDataSource implements DataSource {
     this.put(K.rewards, list);
     const wallet = computeWallet(entry.userId, list, this.now());
     const passports = this.get<Record<string, Passport>>(K.passports, {});
-    const pp = passports[entry.userId] ?? { userId: entry.userId, unlocked: ['nghe'], companion: 'nghe' };
+    const pp = passports[entry.userId] ?? { userId: entry.userId, unlocked: STARTER_MASCOTS, companion: 'nghe' };
     const newlyUnlocked = newlyUnlockable(wallet.stars, pp.unlocked);
     if (newlyUnlocked.length || !passports[entry.userId]) {
       passports[entry.userId] = { ...pp, unlocked: [...pp.unlocked, ...newlyUnlocked] };
@@ -980,7 +980,7 @@ export class DemoDataSource implements DataSource {
   async getPassport(userId: string): Promise<Passport> {
     await this.ready();
     const passports = this.get<Record<string, Passport>>(K.passports, {});
-    const pp: Passport = { names: {}, skins: {}, ...(passports[userId] ?? { userId, unlocked: ['nghe'], companion: 'nghe' }) };
+    const pp: Passport = { names: {}, skins: {}, ...(passports[userId] ?? { userId, unlocked: STARTER_MASCOTS, companion: 'nghe' }) };
     const total = computeWallet(userId, this.rewards(), this.now()).stars;
     const extra = newlyUnlockable(total, pp.unlocked);
     const out: Passport = { ...pp, unlocked: [...pp.unlocked, ...extra] };

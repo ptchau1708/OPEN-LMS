@@ -26,11 +26,11 @@ Mở từ trang Chấm bài (nút *Bài nộp & lưu trữ*), trang Bài viết 
 
 ## Quản trị — *Lưu trữ* (`/quan-tri/luu-tru`)
 
-- Tổng dung lượng, ảnh bài nộp, ảnh thảo luận, tệp mồ côi.
+- Dung lượng **trên máy chủ Supabase**: tổng, ảnh bài nộp, ảnh thảo luận, ảnh tự luận và tệp đề kiểm tra, tệp mồ côi. Tệp đã chuyển sang Google Drive (SQL 55) tính riêng ở thẻ **Google Drive**: [NOP_BAI.md](NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
 - Bảng theo **tài khoản giáo viên**: số lớp phụ trách (chủ nhiệm hoặc GV của lớp), số HS các lớp đó, số bài nộp,
   ảnh bài nộp (số ảnh, dung lượng), ảnh thảo luận, tổng, lần tải lên gần nhất. Sắp xếp theo cột, tìm GV, **Xuất Excel**.
   Lớp nhiều GV thì ảnh của lớp tính cho mỗi GV.
-- **Tệp mồ côi** (ảnh của bài viết / thảo luận đã xoá): xem danh sách và xoá.
+- **Tệp mồ côi** (ảnh của bài viết, câu tự luận, đề kiểm tra, thảo luận đã xoá): xem danh sách và xoá.
 - **Sao lưu dữ liệu** (cần SQL 39): *Tải bản sao lưu* → `sao-luu-openedu_<ngày>.zip`, mỗi bảng một tệp JSON. Không gồm mật khẩu, khoá bí mật và ảnh.
   Máy nhớ ngày tải gần nhất và nhắc khi quá một tuần. Tệp có thông tin học sinh: cất ở nơi chỉ nhà trường mở được.
 - Bản dùng thử (demo): dung lượng ảnh mẫu là ước tính.
@@ -42,7 +42,8 @@ Mở từ trang Chấm bài (nút *Bài nộp & lưu trữ*), trang Bài viết 
 - `submissions_clear_files(ids)` — bỏ ảnh khỏi bài (GV của lớp), trả đường dẫn; app xoá tệp bằng Storage API
   (Supabase không cho xoá thẳng bảng storage.objects). Thiếu SQL 30 thì không xoá gì.
 - `admin_storage_usage()`, `admin_orphan_files(limit)` — chỉ quản trị. Chính sách `storage_admin_delete`: quản trị xoá được
-  ảnh bài nộp / thảo luận (dọn tệp mồ côi).
+  ảnh bài nộp / thảo luận / đề kiểm tra (dọn tệp mồ côi).
+- SQL 55 thay `submission_files_info`, `admin_orphan_files`, `admin_pupil_files`: dung lượng từng bài tính cả ảnh đã sang Drive, danh sách dọn có thêm kho `exam-files`.
 - Mã: `packages/data/src/luutru/` (demo, supabase, sheet — bảng chấm + tệp nén), `apps/teacher/src/pages/assess/Submissions.tsx`,
   `GradeSheetUpload.tsx`, `apps/teacher/src/pages/admin/Storage.tsx`.
 - Kiểm thử: `packages/data/src/__tests__/luutru.test.ts`, `supabase/tests/database/luu_tru.test.sql`, `e2e/luu-tru.spec.ts`.

@@ -98,7 +98,7 @@ Dữ liệu app nhận trong id_token: `sub` (mã HS), `name`, `given_name`, `fa
 vai trò (`Learner` / `Instructor`), lớp (`context.id`, `context.label`), `custom.username`, `custom.grade`, `custom.class_name`.
 
 Gửi điểm: `Grade().set_score_given(8).set_score_maximum(10).set_user_id(sub)…` rồi `launch.get_ags().put_grade(grade)`.
-Điểm hiện trong hồ sơ học tập (loại `lti`), gửi lại cùng cột điểm thì **cập nhật**, không nhân đôi. Không đổi sao/xu,
+Điểm hiện trong hồ sơ học tập (loại `lti`), gửi lại cùng cột điểm thì **cập nhật**, không nhân đôi. Không đổi sao, hoa,
 không đổi mức thành thạo kĩ năng.
 
 ## 3. Học sinh dùng thế nào

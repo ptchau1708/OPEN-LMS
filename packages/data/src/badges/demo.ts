@@ -7,7 +7,9 @@ import {
   badgeRows,
   gearRows,
   hasItem,
+  MASCOT_BY_ID,
   MASCOT_COATS,
+  MASCOTS,
   mascotNameProblem,
   rankMap,
   rankReached,
@@ -218,7 +220,7 @@ export class DemoRewardsSource implements RewardsSource {
     if (itemId) {
       const item = SHOP_ITEM_BY_ID[itemId];
       if (!item || item.slot !== slot) throw fail('Món này không mặc ở chỗ đó được.');
-      if (!hasItem(shop, item) || (!shop.owned.includes(itemId) && !gearOn(itemId))) throw fail(item.rank ? `Món này mở ở hạng ${rankRows(undefined).find((r) => r.id === item.rank)?.name}. Học thêm để nhận sao nhé!` : 'Em cần đổi xu lấy món này trước nhé.');
+      if (!hasItem(shop, item) || (!shop.owned.includes(itemId) && !gearOn(itemId))) throw fail(item.rank ? `Món này mở ở hạng ${rankRows(undefined).find((r) => r.id === item.rank)?.name}. Học thêm để nhận sao nhé!` : 'Em cần đổi hoa lấy món này trước nhé.');
       if (!shop.owned.includes(itemId)) store.owned[shop.userId] = [...(store.owned[shop.userId] ?? []), itemId];
       o[slot] = itemId;
     } else delete o[slot];
@@ -250,7 +252,9 @@ export class DemoRewardsSource implements RewardsSource {
     const shop = await this.shopOf(userId, store);
     const pro = shop.pro!;
     const companion = patch.companion ?? shop.companion, mascot = patch.mascot ?? companion;
-    if (!pro.unlocked.includes(companion) || !pro.unlocked.includes(mascot)) throw fail('Bạn này chưa mở khoá.');
+    // Thầy/cô chọn bạn em chưa mở: mở tặng em (SQL 56).
+    const unlocked = who === 'thay-co' && MASCOT_BY_ID[companion] && !pro.unlocked.includes(companion) ? MASCOTS.filter((m) => m.id === companion || pro.unlocked.includes(m.id)).map((m) => m.id) : pro.unlocked;
+    if (!unlocked.includes(companion) || !unlocked.includes(mascot)) throw fail('Bạn này chưa mở khoá.');
     const names = { ...pro.names }, skins = { ...pro.skins };
     let locked = pro.nameLocked;
     if (patch.nameLocked !== undefined) {
@@ -278,7 +282,7 @@ export class DemoRewardsSource implements RewardsSource {
     for (const [slot, id] of Object.entries(patch.outfit ?? {})) this.wear(shop, store, slot as OutfitSlot, id ?? null, gearOn);
     store.locked = (store.locked ?? []).filter((x) => x !== userId).concat(locked ? [userId] : []);
     save(store);
-    await this.ds.savePassport({ userId, unlocked: pro.unlocked, companion, names, skins });
+    await this.ds.savePassport({ userId, unlocked, companion, names, skins });
     return this.shopOf(userId, store);
   }
 
@@ -315,7 +319,7 @@ export class DemoRewardsSource implements RewardsSource {
     const item = shopRows((await this.site()).shop).find((i) => i.id === itemId && i.active);
     const w = await this.ds.getWallet(userId);
     const c = checkPurchase(w.coins, item, store.owned[userId] ?? []);
-    if (!c.ok) throw fail(c.reason === 'poor' ? `Em cần thêm ${c.need} xu nữa nhé. Học thêm để nhận sao và xu!` : c.reason === 'owned' ? 'Em đã có món này rồi.' : 'Không tìm thấy món đồ này.');
+    if (!c.ok) throw fail(c.reason === 'poor' ? `Em cần thêm ${c.need} bông hoa nữa nhé. Học thêm để nhận sao và hoa!` : c.reason === 'owned' ? 'Em đã có món này rồi.' : 'Không tìm thấy món đồ này.');
     await this.ds.award(purchaseEntry(userId, item!));
     store.owned[userId] = [...(store.owned[userId] ?? []), itemId];
     save(store);

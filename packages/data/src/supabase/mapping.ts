@@ -359,7 +359,7 @@ export function fromReward(r: Row): RewardEntry {
     stars: num(r, 'stars'),
     coins: num(r, 'coins'),
     xp: num(r, 'xp'),
-    reason: str(r, 'reason'),
+    reason: str(r, 'reason').replace(/^Đổi xu lấy/, 'Đổi hoa lấy'), // dòng ghi trước SQL 56
     sourceType: str(r, 'sourceType') as RewardEntry['sourceType'],
     sourceId: optStr(r, 'sourceId'),
     at: str(r, 'at'),

@@ -61,8 +61,8 @@ export default function Me() {
   return (
     <div className="ln-page ln-me">
       <section className="ln-profile k-card">
-        {((outfit && Object.keys(outfit).length) || coat) && can('cua-hang')
-          ? <button type="button" className="ln-me__dressed" onClick={() => nav('/cua-hang')} aria-label="Mở tủ đồ"><DressedMascot id={friend} outfit={outfit} coat={coat} size={110} title="" /></button>
+        {can('cua-hang')
+          ? <button type="button" className="ln-me__dressed" onClick={() => { sfx.tap(); nav('/cua-hang'); }} data-testid="me-mascot"><DressedMascot id={friend} outfit={outfit} coat={coat} size={110} title="" /><span>Đổi linh vật</span></button>
           : <Avatar mascot={friend} color={me.avatarColor} size={104} />}
         <div className="ln-profile__info">
           <h1 className="ln-h1">{me.name}</h1>
@@ -105,7 +105,7 @@ export default function Me() {
       <section className="ln-me__badges" aria-labelledby="ln-badges-h">
         <h2 id="ln-badges-h" className="ln-h2">Kệ huy hiệu</h2>
         <Suspense fallback={<div className="ln-skeleton-list"><i /><i /></div>}><BadgeShelf userId={me.id} /></Suspense>
-        {can('cua-hang') && <Button variant="secondary" onClick={() => nav('/cua-hang')} icon={<Icon name="gift" size={24} />}>Tủ đồ của bạn đồng hành</Button>}
+        {can('cua-hang') && <Button variant="secondary" onClick={() => nav('/cua-hang')} icon={<Icon name="gift" size={24} />}>Linh vật, tủ đồ</Button>}
       </section>
 
       <section className="ln-me__work" aria-labelledby="ln-work-h">

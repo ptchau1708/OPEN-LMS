@@ -96,7 +96,7 @@ export interface Site {
   menuGv?: SiteMenuGv;
   menuHs?: SiteMenuHs;
   words?: SiteWords;
-  /** Món đổi bằng xu và đồ cao cấp (giá 0). */
+  /** Món đổi bằng hoa và đồ cao cấp (giá 0). */
   shop?: SiteShopRow[];
   badges?: SiteBadgeRow[];
   /** Mốc sao của các hạng linh vật (SQL 48). */
@@ -108,7 +108,7 @@ export interface Site {
 }
 export type SiteKey = keyof Site;
 export const SITE_KEY_LABEL: Record<SiteKey, string> = {
-  brand: 'Tên, logo, màu', banners: 'Bảng tin', menuGv: 'Thực đơn giáo viên', menuHs: 'Trang nhà học sinh', words: 'Sửa chữ', shop: 'Cửa hàng', badges: 'Huy hiệu', ranks: 'Hạng linh vật',
+  brand: 'Tên, logo, màu', banners: 'Bảng tin', menuGv: 'Thực đơn giáo viên', menuHs: 'Trang nhà học sinh', words: 'Sửa chữ', shop: 'Tủ đồ', badges: 'Huy hiệu', ranks: 'Hạng linh vật',
   behaviors: 'Hành vi thi đua', parentTpl: 'Mẫu tin phụ huynh', comments: 'Câu nhận xét',
 };
 

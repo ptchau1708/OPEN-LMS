@@ -3,6 +3,7 @@ import {
   type MyReading, type ReadingNoteInput, type ReadingPartner, type ReadingPracticeService, type ReadingReport,
 } from '@openedu/contracts';
 import { getSupabaseClient } from '../supabase/client';
+import { fileUrls } from '../workFiles';
 import { AUDIO_MAX_BYTES, audioKind, FLUENCY_KEEP_AUDIO, fluencyOf, noteOf } from './shared';
 
 type Row = Record<string, unknown>;
@@ -48,9 +49,7 @@ export class SupabaseReadingService implements ReadingPracticeService {
     const paths = [...new Set(list.map((r) => r.audioPath).filter((x): x is string => !!x))];
     if (!paths.length) return list;
     try {
-      const sb = await getSupabaseClient();
-      const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
-      const url = new Map((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path as string, d.signedUrl as string]));
+      const url = await fileUrls(await getSupabaseClient(), BUCKET, paths);
       return list.map((r) => (r.audioPath && url.get(r.audioPath) ? { ...r, audioUrl: url.get(r.audioPath) } : r));
     } catch {
       return list;

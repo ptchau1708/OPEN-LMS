@@ -1,6 +1,6 @@
 /**
  * Phase 6 — RewardsSource trên Supabase (migration 20261113000009_v2_rewards.sql). Mọi ghi đều qua RPC
- * security definer: HS không tự cấp huy hiệu, đồ, hay sửa xu. RPC trả JSON camelCase sẵn.
+ * security definer: HS không tự cấp huy hiệu, đồ, hay sửa số hoa. RPC trả JSON camelCase sẵn.
  * ⚠ Đã kiểm thử pgTAP trên Postgres 16; chưa chạy với project Supabase thật.
  */
 import type {
@@ -64,7 +64,7 @@ export class SupabaseRewardsSource implements RewardsSource {
     }
   }
   async getShop(_userId: string): Promise<ShopState> {
-    return this.rpc('get_shop', {}, 'Chưa mở được cửa hàng.');
+    return this.rpc('get_shop', {}, 'Chưa mở được tủ đồ.');
   }
   async buyItem(_userId: string, itemId: string): Promise<ShopState> {
     return this.rpc('buy_item', { p_item: itemId }, 'Chưa đổi được món này.');

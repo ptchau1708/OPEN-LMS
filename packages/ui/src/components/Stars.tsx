@@ -16,6 +16,23 @@ export function StarShape({ size = 24, className }: { size?: number; className?:
   );
 }
 
+const PETALS = [0, 72, 144, 216, 288];
+/** Bông hoa hồng: phần thưởng em dùng để đổi đồ cho linh vật. */
+export function FlowerShape({ size = 24, className }: { size?: number; className?: string }) {
+  return (
+    <svg className={`k-flower${className ? ' ' + className : ''}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g fill="#ff8fb8" stroke="#22304a" strokeWidth="1.6">{PETALS.map((a) => <circle key={a} cx="12" cy="6.4" r="4.1" transform={`rotate(${a} 12 12)`} />)}</g>
+      <circle cx="12" cy="12" r="5.2" fill="#ff8fb8" />
+      <circle cx="12" cy="12" r="3.3" fill="#ffc22e" stroke="#22304a" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+/** Số bông hoa em có, hoặc số hoa cần để đổi một món. */
+export function FlowerCount({ value, size = 24, className }: { value: number; size?: number; className?: string }) {
+  return <span className={`k-flowers${className ? ' ' + className : ''}`} role="img" aria-label={`${value} bông hoa`}><FlowerShape size={size} /><span aria-hidden="true">{value}</span></span>;
+}
+
 const STAR_PX = { sm: 20, md: 28, lg: 40 } as const;
 
 /** Viên đếm sao: ngôi sao + số; "nảy" lên khi số tăng. */

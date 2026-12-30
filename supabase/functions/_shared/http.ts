@@ -29,11 +29,11 @@ export function corsAllow(origin: string, setting: string | undefined): string {
   return allowed[0] ?? 'null';
 }
 
-function corsHeaders(req: Request): Record<string, string> {
+function corsHeaders(req: Request, get = false): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': corsAllow(req.headers.get('Origin') ?? '', Deno.env.get('CORS_ORIGINS')),
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': get ? 'GET, POST, OPTIONS' : 'POST, OPTIONS',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -46,12 +46,12 @@ export function jsonResponse(body: unknown, status: number, extra: Record<string
   });
 }
 
-/** Bọc handler: preflight, chỉ POST, bắt lỗi → JSON. Handler trả Response (vd một tệp) thì giữ nguyên, chỉ thêm CORS. */
-export function serveJson(handler: (req: Request) => Promise<unknown>): void {
+/** Bọc handler: preflight, chỉ POST (`get: true` thì cả GET), bắt lỗi → JSON. Handler trả Response (vd một tệp) thì giữ nguyên, chỉ thêm CORS. */
+export function serveJson(handler: (req: Request) => Promise<unknown>, opts: { get?: boolean } = {}): void {
   Deno.serve(async (req: Request): Promise<Response> => {
-    const cors = corsHeaders(req);
+    const cors = corsHeaders(req, opts.get);
     if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-    if (req.method !== 'POST') {
+    if (req.method !== 'POST' && !(opts.get && req.method === 'GET')) {
       return jsonResponse({ error: 'Chỉ hỗ trợ phương thức POST.', code: 'method_not_allowed' }, 405, cors);
     }
     try {

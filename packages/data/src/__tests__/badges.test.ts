@@ -83,8 +83,8 @@ describe('quy tắc huy hiệu', () => {
   });
 });
 
-describe('xu', () => {
-  it('1 sao = 1 xu, kiểm tra mua', () => {
+describe('bông hoa', () => {
+  it('1 sao kèm một bông hoa, kiểm tra đổi đồ', () => {
     expect(coinsForStars(7.8)).toBe(7);
     expect(coinsForStars(-3)).toBe(0);
     const hat = SHOP_ITEM_BY_ID['hat-crown'];
@@ -93,7 +93,7 @@ describe('xu', () => {
     expect(checkPurchase(100, hat, ['hat-crown'])).toMatchObject({ ok: false, reason: 'owned' });
     expect(checkPurchase(100, undefined, [])).toMatchObject({ ok: false, reason: 'unknown' });
   });
-  it('dòng mua trừ xu, không trừ sao, không tính là ngày học', () => {
+  it('dòng đổi đồ trừ hoa, không trừ sao, không tính là ngày học', () => {
     const e = purchaseEntry(U, SHOP_ITEM_BY_ID['hat-party']);
     expect(e).toMatchObject({ stars: 0, coins: -15, xp: 0, sourceType: 'shop' });
     const now = new Date('2026-11-12T05:00:00Z');
@@ -154,11 +154,11 @@ describe('DemoRewardsSource', () => {
     if (!hadTower) expect(next.map((b) => b.badgeId)).toContain('tower-10');
   });
 
-  it('mua / mặc đồ bằng xu; không đủ xu thì báo', async () => {
+  it('đổi hoa lấy đồ rồi mặc; không đủ hoa thì báo', async () => {
     const { ds, rs } = setup();
     await ds.signIn('an2a1', '123456');
     const s0 = await rs.getShop('u-an2a1');
-    await expect(rs.equipItem('u-an2a1', 'hat', 'hat-wizard')).rejects.toThrow(/đổi xu/);
+    await expect(rs.equipItem('u-an2a1', 'hat', 'hat-wizard')).rejects.toThrow(/đổi hoa/);
     await ds.award({ userId: 'u-an2a1', stars: 60, coins: 60, xp: 0, reason: 't', sourceType: 'bonus' });
     const s1 = await rs.buyItem('u-an2a1', 'hat-wizard');
     expect(s1.coins).toBe(s0.coins + 60 - 50);

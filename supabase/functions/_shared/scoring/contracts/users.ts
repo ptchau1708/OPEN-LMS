@@ -138,7 +138,7 @@ export interface RewardEntry {
   coins: number;
   xp: number;
   reason: string;
-  /** 'shop' = mua đồ trong cửa hàng trang phục (xu âm, không sao). */
+  /** 'shop' = đổi hoa lấy đồ cho linh vật (số hoa âm, không sao). */
   sourceType: 'item' | 'lesson' | 'live' | 'arena' | 'behavior' | 'bonus' | 'work' | 'shop';
   sourceId?: string;
   at: string;

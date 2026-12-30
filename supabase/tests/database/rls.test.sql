@@ -156,7 +156,7 @@ select is((select count(*)::int from v2.lesson_progress where user_id = '0000000
 select is((select count(*)::int from v2.wallets where user_id = '0000000c-0000-0000-0000-000000000002'), 0,
   'HS KHÔNG xem được ví của HS lớp khác');
 
-select throws_ok($$ select v2.set_companion('shiba') $$, '42501', null, 'chưa đủ sao thì chưa chọn được Shiba');
+select throws_ok($$ select v2.set_companion('capybara') $$, '42501', null, 'chưa đủ sao thì chưa chọn được Capi');
 
 -- ---------------------------------------------------------------------------
 -- GV1: chỉ thấy HS lớp mình; thưởng sao
@@ -174,10 +174,10 @@ select v2.award_bonus('0000000c-0000-0000-0000-000000000001', 5, 'Ngồi học n
 select is((select stars from v2.wallets where user_id = '0000000c-0000-0000-0000-000000000001'), 22, 'ví HS1 = 22 sao sau thưởng');
 
 -- ---------------------------------------------------------------------------
--- HS1: Shiba đã mở (mốc 20 sao)
+-- HS1: Capi đã mở (mốc 20 sao)
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"0000000c-0000-0000-0000-000000000001","role":"authenticated"}', true);
-select is((v2.set_companion('shiba') ->> 'companion'), 'shiba', 'đủ 20 sao → chọn được Shiba làm bạn đồng hành');
+select is((v2.set_companion('capybara') ->> 'companion'), 'capybara', 'đủ 20 sao → chọn được Capi làm bạn đồng hành');
 
 -- ---------------------------------------------------------------------------
 -- Phụ huynh đọc dữ liệu của con

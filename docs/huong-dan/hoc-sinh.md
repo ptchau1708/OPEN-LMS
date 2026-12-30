@@ -6,7 +6,7 @@
 **Mục lục:** [1. Vào học](#1-vào-học) · [2. Trang Nhà](#2-trang-nhà) · [3. Làm bài thầy/cô giao](#3-làm-bài-thầycô-giao) ·
 [4. Bài đọc hiểu](#4-bài-đọc-hiểu) · [5. Bài kiểm tra](#5-bài-kiểm-tra) · [6. Bài viết](#6-bài-viết) ·
 [7. Vào lớp trực tiếp](#7-vào-lớp-trực-tiếp) · [8. Học](#8-học--bản-đồ-phiêu-lưu) · [9. Chơi](#9-chơi--đấu-trường) ·
-[10. Ôn thi](#10-ôn-thi) · [11. Quà](#11-quà--sao-xu-bạn-đồng-hành) · [12. Tôi](#12-tôi--kĩ-năng-huy-hiệu-cài-đặt) ·
+[10. Ôn thi](#10-ôn-thi) · [11. Quà](#11-quà--sao-bông-hoa-linh-vật) · [12. Tôi](#12-tôi--kĩ-năng-huy-hiệu-cài-đặt) ·
 [13. Thảo luận](#13-thảo-luận) · [14. Học khi mất mạng](#14-học-khi-mất-mạng) · [15. Nhớ nhé!](#15-nhớ-nhé)
 
 ## 1. Vào học
@@ -149,21 +149,21 @@ Lớp chơi **thẻ giấy** thì em không cần máy: xoay thẻ cho chữ đ�
 - **Bài được giao nhiều vòng**: làm vòng 1 xong (hoặc đạt) mới mở vòng 2. Trang bài ghi rõ vòng nào đang khoá và vì sao.
 - Đây là bài luyện của lớp, không phải đề thi thật.
 
-## 11. Quà — sao, xu, bạn đồng hành
+## 11. Quà — sao, bông hoa, linh vật
 <img src="img/hs-06-qua.png" alt="Trang Quà" width="240" align="right">
 
 - **Sao ⭐**: em nhận khi trả lời đúng, học xong bài, được thầy/cô khen, chơi đấu trường…
-- **Hộ chiếu khám phá**: đủ sao thì gặp **bạn đồng hành** mới từ một nước khác.
-- **Xu**: mỗi sao là 1 xu. Dùng xu ở **Tủ đồ** để mua mũ, kính, khăn, phông nền cho bạn đồng hành.
-  Cửa hàng **không dùng tiền thật**.
-- **Đặt tên, đổi màu lông**: ở **Tủ đồ**, bấm cây bút cạnh tên bạn ấy, hoặc mở phần **Màu lông**.
+- **Đổi linh vật**: vào **Tôi** bấm **Đổi linh vật** (hoặc **Quà** → **Đổi linh vật, tủ đồ**), chạm vào một bạn rồi bấm **Chọn bạn này**.
+  Em có sẵn ba bạn: Nghé Tí, Shiba Mochi, Gấu trúc Mập. Đủ sao thì có thêm bạn mới từ nước khác, xem ở **Hộ chiếu khám phá**.
+- **Bông hoa 🌸**: mỗi sao em học được kèm một bông hoa. Dùng hoa đổi mũ, kính, khăn, phông nền cho linh vật. Đổi đồ không mất sao.
+- **Đặt tên, đổi màu lông**: ở **Linh vật và tủ đồ**, bấm cây bút cạnh tên bạn ấy, hoặc mở phần **Màu lông**.
 - **Đồ cao cấp**: cánh, áo choàng, hào quang, đũa phép… Em học được nhiều sao thì lên hạng Đồng, Bạc, Vàng, Kim cương, Huyền thoại
-  và được mặc đồ của hạng đó, không mất xu. Thầy/cô cũng có thể tặng em.
+  và được mặc đồ của hạng đó, không mất hoa. Thầy/cô cũng có thể tặng em.
 - **Kệ huy hiệu**: huy hiệu em đã có; huy hiệu xám là chưa có, bấm vào để biết cách nhận.
 - **Vườn lớp**: sao của cả lớp trong tuần tưới cây chung. Không có bảng xếp hạng, em chỉ thấy cây của mình và tổng lớp.
 - **Phần thưởng gần đây**: em nhận sao vì việc gì, lúc nào.
 
-<img src="img/hs-11-cua-hang.png" alt="Tủ đồ của bạn đồng hành" width="240"> <img src="img/hs-13-do-cao-cap.png" alt="Đồ cao cấp" width="240">
+<img src="img/hs-11-cua-hang.png" alt="Linh vật và tủ đồ" width="240"> <img src="img/hs-13-do-cao-cap.png" alt="Đồ cao cấp" width="240">
 
 <br clear="right">
 

@@ -2,7 +2,7 @@
  * Phase 6 — Huy hiệu, cửa hàng trang phục linh vật, Vườn lớp (docs/PHASE6_REWARDS.md).
  * Huy hiệu xét bằng quy tắc thuần trên số liệu học tập (packages/data/src/badges/rules.ts) —
  * Supabase xét lại trên máy chủ (RPC evaluate_badges, cùng bảng ngưỡng trong migration).
- * Không có tiền thật: xu chỉ kiếm bằng học (1 sao = 1 xu) và chỉ tiêu trong cửa hàng.
+ * Không có tiền: em học được sao nào thì được thêm một bông hoa, dùng hoa đổi đồ cho linh vật (cột `coins` là số bông hoa).
  */
 import type { MascotId } from './mascots';
 import type { SubjectId } from './subjects';
@@ -149,14 +149,14 @@ export const OUTFIT_SLOTS: { id: OutfitSlot; name: string }[] = [
   { id: 'neck', name: 'Khăn & nơ' },
   { id: 'bg', name: 'Phông nền' },
 ];
-/** Chỗ mặc của đồ cao cấp: mở theo mốc sao, không mua bằng xu (docs/LINH_VAT.md). */
+/** Chỗ mặc của đồ cao cấp: mở theo mốc sao, không đổi bằng hoa (docs/LINH_VAT.md). */
 export const GEAR_SLOTS: { id: OutfitSlot; name: string }[] = [
   { id: 'back', name: 'Cánh, áo choàng' },
   { id: 'hand', name: 'Đồ cầm tay' },
   { id: 'aura', name: 'Hào quang' },
 ];
 
-/** Hạng của linh vật, xếp theo tổng sao em tích luỹ (sao học + sao thi đua; không giảm khi tiêu xu). */
+/** Hạng của linh vật, xếp theo tổng sao em tích luỹ (sao học + sao thi đua; không giảm khi đổi hoa lấy đồ). */
 export type RankId = 'dong' | 'bac' | 'vang' | 'kim-cuong' | 'huyen-thoai';
 export interface MascotRank { id: RankId; name: string; /** Mốc sao mặc định; quản trị đổi được. */ stars: number; color: string }
 export const MASCOT_RANKS: MascotRank[] = [
@@ -171,7 +171,7 @@ export interface ShopItem {
   id: string;
   slot: OutfitSlot;
   name: string;
-  /** Giá bằng xu (0 = đồ cao cấp, mở theo hạng). */
+  /** Số bông hoa cần đổi (0 = đồ cao cấp, mở theo hạng). */
   price: number;
   /** Đồ cao cấp: đạt hạng này thì được dùng. */
   rank?: RankId;
@@ -227,6 +227,7 @@ export type Outfit = Partial<Record<OutfitSlot, string>>;
 
 export interface ShopState {
   userId: string;
+  /** Số bông hoa em đang có. */
   coins: number;
   owned: string[];
   outfit: Outfit;

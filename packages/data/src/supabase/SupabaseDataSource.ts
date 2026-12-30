@@ -104,6 +104,7 @@ import { ACTIVITY_DAYS, classActivity } from '../classActivity';
 import { readRows } from './pages';
 import { mergeProgress } from '../progress';
 import { callWithdraw } from '../withdraw';
+import { fileUrls } from '../workFiles';
 import { readEnv } from '../env';
 import { dayKey } from '../rewards';
 import { buildTodayTasks } from '../tasks';
@@ -1178,13 +1179,8 @@ export class SupabaseDataSource implements DataSource {
   }
 
   private async signUrls(paths: string[]): Promise<Record<string, string>> {
-    const uniq = [...new Set(paths.filter(Boolean))];
-    if (!uniq.length) return {};
-    const sb = await this.db();
-    const { data } = await sb.storage.from(BUCKET).createSignedUrls(uniq, 3600);
-    const out: Record<string, string> = {};
-    for (const x of data ?? []) if (x.path && x.signedUrl) out[x.path] = x.signedUrl;
-    return out;
+    if (!paths.some(Boolean)) return {};
+    return Object.fromEntries(await fileUrls(await this.db(), BUCKET, paths).catch(() => []));
   }
 
   private async detailsFromRows(rows: Row[]): Promise<SubmissionDetail[]> {

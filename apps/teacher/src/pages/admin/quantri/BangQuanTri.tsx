@@ -18,7 +18,7 @@ const PLACES: { label: string; icon: IconName; items: Place[] }[] = [
   { label: 'Nội dung', icon: 'book', items: [
     { label: 'Nội dung toàn trường', to: '/quan-tri/noi-dung', what: 'Bài giảng, câu hỏi, gói, bài đọc, đề, bài giao, thảo luận… của mọi thầy cô' },
     { label: 'Danh mục kĩ năng', to: '/ki-nang', what: 'Môn, mạch, kĩ năng của chương trình' },
-    { label: 'Cửa hàng, huy hiệu', to: '/quan-tri/danh-muc', what: 'Tên, giá món đồ; tên, mốc nhận huy hiệu' },
+    { label: 'Tủ đồ, huy hiệu', to: '/quan-tri/danh-muc', what: 'Tên món đồ, số hoa cần đổi; tên, mốc nhận huy hiệu' },
     { label: 'Mẫu dùng chung', to: '/quan-tri/mau', what: 'Hành vi thi đua, mẫu tin phụ huynh, câu nhận xét khi chấm bài' },
   ] },
   { label: 'Người dùng', icon: 'user', items: [

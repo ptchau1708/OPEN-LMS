@@ -8,7 +8,7 @@
  *   { action: 'review', review: { submissionId, decision: 'edited', manual: true, final: { level?, total?, criteria?, feedback… } } }
  *                                                   → GV TỰ CHẤM (không cần khóa AI): ghi bản chấm của GV vào ai_grades
  *                                                     (model 'manual/teacher', tin cậy 1) rồi duyệt như 'edited'.
- * Chấm: tải ảnh từ bucket `submissions` (service role) → dataURL; lời nhắc + kiểm tra JSON dùng CHUNG mã thuần
+ * Chấm: tải ảnh từ bucket `submissions` (service role; ảnh đã chuyển sang Google Drive thì đọc ở đó) → dataURL; lời nhắc + kiểm tra JSON dùng CHUNG mã thuần
  * _shared/assess (chép từ packages/data/src/assess bằng tools/sync-scoring.mjs). OpenRouter (OPENROUTER_API_KEY,
  * OPENROUTER_GRADE_MODEL mặc định google/gemini-2.5-flash) → dự phòng Gemini REST (GEMINI_API_KEY, inline_data).
  * Hạn mức/ngày (v2.ai_usage, bucket 'grade'): AI_DAILY_LIMIT_GRADE (GV, mặc định 200), AI_DAILY_LIMIT_GRADE_STUDENT (mặc định 10).
@@ -18,6 +18,8 @@
 import { HttpError, isObject, readJsonObject, requireString, serveJson, type JsonObject } from '../_shared/http.ts';
 import { adminClient, fromPgError, isStaff, requireCaller, type AdminClient, type Caller } from '../_shared/supabase.ts';
 import { refreshMastery } from '../_shared/mastery-store.ts';
+import { toHttp } from '../_shared/drive-link.ts';
+import { movedUrls, readMoved } from '../_shared/work-files.ts';
 import type { AiGrade, GradeFinal, GradeReview, Rubric, Submission, SubmissionDetail, WorkTask } from '../_shared/scoring/contracts.ts';
 import {
   approvalEvents,
@@ -163,7 +165,8 @@ async function signedUrls(admin: AdminClient, paths: string[]): Promise<Record<s
   const { data } = await admin.storage.from(BUCKET).createSignedUrls(paths, 3600);
   const out: Record<string, string> = {};
   for (const x of data ?? []) if (x.path && x.signedUrl) out[x.path] = x.signedUrl;
-  return out;
+  const left = paths.filter((p) => !out[p]); // đã chuyển sang Google Drive (SQL 55)
+  return left.length ? { ...out, ...(await movedUrls(BUCKET, left)) } : out;
 }
 
 async function detail(admin: AdminClient, id: string): Promise<SubmissionDetail> {
@@ -207,9 +210,10 @@ function toBase64(bytes: Uint8Array): string {
 async function loadImages(admin: AdminClient, paths: string[]): Promise<{ mimeType: string; data: string }[]> {
   const out: { mimeType: string; data: string }[] = [];
   for (const p of paths) {
-    const { data, error } = await admin.storage.from(BUCKET).download(p);
-    if (error || !data) throw new HttpError(404, 'Không tải được ảnh bài làm. Em nộp lại ảnh nhé.', 'image_missing');
-    out.push({ mimeType: data.type || 'image/jpeg', data: toBase64(new Uint8Array(await data.arrayBuffer())) });
+    const { data } = await admin.storage.from(BUCKET).download(p);
+    const file = data ? { bytes: new Uint8Array(await data.arrayBuffer()), mime: data.type } : await readMoved(BUCKET, p).catch((e) => { throw toHttp(e); });
+    if (!file) throw new HttpError(404, 'Không tải được ảnh bài làm. Em nộp lại ảnh nhé.', 'image_missing');
+    out.push({ mimeType: file.mime || 'image/jpeg', data: toBase64(file.bytes) });
   }
   return out;
 }

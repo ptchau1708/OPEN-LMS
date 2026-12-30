@@ -1,4 +1,4 @@
-/** Quản trị → Cửa hàng, huy hiệu: tên, giá, mốc, ẩn hiện (docs/QUAN_TRI.md). */
+/** Quản trị → Tủ đồ, huy hiệu: tên, số hoa cần đổi, mốc, ẩn hiện (docs/QUAN_TRI.md). */
 import { useSearchParams } from 'react-router';
 import { BADGE_CATEGORIES, badgeRows, gearRows, OUTFIT_SLOTS, rankRows, shopRows, type SiteBadgeRow, type SiteRankRow, type SiteShopRow } from '@openedu/contracts';
 import { useAdminDo, useCurrentUser, useShop, useSiteQuery, type AdminDo } from '@openedu/data';
@@ -11,8 +11,8 @@ import { DoNote, SaveBar } from './chung';
 
 type Tab = 'cua-hang' | 'cao-cap' | 'huy-hieu';
 const SUB: Record<Tab, string> = {
-  'cua-hang': 'Món đồ học sinh đổi bằng xu. Ẩn món thì em đã có vẫn giữ và mặc được.',
-  'cao-cap': 'Đồ cao cấp của linh vật mở theo tổng số sao, không bán bằng xu. Nâng mốc thì em đã mặc món nào vẫn giữ món đó.',
+  'cua-hang': 'Món đồ học sinh đổi bằng bông hoa, mỗi sao em học được kèm một bông hoa. Ẩn món thì em đã có vẫn giữ và mặc được.',
+  'cao-cap': 'Đồ cao cấp của linh vật mở theo tổng số sao, không đổi bằng hoa. Nâng mốc thì em đã mặc món nào vẫn giữ món đó.',
   'huy-hieu': 'Huy hiệu app tự trao. Tắt thì không trao nữa, em đã nhận vẫn giữ.',
 };
 
@@ -25,8 +25,8 @@ export default function DanhMuc() {
   const ready = !!q.data && !q.isPlaceholderData;
   return (
     <div className="tc-page">
-      <PageHead title="Cửa hàng, huy hiệu" sub={SUB[tab]}
-        actions={<Seg<Tab> label="Danh mục" value={tab} onChange={(v) => { act.close(); setSp({ the: v }, { replace: true }); }} options={[{ value: 'cua-hang', label: 'Cửa hàng' }, { value: 'cao-cap', label: 'Đồ cao cấp' }, { value: 'huy-hieu', label: 'Huy hiệu' }]} />} />
+      <PageHead title="Tủ đồ, huy hiệu" sub={SUB[tab]}
+        actions={<Seg<Tab> label="Danh mục" value={tab} onChange={(v) => { act.close(); setSp({ the: v }, { replace: true }); }} options={[{ value: 'cua-hang', label: 'Tủ đồ' }, { value: 'cao-cap', label: 'Đồ cao cấp' }, { value: 'huy-hieu', label: 'Huy hiệu' }]} />} />
       <DoNote act={act} />
       {!ready && !q.error ? <Loading /> : null}
       <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
@@ -38,7 +38,7 @@ export default function DanhMuc() {
 const rowOf = (i: SiteShopRow): SiteShopRow => ({ id: i.id, name: i.name, price: i.price, active: i.active });
 const shopOf = (v?: SiteShopRow[]): SiteShopRow[] => shopRows(v).map(rowOf);
 const gearOf = (v?: SiteShopRow[]): SiteShopRow[] => gearRows(v).map(rowOf);
-/** Món đổi bằng xu và đồ cao cấp chung một danh sách cài đặt: lưu phần này phải mang theo phần kia (đã từng sửa). */
+/** Món đổi bằng hoa và đồ cao cấp chung một danh sách cài đặt: lưu phần này phải mang theo phần kia (đã từng sửa). */
 const keepGear = (v?: SiteShopRow[]): SiteShopRow[] => (v?.some((r) => gearRows(undefined).some((g) => g.id === r.id)) ? gearOf(v) : []);
 function Shop({ value, act }: { value?: SiteShopRow[]; act: AdminDo }) {
   const me = useCurrentUser().data?.id ?? '';
@@ -46,9 +46,9 @@ function Shop({ value, act }: { value?: SiteShopRow[]; act: AdminDo }) {
   const base = shopRows(undefined);
   const set = (id: string, p: Partial<SiteShopRow>) => setRows((l) => l.map((r) => (r.id === id ? { ...r, ...p } : r)));
   const dirty = JSON.stringify(rows) !== JSON.stringify(shopOf(value));
-  const problem = rows.some((r) => !r.name.trim()) ? 'Có món chưa đặt tên.' : rows.some((r) => !(r.price >= 1 && r.price <= 9999)) ? 'Giá từ 1 đến 9999 xu.' : null;
+  const problem = rows.some((r) => !r.name.trim()) ? 'Có món chưa đặt tên.' : rows.some((r) => !(r.price >= 1 && r.price <= 9999)) ? 'Mỗi món cần từ 1 đến 9999 bông hoa.' : null;
   // "Về bản gốc" ghi lại giá trị gốc (không xoá cài đặt) để máy chủ cũng đổi theo.
-  const go = async (x: SiteShopRow[]) => { if (await act.run('Đã lưu. Học sinh thấy ngay khi mở lại Cửa hàng.', (s) => s.save('shop', [...x.map((r) => ({ ...r, name: r.name.trim() })), ...keepGear(value)]))) draft.clear(); };
+  const go = async (x: SiteShopRow[]) => { if (await act.run('Đã lưu. Học sinh thấy ngay khi mở lại Tủ đồ.', (s) => s.save('shop', [...x.map((r) => ({ ...r, name: r.name.trim() })), ...keepGear(value)]))) draft.clear(); };
   return (
     <section className="tc-card tc-stack">
       {OUTFIT_SLOTS.map((slot) => (
@@ -61,8 +61,8 @@ function Shop({ value, act }: { value?: SiteShopRow[]; act: AdminDo }) {
                 <li key={i.id} className={cx(!r.active && 'is-off')} data-testid={`sp-${i.id}`}>
                   <OutfitItemArt itemId={i.id} size={48} />
                   <input className="tc-input tc-input--sm" value={r.name} maxLength={40} aria-label={`Tên món ${i.name}`} onChange={(e) => set(i.id, { name: e.target.value })} data-testid="sp-name" />
-                  <span className="qt-price"><input className="tc-input tc-input--sm" type="number" min={1} max={9999} value={r.price || ''} aria-label={`Giá ${i.name}`} onChange={(e) => set(i.id, { price: Math.round(Number(e.target.value)) })} data-testid="sp-price" /> xu</span>
-                  <label className="tc-check"><input type="checkbox" checked={r.active} onChange={(e) => set(i.id, { active: e.target.checked })} /> <span>Bán</span></label>
+                  <span className="qt-price"><input className="tc-input tc-input--sm" type="number" min={1} max={9999} value={r.price || ''} aria-label={`Số hoa đổi ${i.name}`} onChange={(e) => set(i.id, { price: Math.round(Number(e.target.value)) })} data-testid="sp-price" /> hoa</span>
+                  <label className="tc-check"><input type="checkbox" checked={r.active} onChange={(e) => set(i.id, { active: e.target.checked })} /> <span>Dùng</span></label>
                 </li>
               );
             })}

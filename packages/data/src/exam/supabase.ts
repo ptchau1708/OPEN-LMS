@@ -38,6 +38,7 @@ import { arrangeForStudent, arrangeIds } from './shuffle';
 import { getDocHieuService } from '../dochieu/service';
 import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
 import { essayFileKind } from './essay';
+import { fileUrls } from '../workFiles';
 
 const FILES = 'exam-files';
 const NEED_SQL31 = 'Máy chủ chưa có phần tự luận dài — quản trị chạy SQL 31 (31_de-kiem-tra.sql) trong Supabase rồi thử lại.';
@@ -64,8 +65,7 @@ const gradesOf = (j: unknown): Record<string, ExamEssayGrade> => Object.fromEntr
 async function signAnswers(sb: V2Client, answers: Record<string, ExamEssayAnswer>): Promise<Record<string, ExamEssayAnswer>> {
   const paths = [...new Set(Object.values(answers).flatMap((a) => a.files.map((f) => f.path).filter((p): p is string => !!p)))];
   if (!paths.length) return answers;
-  const { data } = await sb.storage.from(FILES).createSignedUrls(paths, 3600);
-  const url = new Map((data ?? []).filter((x) => x.signedUrl && x.path).map((x) => [x.path as string, x.signedUrl]));
+  const url = await fileUrls(sb, FILES, paths).catch(() => new Map<string, string>());
   return Object.fromEntries(Object.entries(answers).map(([k, a]) => [k, { ...a, files: a.files.map((f) => (f.path && url.get(f.path) ? { ...f, url: url.get(f.path)! } : f)) }]));
 }
 

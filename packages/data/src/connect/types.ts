@@ -64,7 +64,7 @@ export interface ExternalApp {
 export type ExternalAppPublic = Pick<ExternalApp, 'id' | 'name' | 'allowedOrigins'>;
 export type ExternalAppInput = Pick<ExternalApp, 'id' | 'name' | 'description' | 'allowedOrigins' | 'enabled'> & { lti?: LtiConfig | null; scope?: AppScope; adminOff?: boolean };
 
-/** Một kết quả học do app ngoài gửi về. Không đổi sao/xu, không đổi mức thành thạo. */
+/** Một kết quả học do app ngoài gửi về. Không đổi sao, hoa, không đổi mức thành thạo. */
 export interface ExternalActivity {
   id: string;
   userId: string;

@@ -78,7 +78,7 @@ function Editor({ who, s, onClose }: { who: { id: string; name: string }; s: Sho
   });
   const go = () => { if (dirty && !problem && !busy) save.mutate({ userId: who.id, patch }, { onSuccess: onClose }); };
   const gifts = goods.filter((i) => pro.gifts.includes(i.id) && i.id !== given?.id);
-  const need = (i: ShopItem) => (i.rank ? `Em cần hạng ${RANK[i.rank].name} (${pro.ranks[i.rank]} sao), còn thiếu ${Math.max(0, pro.ranks[i.rank] - pro.stars)} sao.` : `Em cần đổi ${i.price} xu, đang có ${s.coins} xu.`);
+  const need = (i: ShopItem) => (i.rank ? `Em cần hạng ${RANK[i.rank].name} (${pro.ranks[i.rank]} sao), còn thiếu ${Math.max(0, pro.ranks[i.rank] - pro.stars)} sao.` : `Em cần đổi ${i.price} bông hoa, đang có ${s.coins}.`);
 
   const tile = (i: ShopItem) => {
     const have = hasItem(s, i), on = wearing[i.slot] === i.id;
@@ -86,7 +86,7 @@ function Editor({ who, s, onClose }: { who: { id: string; name: string }; s: Sho
       <button key={i.id} type="button" className={cx('lv-tile', on && 'is-on', !have && 'is-off', look?.id === i.id && 'is-look')} aria-pressed={have ? on : undefined} onClick={() => tap(i)} data-testid={`lv-mon-${i.id}`}>
         <OutfitItemArt itemId={i.id} size={56} />
         <span>{i.name}</span>
-        <small>{on ? 'Đang mặc' : pro.gifts.includes(i.id) ? 'Thầy/cô tặng' : have ? 'Có rồi' : i.rank ? `Hạng ${RANK[i.rank].name}` : `${i.price} xu`}</small>
+        <small>{on ? 'Đang mặc' : pro.gifts.includes(i.id) ? 'Thầy/cô tặng' : have ? 'Có rồi' : i.rank ? `Hạng ${RANK[i.rank].name}` : `${i.price} bông hoa`}</small>
       </button>
     );
   };
@@ -107,7 +107,7 @@ function Editor({ who, s, onClose }: { who: { id: string; name: string }; s: Sho
         </section>
 
         <section className="lv__racks">
-          <Seg<Tab> label="Đổi gì" size="lg" value={tab} onChange={(v) => { setTab(v); setLook(null); }} options={[{ value: 'ban', label: 'Bạn đồng hành' }, { value: 'mau', label: 'Màu lông' }, { value: 'do', label: 'Đồ mặc' }, { value: 'cao-cap', label: 'Đồ cao cấp' }]} />
+          <Seg<Tab> label="Đổi gì" size="lg" value={tab} onChange={(v) => { setTab(v); setLook(null); }} options={[{ value: 'ban', label: 'Linh vật' }, { value: 'mau', label: 'Màu lông' }, { value: 'do', label: 'Đồ mặc' }, { value: 'cao-cap', label: 'Đồ cao cấp' }]} />
           <ErrorNote error={save.error ?? gift.error} />
           {given ? <div className="tc-alert tc-alert--ok lv__given" role="status"><span>Đã tặng em {given.name}. Em nhận được thông báo. {dirty ? 'Bấm Lưu để em mặc luôn.' : ''}</span><Btn size="sm" onClick={() => takeBack(given)} disabled={busy} data-testid="lv-take">Lấy lại</Btn></div> : null}
           {look ? <div className="lv__need" role="status" data-testid="lv-need"><i className="lv__mini"><DressedMascot id={mascot} coat={skin} outfit={{ ...wearing, [look.slot]: look.id }} size={72} title="" /></i><span><strong>{look.name}</strong> {need(look)}</span><Btn size="sm" kind="primary" onClick={() => give(look)} disabled={busy} data-testid="lv-gift">Tặng em món này</Btn></div> : null}
@@ -116,15 +116,16 @@ function Editor({ who, s, onClose }: { who: { id: string; name: string }; s: Sho
             <p className="tc-row tc-wrap tc-small lv__tip">Đã tặng em: {gifts.map((i) => <span key={i.id} className="tc-chip">{i.name} <button type="button" className="tc-linkbtn" onClick={() => takeBack(i)} disabled={busy} aria-label={`Lấy lại ${i.name}`}>Lấy lại</button></span>)}</p>
           ) : null}
 
+          {tab === 'ban' && !pro.unlocked.includes(mascot) ? <div className="lv__need" role="status" data-testid="lv-tang-ban"><span>Bạn này cần {base.unlockStars} sao, em đang có {pro.stars}. Bấm Lưu là thầy/cô mở tặng em, em nhận được thông báo.</span></div> : null}
           {tab === 'ban' ? (
-            <div className="lv__grid" role="group" aria-label="Bạn đồng hành">
+            <div className="lv__grid" role="group" aria-label="Linh vật">
               {MASCOTS.map((m) => {
                 const open = pro.unlocked.includes(m.id);
                 return (
-                  <button key={m.id} type="button" className={cx('lv-tile', mascot === m.id && 'is-on', !open && 'is-off')} aria-pressed={mascot === m.id} disabled={!open} onClick={() => { setMascot(m.id); setNames({}); setSkins({}); }} data-testid={`lv-ban-${m.id}`}>
+                  <button key={m.id} type="button" className={cx('lv-tile', mascot === m.id && 'is-on', !open && 'is-off')} aria-pressed={mascot === m.id} onClick={() => { setMascot(m.id); setNames({}); setSkins({}); }} data-testid={`lv-ban-${m.id}`}>
                     <DressedMascot id={m.id} coat={skins[m.id] ?? pro.skins[m.id]} size={60} title="" />
                     <span>{pro.names[m.id] ?? m.name}</span>
-                    <small>{open ? (mascot === m.id ? 'Đang chọn' : m.country) : `${m.unlockStars} sao`}</small>
+                    <small>{open ? (mascot === m.id ? 'Đang chọn' : m.country) : mascot === m.id ? 'Mở tặng em' : `${m.unlockStars} sao`}</small>
                   </button>
                 );
               })}
@@ -149,7 +150,7 @@ function Editor({ who, s, onClose }: { who: { id: string; name: string }; s: Sho
           )) : null}
           {tab === 'cao-cap' ? (
             <>
-              <p className="tc-muted tc-small lv__tip">Em đủ sao thì tự mở, không tốn xu. Chưa đủ sao, thầy/cô vẫn tặng được để khen em.</p>
+              <p className="tc-muted tc-small lv__tip">Em đủ sao thì tự mở, không tốn hoa. Chưa đủ sao, thầy/cô vẫn tặng được để khen em.</p>
               {GEAR_SLOTS.map((o) => <div key={o.id}><h3 className="tc-h3">{o.name}</h3><div className="lv__grid">{goods.filter((i) => i.slot === o.id).map(tile)}</div></div>)}
             </>
           ) : null}

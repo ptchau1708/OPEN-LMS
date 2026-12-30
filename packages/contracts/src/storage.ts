@@ -34,7 +34,7 @@ export interface StorageUsageReport {
   /** Tệp còn lại của bài / thảo luận đã xoá. */
   orphan: FileUsage;
   total: FileUsage & { submissionBytes: number; discussionBytes: number };
-  /** Ảnh bài viết tay, bài vẽ, bản ghi đọc của học sinh (đã tính trong `total`, `orphan`). */
+  /** Ảnh bài viết tay, bài vẽ, bản ghi đọc, tệp nộp trong đề kiểm tra (đã tính trong `total`, `orphan`). Không tính tệp đã sang Google Drive. */
   pupil?: FileUsage;
   generatedAt: string;
   /** Demo: dung lượng là ước tính. */
@@ -42,7 +42,7 @@ export interface StorageUsageReport {
 }
 
 export interface OrphanFile {
-  bucket: 'submissions' | 'discussion' | 'doc-to';
+  bucket: 'submissions' | 'discussion' | 'doc-to' | 'exam-files';
   path: string;
   bytes: number;
 }

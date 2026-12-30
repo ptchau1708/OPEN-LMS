@@ -145,8 +145,9 @@ export class DriveApi {
     }
   }
 
-  open(id: string): Promise<Response> {
-    return this.call(`${DRIVE_API}/files/${encodeURIComponent(id)}?alt=media`);
+  /** `range`: đầu mục Range của trình duyệt (nghe ghi âm từ giữa chừng). */
+  open(id: string, range?: string): Promise<Response> {
+    return this.call(`${DRIVE_API}/files/${encodeURIComponent(id)}?alt=media`, range ? { headers: { Range: range } } : {});
   }
 
   /** Bỏ vào thùng rác của Drive (Google giữ 30 ngày rồi mới xoá hẳn). Tệp không còn cũng coi là xong. */

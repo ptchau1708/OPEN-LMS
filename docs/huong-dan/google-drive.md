@@ -1,6 +1,7 @@
 # Nối Google Drive để chứa bài nộp: từng bước cho quản trị
 
 > Nối xong thì ảnh, PDF, ghi âm học sinh gửi vào **Hộp nộp bài** nằm ở Google Drive của trường, không chiếm chỗ trên Supabase.
+> Ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ, ghi âm cũng tự chuyển sang đó ([cần thêm SQL 55](../NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55)).
 > Làm **một lần**, theo đúng thứ tự **A → B → C → D → E → F**. Không cần thẻ ngân hàng, không phải trả tiền cho Google Cloud.
 
 Cách dùng Hộp nộp bài hằng ngày: [Hộp nộp bài](../NOP_BAI.md).
@@ -26,7 +27,7 @@ Tài liệu này viết là `https://gv.truong.edu.vn`; thầy/cô thay bằng �
 **Mẹo để không lẫn tài khoản.** Mở một **cửa sổ ẩn danh** (Ctrl+Shift+N), chỉ đăng nhập đúng tài khoản làm kho, rồi làm phần A, B và E trong cửa sổ đó.
 Phần C, D (Vercel, Supabase) làm ở cửa sổ thường.
 
-**Máy chủ đã sẵn sàng chưa?** Vào app giáo viên → **Quản trị → Lưu trữ**, xem thẻ **Google Drive chứa bài nộp**:
+**Máy chủ đã sẵn sàng chưa?** Vào app giáo viên → **Quản trị → Lưu trữ**, xem thẻ **Google Drive chứa bài của học sinh**:
 
 | Thẻ ghi | Nghĩa là |
 |---|---|
@@ -130,7 +131,7 @@ Khi dán, đừng để thừa dấu cách hay dấu ngoặc kép ở hai đầu
 
 ## Phần E. Nối trong OPEN-EDU
 1. Mở app giáo viên, bấm **Ctrl+F5** để lấy bản mới, đăng nhập tài khoản **quản trị**.
-2. Vào **Quản trị → Lưu trữ**, tìm thẻ **Google Drive chứa bài nộp**.
+2. Vào **Quản trị → Lưu trữ**, tìm thẻ **Google Drive chứa bài của học sinh**.
 
    ![Thẻ Google Drive khi chưa nối](img/qt-10-drive-chua-noi.png)
 

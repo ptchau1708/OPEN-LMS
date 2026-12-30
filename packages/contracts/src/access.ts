@@ -19,7 +19,7 @@ export const STUDENT_FEATURES: AccessFeature<StudentFeature>[] = [
   { key: 'ung-dung', label: 'Ứng dụng học', text: 'Cả góc Ứng dụng học: trang học của lớp và mọi ứng dụng ngoài.' },
   { key: 'ban-do', label: 'Bản đồ tự học', text: 'Em tự mở bài học trên bản đồ. Bài thầy/cô giao vẫn làm được.' },
   { key: 'vuon-lop', label: 'Vườn lớp', text: 'Trang vườn chung của lớp.' },
-  { key: 'cua-hang', label: 'Tủ đồ', text: 'Dùng xu đổi đồ cho bạn đồng hành. Em vẫn nhận sao và xu.' },
+  { key: 'cua-hang', label: 'Linh vật, tủ đồ', text: 'Đổi linh vật, dùng hoa đổi đồ cho bạn ấy. Tắt thì em vẫn nhận sao và hoa.' },
   { key: 'noi-thay-go', label: 'Nói thay gõ', text: 'Nút micrô ở ô viết câu trả lời, bài viết. Tắt khi muốn em tự gõ để rèn chính tả.' },
   { key: 'ai', label: 'Gợi ý bằng AI', text: 'Tắt thì em vẫn có gợi ý soạn sẵn khi làm sai.' },
 ];

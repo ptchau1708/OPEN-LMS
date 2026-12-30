@@ -279,6 +279,7 @@ body { background: var(--k-bg); }
 /* ---------- Tôi ---------- */
 .ln-profile { display: flex; flex-wrap: wrap; align-items: center; }
 .ln-profile__info { flex: 1; min-width: 200px; margin-left: 18px; }
+@media (max-width: 560px) { .ln-profile__info { min-width: 150px; margin-left: 12px; } }
 .ln-profile__sub { margin: 4px 0 8px; font-weight: 700; }
 .ln-profile__chips { display: flex; flex-wrap: wrap; align-items: center; margin: -4px; }
 .ln-profile__chips > * { margin: 4px; }

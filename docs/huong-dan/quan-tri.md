@@ -24,7 +24,7 @@ Tài khoản quản trị dùng **cùng app với giáo viên** ([giao-vien.md](
 
 ## 2. Các trang Quản trị trong app
 Đăng nhập bằng tài khoản quản trị → nhóm **Quản trị** cuối thanh bên. Mục nào hay vào thì bấm ngôi sao để đưa lên **Hay dùng**.
-Năm mục đầu (Bảng quản trị, Nội dung toàn trường, Giao diện, Cửa hàng – huy hiệu, Nhật ký) cần chạy **SQL 47**: `docs/QUAN_TRI.md`.
+Năm mục đầu (Bảng quản trị, Nội dung toàn trường, Giao diện, Tủ đồ – huy hiệu, Nhật ký) cần chạy **SQL 47**: `docs/QUAN_TRI.md`.
 
 ### Bảng quản trị
 ![Bảng quản trị](img/qt-08-bang-quan-tri.png)
@@ -50,8 +50,8 @@ Trang mở đầu của quản trị: việc đang chờ xử lí, con số toà
 - Tích nhiều mục để **Chia sẻ**, **Để riêng**, **Giao cho thầy cô…** (thầy cô nghỉ dạy, chuyển trường) hoặc **Xoá** một lượt.
 - Trước khi xoá, app nói rõ xoá theo bao nhiêu lượt học, bài làm. Mục đã xoá nằm trong thùng rác 60 ngày.
 
-### Cửa hàng, huy hiệu
-Đổi tên, giá món đồ; bỏ tích **Bán** để ngừng bán. Huy hiệu: đổi tên, dòng cách nhận, **Mốc**, bỏ tích **Trao** để thôi trao. Em đã có thì vẫn giữ.
+### Tủ đồ, huy hiệu
+Đổi tên món đồ, số bông hoa cần để đổi (mỗi sao em học được kèm một bông hoa); bỏ tích **Dùng** để ẩn món. Huy hiệu: đổi tên, dòng cách nhận, **Mốc**, bỏ tích **Trao** để thôi trao. Em đã có thì vẫn giữ.
 
 **Đồ cao cấp** (cần SQL 48): đổi mốc sao của 5 hạng, tên món, bỏ tích **Dùng** để ẩn món. Nâng mốc thì em đã mặc món nào vẫn giữ món đó. Chi tiết: `docs/LINH_VAT.md`.
 
@@ -119,17 +119,19 @@ Lớp chưa có thì được mở mới. Nhập lại cùng một tệp không 
 ### 2.3 Lưu trữ
 ![Lưu trữ](img/qt-03-luu-tru.png)
 
-Tổng dung lượng ảnh bài nộp, ảnh thảo luận, **tệp mồ côi** (ảnh của bài đã xoá — xem và xoá được). Bảng theo **từng
+Dung lượng trên máy chủ: ảnh bài nộp, ảnh thảo luận, ảnh tự luận, tệp đề kiểm tra, **tệp mồ côi** (ảnh của bài đã xoá — xem và xoá được). Bảng theo **từng
 giáo viên**: số lớp, HS, bài nộp, dung lượng, lần tải lên gần nhất; **Tính lại**, **Xuất Excel**.
 **Sao lưu dữ liệu**: bấm **Tải bản sao lưu** mỗi tuần (mục [5](#5-sao-lưu--khôi-phục)).
 Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu trữ* tải bài về máy rồi **Xoá ảnh, giữ kết quả**.
 
-**Google Drive chứa bài nộp**: ảnh, PDF, ghi âm gửi vào *Hộp nộp bài* nằm ở một tài khoản Google của trường, không chiếm chỗ trên Supabase.
+**Google Drive chứa bài của học sinh**: tệp gửi vào *Hộp nộp bài* nằm ở một tài khoản Google của trường, không chiếm chỗ trên Supabase.
+Ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ, ghi âm cũng tự chuyển sang đó sau khi học sinh nộp; một ngày sau bản trên Supabase được xoá (cần SQL 55 và hàm `kho-anh`).
 
-![Google Drive chứa bài nộp](img/qt-07-google-drive.png)
+![Google Drive chứa bài của học sinh](img/qt-07-google-drive.png)
 
 - Cài một lần, từng bước có hình: [Nối Google Drive](google-drive.md). Xong thì bấm **Nối Google Drive** và chọn tài khoản làm kho.
 - Bấm **Gửi thử một tệp** sau khi nối, và mỗi khi giáo viên báo học sinh không gửi được bài.
+- Dòng **Ảnh, ghi âm bài làm** cho biết đã chuyển bao nhiêu tệp, bao nhiêu tệp đang chờ. Máy chủ xem 5 phút một lần; muốn làm luôn thì bấm **Chuyển ngay**. Chi tiết: [Ảnh bài làm trên Google Drive](../NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
 - **Đừng xoá hay chuyển tệp bằng tay trong Drive**, app sẽ không mở được bài. Thẻ báo Google không còn cho dùng kho thì bấm **Nối lại Google Drive**, chọn đúng tài khoản cũ.
 
 ### 2.4 Cài đặt trường
@@ -226,7 +228,7 @@ Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhậ
 - Gói Supabase Free **không có sao lưu tự động**. Mỗi tuần: *Quản trị → Lưu trữ → **Tải bản sao lưu*** → cất 2 nơi (ổ trường + đám mây trường).
   Tệp có thông tin học sinh, đừng gửi qua nhóm chat. Trong tệp không có mật khẩu và ảnh.
 - Bản đầy đủ bằng `pg_dump` trước những lần thay đổi lớn: `docs/VAN_HANH.md` mục 1.
-- Ảnh bài làm ở Storage bucket `submissions`; gói HTML5/ảnh bài giảng ở Cloudflare R2.
+- Ảnh bài làm mới nộp ở Supabase Storage, hơn một ngày thì ở Google Drive của trường (chưa nối Drive hoặc chưa chạy SQL 55 thì ở Supabase hết); gói HTML5/ảnh bài giảng ở Cloudflare R2.
 
 ## 6. Chuyển dữ liệu từ app cũ
 ```bash
@@ -245,7 +247,7 @@ Báo cáo đối soát (`tools/migrate-v1/reports/reconcile-*.md`) so số lư�
 - AI không nhận tên HS. Khóa AI chỉ ở Supabase Secrets.
 - Khi tắt app cũ: xóa cột `public.parents.password`, gỡ `public` khỏi *Exposed schemas* (`docs/CUTOVER.md`).
 - HS chuyển trường, GV nghỉ dạy: **Tài khoản → Sửa → Khoá tài khoản** (giữ dữ liệu, mở lại được).
-- Phụ huynh yêu cầu xóa hẳn dữ liệu của HS: Dashboard → Authentication → xóa user → dữ liệu `v2` xóa theo.
+- Phụ huynh yêu cầu xóa hẳn dữ liệu của HS: Dashboard → Authentication → xóa user → dữ liệu `v2` xóa theo; ảnh bài làm trên Google Drive vào thùng rác Drive sau hai ngày.
 
 ## 8. App di động
 - App HS/phụ huynh và app GV đều **cài từ trình duyệt** (Thêm vào màn hình chính) và nhận thông báo đẩy.

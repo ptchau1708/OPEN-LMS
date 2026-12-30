@@ -108,7 +108,7 @@ test('học sinh lên hạng → mặc đồ cao cấp, đổi màu, đặt tên
   await expect(page.locator('.ln-stamp__name').filter({ hasText: 'Bò Vàng' })).toBeVisible();
 });
 
-test('quản trị đổi mốc hạng, tên món cao cấp; phần Cửa hàng vẫn giữ', async ({ page }) => {
+test('quản trị đổi mốc hạng, tên món cao cấp; phần Tủ đồ vẫn giữ', async ({ page }) => {
   await teacherLogin(page, 'admin');
   await page.goto(`${TEACHER}/quan-tri/danh-muc?the=cao-cap`);
   const dong = page.getByTestId('hg-dong');
@@ -119,7 +119,7 @@ test('quản trị đổi mốc hạng, tên món cao cấp; phần Cửa hàng 
   await page.getByTestId('cc-back-cape').getByTestId('cc-name').fill('Áo choàng siêu nhân');
   await page.getByTestId('qt-save').click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
-  await page.getByRole('button', { name: 'Cửa hàng', exact: true }).click();
+  await page.getByRole('button', { name: 'Tủ đồ', exact: true }).click();
   await page.locator('.qt-goods li input[type=number]').first().fill('17');
   await page.getByTestId('qt-save').click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
@@ -138,3 +138,58 @@ async function teacherLoginAny(page: Page) {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('main h1').first()).toBeVisible();
 }
+
+for (const vp of [{ width: 1366, height: 900 }, { width: 360, height: 740 }]) {
+  test(`học sinh đổi linh vật ngay trong Tủ đồ, bạn chưa mở thì báo còn mấy sao (${vp.width}px)`, async ({ page }) => {
+    const w = watchErrors(page);
+    await page.setViewportSize(vp);
+    await learnerLogin(page);
+    await spaGo(page, '/toi');
+    await page.getByTestId('me-mascot').click(); // lối vào ngay cạnh tên em
+    await expect(page.getByText('Linh vật và tủ đồ')).toBeVisible();
+    await expect(page.locator('[data-testid^="shop-ban-"]')).toHaveCount(14);
+    await expect(page.getByTestId('shop-ban-nghe')).toContainText('Đang đi cùng');
+    // Bạn chưa mở: giấu tên, nói rõ còn mấy sao, không có nút đổi.
+    await page.getByTestId('shop-ban-lacda').click();
+    await expect(page.getByTestId('shop-need')).toBeInViewport();
+    await expect(page.getByTestId('shop-need')).toContainText('Còn 744 sao nữa');
+    await expect(page.getByTestId('shop-companion')).toHaveCount(0);
+    // Bạn đã mở: đổi được, đổi lại được.
+    await page.getByTestId('shop-ban-panda').click();
+    await expect(page.getByTestId('shop-companion')).toBeInViewport();
+    await page.getByTestId('shop-companion').click();
+    await expect(page.getByTestId('shop-ban-panda')).toContainText('Đang đi cùng');
+    await expect(page.locator('.ln-shop__who')).toContainText('Gấu trúc Mập');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    // Đổi đồ bằng hoa, không còn chữ "xu".
+    await page.getByTestId('shop-tab-glasses').click();
+    await page.getByTestId('shop-mon-glasses-round').click();
+    await page.getByRole('button', { name: 'Đổi 15 bông hoa' }).click();
+    await expect(page.getByTestId('shop-mon-glasses-round')).toContainText('Đang mặc');
+    expect(await page.locator('body').innerText()).not.toMatch(/(^|[\s(])xu([\s.,!)]|$)/im);
+    await spaGo(page, '/qua');
+    await expect(page.locator('.ln-stamp').filter({ hasText: 'Bạn đồng hành' })).toContainText('Gấu trúc Mập');
+    await expect(page.getByText('Đổi hoa lấy: Kính tròn')).toBeVisible();
+    expect(await page.locator('body').innerText()).not.toMatch(/(^|[\s(])xu([\s.,!)]|$)/im);
+    w.expectClean();
+  });
+}
+
+test('giáo viên chọn linh vật em chưa đủ sao: báo rõ, lưu là mở tặng em', async ({ page }) => {
+  const w = watchErrors(page);
+  await teacherLogin(page, 'cothu');
+  await spaGo(page, '/lop');
+  const card = page.locator('.tc-roster li').filter({ hasText: 'Minh Hải' });
+  await card.getByTestId('roster-mascot').click();
+  const dlg = page.getByRole('dialog', { name: 'Linh vật của Minh Hải' });
+  await dlg.getByTestId('lv-ban-shiba').click();
+  await expect(dlg.getByTestId('lv-tang-ban')).toHaveCount(0); // bạn mở sẵn
+  await dlg.getByTestId('lv-ban-lacda').click();
+  await expect(dlg.getByTestId('lv-tang-ban')).toContainText('cần 780 sao');
+  await dlg.getByTestId('lv-save').click();
+  await expect(dlg).toBeHidden();
+  await card.getByTestId('roster-mascot').click();
+  await expect(dlg.getByTestId('lv-ban-lacda')).toContainText('Đang chọn');
+  await expect(dlg.getByTestId('lv-tang-ban')).toHaveCount(0);
+  w.expectClean();
+});

@@ -33,7 +33,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000048-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select is((v2.get_shop() -> 'pro' ->> 'stars')::int, 60, 'Tủ đồ có tổng sao');
 select is((v2.get_shop() -> 'pro' -> 'ranks' ->> 'vang')::int, 350, 'Tủ đồ có mốc của các hạng');
-select is(v2.get_shop() -> 'pro' -> 'unlocked', '["nghe", "shiba", "panda"]'::jsonb, 'Tủ đồ có các bạn đã mở');
+select is(v2.get_shop() -> 'pro' -> 'unlocked', '["nghe", "shiba", "panda", "capybara", "koala"]'::jsonb, 'Tủ đồ có các bạn đã mở');
 select is(v2.mascot_save(auth.uid(), '{"name":"  Tí   Nâu "}') -> 'pro' -> 'names', '{"nghe":"Tí Nâu"}'::jsonb, 'Em đặt tên, bỏ khoảng trắng thừa');
 select is(v2.mascot_save(auth.uid(), '{"companion":"shiba","name":"Mochi Đỏ","skin":"dao"}') -> 'pro' -> 'names', '{"nghe":"Tí Nâu","shiba":"Mochi Đỏ"}'::jsonb, 'Mỗi bạn một tên');
 select is((select companion || (skins ->> 'shiba') from v2.passports where user_id = auth.uid()), 'shibadao', 'Đổi bạn và màu lông cùng lúc');
@@ -62,9 +62,9 @@ select is(v2.equip_item('back', 'back-cape') -> 'outfit' ->> 'back', 'back-cape'
 select ok(v2.get_shop() -> 'owned' ? 'back-cape', 'Món đã mặc thành của em');
 select throws_ok($$ select v2.equip_item('back', 'back-angel') $$, '42501', 'Món này mở ở hạng Vàng. Học thêm để nhận sao nhé!', 'Chưa đủ hạng thì không mặc được');
 select throws_ok($$ select v2.equip_item('hand', 'back-cape') $$, '22023', null, 'Sai chỗ mặc');
-select throws_ok($$ select v2.buy_item('back-angel') $$, '22023', null, 'Không mua đồ cao cấp bằng xu');
-select is((v2.buy_item('hat-crown') ->> 'coins')::int, 20, 'Đồ thường vẫn đổi bằng xu');
-select is((v2.get_shop() -> 'pro' ->> 'stars')::int, 60, 'Tiêu xu không làm tụt hạng');
+select throws_ok($$ select v2.buy_item('back-angel') $$, '22023', null, 'Không đổi đồ cao cấp bằng hoa');
+select is((v2.buy_item('hat-crown') ->> 'coins')::int, 20, 'Đồ thường đổi bằng hoa');
+select is((v2.get_shop() -> 'pro' ->> 'stars')::int, 60, 'Đổi hoa lấy đồ không làm tụt hạng');
 select is(v2.mascot_save(auth.uid(), '{"outfit":{"hat":"hat-crown","hand":"hand-flag","back":null}}') -> 'outfit', '{"hat":"hat-crown","hand":"hand-flag"}'::jsonb, 'Lưu nhiều món một lần');
 select throws_ok($$ select v2.mascot_save(auth.uid(), '{"name":"Mới","outfit":{"back":"back-dragon"}}') $$, '42501', null, 'Một món sai thì không lưu gì');
 select ok(not (v2.get_shop() -> 'pro' -> 'names' @> '{"nghe":"Mới"}'), '… tên vẫn như cũ');
@@ -87,7 +87,7 @@ select throws_ok($$ select v2.mascot_save('00000048-0000-0000-0000-00000000000b'
 select ok(v2.mascot_gift('00000048-0000-0000-0000-00000000000b', 'back-dragon') -> 'pro' -> 'gifts' ? 'back-dragon', 'Cô tặng món hạng cao');
 select throws_ok($$ select v2.mascot_gift('00000048-0000-0000-0000-00000000000b', 'back-dragon') $$, '23505', null, 'Không tặng trùng');
 select throws_ok($$ select v2.mascot_gift('00000048-0000-0000-0000-00000000000a', 'aura-star') $$, '23505', null, 'Món em đã mở thì không cần tặng');
-select throws_ok($$ select v2.mascot_gift('00000048-0000-0000-0000-00000000000a', 'hat-crown', true) $$, '22023', null, 'Không lấy lại đồ em tự đổi xu');
+select throws_ok($$ select v2.mascot_gift('00000048-0000-0000-0000-00000000000a', 'hat-crown', true) $$, '22023', null, 'Không lấy lại đồ em tự đổi');
 select is(v2.mascot_save('00000048-0000-0000-0000-00000000000b', '{"outfit":{"back":"back-dragon"}}') -> 'outfit' ->> 'back', 'back-dragon', 'Tặng rồi thì mặc được');
 
 -- ===================== Bình =====================

@@ -1,15 +1,15 @@
 /**
  * Ảnh bài viết tay kèm câu trả lời viết (OPEN_RESPONSE). Bản thật: kho riêng `doc-to`, hs/<mã em>/<tệp>.jpg, chỉ em, thầy/cô của em
- * và quản trị mở được. Bản dùng thử: ảnh nhỏ nằm ngay trong câu trả lời. Ảnh nén trước khi gửi (khoảng 100–200 KB).
+ * và quản trị mở được. Bản dùng thử: ảnh nhỏ nằm ngay trong câu trả lời. Ảnh nén trước khi gửi (một trang vở kín chữ khoảng 300–350 KB).
  */
 import { useMemo } from 'react';
 import type { DataSource } from '@openedu/contracts';
 import { useDataSource } from './react';
 import { getSupabaseClient } from './supabase/client';
+import { fileUrls } from './workFiles';
 import { compressWorkImage } from './workImage';
 
 const BUCKET = 'doc-to';
-const HOUR = 3600;
 
 async function addPhoto(ds: DataSource, f: Blob): Promise<string> {
   const demo = ds.mode === 'demo';
@@ -29,11 +29,7 @@ async function photoUrls(refs: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const paths = refs.filter((r) => !r.startsWith('data:image/'));
   for (const r of refs) if (r.startsWith('data:image/')) out[r] = r;
-  if (paths.length) {
-    const { data, error } = await (await getSupabaseClient()).storage.from(BUCKET).createSignedUrls(paths, HOUR);
-    if (error) throw error;
-    for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
-  }
+  if (paths.length) for (const [p, url] of await fileUrls(await getSupabaseClient(), BUCKET, paths)) out[p] = url;
   return out;
 }
 

@@ -24,7 +24,7 @@ Mỗi dòng có ba nút:
 | Nộp bài | Em không thấy hộp nộp bài, không gửi được bài vào hộp. Bài đã nộp vẫn còn ở phía thầy/cô |
 | Ứng dụng học | Ẩn cả góc: trang học và mọi ứng dụng ngoài |
 | Bản đồ tự học | Thẻ **Học** ẩn đi. **Bài được giao vẫn làm được** |
-| Vườn lớp, Tủ đồ | Ẩn trang; em vẫn nhận sao và xu |
+| Vườn lớp; Linh vật, tủ đồ | Ẩn trang; em vẫn nhận sao và hoa |
 | Gợi ý bằng AI | Em vẫn có gợi ý soạn sẵn khi làm sai |
 | Nói thay gõ | Hết nút *Nói để viết* ở câu tự luận, bài viết. Em vẫn gõ, gửi ảnh được. Nên tắt khi cần chấm chính tả |
 | Từng ứng dụng ngoài | Em không thấy và không mở được ứng dụng đó |

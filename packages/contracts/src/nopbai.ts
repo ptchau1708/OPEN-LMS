@@ -135,6 +135,8 @@ export interface DriveInfo {
   /** Máy chủ đã có mã ứng dụng Google. */
   configured: boolean; connected: boolean; email: string | null; connectedAt?: string | null; lastOkAt?: string | null; lastError?: string | null;
   files: number; bytes: number; /** Tệp chờ bỏ vào thùng rác Drive. */ trash: number; /** Dung lượng tài khoản Google; không có limit = không giới hạn. */ usage?: number; limit?: number;
+  /** Ảnh bài làm ngoài Hộp nộp bài (SQL 55): đã sang Drive, đang chờ, thử nhiều lần chưa được. Không có = máy chủ chưa có phần này. */
+  work?: { files: number; bytes: number; waiting: number; failed: number; error?: string | null };
   missing?: boolean;
 }
 
@@ -163,4 +165,6 @@ export interface DropSource {
   disconnectDrive(): Promise<DriveInfo>;
   /** true = máy học sinh gửi thẳng được lên Drive; false = đi qua máy chủ OPEN-EDU. */
   testDrive(): Promise<boolean>;
+  /** Chuyển ngay ảnh bài làm đang chờ sang Drive; thử lại cả những tệp đã hỏng nhiều lần. */
+  carryDrive(): Promise<{ copied: number; failed: number; stopped?: string }>;
 }

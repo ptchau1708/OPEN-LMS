@@ -164,7 +164,10 @@ export default function ItemBank() {
   // ?cau=…, ?sua-goi=…: mở thẳng một câu, một gói để sửa (vd từ Quản trị → Nội dung toàn trường).
   const wantItem = params.get('cau');
   const wantPack = params.get('sua-goi');
-  const dropParam = (k: string) => setParams((p) => { const n = new URLSearchParams(p); n.delete(k); return n; }, { replace: true });
+  const dropParam = (k: string) => {
+    if (!new URLSearchParams(window.location.search).has(k)) return; // đã sang trang khác: đừng kéo về ngân hàng
+    setParams((p) => { const n = new URLSearchParams(p); n.delete(k); return n; }, { replace: true });
+  };
   useEffect(() => {
     if (!wantItem) return;
     dropParam('cau');

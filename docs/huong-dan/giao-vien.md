@@ -453,7 +453,8 @@ Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08.
    Có sẵn ma trận mẫu Toán 4, Toán 5 để nhân bản.
 2. **Ra đề**: máy chọn câu từ ngân hàng khớp từng ô, tạo **đề A / B**. Thiếu câu thì báo rõ ("Thiếu 2 câu Mức 3 – Phân số");
    thầy/cô **đổi tay** từng câu. Câu cùng bài đọc luôn đứng liền nhau.
-3. **Phần tự luận (thầy/cô chấm)** ở cuối: đề, điểm, hướng dẫn chấm; HS gõ bài và / hoặc chụp ảnh bài làm.
+3. **Phần tự luận (thầy/cô chấm)** ở cuối: đề, điểm, hướng dẫn chấm; HS gõ bài và / hoặc chụp ảnh bài làm
+   (ảnh hoặc PDF, tối đa 6 tệp mỗi câu, 10 MB mỗi tệp).
 4. Cài đặt làm trực tuyến: lớp / từng em, giờ mở – đóng, thời gian, kết quả *hiện ngay* hay *sau khi công bố*, đề A hoặc
    A/B (máy chia ngẫu nhiên), mời HS mở toàn màn hình.
 5. **Bản in**: tạo **nhiều mã đề** (xáo câu, xáo đáp án), chọn cỡ chữ, lề, dòng họ tên, khung điểm; **In** hoặc **Tải Word
@@ -533,6 +534,7 @@ Nơi học sinh gửi **ảnh, PDF, ghi âm** cho thầy/cô. Tệp nằm ở Go
 - **Chia sẻ link** để gửi thẳng địa chỉ hộp cho lớp. **Rút lại** khi dùng xong cho gọn, bài vẫn còn ở *Xem các hộp đã rút*.
 - Tắt với một em hay cả lớp: **Phân quyền** → *Nộp bài*. Nên xin phép phụ huynh trước khi nhận ảnh, giọng nói của các em (mẫu trong `docs/NOP_BAI.md`).
 - App báo *trường chưa nối kho lưu bài* thì nhờ quản trị nối Google Drive.
+- Ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ, ghi âm cũng tự chuyển sang Google Drive sau khi học sinh nộp. Thầy/cô xem và chấm như cũ, không phải làm gì thêm.
 
 ## 20. Nhận xét TT27
 1. **Nhận xét TT27** → chọn lớp, kì (**GK1, CK1, GK2, CN**). Nút **Môn hiển thị**: tích các môn mình dạy.
@@ -591,8 +593,9 @@ Bấm **Linh vật** ở ô của em:
 ![Linh vật của một em](img/gv-39-linh-vat.png)
 
 - **Tên linh vật**: gõ tên mới; để trống thì lấy lại tên gốc. Đánh dấu **Không cho em tự đổi tên** nếu em hay đặt tên đùa.
-- **Bạn đồng hành, Màu lông, Đồ mặc, Đồ cao cấp**: bấm để thử, thấy ngay bên trái, rồi bấm **Lưu**.
-- **Đồ cao cấp** tự mở theo tổng sao: Đồng 50, Bạc 150, Vàng 350, Kim cương 700, Huyền thoại 1200. Em không tốn xu.
+- **Linh vật, Màu lông, Đồ mặc, Đồ cao cấp**: bấm để thử, thấy ngay bên trái, rồi bấm **Lưu**.
+- **Đổi linh vật khác**: em nào cũng có sẵn Nghé Tí, Shiba Mochi, Gấu trúc Mập. Bạn còn mờ là em chưa đủ sao; thầy/cô vẫn chọn được, bấm **Lưu** là mở tặng em.
+- **Đồ cao cấp** tự mở theo tổng sao: Đồng 50, Bạc 150, Vàng 350, Kim cương 700, Huyền thoại 1200. Em không tốn bông hoa.
 - **Tặng em món này**: bấm vào món còn mờ → **Tặng**. Dùng để khen em tiến bộ dù chưa đủ sao; em nhận được thông báo. Tặng nhầm thì **Lấy lại**.
 - App báo *cần chạy tệp SQL 48* thì nhờ quản trị. Chi tiết: `docs/LINH_VAT.md`.
 

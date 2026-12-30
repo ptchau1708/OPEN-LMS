@@ -11,7 +11,7 @@ test('học sinh: chọn tên là vào được trang Hôm nay', async ({ page }
 test('học sinh: các trang chính đều mở được, không lỗi', async ({ page }) => {
   const w = watchErrors(page);
   await learnerLogin(page);
-  for (const [path, text] of [['/hoc', 'Bản đồ phiêu lưu'], ['/choi', /Leo tháp|Đấu/], ['/toi/tai-ve', /Tải về|Bài đã tải/], ['/cua-hang', /Cửa hàng/], ['/vuon-lop', /Vườn/]] as const) {
+  for (const [path, text] of [['/hoc', 'Bản đồ phiêu lưu'], ['/choi', /Leo tháp|Đấu/], ['/toi/tai-ve', /Tải về|Bài đã tải/], ['/cua-hang', 'Linh vật và tủ đồ'], ['/vuon-lop', /Vườn/]] as const) {
     await spaGo(page, path);
     await expect(page.getByText(text).first(), `trang ${path}`).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'trục trặc' })).toHaveCount(0);

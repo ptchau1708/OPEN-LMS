@@ -220,7 +220,7 @@ SDK không dùng Edge Function nào; CORS của Supabase REST mở cho mọi ori
 - Đăng xuất khỏi OPEN-EDU hay tắt app trong sổ đăng kí **không thu hồi** token đã phát; nó tự hết hạn sau tối đa ~1 giờ.
 - Origin phải khớp **chính xác**: `https://doc.truong.edu.vn` khác `https://www.doc.truong.edu.vn` và khác `http://…`.
 - **Điểm từ app ngoài không kiểm chứng được** (học sinh rành máy có thể tự gửi số liệu). Vì thế chúng được hiển thị **riêng**
-  trong hồ sơ, **không cộng sao/xu** và **không làm thay đổi mức thành thạo** hay gợi ý bài học. `skills` hiện chỉ được lưu lại.
+  trong hồ sơ, **không cộng sao, hoa** và **không làm thay đổi mức thành thạo** hay gợi ý bài học. `skills` hiện chỉ được lưu lại.
 - Tệp HTML mở thẳng từ ổ đĩa (`file://…`) **không kết nối được** (origin là `null`). Hãy đưa tệp lên một trang web
   (hosting tĩnh bất kì có https) rồi đăng kí origin của trang đó. Nhiều tệp HTML cùng một trang web dùng chung một lần đăng kí.
 - Cần cho phép cửa sổ bật lên. Trong iframe bị sandbox hoặc WebView chặn `window.open` thì không dùng được.

@@ -18,7 +18,7 @@ export { Media } from './components/Media';
 export type { MediaProps } from './components/Media';
 export { SpeakButton, useSpeechOwner } from './components/SpeakButton';
 export type { SpeakButtonProps } from './components/SpeakButton';
-export { StarCount, StarBurst, StarShape } from './components/Stars';
+export { FlowerCount, FlowerShape, StarCount, StarBurst, StarShape } from './components/Stars';
 export type { StarCountProps, StarBurstProps } from './components/Stars';
 export { Confetti } from './components/Confetti';
 export type { ConfettiProps } from './components/Confetti';

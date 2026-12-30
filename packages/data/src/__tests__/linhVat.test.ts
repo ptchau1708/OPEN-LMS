@@ -93,7 +93,7 @@ describe('DemoRewardsSource: linh vật', () => {
     expect(s.pro).toMatchObject({ names: { shiba: 'Cún' }, skins: {} });
   });
 
-  it('đủ hạng thì mặc được, không tốn xu; chưa đủ thì không; không mua đồ cao cấp bằng xu', async () => {
+  it('đủ hạng thì mặc được, không tốn hoa; chưa đủ thì không; không đổi đồ cao cấp bằng hoa', async () => {
     const { rs } = await setup(160);
     const before = (await rs.getShop(EM)).coins;
     const s = await rs.equipItem(EM, 'back', 'back-butterfly');

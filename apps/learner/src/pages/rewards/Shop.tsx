@@ -1,29 +1,22 @@
 /**
- * Cửa hàng trang phục cho linh vật đồng hành — đổi xu (kiếm bằng học: 1 sao = 1 xu), không có tiền thật.
- * Bấm một món để thử ngay trên linh vật; mua (máy chủ kiểm tra số xu) rồi mặc / tháo.
- * Từ SQL 48: em đặt tên, chọn màu lông; đồ cao cấp mở theo tổng sao, không tốn xu (docs/LINH_VAT.md).
+ * Linh vật và tủ đồ của em (docs/LINH_VAT.md): đổi linh vật, đổi hoa lấy đồ (mỗi sao học được kèm một bông hoa), không dùng tiền.
+ * Bấm một món để thử ngay trên linh vật; đổi (máy chủ kiểm tra số hoa) rồi mặc / tháo.
+ * Từ SQL 48: em đặt tên, chọn màu lông; đồ cao cấp mở theo tổng sao, không tốn hoa.
  */
 import { useMemo, useState, type CSSProperties } from 'react';
 import {
-  BASE_COAT, gearRows, hasItem, MASCOT_BY_ID, MASCOT_COATS, MASCOT_NAME_MAX, MASCOT_RANKS, mascotName, mascotNameProblem, OUTFIT_SLOTS, rankReached, rankState, shopRows,
-  type MascotCoat, type MascotId, type MascotPatch, type Outfit, type OutfitSlot, type ShopItem,
+  BASE_COAT, gearRows, hasItem, MASCOT_BY_ID, MASCOT_COATS, MASCOT_NAME_MAX, MASCOT_RANKS, MASCOTS, mascotName, mascotNameProblem, OUTFIT_SLOTS, rankReached, rankState, shopRows,
+  type MascotCoat, type MascotId, type MascotMeta, type MascotPatch, type Outfit, type OutfitSlot, type ShopItem,
 } from '@openedu/contracts';
-import { usePassport, useBuyItem, useEquipItem, useSaveMascot, useShop, useSite } from '@openedu/data';
-import { Button, DressedMascot, Icon, OutfitItemArt, ProgressBar, Sheet, sfx } from '@openedu/ui';
+import { usePassport, useBuyItem, useEquipItem, useSaveMascot, useSetCompanion, useShop, useSite } from '@openedu/data';
+import { Button, DressedMascot, FlowerCount, Icon, OutfitItemArt, ProgressBar, Sheet, sfx } from '@openedu/ui';
 import { useSearchParams } from 'react-router';
 import { AppTabs, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { useUi } from '../../lib/store';
 import { useMe } from '../../lib/util';
 import '../../styles/rewards.css';
 
-export function CoinChip({ value }: { value: number }) {
-  return (
-    <span className="ln-coin" aria-label={`${value} xu`}>
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc22e" stroke="#22304a" strokeWidth="2" /><circle cx="12" cy="12" r="6.5" fill="none" stroke="#e29a00" strokeWidth="1.6" /><path d="M10 9.5h4M12 8v8" stroke="#a86b00" strokeWidth="1.8" strokeLinecap="round" /></svg>
-      {value}
-    </span>
-  );
-}
+type Rack = 'ban' | OutfitSlot | 'mau' | 'cao-cap';
 
 export default function Shop() {
   const me = useMe();
@@ -34,7 +27,10 @@ export default function Shop() {
   const equip = useEquipItem();
   const toast = useUi((s) => s.toast);
   const save = useSaveMascot();
-  const [slot, setSlot] = useState<OutfitSlot | 'mau' | 'cao-cap'>(useSearchParams()[0].get('the') === 'cao-cap' ? 'cao-cap' : 'hat');
+  const setCompanion = useSetCompanion();
+  const [slot, setSlot] = useState<Rack>(useSearchParams()[0].get('the') === 'cao-cap' ? 'cao-cap' : 'ban');
+  /** Linh vật em vừa bấm ở kệ Linh vật (có thể chưa mở). */
+  const [friend, setFriend] = useState<MascotMeta | null>(null);
   const [coatTry, setCoatTry] = useState<MascotCoat | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
   const [tryOn, setTryOn] = useState<Outfit>({});
@@ -49,10 +45,11 @@ export default function Shop() {
     return o;
   }, [s?.outfit, tryOn]);
 
-  if (shop.isPending) return <><LoadingScreen label="Đang mở cửa hàng" /><AppTabs active="gift" /></>;
-  if (shop.isError || !s) return <div className="ln-page"><ErrorState message="Chưa mở được cửa hàng." onRetry={() => void shop.refetch()} /><AppTabs active="gift" /></div>;
+  if (shop.isPending) return <><LoadingScreen label="Đang mở tủ đồ" /><AppTabs active="gift" /></>;
+  if (shop.isError || !s) return <div className="ln-page"><ErrorState message="Chưa mở được tủ đồ." onRetry={() => void shop.refetch()} /><AppTabs active="gift" /></div>;
 
   const pro = s.pro;
+  const unlocked = pp?.unlocked ?? pro?.unlocked ?? [s.companion];
   const has = (it: ShopItem) => hasItem(s, it);
   const ranks = pro ? MASCOT_RANKS.map((r) => ({ ...r, stars: pro.ranks[r.id] })) : [];
   const name = mascotName(companion, pro?.names);
@@ -61,6 +58,7 @@ export default function Shop() {
     sfx.tap();
     setSelected(it);
     setCoatTry(null);
+    setFriend(null);
     setTryOn((t) => ({ ...t, [it.slot]: it.id }));
   };
   const doBuy = (it: ShopItem) => buy.mutate({ userId: me.id, itemId: it.id }, {
@@ -75,10 +73,16 @@ export default function Shop() {
     onSuccess: () => { sfx.tap(); setTryOn((t) => { const n = { ...t }; delete n[it.slot]; return n; }); },
     onError: () => toast('Chưa mặc được, em thử lại nhé!', 'try'),
   });
-  const reset = () => { setTryOn({}); setSelected(null); setCoatTry(null); };
+  const reset = () => { setTryOn({}); setSelected(null); setCoatTry(null); setFriend(null); };
   const put = (patch: MascotPatch, done: () => void) => save.mutate({ userId: me.id, patch: { mascot: companion, ...patch } }, {
     onSuccess: () => { sfx.star(); done(); },
     onError: (e) => toast(e instanceof Error ? e.message : 'Chưa lưu được, em thử lại nhé!', 'try', 4000),
+  });
+  const meet = (m: MascotMeta) => { sfx.tap(); setSelected(null); setTryOn({}); setCoatTry(null); setFriend(m); setMascotView(unlocked.includes(m.id) ? m.id : null); };
+  /** Đổi linh vật đi cùng em. */
+  const adopt = (id: MascotId) => setCompanion.mutate({ userId: me.id, mascot: id }, {
+    onSuccess: () => { sfx.star(); setFriend(null); toast(`${mascotName(id, pro?.names)} là bạn đồng hành mới của em!`, 'star'); },
+    onError: (e) => toast(e instanceof Error ? e.message : 'Chưa đổi được, em thử lại nhé!', 'try', 4000),
   });
   const rename = () => { const n = naming ?? ''; if (!mascotNameProblem(n)) put({ name: n }, () => { setNaming(null); toast('Bạn ấy thích tên mới lắm!', 'star'); }); };
   const rank = pro ? rankState(pro.stars, pro.ranks) : null;
@@ -86,10 +90,10 @@ export default function Shop() {
   const gearNeed = (it: ShopItem) => (it.rank && pro ? Math.max(0, pro.ranks[it.rank] - pro.stars) : 0);
   const sel = selected;
   const wearing = sel ? s.outfit[sel.slot] === sel.id : false;
-  const unlocked = pp?.unlocked ?? [s.companion];
   const trying = Object.keys(tryOn).length > 0 || (!!coatTry && coatTry.id !== coat);
 
-  const tabs: { id: OutfitSlot | 'mau' | 'cao-cap'; name: string }[] = [...OUTFIT_SLOTS, ...(pro ? [{ id: 'mau' as const, name: 'Màu lông' }, { id: 'cao-cap' as const, name: 'Đồ cao cấp' }] : [])];
+  const starsLeft = (m: MascotMeta) => m.unlockStars - (pro?.stars ?? 0);
+  const tabs: { id: Rack; name: string }[] = [{ id: 'ban', name: 'Linh vật' }, ...OUTFIT_SLOTS, ...(pro ? [{ id: 'mau' as const, name: 'Màu lông' }, { id: 'cao-cap' as const, name: 'Đồ cao cấp' }] : [])];
   /** Điện thoại: ô hành động nằm sát thanh dưới, kèm hình thử nhỏ vì hình lớn đã cuộn khuất. */
   const mini = <span className="ln-shop__mini"><DressedMascot id={companion} outfit={preview} coat={coatTry?.id ?? coat} size={72} title="" /></span>;
   /** Đang mặc rồi thì không còn gì để "thôi thử"; điện thoại vẫn cần nút đóng ô này. */
@@ -98,18 +102,18 @@ export default function Shop() {
     const have = has(it), on = s.outfit[it.slot] === it.id, need = gearNeed(it);
     return (
       <button key={it.id} type="button" className={`ln-item${sel?.id === it.id ? ' is-sel' : ''}${have ? ' is-owned' : ''}`} onClick={() => pick(it)} data-testid={`shop-mon-${it.id}`}
-        aria-label={`${it.name}, ${have ? (on ? 'đang mặc' : 'đã có') : it.rank ? `còn ${need} sao nữa` : `${it.price} xu`}`} style={{ ['--afford' as string]: have || (!it.rank && s.coins >= it.price) ? '1' : '0.55' } as CSSProperties}>
+        aria-label={`${it.name}, ${have ? (on ? 'đang mặc' : 'đã có') : it.rank ? `còn ${need} sao nữa` : `${it.price} bông hoa`}`} style={{ ['--afford' as string]: have || (!it.rank && s.coins >= it.price) ? '1' : '0.55' } as CSSProperties}>
         <span className="ln-item__art"><OutfitItemArt itemId={it.id} size={76} /></span>
         <span className="ln-item__name">{it.name}</span>
         {have ? <span className={`ln-item__tag${on ? ' is-on' : ''}`}>{on ? 'Đang mặc' : pro?.gifts.includes(it.id) ? 'Quà tặng' : 'Đã có'}</span>
-          : it.rank ? <span className="ln-item__lock"><Icon name="lock" size={15} /> Còn {need} sao</span> : <span className="ln-item__price"><CoinChip value={it.price} /></span>}
+          : it.rank ? <span className="ln-item__lock"><Icon name="lock" size={15} /> Còn {need} sao</span> : <span className="ln-item__price"><FlowerCount value={it.price} size={20} /></span>}
       </button>
     );
   };
 
   return (
-    <div className={`ln-page ln-page--wide ln-shop${sel || coatTry ? ' has-action' : ''}`}>
-      <TopBack title="Tủ đồ của bạn đồng hành" to="/qua" right={<CoinChip value={s.coins} />} />
+    <div className={`ln-page ln-page--wide ln-shop${sel || coatTry || friend ? ' has-action' : ''}`}>
+      <TopBack title="Linh vật và tủ đồ" to="/qua" right={<FlowerCount value={s.coins} />} />
       <div className="ln-shop__grid">
         <section className="ln-shop__stage k-card" aria-label="Xem thử">
           <div className="ln-shop__hero"><DressedMascot id={companion} outfit={preview} coat={coatTry?.id ?? coat} mood={sel && !has(sel) ? 'wave' : 'happy'} size={240} animate title={name} /></div>
@@ -121,17 +125,21 @@ export default function Shop() {
               {rank.next ? <ProgressBar value={rank.ratio} color="var(--k-star)" label={`Tiến tới hạng ${rank.next.name}`} /> : null}
             </div>
           ) : null}
-          {unlocked.length > 1 && (
-            <div className="ln-shop__friends" role="group" aria-label="Thử trên bạn khác">
-              {unlocked.map((m) => (
-                <button key={m} type="button" className={`ln-shop__friend${m === companion ? ' is-on' : ''}`} onClick={() => { sfx.tap(); setMascotView(m); setCoatTry(null); }} aria-label={`Thử trên ${mascotName(m, pro?.names)}`}>
-                  <DressedMascot id={m} outfit={preview} coat={pro?.skins[m]} size={48} title="" />
-                </button>
-              ))}
+          {!friend && companion !== s.companion ? <Button variant="secondary" onClick={() => adopt(companion)} disabled={setCompanion.isPending} data-testid="shop-companion">Cho {name} đi cùng em</Button> : null}
+          {friend ? (
+            <div className="ln-shop__action">
+              <span className={`ln-shop__mini${unlocked.includes(friend.id) ? '' : ' is-secret'}`}><DressedMascot id={friend.id} coat={pro?.skins[friend.id]} size={72} title="" /></span>
+              {unlocked.includes(friend.id) ? <>
+                <strong className="ln-shop__selname">{mascotName(friend.id, pro?.names)}</strong>
+                {friend.id === s.companion ? <p className="k-muted ln-shop__tip">Bạn ấy đang đi cùng em.</p>
+                  : <Button size="lg" onClick={() => adopt(friend.id)} disabled={setCompanion.isPending} icon={<Icon name="check" size={24} />} data-testid="shop-companion">Chọn bạn này</Button>}
+              </> : <>
+                <strong className="ln-shop__selname">Bạn bí mật từ {friend.country}</strong>
+                <p className="ln-shop__need" data-testid="shop-need"><Icon name="lock" size={20} /> {starsLeft(friend) > 0 ? `Còn ${starsLeft(friend)} sao nữa là bạn ấy về với em. Cố lên nhé!` : 'Bạn ấy sắp về với em rồi!'}</p>
+              </>}
+              <span className="ln-shop__done"><Button variant="ghost" block onClick={reset} data-testid="shop-done">Đóng</Button></span>
             </div>
-          )}
-          {pro && companion !== s.companion ? <Button variant="secondary" onClick={() => put({ companion }, () => toast(`${name} là bạn đồng hành mới của em!`, 'star'))} disabled={save.isPending} data-testid="shop-companion">Cho {name} đi cùng em</Button> : null}
-          {coatTry ? (
+          ) : coatTry ? (
             <div className="ln-shop__action">
               {mini}
               <strong className="ln-shop__selname">Màu {coatTry.name}</strong>
@@ -153,27 +161,42 @@ export default function Shop() {
               ) : sel.rank ? (
                 <p className="ln-shop__need" data-testid="shop-need"><Icon name="lock" size={20} /> Món này mở ở hạng {ranks.find((r) => r.id === sel.rank)?.name}. Còn {gearNeed(sel)} sao nữa nhé!</p>
               ) : s.coins >= sel.price ? (
-                <Button size="lg" onClick={() => doBuy(sel)} disabled={buy.isPending}>Đổi {sel.price} xu</Button>
+                <Button size="lg" onClick={() => doBuy(sel)} disabled={buy.isPending}>Đổi {sel.price} bông hoa</Button>
               ) : (
-                <p className="ln-shop__need"><Icon name="hint" size={20} /> Em cần thêm {sel.price - s.coins} xu. Mỗi sao em kiếm được là 1 xu!</p>
+                <p className="ln-shop__need"><Icon name="hint" size={20} /> Em cần thêm {sel.price - s.coins} bông hoa. Mỗi sao em học được kèm một bông hoa!</p>
               )}
               {closeAction}
             </div>
-          ) : <p className="k-muted ln-shop__tip">Chạm vào một món để thử cho {name} nhé!</p>}
+          ) : <p className="k-muted ln-shop__tip">{slot === 'ban' ? 'Chạm vào một bạn để đổi linh vật nhé!' : `Chạm vào một món để thử cho ${name} nhé!`}</p>}
         </section>
 
         <section className="ln-shop__racks">
           <div className="ln-seg" role="tablist" aria-label="Loại đồ">
             {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={slot === t.id} className={`ln-seg__btn${slot === t.id ? ' is-on' : ''}`} onClick={() => { sfx.tap(); setSlot(t.id); }} data-testid={`shop-tab-${t.id}`}>{t.name}</button>
+              <button key={t.id} type="button" role="tab" aria-selected={slot === t.id} className={`ln-seg__btn${slot === t.id ? ' is-on' : ''}`} onClick={() => { sfx.tap(); setSlot(t.id); setFriend(null); }} data-testid={`shop-tab-${t.id}`}>{t.name}</button>
             ))}
           </div>
+          {slot === 'ban' ? (
+            <div className="ln-shop__items">
+              {MASCOTS.map((m) => {
+                const open = unlocked.includes(m.id), on = m.id === s.companion, left = starsLeft(m);
+                return (
+                  <button key={m.id} type="button" className={`ln-item${(friend?.id ?? companion) === m.id ? ' is-sel' : ''}${open ? '' : ' is-secret'}`} onClick={() => meet(m)} data-testid={`shop-ban-${m.id}`}
+                    aria-label={open ? `${mascotName(m.id, pro?.names)}, ${on ? 'đang đi cùng em' : 'chọn được'}` : `Bạn bí mật từ ${m.country}, ${left > 0 ? `còn ${left} sao nữa` : 'sắp mở'}`}>
+                    <span className="ln-item__art"><DressedMascot id={m.id} coat={pro?.skins[m.id]} size={76} title="" /></span>
+                    <span className="ln-item__name">{open ? mascotName(m.id, pro?.names) : 'Bạn bí mật'}</span>
+                    {open ? <span className={`ln-item__tag${on ? ' is-on' : ''}`}>{on ? 'Đang đi cùng' : 'Chọn được'}</span> : <span className="ln-item__lock"><Icon name="lock" size={15} /> {left > 0 ? `Còn ${left} sao` : 'Sắp mở'}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {slot === 'mau' && pro ? (
             <div className="ln-shop__items">
               {MASCOT_COATS.map((c) => {
                 const open = rankReached(pro, c.rank) || coat === c.id, r = ranks.find((x) => x.id === c.rank);
                 return (
-                  <button key={c.id} type="button" className={`ln-item${(coatTry?.id ?? coat) === c.id ? ' is-sel' : ''}`} onClick={() => { sfx.tap(); setSelected(null); setTryOn({}); setCoatTry(c); }} data-testid={`shop-mau-${c.id}`}
+                  <button key={c.id} type="button" className={`ln-item${(coatTry?.id ?? coat) === c.id ? ' is-sel' : ''}`} onClick={() => { sfx.tap(); setSelected(null); setFriend(null); setTryOn({}); setCoatTry(c); }} data-testid={`shop-mau-${c.id}`}
                     aria-label={`Màu ${c.name}, ${coat === c.id ? 'đang dùng' : open ? 'dùng được' : `mở ở hạng ${r?.name}`}`} style={{ ['--afford' as string]: open ? '1' : '0.55' } as CSSProperties}>
                     <span className="ln-item__art"><DressedMascot id={companion} coat={c.id} size={76} title="" /></span>
                     <span className="ln-item__name">{c.name}</span>
@@ -195,7 +218,7 @@ export default function Shop() {
           <div className="ln-shop__items">
             {shopRows(stock).filter((i) => i.slot === slot && (i.active || has(i))).map(tile)}
           </div>
-          <p className="k-small k-muted ln-shop__rule">{slot === 'cao-cap' ? 'Đồ cao cấp mở theo tổng số sao em kiếm được khi học và được thầy cô khen. Tiêu xu không làm mất sao.' : 'Xu chỉ có được khi em học: mỗi sao là 1 xu. Cửa hàng không dùng tiền thật.'}</p>
+          <p className="k-small k-muted ln-shop__rule">{slot === 'ban' ? 'Em học thêm được sao thì có thêm bạn mới. Đổi linh vật lúc nào cũng được, không mất gì cả.' : slot === 'cao-cap' ? 'Đồ cao cấp mở theo tổng số sao em kiếm được khi học và được thầy cô khen.' : slot === 'mau' ? 'Bốn màu đầu dùng được ngay, các màu khác mở khi em lên hạng.' : 'Mỗi sao em học được kèm một bông hoa. Em dùng hoa đổi đồ cho bạn ấy, số sao vẫn giữ nguyên.'}</p>
         </section>
       </div>
       <Sheet open={naming !== null} onClose={() => setNaming(null)} title={`Đặt tên cho ${MASCOT_BY_ID[companion]?.name}`}>

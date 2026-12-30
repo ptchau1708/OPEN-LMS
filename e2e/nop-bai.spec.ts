@@ -213,6 +213,15 @@ test('quản trị: ngắt rồi nối lại Google Drive; lúc ngắt, thầy/c
   await page.getByTestId('drive-test').click();
   await expect(page.getByTestId('drive-tested')).toContainText('Gửi được');
   await shot(page, 'qt-1-drive');
+  // Ảnh bài làm ngoài hộp nộp bài (SQL 55): số đã chuyển, số đang chờ, chuyển ngay.
+  await expect(page.getByTestId('drive-work')).toContainText('126 tệp');
+  await expect(page.getByTestId('drive-work')).toContainText('3 tệp đang chờ chuyển');
+  await page.getByTestId('drive-carry').click();
+  await expect(page.getByTestId('drive-carried')).toContainText('Đã chuyển 3 tệp');
+  await expect(page.getByTestId('drive-work')).toContainText('129 tệp');
+  await expect(page.getByTestId('drive-work')).not.toContainText('đang chờ');
+  await expect(page.getByTestId('drive-carry')).toHaveCount(0);
+  await shot(page, 'qt-2-chuyen-anh');
   await page.getByTestId('drive-disconnect').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Ngắt' }).click();
   await expect(page.getByTestId('drive-off')).toBeVisible();

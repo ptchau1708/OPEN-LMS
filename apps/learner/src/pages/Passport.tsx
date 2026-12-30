@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import { MASCOTS, mascotName, type MascotMeta, type RewardEntry } from '@openedu/contracts';
 import { nextUnlock, useMyAccess, usePassport, useRewards, useSetCompanion, useWallet } from '@openedu/data';
-import { BadgeArt, Button, DressedMascot, Icon, Mascot, OutfitItemArt, Plant, ProgressBar, Sheet, SpeakButton, StarCount, sfx } from '@openedu/ui';
+import { BadgeArt, Button, DressedMascot, FlowerCount, Icon, Mascot, OutfitItemArt, Plant, ProgressBar, Sheet, SpeakButton, StarCount, sfx } from '@openedu/ui';
 import type { IconName } from '@openedu/ui';
 import { AppTabs, ErrorState, LoadingScreen } from '../components/Common';
 import { useUi } from '../lib/store';
@@ -34,6 +34,7 @@ export default function Passport() {
   const prevStars = nextMeta ? Math.max(0, ...MASCOTS.filter((m) => m.unlockStars < nextMeta.unlockStars).map((m) => m.unlockStars)) : 0;
   const ratio = nextMeta ? (stars - prevStars) / Math.max(1, nextMeta.unlockStars - prevStars) : 1;
 
+  const left = (m: MascotMeta) => (m.unlockStars > stars ? `${m.unlockStars - stars} sao nữa` : 'sắp mở');
   const choose = (m: MascotMeta) => setCompanion.mutate({ userId: me.id, mascot: m.id }, {
     onSuccess: () => { sfx.star(); toast(`${mascotName(m.id, pp.data?.names)} là bạn đồng hành mới của em!`, 'star'); setOpen(null); },
     onError: () => toast('Chưa chọn được, em thử lại nhé!', 'try'),
@@ -64,12 +65,13 @@ export default function Passport() {
             <p className="ln-next ln-next--all"><Icon name="trophy" size={26} /> Em đã gặp tất cả các bạn rồi. Tuyệt vời!</p>
           )}
 
+          {unlocked.length > 1 ? <p className="ln-stamps__tip">Chạm vào một bạn để đổi linh vật nhé!</p> : null}
           <div className="ln-stamps">
             {MASCOTS.map((m, i) => {
               const on = unlocked.indexOf(m.id) >= 0;
               return (
                 <button key={m.id} type="button" className={`ln-stamp${on ? ' is-on' : ''}`} style={{ ['--mc' as string]: m.color, ['--tilt' as string]: `${((i % 3) - 1) * 1.5}deg` } as CSSProperties}
-                  onClick={() => { sfx.tap(); setOpen(m); }} aria-label={on ? `${mascotName(m.id, pp.data.names)}, ${m.country}` : `Bạn chưa mở, còn ${m.unlockStars - stars} sao`}>
+                  onClick={() => { sfx.tap(); setOpen(m); }} aria-label={on ? `${mascotName(m.id, pp.data.names)}, ${m.country}` : `Bạn chưa mở, ${left(m)}`}>
                   {m.id === companion && <span className="ln-stamp__ribbon">Bạn đồng hành</span>}
                   <span className="ln-stamp__art"><DressedMascot id={m.id} coat={pp.data.skins?.[m.id]} size={84} title="" /></span>
                   {on ? (
@@ -78,7 +80,7 @@ export default function Passport() {
                       <span className="ln-stamp__country">{m.country}</span>
                     </>
                   ) : (
-                    <span className="ln-stamp__lock"><Icon name="lock" size={16} /> {m.unlockStars - stars} sao nữa</span>
+                    <span className="ln-stamp__lock"><Icon name="lock" size={16} /> {left(m)}</span>
                   )}
                 </button>
               );
@@ -88,7 +90,7 @@ export default function Passport() {
       </div>
 
       <nav className="ln-reward-links" aria-label="Phần thưởng khác">
-        {can('cua-hang') && <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/cua-hang'); }}><span className="ln-reward-link__art"><OutfitItemArt itemId="hat-party" size={52} /></span>Tủ đồ · {wallet.data.coins} xu</button>}
+        {can('cua-hang') && <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/cua-hang'); }}><span className="ln-reward-link__art"><OutfitItemArt itemId="hat-party" size={52} /></span><span className="ln-reward-link__txt">Đổi linh vật, tủ đồ <FlowerCount value={wallet.data.coins} size={20} /></span></button>}
         <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/toi'); }}><span className="ln-reward-link__art"><BadgeArt glyph="star" color="#f5b400" tier={3} size={52} /></span>Kệ huy hiệu</button>
         {me.classId && can('vuon-lop') && <button type="button" className="ln-reward-link" onClick={() => { sfx.tap(); nav('/vuon-lop'); }}><span className="ln-reward-link__art"><Plant kind="huong-duong" stage={4} size={40} /></span>Vườn lớp</button>}
       </nav>
@@ -105,7 +107,7 @@ export default function Passport() {
                     <span className={`ln-tl__icon ln-tl__icon--${r.sourceType}`}><Icon name={SRC_ICON[r.sourceType] ?? 'star'} size={22} /></span>
                     <span className="ln-tl__text">{r.reason}<span className="ln-tl__time">{timeLabel(r.at)}</span></span>
                     {r.stars > 0 && <span className="ln-tl__stars">+{r.stars}</span>}
-                    {r.sourceType === 'shop' && <span className="ln-tl__stars ln-tl__coins">{r.coins} xu</span>}
+                    {r.sourceType === 'shop' && <span className="ln-tl__stars ln-tl__coins">{r.coins} hoa</span>}
                   </div>
                 </li>
               ))}
@@ -133,7 +135,7 @@ export default function Passport() {
           <div className="ln-friend">
             <div className="ln-friend__hero is-locked"><Mascot id={open.id} size={150} title="" /></div>
             <p className="ln-friend__from">Một người bạn từ <strong>{open.country}</strong> đang chờ em.</p>
-            <p className="ln-friend__fact"><Icon name="star" size={22} /> Còn {open.unlockStars - stars} sao nữa là gặp được bạn ấy. Cố lên nhé!</p>
+            <p className="ln-friend__fact"><Icon name="star" size={22} /> {open.unlockStars > stars ? `Còn ${open.unlockStars - stars} sao nữa là gặp được bạn ấy. Cố lên nhé!` : 'Bạn ấy sắp về với em rồi!'}</p>
           </div>
         ))}
       </Sheet>

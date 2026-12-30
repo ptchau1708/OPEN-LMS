@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { OPEN_RESPONSE_PHOTOS, type AnyResponse, type Item, type LessonWork, type LessonWorkFilter } from '@openedu/contracts';
 import { AUDIO_MAX_BYTES, audioKind } from './reading/shared';
+import { fileUrls } from './workFiles';
 
 type Row = Record<string, unknown>;
 const BUCKET = 'doc-to';
@@ -76,12 +77,7 @@ export async function listLessonWorks(sb: SupabaseClient, f: LessonWorkFilter): 
     throw Object.assign(new Error('Chưa tải được bài làm của các em.'), { friendly: true });
   }
   const rows = (data ?? []) as Row[];
-  const paths = rows.map((r) => r.path).filter((p): p is string => typeof p === 'string' && !!p);
-  const url = new Map<string, string>();
-  for (let i = 0; i < paths.length; i += 200) {
-    const s = await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 200), 3600);
-    for (const d of s.data ?? []) if (d.path && d.signedUrl) url.set(d.path, d.signedUrl);
-  }
+  const url = await fileUrls(sb, BUCKET, rows.map((r) => r.path as string | null)).catch(() => new Map<string, string>());
   return rows.map((r) => ({
     id: String(r.id), userId: String(r.user_id), lessonId: String(r.lesson_id), itemId: String(r.item_id), kind: r.kind as LessonWork['kind'],
     response: (r.response ?? {}) as LessonWork['response'], at: String(r.at),

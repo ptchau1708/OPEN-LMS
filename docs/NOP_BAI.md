@@ -1,7 +1,9 @@
-# Hộp nộp bài: ảnh, PDF, âm thanh nằm ở Google Drive (SQL 46)
+# Hộp nộp bài và ảnh bài làm trên Google Drive (SQL 46, 55)
 
 Thầy/cô tạo **hộp nộp bài** cho lớp và mở hộp khi cần. Học sinh gửi ảnh, PDF hoặc ghi âm vào hộp. Tệp gốc nằm ở **một tài khoản Google Drive của trường**,
 máy chủ chỉ giữ ảnh xem nhỏ (tối đa 60 KB mỗi ảnh) và danh sách bài.
+
+Từ SQL 55, ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ và ghi âm cũng được chuyển sang tài khoản đó: xem [Ảnh bài làm ngoài hộp nộp bài](#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
 
 App giáo viên → nhóm **Giao và chấm** → **Hộp nộp bài**. App học sinh → trang Nhà → ô **Nộp bài**.
 
@@ -16,7 +18,7 @@ App giáo viên → nhóm **Giao và chấm** → **Hộp nộp bài**. App họ
 hoặc khi thầy/cô bấm đóng. Mở cho cả lớp hoặc vài em. Bài các đợt trước vẫn còn.
 
 **Ai đã nộp, ai chưa (SQL 54).** Danh sách hộp hiện sẵn tên từng em ở hộp đang mở và hộp có bài mới; bấm tên em (`/nop-bai/<hộp>?em=<em>`) là mở bài của em.
-Hộp mở vài lần thì tính theo đợt mới nhất, em chỉ nộp ở đợt trước xếp riêng. Máy chủ trả tên trong `v2.drop_boxes()` (trường `who`); chưa chạy SQL 54 thì app tự hỏi bài trong hộp đang xem.
+Hộp mở vài lần thì tính theo đợt mới nhất, em chỉ nộp ở đợt trước xếp riêng. Máy chủ trả tên trong `v2.drop_boxes_list()` (trường `who`); chưa chạy SQL 54 thì app tự hỏi bài trong hộp đang xem.
 
 **Báo bài mới (SQL 54).** Em nộp thì chủ hộp nhận thông báo `gv-hop-nop`, gộp theo hộp trong 12 giờ. Số đỏ ở mục Hộp nộp bài, ô ở *Việc hôm nay*, chuông.
 Mở hộp là hết báo. Quy tắc chung cho mọi loại bài: [BAO_CAO_BAI_GIAO.md](BAO_CAO_BAI_GIAO.md#báo-bài-mới-sql-54).
@@ -43,12 +45,42 @@ Hộp đóng lúc em đang gửi: em gửi nốt được lần đang dở trong
 ## Tệp nằm ở đâu
 ```
 Drive của tôi / OPEN-EDU - Bài nộp / Năm học 2026-2027 / 4A / Vẽ tranh ngôi nhà của em / <tên em> - lần 1 - 1.jpg
+Drive của tôi / OPEN-EDU - Bài nộp / Năm học 2026-2027 / 4A / Câu tự luận - Ôn tập tuần 18 / <tên em> - câu 2 - ngày 30-12 - 1.jpg
 ```
 - **Đừng xoá, đừng chuyển** tệp sang tài khoản khác bằng tay trong Drive: app sẽ không mở được bài đó. Muốn xoá thì xoá trong app.
 - Xoá bài trong app thì tệp vào **thùng rác** của Drive. Google giữ thùng rác 30 ngày rồi xoá hẳn.
 - App chỉ thấy các tệp do chính nó tạo (quyền `drive.file`), không đọc được tệp khác trong Drive đó.
 - Tệp **không** chia sẻ công khai. Em, thầy/cô của lớp và quản trị mở tệp qua app; app kiểm quyền rồi mới lấy tệp từ Drive về.
 - Ai đăng nhập được vào tài khoản Google đó thì xem được mọi bài. Giữ mật khẩu cẩn thận và bật xác minh hai bước.
+
+## Ảnh bài làm ngoài hộp nộp bài (SQL 55)
+Học sinh gửi bài như cũ, không thấy gì khác. Máy chủ tự làm phần sau:
+
+| Lúc nào | Tệp nằm ở đâu |
+|---|---|
+| Em vừa gửi | Kho Supabase, thầy/cô xem được ngay |
+| Trong vòng vài phút sau khi em nộp | Cả Supabase và Google Drive |
+| Một ngày sau, khi máy chủ đã kiểm lại tệp trên Drive | Chỉ còn ở Google Drive |
+
+| Được chuyển | Thư mục trên Drive |
+|---|---|
+| Ảnh câu tự luận trong gói câu hỏi, đọc hiểu | *Câu tự luận - tên bài giao* |
+| Ảnh Bài viết | *Bài viết - tên bài* |
+| Ảnh, PDF phần tự luận của đề kiểm tra | *Đề kiểm tra - tên đề* |
+| Bài vẽ, ghi âm, ảnh trong bài giảng | *Bài giảng - tên bài* |
+| Ghi âm đọc to | *Đọc to - tên bài đọc* |
+
+- **Không chuyển**: ảnh trong Thảo luận, tranh và giọng mẫu của thầy/cô, ảnh của câu hỏi và bài giảng.
+- Ai xem được ảnh lúc còn ở Supabase thì vẫn đúng người đó xem được khi ảnh ở Drive. AI chấm bài cũng đọc được ảnh ở Drive.
+- Drive hỏng, đầy hoặc bị ngắt: bài em vừa nộp vẫn an toàn trên Supabase, tự chuyển tiếp khi Drive dùng lại được.
+- Trường chưa nối Google Drive: tệp nằm yên trên Supabase như trước. Nối xong thì cả tệp cũ cũng được chuyển.
+- Em nộp lại, thầy/cô xoá ảnh hoặc xoá bài: hai ngày sau tệp trên Drive vào thùng rác Drive. Bài còn trong thùng rác quản trị thì tệp được giữ.
+- **Quản trị → Lưu trữ → Google Drive** cho biết đã chuyển bao nhiêu tệp, bao nhiêu tệp đang chờ. Nút **Chuyển ngay** làm luôn, không đợi.
+
+**Bật phần này:** đã nối Google Drive và đã có thông báo trên điện thoại (hàm `push`, SQL 23) thì làm theo đúng thứ tự
+1. Đưa bản app mới lên Vercel (học sinh và giáo viên).
+2. Chạy **SQL 55** `supabase/migrations/20270102000001_v2_anh_len_drive.sql`.
+3. Triển khai ba hàm `kho-anh` (kèm `--no-verify-jwt`), `nop-bai`, `ai-grade`, hoặc chạy `trien-khai-ham.bat`.
 
 ## Cài một lần (quản trị)
 Dùng chung **một ứng dụng Google** với Google Tasks và Google Classroom.
@@ -67,11 +99,12 @@ Chưa làm đủ các bước trên thì app vẫn chạy như cũ: thầy/cô t
 ## Xin phép phụ huynh
 Bài nộp có thể có hình, giọng nói và tên của trẻ. Nên báo và xin phép phụ huynh trước khi dùng. Mẫu:
 
-> Lớp … dùng ứng dụng OPEN-EDU để con nộp bài bằng ảnh, PDF hoặc ghi âm. Bài của con lưu ở tài khoản Google Drive do nhà trường quản lí, không công khai.
+> Lớp … dùng ứng dụng OPEN-EDU để con làm bài và nộp bài bằng ảnh, PDF hoặc ghi âm. Bài của con lưu ở tài khoản Google Drive do nhà trường quản lí, không công khai.
 > Chỉ con, thầy cô dạy lớp và quản trị trường xem được. Bài được xoá khi gia đình yêu cầu hoặc khi hết thời gian lưu của nhà trường.
 > Phụ huynh đồng ý ☐ / không đồng ý ☐ cho con nộp bài theo cách này.
 
 Em nào gia đình không đồng ý thì tắt **Nộp bài** cho riêng em đó ở **Phân quyền** và nhận bài trên giấy.
+Ảnh trong câu tự luận, Bài viết, đề kiểm tra và ghi âm không có nút tắt riêng từng em: dặn em đó gõ chữ, hoặc làm trên giấy.
 
 ## Gặp sự cố
 | Thấy | Làm |
@@ -82,6 +115,9 @@ Em nào gia đình không đồng ý thì tắt **Nộp bài** cho riêng em đ�
 | *Máy chủ chưa có mã ứng dụng Google* | Thiếu secret, làm [phần D](huong-dan/google-drive.md#phần-d-điền-hai-mã-ở-supabase) |
 | *Máy chủ nhận bài chưa được bật* | Chưa triển khai hàm `nop-bai` (bước 2) |
 | Drive đầy | Mua thêm dung lượng hoặc xoá bớt bài cũ trong app, rồi dọn thùng rác của Drive |
+| *N tệp bài làm thử nhiều lần chưa chuyển được* | Tệp vẫn còn trên máy chủ, vẫn xem được. Bấm **Chuyển ngay**; vẫn không được thì gửi câu báo lỗi trong ngoặc cho người phụ trách kĩ thuật |
+| Số tệp đang chờ không giảm sau 15 phút | Chưa triển khai hàm `kho-anh`, hoặc triển khai thiếu `--no-verify-jwt` |
+| Ảnh bài cũ không hiện | Tệp bị xoá tay trong Drive, hoặc Drive đang bị ngắt. Lấy lại từ thùng rác Drive, hoặc nối lại đúng tài khoản |
 | Gửi thử báo *đi qua máy chủ* | Vẫn dùng được, chỉ chậm hơn và tốn băng thông Supabase |
 
 ## Kĩ thuật
@@ -99,12 +135,17 @@ Máy học sinh                       Edge Function nop-bai                     
 - Bảng `v2.drop_boxes`, `drop_rounds`, `drop_items`, `drop_files`: app không đọc, ghi thẳng, chỉ gọi hàm `drop_*`. `drive_link`, `drop_folders`, `drop_trash`: chỉ service role.
 - Refresh token của Google được mã hoá bằng `GOOGLE_CLIENT_SECRET` như Google Tasks (`gtasks/seal.ts`). Đổi secret thì phải nối lại. Bản sao lưu không chứa khoá này.
 - Mở tệp gốc thì tệp đi từ Drive qua hàm rồi tới máy người xem, nên có tính vào băng thông Supabase. Danh sách chỉ tải ảnh nhỏ. Gửi bài thì không tốn, trừ khi phải gửi hộ.
+- **Ảnh bài làm (SQL 55).** Sổ `v2.work_files`, mỗi tệp một dòng: `cho` → `da-chep` → `xong`. Trigger ở `submissions`, `exam_attempts`, `qpack_attempts`, `lesson_works`, `fluency_reads`
+  ghi sổ khi bài đã nộp; ghi sổ lỗi thì em vẫn nộp được. pg_cron 5 phút một lần gọi `v2_private.drive_kick()`, có việc mới gọi hàm `kho-anh` (địa chỉ và khoá lấy từ `push_config`).
+  Hàm nhận từng mẻ bằng `work_files_take`, chép bằng `gdrive/carry.ts`, dọn bằng `work_files_sweep`. Trước khi xoá bản ở Supabase, hàm hỏi lại Drive: có tệp, đúng cỡ, không nằm trong thùng rác.
+- Xem ảnh đã chuyển: app gọi `fileUrls()` (`packages/data/src/workFiles.ts`), kí ở Supabase trước, tệp nào không còn thì xin `kho-anh`. Quyền do `v2.work_files_open` xét bằng tài khoản người xem;
+  địa chỉ trả về có chữ kí, dùng được 2–4 giờ (`gdrive/links.ts`). Mỗi lần xem ảnh ở Drive có tính vào băng thông Supabase; trình duyệt nhớ ảnh 2 giờ.
 - `CORS_ORIGINS` của Supabase phải có địa chỉ app học sinh và app giáo viên, như các hàm khác.
 - Giờ mở, giờ đóng tính theo giờ máy chủ, đồng hồ máy của em hay của thầy/cô chạy sai không ảnh hưởng.
 - Quyền: chức năng `nop-bai` trong Phân quyền, cho học sinh và giáo viên (`docs/PHAN_QUYEN.md`).
 - Mã nguồn: `packages/contracts/src/nopbai.ts`, `packages/data/src/nopbai/`, `packages/data/src/gdrive/` (chép sang hàm bằng `tools/sync-scoring.mjs`),
-  `supabase/functions/nop-bai/`, `apps/teacher/src/pages/nopbai/`, `apps/teacher/src/pages/admin/Drive.tsx`, `apps/learner/src/pages/nopbai/`.
-- Kiểm thử: `supabase/tests/database/nop_bai.test.sql`, `packages/data/src/__tests__/nopbai.test.ts`, `nopbaiSupabase.test.ts`, `e2e/nop-bai.spec.ts`.
+  `supabase/functions/nop-bai/`, `supabase/functions/kho-anh/`, `supabase/functions/_shared/drive-link.ts`, `work-files.ts`, `apps/teacher/src/pages/nopbai/`, `apps/teacher/src/pages/admin/Drive.tsx`, `apps/learner/src/pages/nopbai/`.
+- Kiểm thử: `supabase/tests/database/nop_bai.test.sql`, `anh_len_drive.test.sql`, `packages/data/src/__tests__/nopbai.test.ts`, `nopbaiSupabase.test.ts`, `workFiles.test.ts`, `e2e/nop-bai.spec.ts`.
 
 ⚠ **Chưa thử với tài khoản Google thật.** Phần gọi Google được kiểm bằng phản hồi giả, theo tài liệu của Google tháng 12/2026. Tài liệu của Google không nói rõ
 trình duyệt có được gửi thẳng tệp tới địa chỉ của Drive hay không, nên app có sẵn đường gửi hộ qua máy chủ; nút **Gửi thử một tệp** cho biết đang đi đường nào.

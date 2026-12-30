@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MASCOTS, type RewardEntry } from '@openedu/contracts';
+import { MASCOTS, STARTER_MASCOTS, type RewardEntry } from '@openedu/contracts';
 import { DemoDataSource } from '../demo/DemoDataSource';
 import { addDays, computeWallet, newlyUnlockable, nextUnlock, streakDays } from '../rewards';
 import { MemoryStorage } from '../storage';
@@ -30,12 +32,16 @@ describe('quy tắc phần thưởng', () => {
   });
 
   it('mở khóa đúng mốc unlockStars', () => {
-    expect(newlyUnlockable(0, ['nghe'])).toEqual([]);
-    expect(newlyUnlockable(19, ['nghe'])).toEqual([]);
-    expect(newlyUnlockable(20, ['nghe'])).toEqual(['shiba']);
-    expect(newlyUnlockable(50, ['nghe'])).toEqual(['shiba', 'panda']);
+    expect(STARTER_MASCOTS).toEqual(['nghe', 'shiba', 'panda']);
+    const sql = readFileSync(resolve(__dirname, '../../../../supabase/migrations/20270103000001_v2_bong_hoa_linh_vat.sql'), 'utf8');
+    MASCOTS.forEach((m, i) => expect(sql, m.id).toContain(`('${m.id}', ${m.unlockStars}, ${i})`));
+    expect(sql).toContain(`'{${STARTER_MASCOTS.join(',')}}'`);
+    expect(newlyUnlockable(0, ['nghe'])).toEqual(['shiba', 'panda']);
+    expect(newlyUnlockable(19, STARTER_MASCOTS)).toEqual([]);
+    expect(newlyUnlockable(20, STARTER_MASCOTS)).toEqual(['capybara']);
+    expect(newlyUnlockable(50, STARTER_MASCOTS)).toEqual(['capybara', 'koala']);
     expect(newlyUnlockable(10_000, []).length).toBe(MASCOTS.length);
-    expect(nextUnlock(36)).toEqual({ mascot: 'panda', starsNeeded: 14 });
+    expect(nextUnlock(36)).toEqual({ mascot: 'koala', starsNeeded: 14 });
   });
 
   it('award(): ghi sổ, xp mặc định = sao×10, trả newlyUnlocked khi vượt mốc', async () => {
@@ -44,24 +50,25 @@ describe('quy tắc phần thưởng', () => {
     expect(w0.stars).toBe(36);
     expect(w0.level).toBe(4);
     expect(w0.streakDays).toBe(4);
-    expect((await ds.getPassport('u-an2a1')).unlocked).toEqual(['nghe', 'shiba']);
+    expect((await ds.getPassport('u-an2a1')).unlocked).toEqual(['nghe', 'shiba', 'panda', 'capybara']);
 
     const r1 = await ds.award({ userId: 'u-an2a1', stars: 13, coins: 0, xp: 0, reason: 'Thử', sourceType: 'bonus' });
     expect(r1.wallet.stars).toBe(49);
     expect(r1.wallet.xp).toBe(490);
     expect(r1.newlyUnlocked).toEqual([]);
     const r2 = await ds.award({ userId: 'u-an2a1', stars: 1, coins: 1, xp: 0, reason: 'Thử', sourceType: 'bonus' });
-    expect(r2.newlyUnlocked).toEqual(['panda']);
-    expect((await ds.getPassport('u-an2a1')).unlocked).toEqual(['nghe', 'shiba', 'panda']);
+    expect(r2.newlyUnlocked).toEqual(['koala']);
+    expect((await ds.getPassport('u-an2a1')).unlocked).toEqual(['nghe', 'shiba', 'panda', 'capybara', 'koala']);
     const r3 = await ds.award({ userId: 'u-an2a1', stars: 2, coins: 0, xp: 0, reason: 'Thử', sourceType: 'bonus' });
     expect(r3.newlyUnlocked).toEqual([]);
   });
 
-  it('HS mới: hộ chiếu bắt đầu với Nghé Tí; chưa mở thì không chọn được', async () => {
+  it('HS mới: có sẵn ba bạn, đổi được ngay; chưa mở thì không chọn được', async () => {
     const ds = demo();
     const pp = await ds.getPassport('u-em1b1');
-    expect(pp).toEqual({ userId: 'u-em1b1', unlocked: ['nghe'], companion: 'nghe', names: {}, skins: {} });
-    await expect(ds.setCompanion('u-em1b1', 'shiba')).rejects.toThrow(/mở khóa/);
+    expect(pp).toEqual({ userId: 'u-em1b1', unlocked: ['nghe', 'shiba', 'panda'], companion: 'nghe', names: {}, skins: {} });
+    expect((await ds.setCompanion('u-em1b1', 'panda')).companion).toBe('panda');
+    await expect(ds.setCompanion('u-em1b1', 'capybara')).rejects.toThrow(/mở khóa/);
     const an = await ds.setCompanion('u-an2a1', 'shiba');
     expect(an.companion).toBe('shiba');
   });

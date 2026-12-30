@@ -94,7 +94,7 @@ Thang 10: mỗi câu có chấm được `10 / số câu chấm được` điể
 Câu không chấm (vẽ, ghi âm, bình chọn) không tính điểm; làm rồi coi như đúng. Câu chưa làm xong là bỏ trống. Làm tròn 1 chữ số.
 Câu **"Trả lời viết"** (`OPEN_RESPONSE`, thầy/cô chấm) có tính điểm: nộp xong là *chờ chấm* (`pending` trong kết quả từng câu,
 không tính đúng / sai), thầy/cô chấm 0 · ¼ · ½ · ¾ · trọn điểm.
-- **Gửi ảnh**: tối đa 3 ảnh mỗi câu, máy em thu nhỏ còn cạnh dài 1400 px (khoảng 100–200 KB), nằm ở kho `doc-to` thư mục `hs/<em>/`. Câu chỉ có ảnh vẫn là đã làm, chờ chấm.
+- **Gửi ảnh**: tối đa 3 ảnh mỗi câu, máy em thu nhỏ còn cạnh dài 1400 px (một trang vở kín chữ khoảng 300–350 KB), nằm ở kho `doc-to` thư mục `hs/<em>/`. Câu chỉ có ảnh vẫn là đã làm, chờ chấm.
   `response` = `{ text, photos?: string[], voice?: true }`. Ảnh em chọn rồi bỏ, hoặc bài đã xoá hẳn: dọn ở *Quản trị → Lưu trữ* (SQL 54).
 - **Nói để viết**: bộ nghe của trình duyệt (Chrome, Edge, Safari), app không giữ tiếng nói. `packages/ui/src/dictation.tsx` + `joinSpoken` (đọc “dấu chấm” thành dấu, viết hoa đầu câu).
   Có dùng thì `voice: true`, thầy/cô thấy *Có đoạn nói thay gõ*. Tắt cho em, cho lớp: *Phân quyền → Nói thay gõ*.

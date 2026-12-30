@@ -535,7 +535,7 @@ Cách OPEN-EDU lưu điểm:
 - Mỗi (app, học sinh, cột điểm) giữ **một** kết quả: gửi lại sẽ **ghi đè** bằng lần sau, không cộng dồn, không lấy điểm cao nhất.
 - Muốn giữ "điểm cao nhất", app tự tính rồi mới gửi.
 - Điểm hiện ở thẻ **Hoạt động ở ứng dụng khác** trong *Hồ sơ học sinh* của app giáo viên.
-- Điểm **không** đổi sao/xu và **không** đổi mức thành thạo kĩ năng. Muốn tính mức thành thạo, dùng xAPI.
+- Điểm **không** đổi sao, hoa và **không** đổi mức thành thạo kĩ năng. Muốn tính mức thành thạo, dùng xAPI.
 
 ### 7.4 Đọc kết quả
 

@@ -15,7 +15,7 @@ Hướng dẫn dùng có ảnh: [huong-dan/quan-tri.md](huong-dan/quan-tri.md) m
 | Thanh dưới và các ô ở góc lớp của học sinh; thêm ô mở trang web khác | **Giao diện → Trang nhà học sinh** |
 | Một câu chữ bất kì trên màn hình | **Giao diện → Sửa chữ** |
 | Bài giảng, câu hỏi, gói, bài đọc, đề, bài giao, bài viết, trang học, thảo luận, hộp nộp bài… của mọi thầy cô | **Nội dung toàn trường** |
-| Món đồ (tên, giá, bán hay không); huy hiệu (tên, cách nhận, mốc, trao hay không) | **Cửa hàng, huy hiệu** |
+| Món đồ (tên, số hoa cần đổi, dùng hay ẩn); huy hiệu (tên, cách nhận, mốc, trao hay không) | **Tủ đồ, huy hiệu** |
 | Đồ cao cấp của linh vật: mốc sao 5 hạng, tên món, dùng hay không ([LINH_VAT.md](LINH_VAT.md), cần SQL 48) | **Cửa hàng, huy hiệu → Đồ cao cấp** |
 | Tài khoản: tên, lớp, khoá, mật khẩu, **vai trò giáo viên ↔ quản trị** | **Tài khoản** |
 | Lớp, chủ nhiệm, thầy cô cùng dạy | **Quản lí lớp** |
@@ -65,7 +65,7 @@ Ngày học kì, hạn mức AI, thêm môn, mẫu dùng chung: chạy thêm `su
 Chưa chạy thì bấm Lưu ở các phần này báo *cần chạy tệp SQL 52*, phần còn lại dùng như cũ. Không cần triển khai lại hàm máy chủ. Có lỡ chạy lại SQL 45, 47 hoặc 48 thì chạy lại SQL 52 sau cùng.
 
 ## Bên trong
-- `v2.site_settings` (khoá: `brand`, `banners`, `menuGv`, `menuHs`, `words`, `behaviors`, `parentTpl`, `comments`; cửa hàng và huy hiệu ghi thẳng vào `shop_items`, `badges`), `v2.admin_log` (nhật ký kèm gói khôi phục).
+- `v2.site_settings` (khoá: `brand`, `banners`, `menuGv`, `menuHs`, `words`, `behaviors`, `parentTpl`, `comments`; món đồ và huy hiệu ghi thẳng vào `shop_items`, `badges`), `v2.admin_log` (nhật ký kèm gói khôi phục).
   Hai bảng không đọc, ghi trực tiếp được; mọi việc qua hàm `admin_*`, hàm nào cũng kiểm vai trò quản trị.
 - `site_info()` là phần hai app đọc. Người chưa đăng nhập chỉ nhận tên, logo, màu, bảng tin của trang đăng nhập và phần sửa chữ. Mỗi vai trò chỉ nhận bảng tin gửi cho mình.
 - Danh sách loại nội dung và cột sửa nhanh: `v2_private.content_kinds()` trong SQL, `CONTENT_KINDS` trong `packages/contracts/src/site.ts`. Thêm loại mới thì thêm cả hai (có kiểm thử đối chiếu).

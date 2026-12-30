@@ -1,7 +1,7 @@
 # Phase 6 — Huy hiệu, cửa hàng trang phục linh vật, Vườn lớp
 
 Mọi hình vẽ (24 huy hiệu, 20 món đồ, 6 loại cây × 5 giai đoạn) đều vẽ mới bằng SVG — không dựa trên nhân vật có bản quyền.
-Không có tiền thật: xu chỉ kiếm bằng học, chỉ tiêu trong cửa hàng.
+Không dùng tiền. Từ SQL 56, "xu" trong app đổi thành **bông hoa**: em học được, dùng để đổi đồ cho linh vật. Tên cột, tên hàm (`coins`, `buy_item`) giữ nguyên.
 
 ## Mã nguồn
 | Phần | Tệp |
@@ -34,13 +34,13 @@ Thời điểm trao: `BadgeWatcher` gọi `evaluateBadges` khi mở app và mỗ
 là đã xem (không dồn hàng chục màn chúc mừng). Huy hiệu chưa có hiện xám + gợi ý cách nhận + tiến độ.
 "Huy hiệu của thầy/cô": GV đặt tên (≤ 40 kí tự), chọn 1 trong 6 biểu tượng (`TEACHER_BADGE_GLYPHS`), lời khen (≤ 120 kí tự).
 
-## Xu và cửa hàng
-- **Kiếm xu: 1 sao = 1 xu.** Trước Phase 6 máy chủ hầu như không ghi xu (chỉ thi đua, Đấu 1–1). Migration vá `v2._award`: nơi gọi
+## Bông hoa và tủ đồ
+- **Mỗi sao kèm một bông hoa.** Trước Phase 6 máy chủ hầu như không ghi `coins` (chỉ thi đua, Đấu 1–1). Migration vá `v2._award`: nơi gọi
   ghi `coins = 0` mà có sao dương → coins = số sao; và chuyển dữ liệu cũ một lần (`update reward_ledger set coins = stars where coins = 0 and stars > 0`).
   Demo vốn đã ghi `coins = stars`.
-- **Tiêu xu:** `buy_item` (khóa advisory theo HS, kiểm tra số dư = Σ coins) ghi dòng sổ thưởng `source_type 'shop'`, `coins = −giá`,
+- **Đổi hoa lấy đồ:** `buy_item` (khóa advisory theo HS, kiểm tra số dư = Σ coins) ghi dòng sổ thưởng `source_type 'shop'`, `coins = −giá`,
   `stars = 0`, dedupe `shop:<item>`; thêm `user_items`. Sao/cấp độ không giảm; dòng 'shop' không tính là ngày học (chuỗi ngày).
-- 20 món: 6 mũ, 4 kính, 5 khăn/nơ, 5 phông nền (15–60 xu). Giá trong bảng `v2.shop_items` là gốc; vitest kiểm tra khớp `SHOP_ITEMS`.
+- 20 món: 6 mũ, 4 kính, 5 khăn/nơ, 5 phông nền (15–60 bông hoa). Số hoa trong bảng `v2.shop_items` là gốc; vitest kiểm tra khớp `SHOP_ITEMS`.
 - **Điểm neo:** mũ đặt ở `(50, hatY)` (mặc định 20 = đỉnh đầu + 6; Capi 21, Kiwi 19.5, Công 26 × 0.82), kính ở `(50, eyeY)` với hai tròng
   ở ±`eyeDX` lấy từ `SPECS` từng linh vật, khăn ở `(50, 69)`. Đội mũ thì linh vật thu nhỏ 0.84 quanh chân để mũ không bị cắt và mũ thay
   đồ đội sẵn (nón lá, quả yuzu, khăn Thái, mũ nồi, mào); đeo khăn thì thay khăn sẵn (Shiba, Hổ). Đã soát đủ 10 linh vật × 5 tâm trạng.
@@ -75,6 +75,6 @@ Màn hình TV trên Supabase gọi `get_class_garden` nên cần phiên đăng n
 Triển khai: chạy migration `20261113000009_v2_rewards.sql` (thêm `'shop'` vào ràng buộc `reward_ledger.source_type`, giữ các giá trị migration khác đã thêm).
 
 ## Kiểm thử
-- `packages/data/src/__tests__/badges.test.ts`: quy tắc huy hiệu, khớp bảng migration, xu, mốc lớn lên của cây, DemoRewardsSource.
-- `supabase/tests/database/rls_rewards.test.sql` (30 test): xu tự động, HS không tự cấp huy hiệu/đồ/xu, mua thiếu xu/mua trùng, mặc đồ chưa có,
+- `packages/data/src/__tests__/badges.test.ts`: quy tắc huy hiệu, khớp bảng migration, bông hoa, mốc lớn lên của cây, DemoRewardsSource.
+- `supabase/tests/database/rls_rewards.test.sql` (30 test): hoa tự động, HS không tự cấp huy hiệu/đồ/hoa, đổi khi thiếu hoa/đổi trùng, mặc đồ chưa có,
   vườn chỉ thấy phần của mình, GV tặng huy hiệu chỉ cho lớp mình, mục tiêu đạt → bộ sưu tập. Chạy: `tools/run-db-tests.sh --plain`.

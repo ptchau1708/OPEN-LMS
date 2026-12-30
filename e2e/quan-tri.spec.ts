@@ -201,6 +201,7 @@ test('từ nội dung toàn trường mở đúng câu, gói, bài đọc để 
     await page.getByTestId('nd-edit').first().click();
     await page.getByTestId('nd-open').click();
     await expect(page, loai).toHaveURL(see);
+    await expect(page.getByTestId('nd-open'), loai).toHaveCount(0);
     await expect(page.locator('main'), loai).not.toContainText(/Không tìm thấy|Trang này gặp lỗi/);
     if (['cau-hoi', 'goi'].includes(loai)) await expect(page.getByRole('dialog').or(page.locator('.tc-drawer')).first(), loai).toBeVisible();
     await page.keyboard.press('Escape');
@@ -208,12 +209,12 @@ test('từ nội dung toàn trường mở đúng câu, gói, bài đọc để 
   w.expectClean();
 });
 
-test('cửa hàng, huy hiệu: đổi tên, giá, mốc; số sai thì chưa lưu được', async ({ page }) => {
+test('tủ đồ, huy hiệu: đổi tên, số hoa, mốc; số sai thì chưa lưu được', async ({ page }) => {
   await teacherLogin(page, 'admin');
   await go(page, '/danh-muc');
   const first = page.locator('[data-testid^="sp-"]').filter({ has: page.getByTestId('sp-price') }).first();
   await first.getByTestId('sp-price').fill('0');
-  await expect(page.getByText('Giá từ 1 đến 9999 xu.')).toBeVisible();
+  await expect(page.getByText('Mỗi món cần từ 1 đến 9999 bông hoa.')).toBeVisible();
   await expect(page.getByTestId('qt-save')).toBeDisabled();
   await first.getByTestId('sp-price').fill('12');
   await first.getByRole('checkbox').uncheck();
@@ -224,7 +225,7 @@ test('cửa hàng, huy hiệu: đổi tên, giá, mốc; số sai thì chưa lư
   await save(page);
   await go(page, '/nhat-ky');
   await expect(page.getByTestId('qt-log')).toContainText('Đổi huy hiệu');
-  await expect(page.getByTestId('qt-log')).toContainText('Đổi cửa hàng');
+  await expect(page.getByTestId('qt-log')).toContainText('Đổi tủ đồ');
 });
 
 test('đổi vai trò: cho giáo viên làm quản trị rồi thôi', async ({ page }) => {

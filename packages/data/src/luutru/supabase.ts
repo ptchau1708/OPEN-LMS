@@ -1,6 +1,6 @@
 /**
  * Bài nộp & lưu trữ (Supabase, SQL 30): RPC submission_files_info / submissions_clear_files / admin_storage_usage /
- * admin_orphan_files; tệp xoá bằng Storage API (bucket `submissions`, `discussion`).
+ * admin_orphan_files; tệp xoá bằng Storage API (bucket `submissions`, `discussion`, `doc-to`, `exam-files`).
  */
 import type { DataSource, FileUsage, OrphanFile, StorageUsageReport, SubmissionStoreService, TeacherStorageRow } from '@openedu/contracts';
 import { getSupabaseClient } from '../supabase/client';
@@ -53,8 +53,9 @@ export class SupabaseSubmissionStore implements SubmissionStoreService {
     if (error) throw errMsg(error, 'Chưa xoá được ảnh bài làm');
     const r = (data ?? {}) as Row;
     const paths = (Array.isArray(r.paths) ? r.paths : []).map(String).filter(Boolean);
-    const files = paths.length ? await this.removePaths('submissions', paths) : 0;
-    return { cleared: num(r.cleared), files };
+    // Ảnh đã sang Google Drive thì máy chủ tự dọn (SQL 55), nên đếm theo số ảnh của bài chứ không theo số tệp còn trong kho.
+    if (paths.length) await this.removePaths('submissions', paths);
+    return { cleared: num(r.cleared), files: paths.length };
   }
 
   async remove(ids: string[]): Promise<{ removed: number; files: number }> {
@@ -65,8 +66,8 @@ export class SupabaseSubmissionStore implements SubmissionStoreService {
     const paths = ((rows ?? []) as Row[]).flatMap((r) => (Array.isArray(r.images) ? (r.images as Row[]) : []).map((i) => String(i.path ?? '')).filter(Boolean));
     const { data: del, error: e2 } = await sb.from('submissions').delete().in('id', ids).select('id');
     if (e2) throw errMsg(e2, 'Chưa xoá được bài nộp');
-    const files = paths.length ? await this.removePaths('submissions', paths) : 0;
-    return { removed: del?.length ?? 0, files };
+    if (paths.length) await this.removePaths('submissions', paths);
+    return { removed: del?.length ?? 0, files: paths.length };
   }
 
   async usage(): Promise<StorageUsageReport> {
@@ -98,12 +99,12 @@ export class SupabaseSubmissionStore implements SubmissionStoreService {
     const sb = await this.db();
     const { data, error } = await sb.rpc('admin_orphan_files', { p_limit: limit });
     if (error) throw errMsg(error, 'Chưa đọc được danh sách tệp');
-    return ((data ?? []) as Row[]).map((x) => ({ bucket: x.bucket === 'discussion' || x.bucket === 'doc-to' ? x.bucket : 'submissions', path: String(x.path ?? ''), bytes: num(x.bytes) }));
+    return ((data ?? []) as Row[]).map((x) => ({ bucket: x.bucket === 'discussion' || x.bucket === 'doc-to' || x.bucket === 'exam-files' ? x.bucket : 'submissions', path: String(x.path ?? ''), bytes: num(x.bytes) }));
   }
 
   async removeOrphans(files: OrphanFile[]): Promise<number> {
     let n = 0;
-    for (const b of ['submissions', 'discussion', 'doc-to'] as const) {
+    for (const b of ['submissions', 'discussion', 'doc-to', 'exam-files'] as const) {
       const paths = files.filter((f) => f.bucket === b).map((f) => f.path);
       if (paths.length) n += await this.removePaths(b, paths);
     }

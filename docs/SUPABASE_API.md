@@ -127,7 +127,7 @@ Bảng `duels` (id, code 4 số, class_id, players, item_ids, status, scores, wi
 Câu trả lời chấm qua Edge Function `grade` với `context.duelId`; sao: 1 khi tham gia, +2 khi thắng, tối đa 5 sao/ngày. Kênh Realtime riêng tư `duel:{id}` (chính sách `v2.can_access_duel_topic`).
 
 ## Phase 6 — huy hiệu, cửa hàng trang phục, Vườn lớp
-Hợp đồng + bảng + RPC: `docs/PHASE6_REWARDS.md`. Migration `20261113000009_v2_rewards.sql` (vá `_award`: 1 sao = 1 xu; `reward_ledger.source_type` thêm `shop`).
+Hợp đồng + bảng + RPC: `docs/PHASE6_REWARDS.md`. Migration `20261113000009_v2_rewards.sql` (vá `_award`: mỗi sao kèm một bông hoa, cột `coins`; `reward_ledger.source_type` thêm `shop`).
 
 ## Nạp nguồn dữ liệu
 App gọi `initDataSource()` (tải động bản demo hoặc Supabase) trước khi render; sau đó `getDataSource()` / `getSchoolSource()` dùng đồng bộ. Nhờ vậy bản Supabase không chở dữ liệu mẫu và JS tải ban đầu của app HS còn ~118 KB gzip.
