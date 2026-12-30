@@ -4,8 +4,8 @@
  */
 import { useRef, useState } from 'react';
 import { ESSAY_MAX_FILES, type ExamEssay, type ExamEssayFile } from '@openedu/contracts';
-import { compressWorkImage } from '@openedu/data';
-import { Button, Icon } from '@openedu/ui';
+import { compressWorkImage, useMyAccess } from '@openedu/data';
+import { Button, Icon, useDictation } from '@openedu/ui';
 import { errText } from '../../lib/util';
 
 const fmtSize = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -23,6 +23,8 @@ export function EssayAnswer({ essay, text, files, onText, onUpload, onRemove, bi
   const cam = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const { can } = useMyAccess();
+  const mic = useDictation({ value: text, onChange: onText, max: 20000, off: !essay.allowText || !can('noi-thay-go') });
   const add = async (list: FileList | null) => {
     const arr = Array.from(list ?? []);
     setErr(null);
@@ -54,12 +56,14 @@ export function EssayAnswer({ essay, text, files, onText, onUpload, onRemove, bi
           <textarea rows={10} value={text} maxLength={20000} onChange={(e) => onText(e.target.value)} placeholder="Em gõ bài làm vào đây…" data-testid="exam-essay-text" />
         </label>
       ) : null}
+      {mic.button ? <div className="ln-ex-essay__btns">{mic.button}</div> : null}
+      {mic.note}
       {essay.allowFiles ? (
         <div className="ln-ex-essay__files">
           <p className="ln-ex-essay__hint">{essay.allowText ? 'Hoặc chụp ảnh bài làm trên giấy / chọn tệp PDF:' : 'Em làm bài ra giấy, rồi chụp ảnh hoặc chọn tệp PDF:'}</p>
           <div className="ln-ex-essay__btns">
-            <Button size="md" variant="secondary" icon={<Icon name="image" size={22} />} disabled={!!busy || files.length >= ESSAY_MAX_FILES} onClick={() => cam.current?.click()}>Chụp ảnh</Button>
-            <Button size="md" variant="secondary" icon={<Icon name="upload" size={22} />} disabled={!!busy || files.length >= ESSAY_MAX_FILES} onClick={() => pick.current?.click()}>Chọn ảnh / PDF</Button>
+            <Button size="md" variant="secondary" icon={<Icon name="camera" size={22} />} disabled={!!busy || files.length >= ESSAY_MAX_FILES} onClick={() => cam.current?.click()}>Chụp ảnh</Button>
+            <Button size="md" variant="secondary" icon={<Icon name="image" size={22} />} disabled={!!busy || files.length >= ESSAY_MAX_FILES} onClick={() => pick.current?.click()}>Chọn ảnh / PDF</Button>
           </div>
           <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />
           <input ref={pick} type="file" accept="image/*,application/pdf,.pdf" multiple hidden onChange={(e) => { void add(e.target.files); e.target.value = ''; }} data-testid="exam-essay-file" />

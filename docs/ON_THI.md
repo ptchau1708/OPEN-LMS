@@ -91,6 +91,8 @@ Chỉ tính các lần làm **thuộc bài giao** (lần làm tự luyện khôn
 
 **Nhắc hạn tự động** (19:00 hằng ngày, cùng lần nhắc bài giảng): bài ôn thi hết hạn (theo hạn của từng em) trước hết ngày mai mà em chưa xong mọi vòng → nhắc HS và phụ huynh, mỗi em một lần cho mỗi hạn.
 
+**Rút lại, Xoá** (SQL 54): ở trang tiến độ của bài giao và ở *Bài đã giao*. Rút là ẩn với mọi lớp được giao, giữ kết quả, **Hiện lại cho HS** lúc nào cũng được; em đang làm dở một vòng vẫn nộp được vòng đó. Xoá thì mất bài giao, bài làm của em tính vào luyện tự do. Chỉ người giao và quản trị làm được.
+
 Trang *Giao bài mới* có ô *Ôn thi* mở thẳng hộp này. Bài ôn đã giao nằm chung trong *Giao bài & kết quả*.
 
 Quy tắc mở vòng có hai bản giống nhau: TS `assignProgress` (`packages/data/src/onthi/scoring.ts`, dùng ở demo; nhận `dueExt` = hạn riêng) và SQL `v2._onthi_asg_state` (SQL 32: `v2._onthi_due_of`).

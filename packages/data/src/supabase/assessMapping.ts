@@ -59,6 +59,9 @@ export function toRubricRow(r: Rubric): Row {
   };
 }
 
+/** Cột `withdrawn` { at, by } → withdrawnAt. */
+export const withdrawnAt = (r: Row): { withdrawnAt?: string } => { const at = (r.withdrawn as { at?: unknown } | null | undefined)?.at; return at ? { withdrawnAt: String(at) } : {}; };
+
 export function fromWorkTask(r: Row): WorkTask {
   return {
     id: String(r.id),
@@ -74,6 +77,7 @@ export function fromWorkTask(r: Row): WorkTask {
     allowText: pick(r, 'allowText') !== false,
     createdBy: String(pick(r, 'createdBy') ?? ''),
     ...(pick<string>(r, 'createdAt') ? { createdAt: pick<string>(r, 'createdAt') } : {}),
+    ...withdrawnAt(r),
   };
 }
 

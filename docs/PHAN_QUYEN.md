@@ -26,6 +26,7 @@ Mỗi dòng có ba nút:
 | Bản đồ tự học | Thẻ **Học** ẩn đi. **Bài được giao vẫn làm được** |
 | Vườn lớp, Tủ đồ | Ẩn trang; em vẫn nhận sao và xu |
 | Gợi ý bằng AI | Em vẫn có gợi ý soạn sẵn khi làm sai |
+| Nói thay gõ | Hết nút *Nói để viết* ở câu tự luận, bài viết. Em vẫn gõ, gửi ảnh được. Nên tắt khi cần chấm chính tả |
 | Từng ứng dụng ngoài | Em không thấy và không mở được ứng dụng đó |
 | Từng trang học | Em không thấy trang đó và các trang con của nó |
 

@@ -202,6 +202,8 @@ export const NOTIFY_KINDS: NotifyKindInfo[] = [
   { kind: 'hs-thao-luan', label: 'Bình luận bài thảo luận', who: 'hs' },
   { kind: 'gv-tin-nhan', label: 'Tin nhắn của phụ huynh', who: 'gv' },
   { kind: 'gv-nop-bai', label: 'Bài mới cần chấm', who: 'gv' },
+  { kind: 'gv-hop-nop', label: 'Bài mới trong Hộp nộp bài', who: 'gv' },
+  { kind: 'gv-lam-xong', label: 'Học sinh làm xong bài giao, nộp bài kiểm tra', who: 'gv' },
   { kind: 'gv-thao-luan', label: 'Thảo luận chờ duyệt / bị báo', who: 'gv' },
   { kind: 'gv-xac-nhan', label: 'Phụ huynh đã xác nhận đủ', who: 'gv' },
   { kind: 'gv-lien-ket', label: 'Phụ huynh mới liên kết', who: 'gv' },
@@ -221,7 +223,25 @@ export interface AppNotification {
   readAt?: string | null;
 }
 
-export interface NotifyList { unread: number; items: AppNotification[] }
+/** gv-hop-nop: em nộp vào Hộp nộp bài; gv-lam-xong: em làm xong bài giao, nộp bài kiểm tra. */
+export type NewsKind = 'gv-hop-nop' | 'gv-lam-xong';
+/** Bài mới mà thầy/cô chưa xem, gộp theo từng hộp / từng bài (SQL 54). */
+export interface NewsItem {
+  kind: NewsKind;
+  /** Id hộp, hoặc id bài giao / đề kiểm tra / bài ôn thi. */
+  ref: string;
+  classId: string | null;
+  /** Số bài (hộp) hoặc số em (bài giao). */
+  n: number;
+  /** Em nộp từ lúc này là mới. */
+  since: string;
+  /** Các thông báo cần đánh dấu đã đọc khi thầy/cô xem. */
+  ids: number[];
+  link: string;
+}
+
+/** news không có = cơ sở dữ liệu chưa chạy SQL 54. */
+export interface NotifyList { unread: number; items: AppNotification[]; news?: NewsItem[] }
 
 export interface NotifyPrefs {
   /** Loại thông báo KHÔNG đẩy lên điện thoại (vẫn hiện trong chuông). */

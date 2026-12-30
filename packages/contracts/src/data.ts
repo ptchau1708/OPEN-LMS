@@ -52,7 +52,7 @@ export interface LessonWork {
   assignmentId?: string;
   itemId: string;
   kind: 'DRAW' | 'RECORD_READ' | 'OPEN_RESPONSE' | 'POLL';
-  response: { text?: string; choice?: string; durationSec?: number };
+  response: { text?: string; photos?: string[]; voice?: boolean; choice?: string; durationSec?: number };
   /** Ảnh vẽ hoặc bản ghi âm (link có hạn). */
   fileUrl?: string;
   at: string;
@@ -285,6 +285,8 @@ export interface DataSource {
   getWorkTask(id: string): Promise<WorkTask | null>;
   saveWorkTask(t: WorkTask): Promise<WorkTask>;
   deleteWorkTask(id: string): Promise<void>;
+  /** Rút lại (on) / hiện lại bài viết (SQL 54). */
+  withdrawWorkTask(id: string, on: boolean): Promise<void>;
   /** HS nộp hoặc GV nộp hộ. Ảnh: demo nén JPEG ≤ 1600 px (dataURL); Supabase tải lên bucket `submissions`. */
   submitWork(input: SubmitWorkInput): Promise<SubmissionDetail>;
   /** Chấm bằng AI (Supabase: Edge Function `ai-grade`; demo: chấm mẫu, hoặc OpenRouter nếu có VITE_DEMO_AI_KEY). */

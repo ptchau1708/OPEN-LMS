@@ -67,7 +67,8 @@ export default function AdminStorage() {
             <div className="tc-card ad-st-tile"><span>Tổng dung lượng</span><strong data-testid="st-total">{fmtBytes(r.total.bytes)}</strong><small>{r.total.files} tệp</small></div>
             <div className="tc-card ad-st-tile"><span>Ảnh bài nộp</span><strong>{fmtBytes(r.total.submissionBytes)}</strong></div>
             <div className="tc-card ad-st-tile"><span>Ảnh thảo luận</span><strong>{fmtBytes(r.total.discussionBytes)}</strong></div>
-            <div className="tc-card ad-st-tile"><span>Tệp mồ côi</span><strong>{fmtBytes(r.orphan.bytes)}</strong><small>{r.orphan.files} tệp của bài / thảo luận đã xoá</small></div>
+            {r.pupil ? <div className="tc-card ad-st-tile"><span>Ảnh viết tay, bài vẽ, ghi âm</span><strong>{fmtBytes(r.pupil.bytes)}</strong><small>{r.pupil.files} tệp học sinh gửi kèm câu trả lời</small></div> : null}
+            <div className="tc-card ad-st-tile"><span>Tệp mồ côi</span><strong>{fmtBytes(r.orphan.bytes)}</strong><small>{r.orphan.files} tệp không còn bài nào dùng</small></div>
           </section>
           <p className="tc-small tc-muted">
             {r.estimated ? 'Bản dùng thử: dung lượng ảnh mẫu là ước tính. ' : ''}Tính lúc {fmtDateTime(r.generatedAt)}. Lớp có nhiều thầy/cô thì ảnh của lớp tính cho mỗi người.
@@ -115,7 +116,7 @@ export default function AdminStorage() {
 
           <section className="tc-card ad-st-orphan">
             <h2 className="tc-h3">Tệp mồ côi</h2>
-            <p className="tc-small">Ảnh còn lại của bài viết / thảo luận đã bị xoá (không ai xem được nữa): <b>{r.orphan.files} tệp · {fmtBytes(r.orphan.bytes)}</b>.</p>
+            <p className="tc-small">Tệp còn lại của bài viết, câu trả lời, thảo luận đã xoá (không ai xem được nữa): <b>{r.orphan.files} tệp · {fmtBytes(r.orphan.bytes)}</b>.</p>
             {r.orphan.files ? (
               showOrphans ? (
                 orphans.isLoading ? <Loading /> : (

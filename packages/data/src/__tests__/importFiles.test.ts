@@ -305,9 +305,10 @@ describe('phát hiện câu trùng', () => {
     expect(promptKey('Con ma')).not.toBe(promptKey('Con má'));
     expect(promptKey('')).toBe('');
   });
-  it('đề dài trùng → trùng dù lựa chọn khác; đề ngắn phải trùng cả nội dung', () => {
+  it('cùng lời dẫn phải cùng nội dung mới là trùng; lời dẫn dài cho lệch vài phương án nhiễu', () => {
     const idx = buildDupIndex(bank);
-    expect(findDuplicate(makeMcq('câu 1. SỐ LIỀN SAU CỦA 99 LÀ', ['1', '2'], [0], D), idx)?.id).toBe('b1');
+    expect(findDuplicate(makeMcq('câu 1. SỐ LIỀN SAU CỦA 99 LÀ', ['100', '98', '90'], [0], D), idx)?.id).toBe('b1');
+    expect(findDuplicate(makeMcq('câu 1. SỐ LIỀN SAU CỦA 99 LÀ', ['1', '2'], [0], D), idx)).toBeNull();
     expect(findDuplicate(makeShort('Tính:', ['12'], D), idx)?.id).toBe('b2');
     expect(findDuplicate(makeShort('Tính:', ['15'], D), idx)).toBeNull();
     expect(findDuplicate(makeMcq('Chọn đáp án đúng', ['chó', 'mèo'], [1], D), idx)?.id).toBe('b3');
@@ -315,6 +316,98 @@ describe('phát hiện câu trùng', () => {
     expect(findDuplicate(makeMcq('Số liền trước của 99 là:', ['98', '100'], [0], D), idx)).toBeNull();
     // chính nó (cùng id) không phải trùng — trường hợp cập nhật câu đã có
     expect(findDuplicate(bank[0], idx)).toBeNull();
+  });
+  it('nhiều câu chung lời dẫn dài: chỉ câu giống cả nội dung mới bị coi là trùng', () => {
+    const base = { grade: 5 as const, subject: 'toan' as const };
+    const ch = (...t: string[]) => t.map((text, i) => ({ id: `c${i}`, text }));
+    const mk = (x: object): Item => ({ id: Math.random().toString(36), ...base, ...x }) as unknown as Item;
+    // [câu gốc, câu chung lời dẫn nhưng khác nội dung, câu giống hệt (đổi mã, đổi thứ tự thẻ)]
+    const sets: Record<string, [Item, Item, Item]> = {
+      TRUE_FALSE_MULTI: [
+        mk({ type: 'TRUE_FALSE_MULTI', prompt: { text: 'Mỗi nhận định sau đúng hay sai?' }, payload: { statements: ch('5 là số lẻ', '4 là số lẻ') }, key: { truth: { c0: true, c1: false } } }),
+        mk({ type: 'TRUE_FALSE_MULTI', prompt: { text: 'Mỗi nhận định sau đúng hay sai?' }, payload: { statements: ch('Hình vuông có 4 cạnh', 'Hình tròn có góc') }, key: { truth: { c0: true, c1: false } } }),
+        mk({ type: 'TRUE_FALSE_MULTI', prompt: { text: 'Mỗi nhận định sau đúng hay sai ?' }, payload: { statements: ch('4 là số lẻ', '5 là số lẻ') }, key: { truth: { c0: false, c1: true } } }),
+      ],
+      FILL_IN_PASSAGE: [
+        mk({ type: 'FILL_IN_PASSAGE', prompt: { text: 'Viết số thích hợp vào chỗ trống.' }, payload: { passage: '12 + {{b1}} = 20' }, key: { blanks: { b1: ['8'] } } }),
+        mk({ type: 'FILL_IN_PASSAGE', prompt: { text: 'Viết số thích hợp vào chỗ trống.' }, payload: { passage: '12 + {{b1}} = 21' }, key: { blanks: { b1: ['9'] } } }),
+        mk({ type: 'FILL_IN_PASSAGE', prompt: { text: 'Viết số thích hợp vào chỗ trống' }, payload: { passage: '12  + {{x}} = 20' }, key: { blanks: { x: ['8'] } } }),
+      ],
+      INLINE_DROPDOWN: [
+        mk({ type: 'INLINE_DROPDOWN', prompt: { text: 'Chọn từ viết đúng chính tả.' }, payload: { passage: 'a) {{d1}}', dropdowns: { d1: ch('dòng sông', 'giòng sông') } }, key: { blanks: { d1: 'c0' } } }),
+        mk({ type: 'INLINE_DROPDOWN', prompt: { text: 'Chọn từ viết đúng chính tả.' }, payload: { passage: 'a) {{d1}}', dropdowns: { d1: ch('xôi gấc', 'sôi gấc') } }, key: { blanks: { d1: 'c0' } } }),
+        mk({ type: 'INLINE_DROPDOWN', prompt: { text: 'Chọn từ viết đúng chính tả.' }, payload: { passage: 'a) {{d9}}', dropdowns: { d9: ch('giòng sông', 'dòng sông') } }, key: { blanks: { d9: 'c1' } } }),
+      ],
+      ORDERING: [
+        mk({ type: 'ORDERING', prompt: { text: 'Xếp các số theo thứ tự từ bé đến lớn.' }, payload: { items: ch('1', '5', '9') }, key: { order: ['c0', 'c1', 'c2'] } }),
+        mk({ type: 'ORDERING', prompt: { text: 'Xếp các số theo thứ tự từ bé đến lớn.' }, payload: { items: ch('2', '4', '8') }, key: { order: ['c0', 'c1', 'c2'] } }),
+        mk({ type: 'ORDERING', prompt: { text: 'Xếp các số theo thứ tự từ bé đến lớn.' }, payload: { items: ch('9', '1', '5') }, key: { order: ['c1', 'c2', 'c0'] } }),
+      ],
+      MATCHING: [
+        mk({ type: 'MATCHING', prompt: { text: 'Nối mỗi phép tính với kết quả đúng.' }, payload: { left: ch('2 + 3'), right: ch('5') }, key: { pairs: { c0: 'c0' } } }),
+        mk({ type: 'MATCHING', prompt: { text: 'Nối mỗi phép tính với kết quả đúng.' }, payload: { left: ch('4 + 4'), right: ch('8') }, key: { pairs: { c0: 'c0' } } }),
+        mk({ type: 'MATCHING', prompt: { text: 'Nối mỗi phép tính với kết quả đúng.' }, payload: { left: ch('2 + 3'), right: ch('5') }, key: { pairs: { c0: 'c0' } } }),
+      ],
+      DRAG_DROP: [
+        mk({ type: 'DRAG_DROP', prompt: { text: 'Kéo mỗi thẻ vào ô thích hợp nhé.' }, payload: { tokens: ch('mèo', 'cá'), zones: [{ id: 'z1', label: 'Trên cạn' }, { id: 'z2', label: 'Dưới nước' }] }, key: { placement: {} } }),
+        mk({ type: 'DRAG_DROP', prompt: { text: 'Kéo mỗi thẻ vào ô thích hợp nhé.' }, payload: { tokens: ch('mèo', 'cá'), zones: [{ id: 'z1', label: 'Có chân' }, { id: 'z2', label: 'Có vây' }] }, key: { placement: {} } }),
+        mk({ type: 'DRAG_DROP', prompt: { text: 'Kéo mỗi thẻ vào ô thích hợp nhé.' }, payload: { tokens: ch('cá', 'mèo'), zones: [{ id: 'a', label: 'Dưới nước' }, { id: 'b', label: 'Trên cạn' }] }, key: { placement: {} } }),
+      ],
+      WORD_CLASSIFY: [
+        mk({ type: 'WORD_CLASSIFY', prompt: { text: 'Xếp các từ sau vào nhóm thích hợp.' }, payload: { words: ch('chạy', 'xanh'), groups: [{ id: 'g1', label: 'Động từ' }, { id: 'g2', label: 'Tính từ' }] }, key: { placement: {} } }),
+        mk({ type: 'WORD_CLASSIFY', prompt: { text: 'Xếp các từ sau vào nhóm thích hợp.' }, payload: { words: ch('đi', 'đỏ'), groups: [{ id: 'g1', label: 'Động từ' }, { id: 'g2', label: 'Tính từ' }] }, key: { placement: {} } }),
+        mk({ type: 'WORD_CLASSIFY', prompt: { text: 'Xếp các từ sau vào nhóm thích hợp.' }, payload: { words: ch('xanh', 'chạy'), groups: [{ id: 'g1', label: 'Tính từ' }, { id: 'g2', label: 'Động từ' }] }, key: { placement: {} } }),
+      ],
+      SENTENCE_SCRAMBLE: [
+        mk({ type: 'SENTENCE_SCRAMBLE', prompt: { text: 'Put the words in the correct order.' }, payload: { words: ch('I', 'like', 'fish') }, key: { order: ['c0', 'c1', 'c2'] } }),
+        mk({ type: 'SENTENCE_SCRAMBLE', prompt: { text: 'Put the words in the correct order.' }, payload: { words: ch('She', 'is', 'tall') }, key: { order: ['c0', 'c1', 'c2'] } }),
+        mk({ type: 'SENTENCE_SCRAMBLE', prompt: { text: 'Put the words in the correct order.' }, payload: { words: ch('fish', 'I', 'like') }, key: { order: ['c1', 'c2', 'c0'] } }),
+      ],
+      MCQ: [
+        makeMcq('Từ nào không đồng nghĩa với các từ còn lại?', ['chăm chỉ', 'siêng năng', 'lười biếng', 'cần cù'], [2], D),
+        makeMcq('Từ nào không đồng nghĩa với các từ còn lại?', ['to', 'lớn', 'bé', 'khổng lồ'], [2], D),
+        makeMcq('Từ nào không đồng nghĩa với các từ còn lại?', ['lười biếng', 'cần cù', 'chăm chỉ', 'chịu khó'], [0], D),
+      ],
+      SHORT_ANSWER: [
+        makeShort('Viết số thích hợp vào chỗ chấm nhé em', ['12'], D),
+        makeShort('Viết số thích hợp vào chỗ chấm nhé em', ['15'], D),
+        makeShort('Viết số thích hợp vào chỗ chấm nhé em', ['mười hai', '12'], D),
+      ],
+      LISTEN_CHOOSE: [
+        mk({ type: 'LISTEN_CHOOSE', prompt: { text: 'Nghe rồi chọn từ em nghe được.', speak: 'cat' }, payload: { options: ch('cat', 'cap') }, key: { correct: 'c0' } }),
+        mk({ type: 'LISTEN_CHOOSE', prompt: { text: 'Nghe rồi chọn từ em nghe được.', speak: 'cap' }, payload: { options: ch('cat', 'cap') }, key: { correct: 'c1' } }),
+        mk({ type: 'LISTEN_CHOOSE', prompt: { text: 'Nghe rồi chọn từ em nghe được.', speak: 'Cat' }, payload: { options: ch('cap', 'cat') }, key: { correct: 'c1' } }),
+      ],
+      RECORD_READ: [
+        mk({ type: 'RECORD_READ', prompt: { text: 'Đọc to đoạn văn sau rồi ghi âm.' }, payload: { text: 'Mẹ em đi chợ.', maxSeconds: 30 } }),
+        mk({ type: 'RECORD_READ', prompt: { text: 'Đọc to đoạn văn sau rồi ghi âm.' }, payload: { text: 'Bố em đi làm.', maxSeconds: 30 } }),
+        mk({ type: 'RECORD_READ', prompt: { text: 'Đọc to đoạn văn sau rồi ghi âm.' }, payload: { text: 'Mẹ em đi chợ', maxSeconds: 60 } }),
+      ],
+    };
+    for (const [type, [a, other, same]] of Object.entries(sets)) {
+      const ids = [a, other, same].map((x, i) => ({ ...x, id: `${type}-${i}` }) as Item);
+      expect([type, ...markDuplicates(ids, [])]).toEqual([type, null, null, 'batch:0']);
+      expect([type, ...markDuplicates(ids.slice(1), [ids[0]!])]).toEqual([type, null, `bank:${type}-0`]);
+    }
+  });
+  it('khác dạng câu, khác ảnh thì không phải câu trùng; tệp không mang ảnh theo thì vẫn nhận ra', () => {
+    const a = { ...makeMcq('Hình bên có mấy hình tam giác?', ['3', '4', '5'], [1], D), id: 'h1' } as Item;
+    const withImage = (x: Item, id: string, image?: string): Item => ({ ...x, id, prompt: { ...x.prompt, ...(image ? { image } : {}) } }) as Item;
+    expect(markDuplicates([withImage(a, 'h2', 'https://x/2.png')], [withImage(a, 'h1', 'https://x/1.png')])).toEqual([null]);
+    expect(markDuplicates([withImage(a, 'h2', 'https://x/1.png')], [withImage(a, 'h1', 'https://x/1.png')])).toEqual(['bank:h1']);
+    expect(markDuplicates([withImage(a, 'h2')], [withImage(a, 'h1', 'https://x/1.png')])).toEqual(['bank:h1']);
+    expect(markDuplicates([{ ...makeShort('Hình bên có mấy hình tam giác?', ['4'], D), id: 's1' } as Item], [a])).toEqual([null]);
+  });
+  it('hai bài đọc khác nhau hỏi câu y hệt: không trùng; nhập lại đúng bài đọc đó: trùng', () => {
+    const q = (id: string): Item => ({ ...makeMcq('Bài thơ trên có mấy khổ thơ?', ['2', '3', '4'], [1], D), id }) as Item;
+    const A = 'Hạt gạo làng ta\nCó vị phù sa';
+    const B = 'Quê hương là chùm khế ngọt';
+    expect(markDuplicates([q('n1'), q('n2')], [], { drafts: [A, B] })).toEqual([null, null]);
+    expect(markDuplicates([q('n1'), q('n2')], [], { drafts: [A, A] })).toEqual([null, 'batch:0']);
+    const inBank = [{ body: 'Hạt gạo làng ta \n\nCó vị phù sa ', itemIds: ['b9'] }];
+    expect(markDuplicates([q('n1'), q('n2'), q('n3')], [q('b9')], { drafts: [A, B, null], bank: inBank })).toEqual(['bank:b9', null, null]);
+    // chưa tải xong danh sách bài đọc: so như câu thường
+    expect(markDuplicates([q('n1')], [q('b9')], { drafts: [B] })).toEqual(['bank:b9']);
   });
   it('markDuplicates: trùng ngân hàng và trùng trong cùng lô', () => {
     const a = makeMcq('Thủ đô của nước Việt Nam là gì?', ['Huế', 'Hà Nội'], [1], D);

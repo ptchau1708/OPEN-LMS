@@ -29,8 +29,9 @@ export interface NavItem {
   /** Từ khóa thêm cho ô tìm nhanh (không dấu). */
   keywords?: string;
   /** Khóa đếm việc cần làm (lib/todayWork). */
-  badge?: 'review' | 'parents' | 'attendance' | 'signups';
+  badge?: NavBadge;
 }
+export type NavBadge = 'review' | 'parents' | 'attendance' | 'signups' | 'done' | 'drop';
 
 /** Bảng màu mục — tươi, rõ trên nền xanh mực của thanh bên và trên nền trắng. */
 export const C = {
@@ -51,7 +52,7 @@ export const NAV_GROUPS: { id: NavGroupId; label: string; icon: IconName }[] = [
 /** Biểu tượng của nhóm; nhóm quản trị tự thêm dùng chung một hình. */
 export const groupIcon = (id: string): IconName => NAV_GROUPS.find((g) => g.id === id)?.icon ?? 'grid';
 /** Mục ghim sẵn ở đầu thanh bên; mỗi người đổi được (lưu trên máy). */
-export const DEFAULT_PINS = ['/giao-bai', '/cham-bai', '/diem-danh', '/phu-huynh', '/truc-tiep'];
+export const DEFAULT_PINS = ['/giao-bai', '/cham-bai', '/nop-bai', '/diem-danh', '/phu-huynh', '/truc-tiep'];
 export const MAX_PINS = 8;
 
 export const NAV: NavItem[] = [
@@ -65,11 +66,11 @@ export const NAV: NavItem[] = [
   { group: 'day', to: '/ung-dung-cua-toi', feature: 'ung-dung-rieng', label: 'Ứng dụng của tôi', desc: 'Thêm ứng dụng ngoài cho lớp', icon: 'puzzle', color: C.violet, teacher: true, keywords: 'them app rieng lti ung dung ngoai ket noi' },
   { group: 'day', to: '/thao-luan', feature: 'thao-luan', label: 'Thảo luận', desc: 'Hỏi đáp, nêu ý kiến cùng lớp', icon: 'chat', color: C.cyan, match: /^\/thao-luan/, keywords: 'thao luan tro chuyen y kien' },
   { group: 'day', to: '/ki-nang', label: 'Danh mục kĩ năng', desc: 'Yêu cầu cần đạt của từng môn', icon: 'list', color: C.violet, keywords: 'ky nang chuong trinh' },
-  { group: 'giao', to: '/giao-bai', label: 'Giao bài & kết quả', desc: 'Giao bài, xem ai xong, điểm, bảng điểm', icon: 'check', color: C.green, keywords: 'giao bai tap ve nha han nop bai da giao bao cao bai giao tien do ket qua thong ke bang diem xem lai' },
+  { group: 'giao', to: '/giao-bai', label: 'Giao bài & kết quả', desc: 'Giao bài, xem ai xong, điểm, bảng điểm', icon: 'check', color: C.green, badge: 'done', keywords: 'giao bai tap ve nha han nop bai da giao bao cao bai giao tien do ket qua thong ke bang diem xem lai' },
   { group: 'giao', to: '/cham-bai', label: 'Chấm bài', desc: 'Chấm bài viết, câu tự luận', icon: 'eye', color: C.amber, match: /^\/cham-bai/, badge: 'review', keywords: 'duyet bai cham ai' },
   { group: 'giao', to: '/de-kiem-tra', feature: 'de-kiem-tra', label: 'Đề kiểm tra', desc: 'Ma trận, ra đề, in, làm trên máy', icon: 'file', color: C.red, match: /^\/de-kiem-tra/, keywords: 'kiem tra ma tran ra de' },
   { group: 'giao', to: '/bai-viet', feature: 'bai-viet', label: 'Bài viết', desc: 'Giao đề viết, học sinh gửi bài', icon: 'pencil', color: C.orange, match: /^\/bai-viet/, keywords: 'tap lam van viet doan' },
-  { group: 'giao', to: '/nop-bai', feature: 'nop-bai', label: 'Hộp nộp bài', desc: 'Thu ảnh, PDF, ghi âm của học sinh', icon: 'inbox', color: C.cyan, match: /^\/nop-bai/, keywords: 'nop bai hop nop bai anh pdf mp3 am thanh ghi am google drive thu bai tim bai' },
+  { group: 'giao', to: '/nop-bai', feature: 'nop-bai', label: 'Hộp nộp bài', desc: 'Thu ảnh, PDF, ghi âm của học sinh', icon: 'inbox', color: C.cyan, match: /^\/nop-bai/, badge: 'drop', keywords: 'nop bai hop nop bai anh pdf mp3 am thanh ghi am google drive thu bai tim bai' },
   { group: 'giao', to: '/bai-nop', label: 'Bài nộp & lưu trữ', desc: 'Tải về, dọn bài làm cũ', icon: 'folder', color: C.slate, match: /^\/bai-nop/, keywords: 'tai bai lam ca lop xoa bai nop bang cham dung luong luu tru zip' },
   { group: 'giao', to: '/rubric', label: 'Tiêu chí chấm', desc: 'Thang điểm để chấm bài viết', icon: 'clip', color: C.slate, keywords: 'rubric thang diem' },
   { group: 'lop', to: '/lop', label: 'Lớp học', desc: 'Danh sách, tổ, sơ đồ chỗ ngồi', icon: 'team', color: C.sky, match: /^\/lop(?!\/[^/]+\/ban-do)/, keywords: 'to nhom si so so do lop cho ngoi ban ghe' },

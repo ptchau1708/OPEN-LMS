@@ -128,7 +128,7 @@ Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu t
 
 ![Google Drive chứa bài nộp](img/qt-07-google-drive.png)
 
-- Cài một lần theo `docs/NOP_BAI.md` (bật Google Drive API, SQL 46, hàm `nop-bai`), rồi bấm **Nối Google Drive** và chọn tài khoản làm kho.
+- Cài một lần, từng bước có hình: [Nối Google Drive](google-drive.md). Xong thì bấm **Nối Google Drive** và chọn tài khoản làm kho.
 - Bấm **Gửi thử một tệp** sau khi nối, và mỗi khi giáo viên báo học sinh không gửi được bài.
 - **Đừng xoá hay chuyển tệp bằng tay trong Drive**, app sẽ không mở được bài. Thẻ báo Google không còn cho dùng kho thì bấm **Nối lại Google Drive**, chọn đúng tài khoản cũ.
 
@@ -265,7 +265,7 @@ email này; GV đăng nhập bằng tên ngắn thì bắt buộc phải đăng 
 
 ![Đăng kí Email Google](img/qt-google-email.png)
 
-Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. Classroom: `docs/CAU_NOI_VNEDU_CLASSROOM.md`.
+Các bước chi tiết: [Nối Google Drive](google-drive.md); [Kết nối Google Tasks](google-tasks.md), phần B. Classroom: `docs/CAU_NOI_VNEDU_CLASSROOM.md`.
 
 ## 10. Sự cố thường gặp
 | Hiện tượng | Kiểm tra |
@@ -283,6 +283,7 @@ Các bước chi tiết: [Kết nối Google Tasks](google-tasks.md), phần B. 
 | Nút xoá học sinh ở trang Lớp học báo cần SQL 49 | Chạy `supabase/migrations/20261228000002_v2_xoa_hoc_sinh_khoi_lop.sql` trong SQL Editor (`docs/QUAN_LI_TAI_KHOAN.md`) |
 | Trang Sơ đồ lớp báo cần SQL 50 | Chạy `supabase/migrations/20261229000001_v2_so_do_lop.sql` trong SQL Editor (`docs/SO_DO_LOP.md`) |
 | Nút Rút lại ở trang Giao bài báo cần SQL 51 | Chạy `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
+| Nút Rút lại ở ôn thi, đề kiểm tra, bài viết báo cần SQL 54; không có số báo khi em làm xong, nộp vào hộp | Chạy **SQL 54** `supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql` rồi triển khai lại hàm `grade` (`docs/BAO_CAO_BAI_GIAO.md`) |
 | Cài đặt trường, Mẫu dùng chung báo cần SQL 52 | Chạy `supabase/migrations/20261230000001_v2_mo_them_cai_dat.sql` trong SQL Editor (`docs/QUAN_TRI.md`) |
 | Chọn *Chấm chính tả* mà kết quả vẫn chấm như cũ; Tổng quan không đếm gói câu hỏi, bài đọc; không xem được bài vẽ, ghi âm của em | Chạy **SQL 53** `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql` rồi `trien-khai-ham.bat` (`docs/CHINH_TA.md`, `docs/BAO_CAO_BAI_GIAO.md`) |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |

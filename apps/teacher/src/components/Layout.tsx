@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Profile } from '@openedu/contracts';
 import { Icon, useMediaQuery, type IconName } from '@openedu/ui';
@@ -10,6 +10,7 @@ import { useFocusGrade } from '../lib/focusGrade';
 import { dropAllDrafts } from '../lib/draft';
 import { cx } from '../lib/format';
 import { navFor, navOpen, pathOpen, type NavItem } from '../lib/nav';
+import { useSeeNews } from '../lib/news';
 import { SideNav } from './SideNav';
 import { navBadge, TodayWorkProvider, useTodayWork } from '../lib/todayWork';
 
@@ -62,9 +63,17 @@ function Shell({ user }: { user: Profile }) {
     const r = el.getBoundingClientRect();
     setTip({ text: el.dataset.tip!, top: r.top + r.height / 2, left: r.right + 10 });
   };
+  // Thanh đang thu gọn: bấm vào chỗ trống bất kì trên dải cũng mở rộng. Lúc có bảng đang mở thì lần bấm đó chỉ để đóng bảng.
+  const canWiden = rail && !editor;
+  const idle = useRef(true);
+  const widen = (e: MouseEvent<HTMLElement>) => {
+    setTip(null);
+    if (canWiden && idle.current && !(e.target as HTMLElement).closest('button, a, .tc-fly, .tc-bell__panel, .tc-user__menu')) toggleSide();
+  };
   const signups = useSignupCount(user.role === 'admin');
   const badgeOf = (n: NavItem) => (n.badge === 'signups' ? signups : navBadge(work, n.badge));
   const notes = useNotifications();
+  useSeeNews();
   const focus = useFocusGrade().grade;
   const legacy = legacyAppUrl();
   usePushSync('gv');
@@ -120,32 +129,35 @@ function Shell({ user }: { user: Profile }) {
   return (
     <div className={cx('tc-app theme-pro', rail && 'tc-app--rail', bottomBar && 'tc-app--bottombar')}>
       <aside
-        className={cx('tc-side', menu && 'is-open')}
+        className={cx('tc-side', menu && 'is-open', canWiden && 'can-widen')}
         data-testid="side"
         onMouseOver={showTip}
         onMouseLeave={() => setTip(null)}
         onFocus={(e) => { if ((e.target as HTMLElement).matches?.(':focus-visible')) showTip(e); }}
         onBlur={() => setTip(null)}
-        onClick={() => setTip(null)}
+        onPointerDown={(e) => { idle.current = !e.currentTarget.querySelector('[aria-expanded="true"]'); }}
+        onClick={widen}
       >
         <div className="tc-side__top">
+          {editor || phone ? null : (
+            <button type="button" className="tc-side__toggle" onClick={toggleSide} data-testid="side-toggle"
+              aria-label={mini ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} data-tip={'Mở rộng (Ctrl+\\)'} title={mini ? undefined : 'Thu gọn thanh bên (Ctrl+\\)'}>
+              <Icon name="menu" size={22} />
+            </button>
+          )}
           <Brand />
+        </div>
+        <div className="tc-side__find">
+          <button type="button" className="tc-search" onClick={() => { setMenu(false); setCmdk(true); }} data-testid="cmdk-open" aria-label={rail ? 'Tìm nhanh' : undefined} data-tip={`Tìm nhanh (${isMac ? '⌘K' : 'Ctrl+K'})`}>
+            <Icon name="search" size={17} />
+            <span className="tc-search__text">Tìm nhanh…</span>
+            <kbd className="tc-search__kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
           <NotifyBell data={notes.data} id="bell-side" shown={!phone || menu} />
         </div>
-        <button type="button" className="tc-search" onClick={() => { setMenu(false); setCmdk(true); }} data-testid="cmdk-open" aria-label={rail ? 'Tìm nhanh' : undefined} data-tip={`Tìm nhanh (${isMac ? '⌘K' : 'Ctrl+K'})`}>
-          <Icon name="search" size={17} />
-          <span className="tc-search__text">Tìm nhanh…</span>
-          <kbd className="tc-search__kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
-        </button>
         <SideNav key={user.id} uid={user.id} admin={user.role === 'admin'} badgeOf={badgeOf} onGo={() => setMenu(false)} />
         <div className="tc-side__bottom">
           {userBox}
-          {editor || phone ? null : (
-            <button type="button" className="tc-side__toggle" onClick={toggleSide} aria-pressed={mini} data-testid="side-toggle"
-              aria-label={mini ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'} data-tip={'Mở rộng (Ctrl+\\)'} title={mini ? undefined : 'Thu gọn thanh bên (Ctrl+\\)'}>
-              <Icon name="side" size={20} />
-            </button>
-          )}
         </div>
       </aside>
       {tip && rail ? <div className="tc-sidetip" role="presentation" style={{ top: tip.top, left: tip.left }}>{tip.text}</div> : null}

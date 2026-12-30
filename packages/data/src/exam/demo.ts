@@ -31,6 +31,9 @@ import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
 import { loadScorer } from '../live/types';
 import { answerAnnotations } from '../mastery';
+import { demoNotify } from '../notify/demo';
+import { tellDone } from '../notify/tell';
+import { pulled } from '../withdraw';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { sanitizeIntegrity } from './integrity';
 import { generatePaper, slotCandidates } from './matrix';
@@ -252,6 +255,15 @@ export class DemoExamService implements ExamService {
     const { s } = await this.kv();
     writeJson(s, KX.exams, this.exams(s).filter((x) => x.id !== id));
     writeJson(s, KX.attempts, this.attempts(s).filter((a) => a.examId !== id));
+    demoNotify.forget('giao', id);
+  }
+  async withdrawExam(id: string, on: boolean): Promise<void> {
+    await this.staff();
+    const { s, now } = await this.kv();
+    const list = this.exams(s);
+    if (!list.some((x) => x.id === id)) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    writeJson(s, KX.exams, list.map((x) => (x.id === id ? pulled(x, on, now) : x)));
+    if (on) demoNotify.forget('giao', id);
   }
   async getReport(examId: string): Promise<ExamReport> {
     await this.staff();
@@ -290,7 +302,7 @@ export class DemoExamService implements ExamService {
     const classId = me?.id === studentId ? me.classId : undefined;
     const out: ExamStudentCard[] = [];
     for (const e of this.exams(s)) {
-      if (e.status !== 'published' || (classId && e.classId !== classId) || !examAppliesTo(e, studentId)) continue;
+      if (e.status !== 'published' || e.withdrawnAt || (classId && e.classId !== classId) || !examAppliesTo(e, studentId)) continue;
       await this.finalizeOverdue(s, e, now);
       const card = studentCard(e, this.attempts(s), studentId, now);
       // Đề đã đóng quá 3 ngày và chưa làm → không hiện nữa.
@@ -304,7 +316,7 @@ export class DemoExamService implements ExamService {
     const me = await this.me();
     const { s, now } = await this.kv();
     const exam = this.exams(s).find((e) => e.id === examId && e.status === 'published');
-    if (!exam || !examAppliesTo(exam, me.id) || (me.classId && exam.classId !== me.classId)) throw friendly('Không tìm thấy bài kiểm tra này.');
+    if (!exam || exam.withdrawnAt || !examAppliesTo(exam, me.id) || (me.classId && exam.classId !== me.classId)) throw friendly('Không tìm thấy bài kiểm tra này.');
     await this.finalizeOverdue(s, exam, now);
     const mine = this.attempts(s).filter((a) => a.examId === examId && a.studentId === me.id);
     let a = latestAttempts(mine).get(me.id);
@@ -417,6 +429,8 @@ export class DemoExamService implements ExamService {
         result: { correct: r.correct, score: r.score, durationMs: a.answers[r.itemId]?.ms, ...answerAnnotations(it, a.answers[r.itemId]?.response, r.correct) },
       });
     }
+    const who = (await this.ds.listStudents(exam.classId)).find((p) => p.id === a.studentId);
+    if (who) tellDone({ kind: 'exam', id: exam.id, title: exam.title, link: `/de-kiem-tra/${exam.id}/ket-qua`, key: done.id, cls: (await this.ds.listClasses()).find((c) => c.id === exam.classId), by: exam.createdBy, student: who });
     return done;
   }
 
@@ -440,7 +454,7 @@ export class DemoExamService implements ExamService {
     const me = await this.me();
     const { s, now } = await this.kv();
     const exam = this.exams(s).find((e) => e.id === examId);
-    if (!exam) return null;
+    if (!exam || exam.withdrawnAt) return null;
     await this.finalizeOverdue(s, exam, now);
     const a = latestAttempts(this.attempts(s).filter((x) => x.examId === examId && x.studentId === me.id)).get(me.id);
     return a && a.status === 'submitted' ? this.resultFor(exam, a) : null;
@@ -457,7 +471,7 @@ export class DemoExamService implements ExamService {
       if (!canSee(e)) continue;
       await this.finalizeOverdue(s, e, now);
       const at = this.attempts(s).filter((a) => a.examId === e.id && a.studentId === studentId).sort((a, b) => b.attemptNo - a.attemptNo)[0];
-      if (!at && !(e.status === 'published' && mineClasses.has(e.classId) && examAppliesTo(e, studentId))) continue;
+      if (!at && !(e.status === 'published' && !e.withdrawnAt && mineClasses.has(e.classId) && examAppliesTo(e, studentId))) continue;
       out.push({
         examId: e.id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}),
         status: !at ? 'chua-lam' : at.status === 'submitted' ? 'da-nop' : 'dang-lam',
@@ -473,6 +487,8 @@ export class DemoExamService implements ExamService {
 
   async examScores(studentId: string): Promise<ExamScoreEntry[]> {
     const { s } = await this.kv();
+    const role = (await this.ds.getCurrentUser())?.role;
+    const staff = role === 'teacher' || role === 'admin';
     const exams = new Map(this.exams(s).map((e) => [e.id, e]));
     const out: ExamScoreEntry[] = [];
     const byExam = new Map<string, ExamAttempt>();
@@ -483,7 +499,7 @@ export class DemoExamService implements ExamService {
     }
     for (const [id, a] of byExam) {
       const e = exams.get(id);
-      if (!e || !(e.resultsPolicy === 'immediate' || e.releasedAt)) continue;
+      if (!e || !(e.resultsPolicy === 'immediate' || e.releasedAt) || (e.withdrawnAt && !staff)) continue;
       out.push({ examId: id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}), score10: a.score10 as number, at: a.submittedAt ?? a.startedAt });
     }
     return out.sort((x, y) => y.at.localeCompare(x.at));

@@ -122,13 +122,15 @@ chỉ làm thêm các bước 2, 3 (thêm phạm vi Tasks) và 5.
 
 1. Vào https://console.cloud.google.com → chọn (hoặc tạo) dự án, ví dụ “OPEN-EDU”.
 2. **APIs & Services → Library** → tìm **Google Tasks API** → **Enable**.
-3. **OAuth consent screen** (Google Auth Platform):
+3. **OAuth consent screen** (Google Auth Platform). Trường đã nối Google Drive kiểu *Personal* thì mã đó chỉ dùng được với **một** tài khoản đã tạo ra nó;
+   muốn nhiều GV cùng nối Google Tasks thì phải chọn External hoặc Internal:
    - Trường dùng **Google Workspace** và GV dùng email trường: chọn User type **Internal**. Google không cần duyệt,
      không giới hạn số người.
    - GV dùng **Gmail cá nhân**: phải chọn **External**.
      - Khi app ở trạng thái **Testing**, chỉ những email được thêm vào *Test users* mới đăng nhập được (tối đa 100).
      - Google cũng tự thu hồi quyền **sau 7 ngày**, nên GV phải kết nối lại mỗi tuần.
-     - Muốn dùng lâu dài: bấm **Publish app** và làm thủ tục Google xác minh ứng dụng. Trong lúc chưa xác minh, GV sẽ
+     - Muốn dùng lâu dài: bấm **Publish app** và làm thủ tục Google xác minh ứng dụng. Nút này chỉ bấm được khi mục *Branding* đã có trang giới thiệu,
+       trang chính sách riêng tư và tên miền ([Cách 2](google-drive.md#cách-2-external)). Trong lúc chưa xác minh, GV sẽ
        thấy màn hình *“Google chưa xác minh ứng dụng này”*.
    - **Scopes** (phạm vi): `openid`, `.../auth/userinfo.email`, `https://www.googleapis.com/auth/tasks.readonly`.
 4. **Credentials → Create credentials → OAuth client ID → Web application**:

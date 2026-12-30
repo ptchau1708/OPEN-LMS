@@ -20,7 +20,9 @@ import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ItemPreview } from '../../components/items';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
-import { GivenActions, NoticeBar, type GivenNotice } from '../assign/GivenActions';
+import { GivenActions } from '../assign/GivenActions';
+import { useFresh } from '../../lib/news';
+import { NoticeBar, type GivenNotice } from '../assign/RutXoa';
 import { rowOf } from '../assign/given';
 import { headIcon } from '../assign/GivenList';
 import { HintExplain, qpackSettingsText } from './packs';
@@ -28,6 +30,7 @@ import { FluencySection, NotesSection, SupportButton } from './ReadingPractice';
 import { ReadingModeCard, readingStudents } from '../../components/ReadingMode';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { NoSkillNote } from '../../components/SkillTag';
+import { AnswerDesk } from '../../components/AnswerDesk';
 import { SpellCheck } from '../../components/SpellingPick';
 import '../onthi/onthi.css';
 import './qpack.css';
@@ -54,6 +57,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
   // ?hs=<id>: mở sẵn bài làm của một em (bấm ô trong Bảng điểm, hồ sơ em).
   const setView = (s: QPackReportRow | null) => setSp((p) => { const n = new URLSearchParams(p); if (s) n.set('hs', s.studentId); else n.delete('hs'); return n; }, { replace: true, state: here.state });
   const [notice, setNotice] = useState<GivenNotice | null>(null);
+  const fresh = useFresh('gv-lam-xong', id);
   const given = useAssignments({ classId }).data;
   const a = given?.find((x) => x.id === id);
   const roster = useStudents(a?.classId);
@@ -130,7 +134,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
                   const st = rowState(s, overdue);
                   return (
                     <tr key={s.studentId}>
-                      <td><b>{s.name}</b></td>
+                      <td><b>{s.name}</b>{fresh(s.lastAt) ? <em className="tc-fresh">mới</em> : null}</td>
                       <td>{s.attempts}{s.attemptsLeft !== null ? `/${s.attempts + s.attemptsLeft}` : ''}{s.extra ? <span className="tc-muted tc-small"> (+{s.extra})</span> : null}</td>
                       <td>{s.best !== undefined ? <b className={s.best >= 5 ? 'ot-ok' : 'ot-no'}>{fmtScore10(s.best)}</b> : <span className="tc-muted">—</span>}</td>
                       <td>{s.last !== undefined ? <>{fmtScore10(s.last)} <span className="tc-muted tc-small">{s.lastAt ? fmtDateTime(s.lastAt) : ''}</span></> : <span className="tc-muted">—</span>}</td>
@@ -364,7 +368,7 @@ function AttemptReview({ attemptId, assignmentId }: { attemptId: string; assignm
               {isOpen ? (it ? (
                 <>
                   <KidShell className="ot-review__kid" bigText={false}>
-                    <ActivityView item={withSpelling(it, x.spelling?.mode)} value={res.responses[it.id] ?? undefined} onChange={() => undefined} disabled reveal />
+                    <AnswerDesk><ActivityView item={withSpelling(it, x.spelling?.mode)} value={res.responses[it.id] ?? undefined} onChange={() => undefined} disabled reveal /></AnswerDesk>
                   </KidShell>
                   {x.points > 0 ? <GradePanel item={it} row={x} res={res} assignmentId={assignmentId} onDone={(next) => setOpen(next ?? x.itemId)} /> : null}
                   <div className="qp-review-he"><HintExplain item={it} /></div>
@@ -402,6 +406,7 @@ function GradePanel({ item, row, res, assignmentId, onDone }: {
           {!key?.criteria && !key?.sample ? <p className="tc-small tc-muted">Câu này chưa có đáp án mẫu / ý cần có — thầy/cô chấm theo nhận định của mình.</p> : null}
           {key?.criteria ? <p className="qp-grade__key qp-pre"><b>Ý cần có / cách cho điểm:</b> {key.criteria}</p> : null}
           {!res.responses[item.id] ? <p className="tc-small tc-muted">Em chưa viết câu trả lời.</p>
+            : !(res.responses[item.id] as { text?: string }).text?.trim() ? <p className="tc-small tc-muted">Em gửi bài bằng ảnh: bấm vào ảnh để xem cỡ lớn.</p>
             : item.subject === 'tieng-viet' || key?.spelling ? <SpellCheck text={(res.responses[item.id] as { text?: string }).text ?? ''} sample={key?.sample} onAdd={(t) => setComment((c) => [c.trim(), t].filter(Boolean).join(' '))} /> : null}
         </>
       ) : (

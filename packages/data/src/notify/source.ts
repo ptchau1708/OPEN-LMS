@@ -35,7 +35,7 @@ class SupabaseNotify implements NotifySource {
   }
   async list(limit = 50, before?: number) {
     const r = await this.rpc<NotifyList>('notify_list', { p_limit: limit, p_before: before ?? null }, 'Chưa tải được thông báo.');
-    return { unread: r.unread ?? 0, items: r.items ?? [] };
+    return { unread: r.unread ?? 0, items: r.items ?? [], ...(r.news ? { news: r.news } : {}) };
   }
   async read(ids?: number[]) { return this.rpc<number>('notify_read', { p_ids: ids ?? null }, 'Chưa đánh dấu được.'); }
   async prefs() { return this.rpc<NotifyPrefs>('notify_prefs_get', {}, 'Chưa tải được cài đặt thông báo.'); }
@@ -80,8 +80,9 @@ class DemoNotify implements NotifySource {
     return u;
   }
   async list(limit = 50) {
-    const all = demoNotify.list(await this.me());
-    return { unread: all.filter((x) => !x.readAt).length, items: all.slice(0, limit) };
+    const me = await this.me();
+    const all = demoNotify.list(me);
+    return { unread: all.filter((x) => !x.readAt).length, items: all.slice(0, limit), news: me.role === 'teacher' || me.role === 'admin' ? demoNotify.news(me) : [] };
   }
   async read(ids?: number[]) { return demoNotify.read((await this.me()).id, ids); }
   async prefs() { return demoNotify.prefs((await this.me()).id); }

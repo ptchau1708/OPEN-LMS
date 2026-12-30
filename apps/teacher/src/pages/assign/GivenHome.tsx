@@ -45,7 +45,7 @@ export default function GivenHome({ user }: { user: Profile }) {
       {!cls ? <Empty icon="team" title="Thầy/cô chưa có lớp nào">Quản trị tạo lớp và phân công chủ nhiệm ở mục Quản lí lớp.</Empty>
         : given.isLoading ? <Loading />
           : board ? <ScoreTable key={classId} rows={given.rows} cls={cls} students={students.data} sp={sp} put={put} />
-            : <GivenList key={classId} rows={given.rows} all={given.assignments} me={user} students={students.data} sp={sp} put={put} />}
+            : <GivenList key={classId} classes={list} rows={given.rows} all={given.assignments} me={user} students={students.data} sp={sp} put={put} />}
     </div>
   );
 }

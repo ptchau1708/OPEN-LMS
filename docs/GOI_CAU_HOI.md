@@ -94,6 +94,11 @@ Thang 10: mỗi câu có chấm được `10 / số câu chấm được` điể
 Câu không chấm (vẽ, ghi âm, bình chọn) không tính điểm; làm rồi coi như đúng. Câu chưa làm xong là bỏ trống. Làm tròn 1 chữ số.
 Câu **"Trả lời viết"** (`OPEN_RESPONSE`, thầy/cô chấm) có tính điểm: nộp xong là *chờ chấm* (`pending` trong kết quả từng câu,
 không tính đúng / sai), thầy/cô chấm 0 · ¼ · ½ · ¾ · trọn điểm.
+- **Gửi ảnh**: tối đa 3 ảnh mỗi câu, máy em thu nhỏ còn cạnh dài 1400 px (khoảng 100–200 KB), nằm ở kho `doc-to` thư mục `hs/<em>/`. Câu chỉ có ảnh vẫn là đã làm, chờ chấm.
+  `response` = `{ text, photos?: string[], voice?: true }`. Ảnh em chọn rồi bỏ, hoặc bài đã xoá hẳn: dọn ở *Quản trị → Lưu trữ* (SQL 54).
+- **Nói để viết**: bộ nghe của trình duyệt (Chrome, Edge, Safari), app không giữ tiếng nói. `packages/ui/src/dictation.tsx` + `joinSpoken` (đọc “dấu chấm” thành dấu, viết hoa đầu câu).
+  Có dùng thì `voice: true`, thầy/cô thấy *Có đoạn nói thay gõ*. Tắt cho em, cho lớp: *Phân quyền → Nói thay gõ*.
+- Cùng hai cách này ở câu viết trong bài giảng; phần tự luận của đề kiểm tra và bài viết gõ chữ có thêm nút nói. Hàm máy chủ `grade` phải triển khai lại để nhận câu chỉ có ảnh.
 Câu gõ chữ Tiếng Việt có thể chấm chính tả riêng: [CHINH_TA.md](CHINH_TA.md).
 Nộp xong, kết quả từng câu ghi vào `learning_events` để tính vào Tổng quan, Kiến thức, báo cáo trường (SQL 53, [BAO_CAO_BAI_GIAO.md](BAO_CAO_BAI_GIAO.md)).
 Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/functions/grade/qpack.ts` (server) — sửa thì sửa cả hai.

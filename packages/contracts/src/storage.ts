@@ -34,13 +34,15 @@ export interface StorageUsageReport {
   /** Tệp còn lại của bài / thảo luận đã xoá. */
   orphan: FileUsage;
   total: FileUsage & { submissionBytes: number; discussionBytes: number };
+  /** Ảnh bài viết tay, bài vẽ, bản ghi đọc của học sinh (đã tính trong `total`, `orphan`). */
+  pupil?: FileUsage;
   generatedAt: string;
   /** Demo: dung lượng là ước tính. */
   estimated?: boolean;
 }
 
 export interface OrphanFile {
-  bucket: 'submissions' | 'discussion';
+  bucket: 'submissions' | 'discussion' | 'doc-to';
   path: string;
   bytes: number;
 }

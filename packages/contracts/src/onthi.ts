@@ -267,12 +267,14 @@ export interface OnThiAssignment {
   createdBy?: string;
   createdByName?: string;
   createdAt?: string;
+  /** Lúc thầy/cô rút bài lại (SQL 54). */
+  withdrawnAt?: string;
   /** Tóm tắt (danh sách của thầy/cô): số em được giao, số em hoàn thành. */
   students?: number;
   completed?: number;
 }
 
-export type OnThiAssignmentInput = Omit<OnThiAssignment, 'id' | 'extra' | 'dueExt' | 'createdBy' | 'createdByName' | 'createdAt' | 'students' | 'completed'> & { id?: string };
+export type OnThiAssignmentInput = Omit<OnThiAssignment, 'id' | 'extra' | 'dueExt' | 'createdBy' | 'createdByName' | 'createdAt' | 'withdrawnAt' | 'students' | 'completed'> & { id?: string };
 
 /** Một vòng trong bài được giao, nhìn từ phía một em. */
 export interface OnThiRoundState {
@@ -354,6 +356,8 @@ export interface OnThiService {
   listAssignments(filter?: { style?: OnThiStyle; grade?: Grade }): Promise<OnThiAssignment[]>;
   saveAssignment(input: OnThiAssignmentInput): Promise<OnThiAssignment>;
   deleteAssignment(id: string): Promise<void>;
+  /** Rút lại (on) / hiện lại bài đã giao, cho mọi lớp trong bài giao (SQL 54). */
+  withdrawAssignment(id: string, on: boolean): Promise<void>;
   assignmentReport(id: string): Promise<OnThiAssignReport>;
   /** Cho em làm thêm `add` lượt (mỗi vòng). */
   grantAttempts(assignmentId: string, studentId: string, add?: number): Promise<void>;

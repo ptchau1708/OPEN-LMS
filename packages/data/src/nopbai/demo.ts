@@ -3,6 +3,8 @@ import {
   dropBoxProblem, teachesClass,
   type ClassInfo, type DataSource, type DriveInfo, type DropBox, type DropBoxInput, type DropFile, type DropFind, type DropItem, type DropJob, type DropList, type DropSource, type MyDrops, type Profile,
 } from '@openedu/contracts';
+import { demoNotify } from '../notify/demo';
+import { tellDrop } from '../notify/tell';
 import { DEMO_CLASSES, DEMO_GUARDIANS, DEMO_USERS } from '../seed/users';
 import { createDefaultStorage, readJson, writeJson, type KVStorage } from '../storage';
 import { blobToDataUrl } from '../workImage';
@@ -96,9 +98,12 @@ export class DemoDropSource implements DropSource {
     const c = cls.find((x) => x.id === b.classId);
     const items = s.items.filter((i) => i.boxId === b.id && i.sentAt);
     const who = (l: SItem[]) => new Set(l.map((i) => i.studentId)).size;
+    const last = new Map<string, SItem>();
+    for (const i of [...items].sort((x, y) => y.sentAt!.localeCompare(x.sentAt!) || y.turn - x.turn)) if (!last.has(i.studentId)) last.set(i.studentId, i);
     return {
       ...b, className: c?.name ?? '', createdByName: this.name(b.createdBy), students: c?.studentIds.length ?? 0, sent: who(items), items: items.length,
       lastAt: items.map((i) => i.sentAt!).sort().at(-1) ?? null,
+      who: [...last.values()].map((i) => ({ id: i.studentId, name: this.name(i.studentId) ?? '', roundId: i.roundId, at: i.sentAt! })),
       rounds: s.rounds.filter((r) => r.boxId === b.id).sort((x, y) => y.no - x.no).map(({ boxId: _b, ...r }) => ({ ...r, sent: who(items.filter((i) => i.roundId === r.id)) })),
     };
   }
@@ -120,7 +125,7 @@ export class DemoDropSource implements DropSource {
     if (i.id) {
       const { s, box, cls, now, save } = await this.needBox(i.id);
       Object.assign(box, { title: i.title.trim(), note: i.note, subject: i.subject, tags, kinds: i.kinds, maxFiles: i.maxFiles, resend: i.resend, archived: i.archived });
-      if (i.archived) this.shut(s, box.id, now);
+      if (i.archived) { this.shut(s, box.id, now); demoNotify.forget('boxId', box.id); }
       save();
       return this.view(s, box, [cls]);
     }
@@ -137,7 +142,7 @@ export class DemoDropSource implements DropSource {
   }
   async open(id: string, o: Parameters<DropSource['open']>[1]): Promise<DropBox> {
     const { s, box, cls, now, save } = await this.needBox(id);
-    if (box.archived) throw new Error('Hộp này đã cất đi. Bấm Lấy lại trước khi mở.');
+    if (box.archived) throw new Error('Hộp này đã rút lại. Bấm Hiện lại cho HS trước khi mở.');
     const from = Math.max(now, o.opensAt ? Date.parse(o.opensAt) : now);
     if (o.closesAt && Date.parse(o.closesAt) <= from) throw new Error('Giờ đóng phải sau giờ mở.');
     this.shut(s, id, now);
@@ -167,6 +172,7 @@ export class DemoDropSource implements DropSource {
     s.boxes = s.boxes.filter((b) => b.id !== id);
     s.rounds = s.rounds.filter((r) => r.boxId !== id);
     save();
+    demoNotify.forget('boxId', id);
     return n;
   }
   async removeItems(ids: string[]): Promise<number> {
@@ -255,7 +261,12 @@ export class DemoDropSource implements DropSource {
         const item = s.items.find((i) => i.id === itemId && i.studentId === me.id);
         if (!item) throw new Error('Không tìm thấy lần nộp này. Em nộp lại từ đầu nhé.');
         const left = item.files.filter((f) => !big.has(f.id) && !storage.get(fileKey(f.id))).map((f) => f.id);
-        if (!left.length) { item.sentAt ??= new Date(now).toISOString(); save(); }
+        if (!left.length && !item.sentAt) {
+          item.sentAt = new Date(now).toISOString();
+          save();
+          const b = s.boxes.find((x) => x.id === item.boxId);
+          if (b) tellDrop({ cls: (await this.classes()).find((c) => c.id === b.classId), by: b.createdBy, student: me, box: b });
+        }
         return left;
       },
       directOk: () => true,

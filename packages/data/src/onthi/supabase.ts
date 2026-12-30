@@ -30,6 +30,7 @@ import { fetchStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
 import { fnError, SUBMIT_TEXT } from '../supabase/fnError';
+import { callWithdraw } from '../withdraw';
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => Number(v ?? 0) || 0;
@@ -81,7 +82,7 @@ export function fromAssignmentJson(r: Row): OnThiAssignment {
     extra: Object.fromEntries(Object.entries((r.extra ?? {}) as Row).map(([k, v]) => [k, num(v)])),
     ...(r.dueExt && typeof r.dueExt === 'object' && Object.keys(r.dueExt as Row).length ? { dueExt: Object.fromEntries(Object.entries(r.dueExt as Row).map(([k, v]) => [k, String(v)])) } : {}),
     ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),
-    ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}),
+    ...(r.createdAt ? { createdAt: String(r.createdAt) } : {}), ...(r.withdrawnAt ? { withdrawnAt: String(r.withdrawnAt) } : {}),
     ...(r.students !== undefined ? { students: num(r.students) } : {}), ...(r.completed !== undefined ? { completed: num(r.completed) } : {}),
   };
 }
@@ -164,6 +165,9 @@ export class SupabaseOnThiService implements OnThiService {
   }
   async deleteAssignment(id: string): Promise<void> {
     await this.rpc('onthi_assign_delete', { p_id: id }, 'Chưa xoá được bài giao.');
+  }
+  async withdrawAssignment(id: string, on: boolean): Promise<void> {
+    await callWithdraw(await this.db(), 'onthi', id, on);
   }
   async assignmentReport(id: string): Promise<OnThiAssignReport> {
     const j = await this.rpc<Row>('onthi_assign_report', { p_id: id }, 'Chưa tải được tiến độ.');

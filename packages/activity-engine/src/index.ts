@@ -13,6 +13,8 @@ function mod(t: ItemType) {
 }
 
 export { scoreItem, isComplete, SCORERS } from './scoring';
+export { AnswerToolsProvider, AnswerPhotos, type AnswerTools } from './shared/answerTools';
+export { photosOf } from './types/OPEN_RESPONSE/score';
 export { canSpell, spellIssues, withSpelling, type SpellIssue } from './shared/spelling';
 
 export function sampleItem<T extends ItemType>(type: T): ItemOf<T> {

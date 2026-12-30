@@ -9,13 +9,13 @@ export const STATUS: Record<StudentResult['status'], string> = { 'chua-lam': 'Ch
 export const roundLabel = (a: Assignment) => ((a.round ?? 1) > 1 ? `Lượt ${a.round}` : 'Lượt 1');
 
 /** Chip trạng thái từng em trên thẻ bài đã giao. */
-export function StudentChip({ s, profile }: { s: StudentResult; profile?: Profile }) {
+export function StudentChip({ s, profile, fresh }: { s: StudentResult; profile?: Profile; fresh?: boolean }) {
   const cls = s.status === 'hoan-thanh' ? (s.late ? 'tc-chip--warn' : 'tc-chip--ok') : s.overdue ? 'tc-chip--bad' : s.status === 'dang-lam' ? 'tc-chip--warn' : '';
   const label = s.status === 'hoan-thanh' ? `${s.percent === null ? 'Đã xong' : `${s.percent}%`}${s.late ? ' · muộn' : ''}` : s.status === 'dang-lam' ? (s.total ? `${s.answered}/${s.total} câu` : 'Đang làm') : s.overdue ? 'Quá hạn' : 'Chưa làm';
   return (
     <span className={cx('tc-chip tc-chip--student', cls)} title={`${s.name}: ${STATUS[s.status]}`}>
       {profile ? <Avatar mascot={profile.avatarMascot} color={profile.avatarColor} size={20} /> : null}
-      {s.name} · {label}
+      {s.name} · {label}{fresh ? <em className="tc-fresh">mới</em> : null}
     </span>
   );
 }

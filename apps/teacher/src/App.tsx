@@ -152,7 +152,7 @@ export function App() {
         <Route path="de-kiem-tra/ra-de" element={<Suspense fallback={<Loading />}><ExamBuilder user={user} /></Suspense>} />
         <Route path="de-kiem-tra/:examId/sua" element={<Suspense fallback={<Loading />}><ExamBuilder user={user} /></Suspense>} />
         <Route path="de-kiem-tra/:examId/in" element={<Suspense fallback={<Loading />}><ExamPrint /></Suspense>} />
-        <Route path="de-kiem-tra/:examId/ket-qua" element={<Suspense fallback={<Loading />}><ExamResults /></Suspense>} />
+        <Route path="de-kiem-tra/:examId/ket-qua" element={<Suspense fallback={<Loading />}><ExamResults user={user} /></Suspense>} />
         <Route path="bao-cao" element={<Suspense fallback={<Loading />}><Reports user={user} /></Suspense>} />
         <Route path="bao-cao/ban-do-khoi" element={<Suspense fallback={<Loading />}><GradeMap user={user} /></Suspense>} />
         <Route path="phan-quyen" element={<Suspense fallback={<Loading />}><PhanQuyen user={user} /></Suspense>} />

@@ -35,6 +35,8 @@ export { TimerRing } from './components/TimerRing';
 export type { TimerRingProps } from './components/TimerRing';
 export { QrCode } from './components/QrCode';
 export type { QrCodeProps } from './components/QrCode';
+export { useDictation } from './dictation';
+export type { DictationOptions } from './dictation';
 export { useLongPress, useMediaQuery, usePrefersReducedMotion } from './hooks';
 export { UiGallery } from './gallery/UiGallery';
 // Phase 6 — trang phục linh vật, huy hiệu, cây Vườn lớp (CSS riêng: import '@openedu/ui/rewards.css' trong trang dùng tới).

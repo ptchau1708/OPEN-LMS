@@ -6,9 +6,11 @@
  * "đầu dò" (component ẩn) tải dữ liệu rồi tự đếm.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ClassInfo, Profile, SubmissionStatus } from '@openedu/contracts';
-import { useAssignments, useAttendance, useMyAccess, useParentQueue, useParentThreads, useSubmissions, useTodayCounts } from '@openedu/data';
+import type { ClassInfo, NewsItem, Profile, SubmissionStatus } from '@openedu/contracts';
+import { useAssignments, useAttendance, useMyAccess, useNews, useParentQueue, useParentThreads, useSubmissions, useTodayCounts } from '@openedu/data';
 import { useClasses } from './focusGrade';
+import type { NavBadge } from './nav';
+import { sumNews } from './news';
 
 export interface ClassWork {
   classId: string;
@@ -21,6 +23,9 @@ export interface ClassWork {
   attendanceTodo: boolean;
   /** Bài giao hết hạn trong 48 giờ tới. */
   dueSoon: number;
+  /** Bài mới trong hộp nộp bài, bài giao em vừa làm xong: thầy/cô chưa xem. */
+  drop: number;
+  done: number;
   loading: boolean;
   /** Không tải được bài nộp / điểm danh → số đang hiện chưa đủ. */
   failed: boolean;
@@ -28,14 +33,16 @@ export interface ClassWork {
 
 export interface TodayWork {
   classes: ClassWork[];
-  total: { review: number; parentUnread: number; parentQueue: number; attendanceTodo: number; dueSoon: number };
+  total: { review: number; parentUnread: number; parentQueue: number; attendanceTodo: number; dueSoon: number; drop: number; done: number };
+  /** Bài mới chưa xem, gộp theo từng hộp, từng bài. */
+  news: { drop: NewsItem[]; done: NewsItem[] };
   loading: boolean;
   failed: boolean;
   retry: () => void;
 }
 
 const REVIEW: SubmissionStatus[] = ['needs-review', 'graded', 'submitted', 'error'];
-const EMPTY: TodayWork = { classes: [], total: { review: 0, parentUnread: 0, parentQueue: 0, attendanceTodo: 0, dueSoon: 0 }, loading: false, failed: false, retry: () => undefined };
+const EMPTY: TodayWork = { classes: [], total: { review: 0, parentUnread: 0, parentQueue: 0, attendanceTodo: 0, dueSoon: 0, drop: 0, done: 0 }, news: { drop: [], done: [] }, loading: false, failed: false, retry: () => undefined };
 const Ctx = createContext<TodayWork>(EMPTY);
 
 export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -58,6 +65,8 @@ function Probe({ cls, report, retryKey }: { cls: ClassInfo; report: (w: ClassWor
       parentQueue: queue.data?.length ?? 0,
       attendanceTodo: isSchoolDay() && !att.isLoading && !att.isError && !(att.data ?? []).some((r) => r.date === day),
       dueSoon: (asg.data ?? []).filter((a) => !a.withdrawnAt && a.dueAt && new Date(a.dueAt).getTime() > now && new Date(a.dueAt).getTime() - now < 48 * 3_600_000).length,
+      drop: 0,
+      done: 0,
       loading: subs.isLoading || att.isLoading,
       failed: (subs.isError && !subs.data) || (att.isError && !att.data),
     };
@@ -81,6 +90,8 @@ export function TodayWorkProvider({ user, children }: { user: Profile; children:
   const { can } = useMyAccess();
   const parents = can('phu-huynh');
   const roll = can('diem-danh');
+  const news = useNews();
+  const box = can('nop-bai');
   const { data: classData, isLoading: classLoading, isError: classError, refetch: refetchClasses } = classes;
   const { data: countData, isLoading: countLoading, isError: countError, refetch: refetchCounts } = counts;
   const [retryKey, setRetryKey] = useState(0);
@@ -93,26 +104,30 @@ export function TodayWorkProvider({ user, children }: { user: Profile; children:
     });
   }, []);
   const value = useMemo<TodayWork>(() => {
+    const drop = box ? news.filter((x) => x.kind === 'gv-hop-nop') : [];
+    const done = news.filter((x) => x.kind === 'gv-lam-xong');
     const counted = new Map((countData ?? []).map((x) => [x.classId, x]));
     const rows = list.map((c): ClassWork | undefined => {
       if (probing) return byId[c.id];
       const x = counted.get(c.id);
-      return x && { classId: c.id, className: c.name, review: x.review, parentUnread: x.parentUnread, parentQueue: x.parentQueue, attendanceTodo: isSchoolDay() && !x.attendanceDone, dueSoon: x.dueSoon, loading: false, failed: false };
-    }).filter((x): x is ClassWork => !!x).map((x) => (parents && roll ? x : { ...x, ...(parents ? {} : { parentUnread: 0, parentQueue: 0 }), ...(roll ? {} : { attendanceTodo: false }) }));
+      return x && { classId: c.id, className: c.name, review: x.review, parentUnread: x.parentUnread, parentQueue: x.parentQueue, attendanceTodo: isSchoolDay() && !x.attendanceDone, dueSoon: x.dueSoon, drop: 0, done: 0, loading: false, failed: false };
+    }).filter((x): x is ClassWork => !!x).map((x) => (parents && roll ? x : { ...x, ...(parents ? {} : { parentUnread: 0, parentQueue: 0 }), ...(roll ? {} : { attendanceTodo: false }) }))
+      .map((x) => ({ ...x, drop: sumNews(drop.filter((k) => k.classId === x.classId)), done: sumNews(done.filter((k) => k.classId === x.classId)) }));
     const total = rows.reduce((t, r) => ({
       review: t.review + r.review,
       parentUnread: t.parentUnread + r.parentUnread,
       parentQueue: t.parentQueue + r.parentQueue,
       attendanceTodo: t.attendanceTodo + (r.attendanceTodo ? 1 : 0),
       dueSoon: t.dueSoon + r.dueSoon,
-    }), { ...EMPTY.total });
+      drop: t.drop, done: t.done,
+    }), { ...EMPTY.total, drop: sumNews(drop), done: sumNews(done) });
     return {
-      classes: rows, total,
+      classes: rows, total, news: { drop, done },
       loading: classLoading || countLoading || (probing && (rows.length < list.length || rows.some((r) => r.loading))),
       failed: (classError && !classData) || (countError && !countData) || rows.some((r) => r.failed),
       retry: () => { if (classError) void refetchClasses(); if (probing) setRetryKey((n) => n + 1); else void refetchCounts(); },
     };
-  }, [list, byId, probing, parents, roll, classData, classLoading, classError, refetchClasses, countData, countLoading, countError, refetchCounts]);
+  }, [list, byId, probing, parents, roll, news, box, classData, classLoading, classError, refetchClasses, countData, countLoading, countError, refetchCounts]);
   return (
     <Ctx.Provider value={value}>
       {probing ? list.map((c) => <Probe key={c.id} cls={c} report={report} retryKey={retryKey} />) : null}
@@ -126,9 +141,11 @@ export function useTodayWork(): TodayWork {
 }
 
 /** Số hiện cạnh mục trên thanh bên. */
-export function navBadge(w: TodayWork, key?: 'review' | 'parents' | 'attendance' | 'signups'): number {
+export function navBadge(w: TodayWork, key?: NavBadge): number {
   if (key === 'review') return w.total.review;
   if (key === 'parents') return w.total.parentUnread + w.total.parentQueue;
   if (key === 'attendance') return w.total.attendanceTodo;
+  if (key === 'drop') return w.total.drop;
+  if (key === 'done') return w.total.done;
   return 0;
 }

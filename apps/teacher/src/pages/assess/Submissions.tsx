@@ -6,11 +6,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { fmtBytes, isNoScore, TT27_LEVEL_LABEL, type Profile, type Rubric, type SubmissionDetail, type WorkTask } from '@openedu/contracts';
-import { fmtScore, useClearSubmissionFiles, useRemoveSubmissions, useRubrics, useSubmissionFileInfo, useSubmissions, useWorkTasks } from '@openedu/data';
+import { fmtScore, isLegacyTaskId, useClearSubmissionFiles, useRemoveSubmissions, useRubrics, useSubmissionFileInfo, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
 import { ClassPicker, LevelBadge, StatusChip, useClassPick, useRoster } from '../../lib/assess';
 import { cx, fmtDateTime, relTime } from '../../lib/format';
 import { downloadBytes, errText, loadImportLib, todayStamp } from '../itembank/lib';
+import { NoticeBar, useRutXoa, type GivenNotice } from '../assign/RutXoa';
 import { GradeSheetUpload } from './GradeSheetUpload';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -43,6 +44,11 @@ export default function Submissions({ user }: { user: Profile }) {
   const taskId = sp.get('bai') ?? tasks.data?.[0]?.id ?? '';
   const studentId = sp.get('hs') ?? roster[0]?.id ?? '';
   const task = tasks.data?.find((t) => t.id === taskId);
+  const [notice, setNotice] = useState<GivenNotice | null>(null);
+  const { buttons, ask: askRemove } = useRutXoa({
+    t: { kind: 'work', id: taskId, title: task?.title ?? '', ...(task?.withdrawnAt ? { withdrawnAt: task.withdrawnAt } : {}) },
+    me: user, onNotice: setNotice, onDeleted: () => setParam('bai', ''), ...(isLegacyTaskId(taskId) ? { only: 'xoa' as const } : {}),
+  });
   const rubricOf = (t?: WorkTask): Rubric | undefined => rubrics.data?.find((r) => r.id === t?.rubricId);
   const rubric = rubricOf(task);
 
@@ -171,9 +177,14 @@ export default function Submissions({ user }: { user: Profile }) {
           <Btn kind="primary" icon="download" disabled={!!busy || !rows.length} onClick={() => void download(rows, true)} data-testid="subs-zip-all">Tải bài làm cả lớp (.zip + bảng chấm)</Btn>
           <Btn icon="download" disabled={!!busy} onClick={() => void downloadSheet()} data-testid="subs-sheet">Chỉ tải bảng chấm (Excel)</Btn>
           <Btn icon="pencil" disabled={!!busy} onClick={() => setUpload(true)} data-testid="subs-upload">Tải lên bảng chấm</Btn>
+          <span className="tc-ebar__spacer" />
+          {buttons}
           <span className="tc-small tc-muted">Chấm tay trên bảng chấm (mức T/H/C{isNoScore(rubric) ? '' : ', điểm'}, nhận xét) rồi tải lên: máy lưu &amp; duyệt cho nhiều em một lần.</span>
         </div>
       ) : null}
+      {by === 'bai' && task ? askRemove : null}
+      <NoticeBar notice={notice} onNotice={setNotice} />
+      {by === 'bai' && task?.withdrawnAt && !notice ? <div className="tc-alert tc-alert--warn" role="status" data-testid="withdrawn-note">Bài đã rút lại lúc {fmtDateTime(task.withdrawnAt)}: học sinh không thấy đề bài, bài đã nộp vẫn giữ.</div> : null}
       {busy ? <div className="tc-alert tc-alert--info" role="status">{busy}</div> : null}
       {toast ? <div className={cx('tc-alert', toast.error ? 'tc-alert--error' : 'tc-alert--ok')} role="status" data-testid="subs-toast"><span>{toast.text}</span><Btn size="sm" kind="ghost" icon="close" aria-label="Đóng thông báo" onClick={() => setToast(null)} /></div> : null}
       <ErrorNote error={cq.error ?? subs.error ?? tasks.error ?? info.error} onRetry={() => { void subs.refetch(); void info.refetch(); }} />

@@ -95,3 +95,35 @@ test('học sinh: bài đã rút không còn ở trang chủ, mở bằng link c
   await expect(page.getByText('Thầy/cô đã rút bài này lại.')).toBeVisible();
   w.expectClean();
 });
+
+/** Ôn thi, đề kiểm tra, bài viết, hộp nộp bài: cùng hai nút Rút lại, Xoá (SQL 54). */
+for (const [ten, gv, bai, xoa] of [
+  ['ôn thi', 'thayquang', 'Ôn thi Trạng Nguyên – Tuần 1', 'Bài làm của các em vẫn giữ'],
+  ['đề kiểm tra', 'cothu', 'Kiểm tra cuối học kì I – Toán 4', 'bài làm và điểm của các em cũng mất theo'],
+  ['bài viết', 'cothu', 'Viết đoạn văn tả con vật em yêu thích', 'mọi bài các em đã nộp'],
+  ['hộp nộp bài', 'cothu', 'Vẽ tranh ngôi nhà của em', 'bài đã nộp'],
+] as const) test(`${ten}: rút lại, hiện lại, xoá ngay ở Bài đã giao`, async ({ page }) => {
+  const w = watchErrors(page);
+  await teacherLogin(page, gv);
+  await spaGo(page, '/giao-bai');
+  const row = rows(page).filter({ hasText: bai });
+  await expect(row).toHaveCount(1);
+  await row.getByTestId('given-more').click();
+  await row.getByTestId('assign-withdraw').click();
+  await expect(page.getByTestId('assign-pulled')).toContainText(`“${bai}”`);
+  await expect(row).toHaveCount(0);
+  await page.getByTestId('given-tab-rut').click();
+  await expect(row).toHaveCount(1);
+  await row.getByTestId('given-more').click();
+  await row.getByTestId('assign-show').click();
+  await expect(page.getByTestId('assign-pulled')).toContainText('Học sinh thấy lại');
+  await page.getByTestId('given-tab-tat-ca').click();
+  await row.getByTestId('given-more').click();
+  await row.getByTestId('assign-delete').click();
+  await expect(row).toContainText(xoa);
+  await expect(row).toContainText('bấm Rút lại');
+  await row.getByRole('button', { name: 'Xóa' }).click();
+  await expect(page.getByTestId('assign-ok')).toContainText(`“${bai}”`);
+  await expect(row).toHaveCount(0);
+  w.expectClean();
+});

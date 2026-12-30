@@ -92,6 +92,9 @@ import { contentOrigin, relayHttpUrl, relayWsUrl } from '../env';
 import { createInitialLiveState, randomPin } from '../live/reducer';
 import { RelayLiveChannel, registerRoomOnRelay } from '../live/RelayLiveChannel';
 import { loadScorer, type ScoreFn } from '../live/types';
+import { orderedItemIds } from '../assignReport';
+import { demoNotify } from '../notify/demo';
+import { tellDone } from '../notify/tell';
 import { computeWallet, dayKey, newlyUnlockable, normalizeReward } from '../rewards';
 import { createDefaultStorage, readJson, writeJson, type KVStorage } from '../storage';
 import { buildTodayTasks } from '../tasks';
@@ -111,6 +114,7 @@ import { matchesSearch } from '../text';
 import { classActivity } from '../classActivity';
 import { toLessonInfo } from '../lessonInfo';
 import { mergeProgress } from '../progress';
+import { pulled } from '../withdraw';
 
 export { mergeProgress };
 
@@ -670,15 +674,26 @@ export class DemoDataSource implements DataSource {
     const list = this.get<Assignment[]>(K.assignments, []);
     const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
-    const next = { ...list[i]! };
-    if (!on) delete next.withdrawnAt; else next.withdrawnAt ??= this.now().toISOString();
+    const next = pulled(list[i]!, on, this.now());
     list[i] = next;
     this.put(K.assignments, list);
+    if (on) demoNotify.forget('giao', id);
     return clone(next);
+  }
+
+  /** Em làm xong bài giảng, gói câu hỏi, gói HTML5 được giao: báo thầy/cô (bản thật: SQL 54). */
+  async tellAssignmentDone(a: Assignment, userId: string): Promise<void> {
+    const who = this.findUser(userId);
+    if (!who || a.withdrawnAt || a.targetType === 'practice') return;
+    tellDone({
+      kind: a.targetType, id: a.id, title: a.title, cls: this.get<ClassInfo[]>(K.classes, []).find((c) => c.id === a.classId), by: a.createdBy, student: who,
+      link: a.targetType === 'qpack' ? `/giao-bai/goi/${a.id}` : `/giao-bai/xem/${a.id}?lop=${a.classId}`,
+    });
   }
 
   async deleteAssignment(id: string): Promise<void> {
     await this.ready();
+    demoNotify.forget('giao', id);
     const list = this.get<Assignment[]>(K.assignments, []).filter((x) => x.id !== id).map((x) => (x.parentId === id ? (() => { const y = { ...x }; delete y.parentId; return y; })() : x));
     this.put(K.assignments, list);
   }
@@ -751,6 +766,16 @@ export class DemoDataSource implements DataSource {
     this.put(K.events, list);
     this.dataRev++;
     this.masteryCache.delete(e.userId);
+    if (e.assignmentId && ((e.verb === 'answered' && e.lessonId) || (e.verb === 'completed' && e.objectType === 'package'))) {
+      const a = this.get<Assignment[]>(K.assignments, []).find((x) => x.id === e.assignmentId);
+      if (a?.targetType === 'package' ? e.objectType === 'package' && e.objectId === a.targetId : a?.targetType === 'lesson' && this.lessonAnswered(a, e.userId, list)) await this.tellAssignmentDone(a!, e.userId);
+    }
+  }
+  /** Em đã trả lời đủ mọi câu của bài giảng trong lần giao này. */
+  private lessonAnswered(a: Assignment, userId: string, events: LearningEvent[]): boolean {
+    const ids = orderedItemIds(this.get<Record<string, Lesson>>(K.lessons, {})[a.targetId], []);
+    const done = new Set(events.filter((e) => e.assignmentId === a.id && e.userId === userId && e.verb === 'answered').map((e) => e.objectId));
+    return ids.length > 0 && ids.every((id) => done.has(id));
   }
 
   /** Ghi lại nhật ký của một lần làm gói / ôn thi (gọi lại thì thay các dòng cũ của lần làm đó). */
@@ -1241,17 +1266,22 @@ export class DemoDataSource implements DataSource {
     return t.studentIds.length ? t.studentIds.includes(studentId) : !!u && (u.classId === t.classId || this.get<ClassInfo[]>(K.classes, []).some((c) => c.id === t.classId && c.studentIds.includes(studentId)));
   }
 
+  /** Bài đã rút: chỉ thầy/cô còn thấy. */
+  private taskShown(t: WorkTask): boolean {
+    return !t.withdrawnAt || this.viewerIsStaff();
+  }
+
   async listWorkTasks(filter: WorkTaskFilter = {}): Promise<WorkTask[]> {
     await this.ready();
     const list = this.tasksList().filter(
-      (t) => (!filter.classId || t.classId === filter.classId) && (!filter.createdBy || t.createdBy === filter.createdBy) && (!filter.studentId || this.taskApplies(t, filter.studentId)),
+      (t) => (!filter.classId || t.classId === filter.classId) && (!filter.createdBy || t.createdBy === filter.createdBy) && (!filter.studentId || this.taskApplies(t, filter.studentId)) && this.taskShown(t),
     );
     return clone(list.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')));
   }
 
   async getWorkTask(id: string): Promise<WorkTask | null> {
     await this.ready();
-    return clone(this.tasksList().find((t) => t.id === id) ?? null);
+    return clone(this.tasksList().find((t) => t.id === id && this.taskShown(t)) ?? null);
   }
 
   async saveWorkTask(t: WorkTask): Promise<WorkTask> {
@@ -1283,10 +1313,20 @@ export class DemoDataSource implements DataSource {
     this.put(K.gradeReviews, rv);
   }
 
+  async withdrawWorkTask(id: string, on: boolean): Promise<void> {
+    await this.ready();
+    this.requireStaff();
+    const list = this.tasksList();
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    list[i] = pulled(list[i]!, on, this.now());
+    this.put(K.workTasks, list);
+  }
+
   async submitWork(input: SubmitWorkInput): Promise<SubmissionDetail> {
     await this.ready();
     const task = this.tasksList().find((t) => t.id === input.taskId);
-    if (!task) throw friendly('Không tìm thấy bài làm này.');
+    if (!task || !this.taskShown(task)) throw friendly('Không tìm thấy bài làm này.');
     this.requireUser(input.studentId);
     if (!this.taskApplies(task, input.studentId)) throw friendly('Bài này không giao cho em.');
     const by = input.submittedBy ?? 'student';

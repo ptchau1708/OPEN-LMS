@@ -29,7 +29,8 @@ export function stateText(box: Pick<DropBox, 'rounds'>, now: number): string {
   if (st === 'dong') return `đóng từ ${fmtDateTime(box.rounds[0].closesAt!)}`;
   return 'học sinh chưa thấy hộp này';
 }
-export function StateChip({ box, now }: { box: Pick<DropBox, 'rounds'>; now: number }) {
+export function StateChip({ box, now }: { box: Pick<DropBox, 'rounds' | 'archived'>; now: number }) {
+  if (box.archived) return <span className="tc-chip tc-chip--warn" data-testid="nb-state">Đã rút</span>;
   const st = dropState(box, now);
   return <span className={cx('tc-chip', st === 'mo' && 'tc-chip--ok', st === 'sap-mo' && 'tc-chip--warn')} data-testid="nb-state">{DROP_STATE_LABEL[st]}</span>;
 }

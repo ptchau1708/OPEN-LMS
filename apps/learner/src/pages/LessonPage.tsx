@@ -9,6 +9,7 @@ import {
 } from '@openedu/data';
 import { SelfPacedPlayer, setEmbedOrigins } from '@openedu/lesson-player';
 import { Button, Confetti, Icon, Mascot, StarCount, sfx } from '@openedu/ui';
+import { AnswerDesk } from '../components/AnswerDesk';
 import { ErrorState, LoadingScreen } from '../components/Common';
 import { useUi } from '../lib/store';
 import { useGiao } from '../lib/giao';
@@ -95,7 +96,7 @@ export default function LessonPage() {
   if (showEnd && done) return <Completion lessonTitle={lesson.title} mascot={lesson.mascot ?? SUBJECTS[lesson.subject]?.mascot ?? companion} done={done} lessonId={lesson.id} subject={lesson.subject} />;
 
   return (
-    <SelfPacedPlayer
+    <AnswerDesk><SelfPacedPlayer
       lesson={lesson}
       items={itemsQ.data ?? {}}
       packages={packages}
@@ -117,7 +118,7 @@ export default function LessonPage() {
       pendingFeedback={!online}
       onHint={(r) => hint.mutateAsync({ userId: me.id, item: r.item, response: r.response, attempt: r.attempt })}
       onExit={() => (done ? setShowEnd(true) : nav('/'))}
-    />
+    /></AnswerDesk>
   );
 }
 

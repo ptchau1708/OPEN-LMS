@@ -15,8 +15,16 @@ App giáo viên → nhóm **Giao và chấm** → **Hộp nộp bài**. App họ
 **Mở nhiều lần.** Mỗi lần mở là một *đợt*, có thể đặt tên (Tuần 16, Nộp bù…). Mở ngay hoặc hẹn giờ; đóng sau 15 phút, 45 phút, hết ngày, đúng giờ đã chọn
 hoặc khi thầy/cô bấm đóng. Mở cho cả lớp hoặc vài em. Bài các đợt trước vẫn còn.
 
+**Ai đã nộp, ai chưa (SQL 54).** Danh sách hộp hiện sẵn tên từng em ở hộp đang mở và hộp có bài mới; bấm tên em (`/nop-bai/<hộp>?em=<em>`) là mở bài của em.
+Hộp mở vài lần thì tính theo đợt mới nhất, em chỉ nộp ở đợt trước xếp riêng. Máy chủ trả tên trong `v2.drop_boxes()` (trường `who`); chưa chạy SQL 54 thì app tự hỏi bài trong hộp đang xem.
+
+**Báo bài mới (SQL 54).** Em nộp thì chủ hộp nhận thông báo `gv-hop-nop`, gộp theo hộp trong 12 giờ. Số đỏ ở mục Hộp nộp bài, ô ở *Việc hôm nay*, chuông.
+Mở hộp là hết báo. Quy tắc chung cho mọi loại bài: [BAO_CAO_BAI_GIAO.md](BAO_CAO_BAI_GIAO.md#báo-bài-mới-sql-54).
+
+**Liên hệ với Chấm bài.** Hộp chạy riêng: không có điểm, không vào trang Chấm bài. Hộp có mặt ở *Bài đã giao* với số em đã nộp, chưa nộp.
+
 **Phân loại, tìm kiếm.** Mỗi hộp có môn và tối đa 8 nhãn. Thẻ **Tìm bài đã nộp** tìm theo tên em, tên hộp, nhãn, lời nhắn, tên tệp, không cần gõ dấu;
-lọc theo loại tệp, môn, nhãn, ngày. Hộp dùng xong thì **Cất đi** cho gọn danh sách, bài vẫn còn.
+lọc theo loại tệp, môn, nhãn, ngày. Hộp dùng xong thì **Rút lại** cho gọn danh sách, bài vẫn còn; **Hiện lại cho HS** thì hộp vẫn đóng, cần bấm **Mở lại** để nhận bài tiếp.
 
 **Tải về cả hộp.** Trong hộp: **Tải cả hộp** gom mọi bài vào một tệp nén, mỗi em một thư mục; **Tải danh sách** ra Excel ai đã nộp, nộp lúc nào, ai chưa.
 Hộp nhiều tệp thì tải lâu, để nguyên trang cho tới khi xong; tệp nào không lấy được thì app ghi tên để tải riêng.
@@ -43,24 +51,14 @@ Drive của tôi / OPEN-EDU - Bài nộp / Năm học 2026-2027 / 4A / Vẽ tran
 - Ai đăng nhập được vào tài khoản Google đó thì xem được mọi bài. Giữ mật khẩu cẩn thận và bật xác minh hai bước.
 
 ## Cài một lần (quản trị)
-Dùng chung **một ứng dụng Google** với Google Tasks và Google Classroom. Trường đã nối Google Tasks thì chỉ làm bước 1, 2, 5, 6, 7, 8.
+Dùng chung **một ứng dụng Google** với Google Tasks và Google Classroom.
 
-1. https://console.cloud.google.com → chọn dự án của trường → **APIs & Services → Library** → tìm **Google Drive API** → **Enable**.
-2. **OAuth consent screen** (Google Auth Platform):
-   - Kho là Gmail cá nhân thì chọn **External**; kho là email Google Workspace của trường thì chọn **Internal**.
-   - Thêm phạm vi `openid`, `.../auth/userinfo.email`, `https://www.googleapis.com/auth/drive.file`.
-   - External thì phải bấm **Publish app** để trạng thái là **In production**. Để ở *Testing* thì **sau 7 ngày Google tự ngắt** và học sinh không nộp được bài.
-3. **Credentials → Create credentials → OAuth client ID → Web application**. Ô *Authorized JavaScript origins* và *Authorized redirect URIs* đều điền địa chỉ
-   app giáo viên, không có dấu `/` ở cuối. Chép **Client ID** và **Client secret**.
-4. Điền mã:
-   - Vercel, dự án app giáo viên: biến `VITE_GOOGLE_CLIENT_ID` = Client ID, rồi **Redeploy**.
-   - Supabase → **Edge Functions → Secrets**: `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`. Client secret là mật khẩu của ứng dụng: chỉ dán ở đây.
-5. Supabase → **SQL Editor** → dán `supabase/migrations/20261226000002_v2_nop_bai.sql` (**SQL 46**) → **Run**. Chạy lại được. Cần SQL 1–45.
-6. Triển khai hàm máy chủ: `npx supabase@latest functions deploy nop-bai --project-ref <ref> --use-api`.
-7. Đưa bản app mới lên Vercel (học sinh và giáo viên).
-8. App giáo viên → **Quản trị → Lưu trữ → Google Drive chứa bài nộp** → **Nối Google Drive** → chọn tài khoản làm kho → đánh dấu đủ các ô quyền → **Tiếp tục**.
-   Google hiện *“Google chưa xác minh ứng dụng này”* thì bấm **Nâng cao → Tiếp tục**: đây là ứng dụng do chính trường tạo ở bước 3.
-   Xong thì bấm **Gửi thử một tệp**.
+1. Supabase → **SQL Editor** → dán `supabase/migrations/20261226000002_v2_nop_bai.sql` (**SQL 46**) → **Run**. Chạy lại được. Cần SQL 1–45.
+2. Triển khai hàm máy chủ: `npx supabase@latest functions deploy nop-bai --project-ref <ref> --use-api`.
+3. Đưa bản app mới lên Vercel (học sinh và giáo viên). Tên em ở danh sách và thông báo bài mới cần thêm **SQL 54** `supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql`.
+4. Tạo ứng dụng ở Google, điền mã ở Vercel và Supabase, rồi nối: làm theo **[Nối Google Drive, từng bước](huong-dan/google-drive.md)**.
+   Tóm tắt: ứng dụng kiểu *Personal* do chính tài khoản làm kho tạo ra; bật **Google Drive API**; `VITE_GOOGLE_CLIENT_ID` ở Vercel (app giáo viên) rồi **Redeploy**;
+   `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` ở Supabase.
 
 Mỗi trường nối **một** tài khoản. Nối nhầm thì ngắt rồi nối lại. Đã có bài nộp mà đổi sang tài khoản khác thì app không mở được bài cũ; app hỏi lại trước khi đổi.
 
@@ -78,11 +76,11 @@ Em nào gia đình không đồng ý thì tắt **Nộp bài** cho riêng em đ�
 ## Gặp sự cố
 | Thấy | Làm |
 |---|---|
-| *Trường chưa nối kho lưu bài* | Quản trị nối Google Drive (bước 8) |
-| *Google không còn cho OPEN-EDU dùng kho Drive này* | Quyền bị gỡ ở trang Google, kho bỏ không 6 tháng, hoặc ứng dụng còn ở *Testing* quá 7 ngày. Nối lại đúng tài khoản cũ; kiểm bước 2 |
-| *Google Cloud chưa bật Google Drive API* | Làm bước 1, đợi vài phút rồi thử lại |
-| *Máy chủ chưa có mã ứng dụng Google* | Thiếu secret ở bước 4 |
-| *Máy chủ nhận bài chưa được bật* | Chưa triển khai hàm `nop-bai` (bước 6) |
+| *Trường chưa nối kho lưu bài* | Quản trị nối Google Drive (bước 4) |
+| *Google không còn cho OPEN-EDU dùng kho Drive này* | Quyền bị gỡ ở trang Google, kho bỏ không 6 tháng, hoặc ứng dụng kiểu *External* còn ở *Testing* quá 7 ngày. Nối lại đúng tài khoản cũ |
+| *Google Cloud chưa bật Google Drive API* | Làm [phần B](huong-dan/google-drive.md#phần-b-bật-google-drive-api), đợi vài phút rồi thử lại |
+| *Máy chủ chưa có mã ứng dụng Google* | Thiếu secret, làm [phần D](huong-dan/google-drive.md#phần-d-điền-hai-mã-ở-supabase) |
+| *Máy chủ nhận bài chưa được bật* | Chưa triển khai hàm `nop-bai` (bước 2) |
 | Drive đầy | Mua thêm dung lượng hoặc xoá bớt bài cũ trong app, rồi dọn thùng rác của Drive |
 | Gửi thử báo *đi qua máy chủ* | Vẫn dùng được, chỉ chậm hơn và tốn băng thông Supabase |
 

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ATTENDANCE_LABEL, MASTERY_LEVEL_LABEL, SUBJECTS, type AttendanceStatus, type ClassInfo, type MascotId, type MasteryLevel, type Profile, type SubmissionStatus } from '@openedu/contracts';
+import { ATTENDANCE_LABEL, MASTERY_LEVEL_LABEL, SUBJECTS, type AttendanceStatus, type ClassInfo, type MascotId, type MasteryLevel, type NewsItem, type Profile, type SubmissionStatus } from '@openedu/contracts';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
 import { useAssignments, useAttendance, useClassActivity, useClassGarden, useClassHeatmap, useClassLeaderboard, useExams, useLessons, useMyAccess, useStudents, useSubmissions } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
@@ -423,8 +423,12 @@ function TodayPanel() {
   const w = useTodayWork();
   const t = w.total;
   const many = w.classes.length > 1;
+  // Bài mới chỉ ở một hộp / một bài thì mở thẳng chỗ đó.
+  const newsTo = (list: NewsItem[], home: string) => (list.length === 1 ? list[0]!.link : `${home}${home.includes('?') ? '&' : '?'}lop=${encodeURIComponent(list[0]?.classId ?? '')}`);
   const todos: Todo[] = [
     { key: 'review', icon: 'eye', color: C.amber, n: t.review, label: 'bài viết chờ chấm hoặc duyệt', doneLabel: 'Chấm bài', to: '/cham-bai', per: (c) => c.review },
+    { key: 'drop', icon: 'inbox', color: C.cyan, n: t.drop, label: 'bài mới trong Hộp nộp bài', doneLabel: 'Hộp nộp bài', to: newsTo(w.news.drop, '/nop-bai'), per: (c) => c.drop },
+    { key: 'done', icon: 'star', color: C.sky, n: t.done, label: 'bài học sinh vừa làm xong', doneLabel: 'Bài vừa làm xong', to: newsTo(w.news.done, '/giao-bai?tt=moi'), per: (c) => c.done },
     { key: 'att', icon: 'clock', color: C.teal, n: t.attendanceTodo, label: many ? 'lớp chưa điểm danh hôm nay' : 'Chưa điểm danh hôm nay', doneLabel: 'Điểm danh', to: '/diem-danh', per: (c) => (c.attendanceTodo ? 1 : 0), value: many ? undefined : <Icon name="clock" size={22} /> },
     { key: 'msg', icon: 'chat', color: C.pink, n: t.parentUnread, label: 'tin nhắn phụ huynh chưa đọc', doneLabel: 'Tin nhắn phụ huynh', to: '/phu-huynh?the=tin-nhan', per: (c) => c.parentUnread },
     { key: 'queue', icon: 'parent', color: C.violet, n: t.parentQueue, label: 'mục chờ duyệt để gửi phụ huynh', doneLabel: 'Duyệt gửi phụ huynh', to: '/phu-huynh?the=cho-duyet', per: (c) => c.parentQueue },

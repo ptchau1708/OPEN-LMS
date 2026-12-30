@@ -935,3 +935,9 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 .tc-login__note { white-space: pre-line; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 10px; background: var(--tc-surface-2); }
 @media (max-width: 720px) { .tc-news { padding: 12px 14px 0; } }
 @media print { .tc-news { display: none; } }
+/* Dòng báo bài mới (components/NewsBar) */
+.tc-fresh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; padding: 9px 14px; border-radius: var(--tc-radius); background: var(--p-accent-soft); color: var(--p-ink); }
+.tc-fresh-bar > .k-icon { flex: none; color: var(--p-accent); }
+.tc-fresh-bar > span { flex: 1 1 220px; }
+.tc-fresh { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--tc-bad, #d92d3a); color: #fff; font-size: 12px; font-weight: 700; font-style: normal; white-space: nowrap; line-height: 1.6; }
+@media print { .tc-fresh-bar { display: none; } }

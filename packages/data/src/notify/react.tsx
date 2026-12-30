@@ -1,7 +1,7 @@
 /** Hook thông báo (khóa react-query bắt đầu bằng 'notify'). */
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { NotifyPrefs } from '@openedu/contracts';
+import type { NewsItem, NewsKind, NotifyPrefs } from '@openedu/contracts';
 import { useCurrentUser, useDataSource } from '../react';
 import { getNotify } from './source';
 import { enablePush, disablePush, pushState, setAppBadge, syncPush } from './push';
@@ -27,6 +27,8 @@ export function useNotifications(enabled = true, watch = true) {
     const refresh = () => {
       void qc.invalidateQueries({ queryKey: ['notify', 'list'] });
       void qc.invalidateQueries({ queryKey: ['parenthub'] });
+      // Em vừa nộp: danh sách hộp đang mở trên màn hình hiện tên em ngay.
+      for (const k of ['list', 'box', 'who', 'items']) void qc.invalidateQueries({ queryKey: ['nopbai', k] });
     };
     const off = getNotify(ds).watch(me.id, refresh);
     const sw = globalThis.navigator?.serviceWorker;
@@ -36,6 +38,13 @@ export function useNotifications(enabled = true, watch = true) {
   }, [ds, qc, me, enabled, watch]);
   useEffect(() => { if (watch && q.data) setAppBadge(q.data.unread); }, [q.data, watch]);
   return q;
+}
+
+const NO_NEWS: NewsItem[] = [];
+/** Bài mới thầy/cô chưa xem, theo từng hộp / từng bài. Rỗng khi cơ sở dữ liệu chưa chạy SQL 54. */
+export function useNews(kind?: NewsKind): NewsItem[] {
+  const all = useNotifications(true, false).data?.news ?? NO_NEWS;
+  return useMemo(() => (kind ? all.filter((x) => x.kind === kind) : all), [all, kind]);
 }
 
 export function useMarkNotificationsRead() {

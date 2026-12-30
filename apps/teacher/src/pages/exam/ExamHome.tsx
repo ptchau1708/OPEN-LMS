@@ -1,21 +1,43 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SUBJECTS, TT27_TERM_LABEL, type Exam, type Profile } from '@openedu/contracts';
-import { EXAM_STATE_LABEL, examFacets, examState, filterExams, matrixTotals, useDeleteExam, useExamMatrices, useExams, type ExamListFilter, type ExamState } from '@openedu/data';
+import { EXAM_STATE_LABEL, examFacets, examState, filterExams, matrixTotals, useExamMatrices, useExams, type ExamListFilter, type ExamState } from '@openedu/data';
 import { byFocus, useClasses, useFocusGrade } from '../../lib/focusGrade';
-import { Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
+import { Btn, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { fmtDateTime } from '../../lib/format';
 import { ExamTabs, fmtPoints } from './shared';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { DuplicateDialog } from './DuplicateDialog';
+import { NoticeBar, useRutXoa, type GivenNotice } from '../assign/RutXoa';
+
+/** Các nút của một đề, kèm Rút lại và Xoá. */
+function ExamButtons({ e, me, onDup, onNotice }: { e: Exam; me: Profile; onDup: () => void; onNotice: (n: GivenNotice | null) => void }) {
+  const nav = useNavigate();
+  const live = e.status === 'published';
+  const { buttons, ask } = useRutXoa({ t: { kind: 'exam', id: e.id, title: e.title, ...(e.withdrawnAt ? { withdrawnAt: e.withdrawnAt } : {}) }, me, onNotice, size: 'sm', ...(live ? {} : { only: 'xoa' as const }) });
+  const share = live && !e.withdrawnAt;
+  return (
+    <>
+      <span className="tc-row tc-wrap ex-endrow">
+        <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/in`)}>Bản in</Btn>
+        <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/sua`)}>Soạn</Btn>
+        <Btn size="sm" onClick={onDup} data-testid="exam-dup">Nhân bản / giao lớp khác</Btn>
+        {share ? <ShareLinkButton compact info={{ kind: 'exam', id: e.id, title: e.title, openAt: e.openAt, dueAt: e.closeAt, note: `${e.durationMin} phút, ${e.maxAttempts > 1 ? `làm tối đa ${e.maxAttempts} lần` : 'làm một lần'}` }} /> : null}
+        {share ? <ShareClassroomButton kind="exam" id={e.id} title={e.title} compact /> : null}
+        <Btn size="sm" kind="primary" onClick={() => nav(`/de-kiem-tra/${e.id}/ket-qua`)}>Kết quả</Btn>
+        {buttons}
+      </span>
+      {ask}
+    </>
+  );
+}
 
 export default function ExamHome({ user }: { user: Profile }) {
   const nav = useNavigate();
   const mq = useExamMatrices();
   const eq = useExams();
-  const delExam = useDeleteExam();
-  const [askDel, setAskDel] = useState<string | null>(null);
+  const [notice, setNotice] = useState<GivenNotice | null>(null);
   const classes = useClasses(user.role === 'admin' ? undefined : user.id);
   const focus = useFocusGrade().grade;
   const className = (id: string) => classes.data?.find((c) => c.id === id)?.name ?? id;
@@ -74,7 +96,7 @@ export default function ExamHome({ user }: { user: Profile }) {
             {filtered ? <Btn size="sm" kind="ghost" onClick={() => setF({})}>Bỏ lọc</Btn> : null}
           </div>
         ) : null}
-        <ErrorNote error={delExam.error} />
+        <NoticeBar notice={notice} onNotice={setNotice} />
         {eq.isLoading ? <Loading /> : eq.error ? <ErrorNote error={eq.error} /> : !eq.data?.length ? <Empty title="Chưa có đề nào">Bấm “Ra đề” ở một ma trận.</Empty> : !list.length ? <Empty title="Không có đề khớp bộ lọc"><Btn size="sm" onClick={() => setF({})}>Bỏ lọc</Btn></Empty> : (
           <div className="tc-tablewrap">
             <table className="tc-table">
@@ -87,18 +109,9 @@ export default function ExamHome({ user }: { user: Profile }) {
                       <td><b>{e.title}</b><div className="tc-muted tc-small">{SUBJECTS[e.subject]?.name ?? e.subject} lớp {e.grade}{e.termId ? ` · ${TT27_TERM_LABEL[e.termId]}` : ''} · {e.paper.A.filter((s) => s.itemId).length} câu{e.essays?.length ? ` + ${e.essays.length} tự luận` : ''} · {e.durationMin} phút{e.onlineVariants === 'AB' ? ' · đề A/B' : ''}{e.setup?.copyOf ? ' · bản sao' : ''}</div></td>
                       <td>{className(e.classId)}</td>
                       <td className="tc-small">{fmtDateTime(e.openAt)} → {fmtDateTime(e.closeAt)}</td>
-                      <td><span className={`tc-chip ${state === 'Đang mở' ? 'tc-chip--ok' : state === 'Nháp' ? 'tc-chip--warn' : ''}`}>{state}</span>{e.resultsPolicy === 'after-release' ? <span className="tc-chip ex-ml">{e.releasedAt ? 'Đã công bố' : 'Chờ công bố'}</span> : null}</td>
+                      <td><span className={`tc-chip ${state === 'Đang mở' ? 'tc-chip--ok' : state === 'Nháp' || e.withdrawnAt ? 'tc-chip--warn' : ''}`}>{state}</span>{e.resultsPolicy === 'after-release' ? <span className="tc-chip ex-ml">{e.releasedAt ? 'Đã công bố' : 'Chờ công bố'}</span> : null}</td>
                       <td className="ex-right">
-                        <span className="tc-row ex-endrow">
-                          <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/in`)}>Bản in</Btn>
-                          <Btn size="sm" onClick={() => nav(`/de-kiem-tra/${e.id}/sua`)}>Soạn</Btn>
-                          <Btn size="sm" onClick={() => { setMsg(null); setDup(e); }} data-testid="exam-dup">Nhân bản / giao lớp khác</Btn>
-                          {e.status === 'published' ? <ShareLinkButton compact info={{ kind: 'exam', id: e.id, title: e.title, openAt: e.openAt, dueAt: e.closeAt, note: `${e.durationMin} phút, ${e.maxAttempts > 1 ? `làm tối đa ${e.maxAttempts} lần` : 'làm một lần'}` }} /> : null}
-                          {e.status === 'published' ? <ShareClassroomButton kind="exam" id={e.id} title={e.title} compact /> : null}
-                          <Btn size="sm" kind="primary" onClick={() => nav(`/de-kiem-tra/${e.id}/ket-qua`)}>Kết quả</Btn>
-                          <Btn size="sm" kind="ghost" icon="trash" aria-label={`Xoá đề ${e.title}`} title="Xoá đề" onClick={() => setAskDel(e.id)} data-testid="exam-delete" />
-                        </span>
-                        {askDel === e.id ? <ConfirmBar text={`Xoá đề “${e.title}”? Bài làm và kết quả của đề này cũng bị xoá.`} busy={delExam.isPending} onCancel={() => setAskDel(null)} onConfirm={() => delExam.mutate(e.id, { onSuccess: () => setAskDel(null) })} /> : null}
+                        <ExamButtons e={e} me={user} onDup={() => { setMsg(null); setDup(e); }} onNotice={setNotice} />
                       </td>
                     </tr>
                   );

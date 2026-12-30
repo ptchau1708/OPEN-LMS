@@ -33,6 +33,8 @@ export const UNGRADED_TYPE_LIST: ItemType[] = ['DRAW', 'RECORD_READ', 'POLL', 'O
 /** Dạng thầy/cô chấm điểm tay (tính vào điểm khi đã chấm). */
 export const TEACHER_GRADED_TYPES: ItemType[] = ['OPEN_RESPONSE'];
 export const OPEN_RESPONSE_MAX = 2000;
+/** Số ảnh tối đa em gửi cho một câu viết. */
+export const OPEN_RESPONSE_PHOTOS = 3;
 
 /** Một lựa chọn / thẻ / từ. `image` là URL hoặc "emoji:🐟" (hiển thị emoji cỡ lớn). */
 export interface Choice {
@@ -190,7 +192,8 @@ export interface ResponseMap {
   MATH_MANIPULATIVE: { value: number };
   POLL: { choice: string };
   TRUE_FALSE_MULTI: { picks: Record<string, boolean> };
-  OPEN_RESPONSE: { text: string };
+  /** photos: mã ảnh bài viết tay (kho riêng của em; bản dùng thử là ảnh nhúng). voice: có đoạn em nói thay gõ. */
+  OPEN_RESPONSE: { text: string; photos?: string[]; voice?: boolean };
 }
 
 export interface ItemBase<T extends ItemType = ItemType> {

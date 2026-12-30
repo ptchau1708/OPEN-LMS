@@ -71,7 +71,7 @@ export default function NopBaiPage() {
   const [done, setDone] = useState(false);
   if (q.isPending) return <LoadingScreen />;
   if (q.isError) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />;
-  if (!box) return <ErrorState title="Không thấy hộp nộp bài này" message="Có thể thầy/cô đã cất hộp, hoặc hộp này của lớp khác." extra={<Button size="lg" onClick={() => nav('/nop-bai')}>Xem các hộp</Button>} />;
+  if (!box) return <ErrorState title="Không thấy hộp nộp bài này" message="Có thể thầy/cô đã rút hộp lại, hoặc hộp này của lớp khác." extra={<Button size="lg" onClick={() => nav('/nop-bai')}>Xem các hộp</Button>} />;
   const key = `${me.id}:${box.id}`;
   const can = q.data.ready && dropCanSend(box);
   // Hộp đóng đúng lúc em đang gửi: máy chủ vẫn nhận nốt lần gửi đã bắt đầu, nên ô gửi phải ở lại.

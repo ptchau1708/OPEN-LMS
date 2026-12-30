@@ -17,6 +17,7 @@ Màn hình lớp học (TV) mở từ nút *Mở trên TV* của thầy/cô, kh�
 | 🛠 **Quản trị trường** | [quan-tri.md](quan-tri.md) | Duyệt, sửa, khoá tài khoản, lớp, mật khẩu, lưu trữ, năm học & kì, ứng dụng kết nối, sao lưu, chuyển dữ liệu, bảo mật, sự cố |
 | 📋 **Người tập huấn** | [tap-huan.md](tap-huan.md) | Kế hoạch buổi tập huấn GV 90 phút, 5 bài thực hành |
 | 🗺 **Người tiếp nhận, sửa app** | [Sơ đồ app](../SO_DO_APP.md) | Trang nào nối với trang nào; muốn sửa một thứ thì vào trang nào hoặc tệp mã nào |
+| 📁 **Quản trị nối Google Drive** | [google-drive.md](google-drive.md) | Từng bước nối kho chứa bài nộp: tạo ứng dụng ở Google, điền mã, nối, thử, sửa lỗi |
 | 📅 **GV dùng Google Tasks** | [google-tasks.md](google-tasks.md) | Đưa việc ghi trên điện thoại lên Tổng quan; phần cài đặt cho quản trị |
 
 ## Bắt đầu trong 5 phút

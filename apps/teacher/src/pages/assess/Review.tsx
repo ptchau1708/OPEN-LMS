@@ -61,6 +61,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
         </select>
         <Link className="tc-btn" to={`/bai-nop?lop=${classId}${taskId ? `&bai=${taskId}` : ''}`} data-testid="go-bai-nop" title="Tải bài làm cả lớp, tải lên bảng chấm, xoá bài nộp cho nhẹ dung lượng">Bài nộp &amp; lưu trữ</Link>
       </>} />
+      <p className="tc-small tc-muted" data-testid="review-where">Trang này chấm <b>Bài viết</b> thầy/cô giao: em bấm Nộp bài là bài hiện ở đây. Câu tự luận trong gói câu hỏi, bài đọc và đề kiểm tra chấm ngay ở trang kết quả của bài đó: <Link to={`/giao-bai?tt=cham${classId ? `&lop=${encodeURIComponent(classId)}` : ''}`}>xem các bài đang chờ chấm</Link>.</p>
       <div className="tc-tabs" role="tablist" aria-label="Trạng thái bài nộp">
         {QUEUE_TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={t.id === tab.id} className={cx('tc-tab', t.id === tab.id && 'is-active')} onClick={() => setParam('tab', t.id)}>

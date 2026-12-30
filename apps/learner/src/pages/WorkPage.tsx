@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MascotId, SubmissionDetail, WorkTask } from '@openedu/contracts';
-import { compressWorkImage, fmtScore, isLegacyTaskId, LEGACY_LABEL, usePassport, useRemediationSets, useRequestAiGrade, useStudentProfile, useSubmission, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
-import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, StarShape, sfx, usePrefersReducedMotion } from '@openedu/ui';
+import { compressWorkImage, fmtScore, isLegacyTaskId, LEGACY_LABEL, usePassport, useRemediationSets, useMyAccess, useRequestAiGrade, useStudentProfile, useSubmission, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
+import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, StarShape, sfx, useDictation, usePrefersReducedMotion } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../components/Common';
 import { LevelSticker } from '../components/WorkCards';
 import { remPath } from '../lib/remediation';
@@ -69,6 +69,8 @@ function SubmitForm({ task, redo, mascot, tw, onSent }: { task: WorkTask; redo?:
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState(() => safeGet(key) ?? redo?.text ?? '');
   const [saved, setSaved] = useState(false);
+  const { can } = useMyAccess();
+  const mic = useDictation({ value: text, onChange: setText, off: mode !== 'text' || !can('noi-thay-go') });
   const [err, setErr] = useState<string | null>(null);
   const addRef = useRef<HTMLInputElement>(null);
   const retakeRef = useRef<HTMLInputElement>(null);
@@ -178,6 +180,7 @@ function SubmitForm({ task, redo, mascot, tw, onSent }: { task: WorkTask; redo?:
         <section className="ln-wtext">
           <label htmlFor="ln-wtext-ta" className="ln-wtext__l">Bài làm của em</label>
           <textarea id="ln-wtext-ta" className="ln-wtext__ta" value={text} onChange={(e) => setText(e.target.value)} rows={9} placeholder="Em gõ bài làm vào đây nhé…" spellCheck={false} />
+          {mic.button}{mic.note}
           <div className="ln-wtext__foot">
             <span className="ln-wtext__wc">{words} chữ</span>
             {saved && <span className="ln-wtext__saved"><Icon name="check" size={16} /> Đã lưu nháp</span>}

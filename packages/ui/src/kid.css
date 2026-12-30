@@ -171,6 +171,14 @@
 .k-media--emoji { display: inline-flex; align-items: center; justify-content: center; font-size: 64px; line-height: 1; font-style: normal; }
 .k-media--missing { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--k-radius-sm); background: var(--k-bg-2); color: var(--k-sub); }
 
+/* ============ Nói thay gõ ============ */
+.k-mic { gap: 8px; }
+.k-mic.is-on svg { animation: k-mic 1.1s ease-in-out infinite; }
+@keyframes k-mic { 50% { transform: scale(1.22); } }
+.k-mic__note { margin: 0; padding: 8px 12px; border-radius: var(--k-radius-sm); background: var(--k-bg-2); color: var(--k-ink); font: 600 calc(16px * var(--k-scale)) / 1.45 var(--f-kid); }
+.k-mic__note.is-warn { background: var(--k-try-soft); }
+@media (prefers-reduced-motion: reduce) { .k-mic.is-on svg { animation: none; } }
+
 /* ============ Nút loa ============ */
 .k-speak {
   position: relative;

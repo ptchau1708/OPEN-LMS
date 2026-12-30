@@ -55,7 +55,9 @@
 - Nộp xong em thấy **điểm thang 10**. Còn lượt làm thì bấm **Sửa N câu chưa đúng**: các câu đúng được giữ, em chỉ làm lại
   câu sai. Thầy/cô cho xem thì có **đáp án và lời giải** để em học.
 - Câu gõ chữ mà thấy **Sai chính tả**: em hiểu đúng rồi, chỉ viết chưa đúng. Xem chữ gạch chân rồi viết lại nhé.
-- Câu **Trả lời viết** em gõ câu trả lời; thầy/cô chấm sau, em thấy điểm và lời nhận xét khi xem lại bài.
+- Câu **Trả lời viết**: em gõ, hoặc chọn cách nhanh hơn. Thầy/cô chấm sau, em thấy điểm và lời nhận xét khi xem lại bài.
+  - **Nói để viết**: bấm rồi đọc câu trả lời, máy viết giúp. Đọc “dấu chấm”, “dấu phẩy” để đặt dấu. Xong bấm **Dừng**, đọc lại và sửa chữ sai.
+  - **Chụp ảnh**, **Chọn ảnh**: viết ra vở rồi chụp gửi, nhiều nhất 3 ảnh một câu. Chụp thẳng, đủ sáng, thấy hết trang.
 
 **Bài chơi** (trò chơi tương tác): chơi xong máy tự ghi kết quả. Nếu máy chưa ghi, em bấm **Em làm xong rồi** ở dưới trò chơi.
 

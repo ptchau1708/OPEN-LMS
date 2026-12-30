@@ -63,7 +63,8 @@
 - **Đưa mục lên Hay dùng**: trong bảng, bấm **ngôi sao** cạnh mục. Bấm lần nữa thì bỏ. Được tối đa 8 mục.
 - Mục nào thầy/cô mở nhiều lần mà chưa ghim, app hỏi có đưa lên Hay dùng không.
 - Số đỏ bên cạnh (vd *Chấm bài 3*) là việc đang chờ.
-- **Thu gọn** cho rộng chỗ: nút ở góc dưới thanh bên, hoặc **Ctrl+\\**. Rê chuột vào biểu tượng thì hiện tên mục.
+- **Thu gọn** cho rộng chỗ: bấm **☰** ở đầu thanh bên, hoặc **Ctrl+\\**. **Mở rộng lại**: bấm ☰, hoặc bấm vào chỗ trống bất kì trên dải biểu tượng.
+  Rê chuột vào biểu tượng thì hiện tên mục.
 - Trên điện thoại có **thanh dưới**: Tổng quan, Điểm danh, Chấm bài, Tin nhắn, **Tất cả**. Bấm *Tất cả* để mở thanh bên.
 
 | Nhóm | Mục | Làm gì | Xem |
@@ -138,6 +139,7 @@ Danh sách hiện 40 câu đầu, bấm **Xem thêm** để hiện tiếp. Trên
 | **Gõ nhanh trắc nghiệm** | Không | Gõ tay nhiều câu 4 lựa chọn |
 
 Mọi cách đều dẫn tới **màn hình soát**: mỗi câu ghi *Sẵn sàng / Thiếu đáp án / Cần xem lại*, sửa ngay tại chỗ, rồi **Lưu**.
+Câu đã có trong ngân hàng (cùng lời dẫn, cùng nội dung) hiện nhãn *Trùng* và được bỏ qua; vẫn muốn lưu thì tắt **Bỏ qua câu trùng**. Các câu chỉ chung lời dẫn vẫn lưu đủ.
 Máy tự nhận môn, lớp, kĩ năng; đề không ghi lớp thì dùng khối ưu tiên. Một câu lẻ, đủ 16 dạng, có ảnh, âm thanh: **Tạo hoạt động**.
 
 Mẹo viết đề Word: mỗi câu bắt đầu `Câu 1:`; lựa chọn `A.` `B.`…; dòng `Đáp án: B`; thêm `Hướng dẫn:` (gợi ý cách làm,
@@ -201,8 +203,9 @@ Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) đ�
 | Cho xem đáp án + lời giải | không · sau mỗi lần nộp · **trước lần làm cuối** (mặc định) · khi hết lượt / hết hạn |
 
 **Xem kết quả** (Giao bài & kết quả → mở bài): từng em (số lần, điểm cao nhất, *Xem bài* từng lần, *Cho làm thêm* +1 lượt);
-từng câu (tỉ lệ đúng); **Xuất Excel**. Câu **Trả lời viết** (HS gõ câu văn) thầy/cô chấm ở đây: 0 · ¼ · ½ · ¾ · trọn
-điểm + nhận xét; câu máy chấm cũng sửa được.
+từng câu (tỉ lệ đúng); **Xuất Excel**. Câu **Trả lời viết** (HS gõ, **nói để máy viết**, hoặc **chụp ảnh** bài viết tay, tối đa 3 ảnh) thầy/cô chấm ở đây:
+0 · ¼ · ½ · ¾ · trọn điểm + nhận xét; câu máy chấm cũng sửa được. Em có dùng giọng nói thì bài ghi *Có đoạn nói thay gõ*: máy viết hộ nên
+đừng tính lỗi chính tả đoạn đó. Không muốn cho nói thì tắt **Nói thay gõ** ở *Phân quyền*.
 
 ## 7. Đọc hiểu
 Bài đọc và câu hỏi đọc hiểu Tiếng Việt, để riêng, không lẫn trong ngân hàng các môn. HS **phải đọc hết bài** rồi mới làm câu hỏi.
@@ -383,13 +386,29 @@ Gắn xong thì tính cho các lần làm sau đó.
 - **Sửa**: đổi tên, đối tượng, hạn, cài đặt.
 - **Rút lại**, **Xoá**: xem ngay dưới đây.
 
+**Biết ngay em vừa làm xong**
+- Em làm xong bài giao thì **Giao bài & kết quả** có số đỏ; em gửi vào hộp thì **Hộp nộp bài** có số đỏ. Tổng quan → *Việc hôm nay* có ô riêng cho từng loại, chuông cũng báo.
+- **Bài đã giao** → mục **Mới làm xong**: các bài có em vừa xong. Mở bài ra là hết báo, tên em mới xong có dấu **mới**. Không cần mở từng bài thì bấm **Đánh dấu đã xem hết**.
+- Nhiều em xong gần nhau thì gộp một thông báo. Bài giảng không có câu hỏi nào thì máy không biết em xong lúc nào nên không báo. Cần quản trị chạy SQL 54.
+
 **Rút lại bài đã giao**
 - Bấm **Rút lại**: học sinh, phụ huynh thôi thấy bài, app thôi nhắc hạn. Bài làm, điểm và báo cáo vẫn giữ. Bấm nhầm thì bấm **Hiện lại** ngay trên dòng báo.
 - Bài đã rút nằm ở mục **Đã rút** của danh sách. Ở đó thầy/cô vẫn **Xem kết quả**, **Sửa** hạn nộp, rồi bấm **Hiện lại cho HS**.
 - Em đang làm dở gói câu hỏi lúc thầy/cô rút vẫn nộp được nếu chưa rời trang. Em mở link cũ thì thấy *Thầy/cô đã rút bài này lại*.
 - Chỉ rút của vài em: **Sửa** → *Chọn từng em* → bỏ em đó ra.
 - Nút **Xoá** là xoá hẳn, không lấy lại được: báo cáo của bài giao mất, **gói câu hỏi thì bài làm và điểm mất theo**.
-- App báo *cần chạy tệp SQL 51* thì nhờ quản trị. Bài ôn thi, bài viết, đề kiểm tra và hộp nộp bài chưa có nút này.
+- Mọi loại bài đều có hai nút này, ở **Bài đã giao** (*Tuỳ chọn*) và ở trang riêng của loại đó:
+
+| Loại bài | Rút lại | Xoá |
+|---|---|---|
+| Bài giảng, gói HTML5 | Ẩn với HS, giữ kết quả | Mất báo cáo bài giao; tiến độ học vẫn ở hồ sơ em |
+| Gói câu hỏi, bài đọc | Ẩn với HS, giữ kết quả | Mất cả bài làm và điểm |
+| Ôn thi | Ẩn với **mọi lớp** được giao bài đó | Bài làm vẫn giữ, tính vào luyện tự do |
+| Đề kiểm tra | Ẩn với HS; em đang làm dở vẫn nộp được | Mất cả bài làm và điểm |
+| Bài viết | Ẩn với HS, bài đã nộp vẫn chấm được | Mất mọi bài đã nộp, điểm, nhận xét |
+| Hộp nộp bài | Đóng hộp và ẩn với HS; hiện lại thì bấm **Mở lại** để nhận bài tiếp | Tệp vào thùng rác Google Drive |
+
+- Bài ôn thi do thầy/cô khác giao thì chỉ người giao hoặc quản trị rút, xoá được. App báo *cần chạy SQL 51* hay *SQL 54* thì nhờ quản trị.
 
 **Học sinh thấy bài đến khi nào?** Từ giờ **Mở lúc**, bài nằm ở *Nhiệm vụ hôm nay* cho đến khi thầy/cô rút lại hoặc xoá. Bài chưa xong
 xếp trên theo hạn nộp, bài đã xong xuống cuối. Quá hạn bài vẫn hiện; chọn *Khóa bài* thì em không làm được nữa.
@@ -457,6 +476,18 @@ Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08.
 **AI chấm** ngay sau khi nộp: đọc chữ viết tay, cho điểm từng tiêu chí, mức **T / H / C**, lời nhận xét cho HS và phụ huynh.
 Kết quả AI **chưa** đến tay HS/phụ huynh cho tới khi thầy/cô duyệt.
 
+**Bài nào hiện ở trang Chấm bài?** Chỉ **Bài viết** giao ở mục này. Em bấm *Nộp bài* là bài vào ngay:
+
+| Bài đang ở | Nằm ở mục |
+|---|---|
+| Vừa nộp, chưa có điểm | *Chờ chấm* |
+| AI chấm xong, AI chưa chắc | *Cần xem lại* |
+| AI chấm xong, chờ thầy/cô duyệt | *Đã chấm* |
+| Thầy/cô đã duyệt, HS và phụ huynh thấy điểm | *Đã duyệt* |
+
+Câu **Trả lời viết** trong gói câu hỏi, bài đọc và phần tự luận của đề kiểm tra chấm ngay ở **trang kết quả của bài đó**.
+Muốn thấy mọi bài đang chờ chấm, thuộc loại nào cũng vậy: **Giao bài & kết quả** → mục **Chờ chấm**. *Hộp nộp bài* chỉ để nhận và xem tệp, không có điểm.
+
 1. **Chấm bài** → hàng chờ (bài AI gắn cờ *Cần thầy/cô xem* nằm trên cùng). Trang tự mở mục còn bài phải chấm. Mở từ **Bài đã giao** thì có nút quay lại đó.
 2. Mở bài: bên trái ảnh bài làm + chữ AI đọc được; bên phải điểm và nhận xét từng tiêu chí.
 3. Chọn một trong bốn nút:
@@ -491,14 +522,15 @@ Nơi học sinh gửi **ảnh, PDF, ghi âm** cho thầy/cô. Tệp nằm ở Go
 
 1. **Hộp nộp bài** → **Tạo hộp** → đặt tên, viết lời dặn, chọn môn, loại tệp nhận, gắn nhãn để dễ tìm → **Lưu và mở hộp**.
 2. Chọn lúc mở và lúc đóng (15 phút, 45 phút, hết ngày, ngày giờ khác hoặc *Khi tôi đóng*) → **Mở hộp**. Học sinh chỉ gửi được khi hộp đang mở.
-3. Bấm tên hộp để xem ai đã nộp, ai chưa. Bấm vào bài để xem, xoay ảnh, nghe, tải về; phím ← → để sang bài khác.
+3. Trang danh sách hiện sẵn tên **em đã nộp, em chưa nộp** của hộp đang mở; em mới nộp đứng trước, có dấu **mới**. Hộp đã đóng thì bấm vào số em để xem tên.
+   Bấm tên em là mở bài của em. Vào trong hộp để xem cả lớp, xoay ảnh, nghe, tải về; phím ← → để sang bài khác.
    **Tải cả hộp** lấy mọi bài về một tệp nén, mỗi em một thư mục; **Tải danh sách** ra Excel ai đã nộp, ai chưa.
 4. **Mở lại** bao nhiêu lần cũng được: chọn **Vài em** khi chỉ nhận bù. Mỗi lần mở là một đợt, bài đợt trước vẫn còn.
 
 ![Trong một hộp](img/gv-37-trong-hop.png)
 
 - **Tìm bài đã nộp**: gõ tên em, tên hộp, nhãn hay lời nhắn, không cần dấu; lọc theo loại tệp, môn, nhãn, ngày.
-- **Chia sẻ link** để gửi thẳng địa chỉ hộp cho lớp. **Cất đi** khi dùng xong cho gọn, bài vẫn còn.
+- **Chia sẻ link** để gửi thẳng địa chỉ hộp cho lớp. **Rút lại** khi dùng xong cho gọn, bài vẫn còn ở *Xem các hộp đã rút*.
 - Tắt với một em hay cả lớp: **Phân quyền** → *Nộp bài*. Nên xin phép phụ huynh trước khi nhận ảnh, giọng nói của các em (mẫu trong `docs/NOP_BAI.md`).
 - App báo *trường chưa nối kho lưu bài* thì nhờ quản trị nối Google Drive.
 

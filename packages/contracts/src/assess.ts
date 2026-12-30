@@ -89,6 +89,8 @@ export interface WorkTask {
   allowText: boolean;
   createdBy: string;
   createdAt?: string;
+  /** Lúc thầy/cô rút bài lại (SQL 54): học sinh không thấy bài, bài đã nộp vẫn giữ. */
+  withdrawnAt?: string;
 }
 
 export interface WorkImage {

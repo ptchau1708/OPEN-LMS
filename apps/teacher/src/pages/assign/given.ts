@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SUBJECTS, UNGRADED_TYPE_LIST, type Assignment, type DropBox, type DropItem, type DropRound, type Item, type Profile, type SubjectId } from '@openedu/contracts';
+import { SUBJECTS, UNGRADED_TYPE_LIST, type Assignment, type DropBox, type DropItem, type DropRound, type Item, type OnThiAssignment, type Profile, type SubjectId } from '@openedu/contracts';
 import {
   buildAssignmentReport, buildPackageAssignmentReport, buildQPackAssignmentReport, dropGiven, dropOtherReport, examGiven, examOtherReport, getDropSource, onThiGiven, onThiKeys, onThiOtherReport,
   orderedItemIds, qpackKeys, useAssignments, useDataSource, useExamService, useItemsByIds, useLessons, useMyAccess, useOnThiService, usePackages, useQPackReports, useQPacks, workGiven, workOtherReport,
@@ -27,6 +27,7 @@ export interface GivenRow extends GivenItem {
   manage?: { to: string; label: string };
   share: Omit<ShareInfo, 'students'> | null;
   drop?: { box: DropBox; round: DropRound };
+  onthi?: OnThiAssignment;
 }
 export const isOther = (k: GivenKind) => k === 'exam' || k === 'onthi' || k === 'work' || k === 'drop';
 
@@ -73,7 +74,7 @@ export function useGivenRows(classId: string) {
       }),
       ...(rounds.data ?? []).filter((a) => a.targets.some((t) => t.classId === classId)).map((a): GivenRow => {
         const g = onThiGiven(a, classId);
-        return { a: g.assignment, kind: 'onthi', words: a.style === 'vio' ? 'VioEdu' : 'Trạng Nguyên Tiếng Việt', href: g.link, manage: { to: g.link, label: 'Sửa ở trang ôn thi' }, share: { kind: 'onthi', id: a.id, title: a.title, openAt: a.openAt, dueAt: a.dueAt ?? null } };
+        return { a: g.assignment, kind: 'onthi', onthi: a, words: a.style === 'vio' ? 'VioEdu' : 'Trạng Nguyên Tiếng Việt', href: g.link, manage: { to: g.link, label: 'Sửa ở trang ôn thi' }, share: { kind: 'onthi', id: a.id, title: a.title, openAt: a.openAt, dueAt: a.dueAt ?? null } };
       }),
       ...(works.data ?? []).map((t): GivenRow => {
         const g = workGiven(t);

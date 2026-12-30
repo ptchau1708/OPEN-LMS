@@ -71,7 +71,8 @@ export class SupabaseSubmissionStore implements SubmissionStoreService {
 
   async usage(): Promise<StorageUsageReport> {
     const sb = await this.db();
-    const { data, error } = await sb.rpc('admin_storage_usage');
+    // CSDL chưa có SQL 54: bỏ qua phần tệp của học sinh.
+    const [{ data, error }, extra] = await Promise.all([sb.rpc('admin_storage_usage'), sb.rpc('admin_pupil_files')]);
     if (error) throw errMsg(error, 'Chưa xem được thống kê lưu trữ');
     const r = (data ?? {}) as Row;
     const rows: TeacherStorageRow[] = (Array.isArray(r.rows) ? (r.rows as Row[]) : []).map((x) => ({
@@ -83,9 +84,12 @@ export class SupabaseSubmissionStore implements SubmissionStoreService {
     }));
     const o = (r.orphan ?? {}) as Row;
     const t = (r.total ?? {}) as Row;
+    const p = (extra.error ? null : extra.data) as Row | null;
+    const po = (p?.orphan ?? {}) as Row;
     return {
-      rows, orphan: { files: num(o.files), bytes: num(o.bytes) },
-      total: { files: num(t.files), bytes: num(t.bytes), submissionBytes: num(t.submissionBytes), discussionBytes: num(t.discussionBytes) },
+      rows, orphan: { files: num(o.files) + num(po.files), bytes: num(o.bytes) + num(po.bytes) },
+      ...(p ? { pupil: { files: num(p.files), bytes: num(p.bytes) } } : {}),
+      total: { files: num(t.files) + num(p?.files), bytes: num(t.bytes) + num(p?.bytes), submissionBytes: num(t.submissionBytes), discussionBytes: num(t.discussionBytes) },
       generatedAt: String(r.generatedAt ?? new Date().toISOString()),
     };
   }
@@ -94,12 +98,12 @@ export class SupabaseSubmissionStore implements SubmissionStoreService {
     const sb = await this.db();
     const { data, error } = await sb.rpc('admin_orphan_files', { p_limit: limit });
     if (error) throw errMsg(error, 'Chưa đọc được danh sách tệp');
-    return ((data ?? []) as Row[]).map((x) => ({ bucket: x.bucket === 'discussion' ? 'discussion' : 'submissions', path: String(x.path ?? ''), bytes: num(x.bytes) }));
+    return ((data ?? []) as Row[]).map((x) => ({ bucket: x.bucket === 'discussion' || x.bucket === 'doc-to' ? x.bucket : 'submissions', path: String(x.path ?? ''), bytes: num(x.bytes) }));
   }
 
   async removeOrphans(files: OrphanFile[]): Promise<number> {
     let n = 0;
-    for (const b of ['submissions', 'discussion'] as const) {
+    for (const b of ['submissions', 'discussion', 'doc-to'] as const) {
       const paths = files.filter((f) => f.bucket === b).map((f) => f.path);
       if (paths.length) n += await this.removePaths(b, paths);
     }

@@ -230,6 +230,8 @@ export interface Exam {
   createdBy?: string;
   createdAt?: string;
   updatedAt?: string;
+  /** Lúc thầy/cô rút đề lại (SQL 54): học sinh không thấy đề và điểm, bài làm vẫn giữ. */
+  withdrawnAt?: string;
 }
 
 /* ================= chống gian lận nhẹ ================= */
@@ -466,6 +468,8 @@ export interface ExamService {
   getExam(id: string): Promise<Exam | null>;
   saveExam(e: Exam): Promise<Exam>;
   deleteExam(id: string): Promise<void>;
+  /** Rút lại (on) / hiện lại đề (SQL 54). */
+  withdrawExam(id: string, on: boolean): Promise<void>;
   getReport(examId: string): Promise<ExamReport>;
   releaseResults(examId: string): Promise<Exam>;
   allowRetake(examId: string, studentId: string): Promise<void>;

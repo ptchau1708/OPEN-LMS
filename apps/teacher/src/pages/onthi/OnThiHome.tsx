@@ -131,7 +131,8 @@ export default function OnThiHome({ user }: { user: Profile }) {
 
 /** Danh sách bài ôn đã giao (theo kiểu + khối). */
 /** Trạng thái chung của bài giao (theo hạn chung). */
-export function asgStatus(a: Pick<OnThiAssignment, 'openAt' | 'dueAt' | 'latePolicy'>, now = Date.now()): { text: string; tone: '' | 'ok' | 'warn' } {
+export function asgStatus(a: Pick<OnThiAssignment, 'openAt' | 'dueAt' | 'latePolicy' | 'withdrawnAt'>, now = Date.now()): { text: string; tone: '' | 'ok' | 'warn' } {
+  if (a.withdrawnAt) return { text: 'Đã rút', tone: 'warn' };
   if (now < Date.parse(a.openAt)) return { text: 'Sắp mở', tone: '' };
   if (a.dueAt && now > Date.parse(a.dueAt)) return a.latePolicy === 'lock' ? { text: 'Đã khóa', tone: 'warn' } : { text: 'Quá hạn', tone: 'warn' };
   return { text: 'Đang mở', tone: 'ok' };

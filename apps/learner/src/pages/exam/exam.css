@@ -54,7 +54,7 @@
 .ln-ex-confirm p { margin: 0; }
 
 @media (max-width: 820px) {
-  .ln-ex-main { grid-template-columns: 1fr; }
+  .ln-ex-main { grid-template-columns: minmax(0, 1fr); }
   .ln-ex-nav { position: static; padding: 10px; }
   .ln-ex-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
   .ln-ex-save { display: none; }

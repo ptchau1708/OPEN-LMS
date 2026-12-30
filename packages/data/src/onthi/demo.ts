@@ -40,6 +40,8 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignProgress, compareOnThi, buildCards, isTargeted, orderSets, rankRows, summarize, validateAssignment, validateSet, type RoundHistory } from './scoring';
 import { demoNotify } from '../notify/demo';
 import { answerAnnotations } from '../mastery/observe';
+import { tellDone } from '../notify/tell';
+import { pulled } from '../withdraw';
 import { practiceKey, practiceLog } from '../practiceLog';
 
 const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts', asg: 'onthi.assignments', remind: 'onthi.remind' } as const;
@@ -193,7 +195,7 @@ export class DemoOnThiService implements OnThiService {
     };
     this.putAttempt(s, done);
     await this.log(done, set);
-    if (done.assignmentId) await this.notifyRound(s, done, set);
+    if (done.assignmentId) { await this.notifyRound(s, done, set); await this.tellIfDone(s, done, now); }
     return done;
   }
   /** Ghi vào nhật ký học tập (bản thật: trigger của SQL 53). */
@@ -254,6 +256,13 @@ export class DemoOnThiService implements OnThiService {
       body: `${set.title} — ${a.score ?? 0}/${a.maxScore ?? 0} điểm, ${passed ? 'đạt' : 'chưa đạt'}.`,
       link: '/phu-huynh', ref: { studentId: a.studentId, assignmentId: asg.id },
     });
+  }
+  /** Xong mọi vòng thì báo thầy/cô (bản thật: SQL 54). */
+  private async tellIfDone(s: KVStorage, a: Attempt, now: Date): Promise<void> {
+    const asg = this.asgs(s).find((x) => x.id === a.assignmentId);
+    if (!asg || this.progress(s, asg, a.studentId, now).state !== 'done') return;
+    const who = (await this.targetStudents(asg)).find((x) => x.p.id === a.studentId);
+    if (who) tellDone({ kind: 'onthi', id: asg.id, title: asg.title, link: `/on-thi/giao/${asg.id}`, cls: (await this.ds.listClasses()).find((c) => c.id === who.classId), by: asg.createdBy, student: who.p });
   }
   /** Thầy/cô xem / sửa được bài giao: người giao, quản trị, hoặc dạy một lớp được giao. */
   private async canSee(me: Profile, asg: OnThiAssignment): Promise<boolean> {
@@ -402,6 +411,7 @@ export class DemoOnThiService implements OnThiService {
     const out: OnThiAssignment = {
       ...clean, id: old?.id ?? uid('otg'), title: input.title.trim(), dueAt: input.dueAt || null, extra: old?.extra ?? {}, dueExt: old?.dueExt ?? {},
       createdBy: old?.createdBy ?? me.id, createdByName: old?.createdByName ?? me.name, createdAt: old?.createdAt ?? now.toISOString(),
+      ...(old?.withdrawnAt ? { withdrawnAt: old.withdrawnAt } : {}),
     };
     writeJson(s, K.asg, [...list.filter((x) => x.id !== out.id), out]);
     if (!old) {
@@ -424,6 +434,16 @@ export class DemoOnThiService implements OnThiService {
     writeJson(s, K.asg, this.asgs(s).filter((x) => x.id !== id));
     // Bài làm vẫn giữ (tính vào luyện tự do), chỉ bỏ gắn với bài giao.
     writeJson(s, K.attempts, this.attempts(s).map((a) => (a.assignmentId === id ? { ...a, assignmentId: undefined } : a)));
+    demoNotify.forget('giao', id);
+  }
+  async withdrawAssignment(id: string, on: boolean): Promise<void> {
+    const me = await this.staff();
+    const { s, now } = await this.kv();
+    const list = this.asgs(s);
+    const old = list.find((x) => x.id === id);
+    if (!old || (old.createdBy !== me.id && me.role !== 'admin')) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    writeJson(s, K.asg, list.map((x) => (x.id === id ? pulled(x, on, now) : x)));
+    if (on) demoNotify.forget('giao', id);
   }
   async assignmentReport(id: string): Promise<OnThiAssignReport> {
     const me = await this.staff();
@@ -529,7 +549,7 @@ export class DemoOnThiService implements OnThiService {
     await this.finalizeOverdue(s, now);
     const out: OnThiMyAssignment[] = [];
     for (const a of this.asgs(s)) {
-      if (a.grade !== me.grade || !isTargeted(a, me.id, me.classId)) continue;
+      if (a.withdrawnAt || a.grade !== me.grade || !isTargeted(a, me.id, me.classId)) continue;
       const pr = this.progress(s, a, me.id, now);
       const due = pr.dueExt ?? a.dueAt ?? null;
       if (due && now.getTime() - Date.parse(due) > 14 * DAY) continue;
@@ -569,7 +589,7 @@ export class DemoOnThiService implements OnThiService {
     let set: OnThiSet | undefined;
     if (assignmentId) {
       const asg = this.asgs(s).find((x) => x.id === assignmentId);
-      if (!asg || asg.grade !== me.grade || !isTargeted(asg, me.id, me.classId) || !asg.setIds.includes(setId)) throw friendly('Không tìm thấy bài được giao này.');
+      if (!asg || asg.withdrawnAt || asg.grade !== me.grade || !isTargeted(asg, me.id, me.classId) || !asg.setIds.includes(setId)) throw friendly('Không tìm thấy bài được giao này.');
       set = this.sets(s).find((x) => x.id === setId);
       if (!set) throw friendly('Không tìm thấy bài luyện này.');
       if (!a || a.assignmentId !== assignmentId) {

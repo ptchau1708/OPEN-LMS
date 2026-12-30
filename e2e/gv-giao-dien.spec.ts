@@ -57,19 +57,24 @@ test('GV: Việc hôm nay, thanh bên (nhóm, ghim, thu gọn Ctrl+\\), số vi�
   await expect(fly).not.toContainText('Bấm ngôi sao');
   await page.keyboard.press('Escape');
   const names = () => pins.getByRole('link').evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')));
-  expect(await names()).toEqual(['Giao bài & kết quả', 'Chấm bài', 'Điểm danh', 'Phụ huynh', 'Bài giảng']);
+  expect(await names()).toEqual(['Giao bài & kết quả', 'Chấm bài', 'Hộp nộp bài', 'Điểm danh', 'Phụ huynh', 'Bài giảng']);
   // Bỏ ghim ngay trên thanh bên khi rê chuột
   await pins.getByRole('link', { name: 'Điểm danh' }).hover();
   await pins.getByRole('button', { name: 'Bỏ ghim Điểm danh' }).click();
   await page.reload();
-  await expect(pins.getByRole('link')).toHaveCount(4);
-  expect(await names()).toEqual(['Giao bài & kết quả', 'Chấm bài', 'Phụ huynh', 'Bài giảng']);
+  await expect(pins.getByRole('link')).toHaveCount(5);
+  expect(await names()).toEqual(['Giao bài & kết quả', 'Chấm bài', 'Hộp nộp bài', 'Phụ huynh', 'Bài giảng']);
 
   // Thu gọn → còn dải biểu tượng, rê chuột chỉ hiện tên mục (không bung cả thanh); nhớ sau khi tải lại
   const app = page.locator('.tc-app');
   const wide = () => page.getByTestId('side').evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  // Nút ☰ ở đầu thanh, thu hay mở đều nằm yên một chỗ
+  const nut = () => page.getByTestId('side-toggle').evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+  const cho = await nut();
+  expect(cho[1]).toBeLessThan(60);
   await page.getByTestId('side-toggle').click();
   await expect(app).toHaveClass(/tc-app--rail/);
+  await expect.poll(nut).toEqual(cho);
   await page.reload();
   await expect(app).toHaveClass(/tc-app--rail/);
   await pins.getByRole('link', { name: 'Bài giảng' }).hover();
@@ -78,6 +83,19 @@ test('GV: Việc hôm nay, thanh bên (nhóm, ghim, thu gọn Ctrl+\\), số vi�
   await navGo(page, 'lop', 'Lớp học');
   await expect(page).toHaveURL(/\/lop$/);
   await page.getByTestId('side-toggle').click();
+  await expect(app).not.toHaveClass(/tc-app--rail/);
+  // Đang thu gọn: bấm chỗ trống trên dải cũng mở rộng; có bảng đang mở thì lần bấm đó chỉ đóng bảng. Đang mở rộng thì bấm chỗ trống không làm gì
+  await page.getByTestId('side-toggle').click();
+  await expect.poll(wide).toBe(64);
+  const trong = async () => { const r = (await page.getByTestId('side').boundingBox())!; const u = (await page.locator('.tc-user').boundingBox())!; await page.mouse.click(r.x + 32, u.y - 30); };
+  await openNav(page, 'day');
+  await trong();
+  await expect(page.getByTestId('nav-fly')).toHaveCount(0);
+  await expect(app).toHaveClass(/tc-app--rail/);
+  await trong();
+  await expect(app).not.toHaveClass(/tc-app--rail/);
+  await expect.poll(wide).toBe(240);
+  await trong();
   await expect(app).not.toHaveClass(/tc-app--rail/);
   // Ctrl+\ cũng thu gọn / mở rộng
   await page.keyboard.press('Control+Backslash');
@@ -218,7 +236,7 @@ test('thanh bên gợi ý ghim mục hay mở; mỗi tài khoản nhớ riêng',
   await page.locator('.tc-user__btn').click();
   await page.getByRole('menuitem', { name: /Đăng xuất/ }).click();
   await teacherLogin(page, 'colan');
-  await expect(page.getByTestId('nav-pins').getByRole('link')).toHaveCount(5);
+  await expect(page.getByTestId('nav-pins').getByRole('link')).toHaveCount(6);
   await expect(page.getByTestId('nav-pins').getByRole('link', { name: 'Đề kiểm tra' })).toHaveCount(0);
   w.expectClean();
 });

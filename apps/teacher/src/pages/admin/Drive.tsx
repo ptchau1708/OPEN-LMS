@@ -26,7 +26,7 @@ export function DriveCard() {
       {q.isLoading ? <Loading /> : null}
       <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       {d?.missing ? <div className="tc-alert tc-alert--warn"><span>{d.lastError ?? 'Máy chủ nhận bài chưa được bật.'}</span></div>
-        : d && !d.configured ? <div className="tc-alert tc-alert--warn" data-testid="drive-setup"><span>Máy chủ chưa có mã ứng dụng Google. Làm theo mục “Cài một lần” trong tài liệu <b>docs/NOP_BAI.md</b>, rồi quay lại đây.</span></div> : null}
+        : d && !d.configured ? <div className="tc-alert tc-alert--warn" data-testid="drive-setup"><span>Máy chủ chưa có mã ứng dụng Google. Làm theo tài liệu “Nối Google Drive” (<b>docs/huong-dan/google-drive.md</b>), rồi quay lại đây.</span></div> : null}
       {d?.connected ? <>
         <dl className="ad-drive__facts">
           <div><dt>Tài khoản</dt><dd data-testid="drive-email">{d.email}</dd></div>

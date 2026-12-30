@@ -1,16 +1,19 @@
 /** /nop-bai — hộp nộp bài của các lớp và tìm bài đã nộp (docs/NOP_BAI.md). */
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { dropState, newDropBox, subjectLabelFor, type DropBox, type Profile, type SubjectId } from '@openedu/contracts';
-import { useDropAction, useDropBoxes } from '@openedu/data';
+import { useNavigate, useSearchParams } from 'react-router';
+import { dropState, newDropBox, type DropBox, type Profile } from '@openedu/contracts';
+import { useDropBoxes } from '@openedu/data';
 import { Btn, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
-import { ClassPicker, useClassPick } from '../../lib/assess';
+import { NewsBar } from '../../components/NewsBar';
+import { ClassPicker, useClassPick, useRoster } from '../../lib/assess';
 import { cx } from '../../lib/format';
 import { fold } from '../../lib/nav';
+import { useTodayWork } from '../../lib/todayWork';
 import { MoHopDialog } from './MoHop';
 import { SoanHop } from './SoanHop';
+import { TheHop } from './TheHop';
 import { TimBai } from './TimBai';
-import { NotReady, StateChip, stateText, useNow } from './lib';
+import { NotReady, useNow } from './lib';
 import './nopbai.css';
 
 const ORDER = { mo: 0, 'sap-mo': 1, 'chua-mo': 2, dong: 3 } as const;
@@ -24,7 +27,8 @@ export default function NopBai({ user }: { user: Profile }) {
   const q = useDropBoxes(classId || null, old);
   const now = useNow();
   const nav = useNavigate();
-  const act = useDropAction();
+  const { roster } = useRoster(cls);
+  const news = useTodayWork().news.drop;
   const [find, setFind] = useState('');
   const [tag, setTag] = useState('');
   const [making, setMaking] = useState(false);
@@ -39,24 +43,6 @@ export default function NopBai({ user }: { user: Profile }) {
   useEffect(() => { if (sp.get('moi') && cls) { setMaking(true); setSp((p) => { const n = new URLSearchParams(p); n.delete('moi'); return n; }, { replace: true }); } }, [sp, cls?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (cq.isLoading) return <Loading />;
-  const row = (b: DropBox) => {
-    const st = dropState(b, now);
-    return (
-      <li key={b.id} className="nb-row" data-testid="nb-box">
-        <Link to={`/nop-bai/${b.id}`} className="nb-row__main" data-testid="nb-box-link">
-          <strong>{b.title}</strong>
-          <small className="tc-muted">{[b.subject ? subjectLabelFor(b.subject as SubjectId, cls?.grade) : '', stateText(b, now)].filter(Boolean).join(' · ')}</small>
-          {b.tags.length ? <span className="tc-chips">{b.tags.map((t) => <span key={t} className="tc-chip">{t}</span>)}</span> : null}
-        </Link>
-        <StateChip box={b} now={now} />
-        <span className="nb-count"><b>{b.sent}</b>/{b.students} em</span>
-        {old ? <Btn size="sm" disabled={act.isPending} onClick={() => act.mutate({ do: 'save', box: { ...b, archived: false } })}>Lấy lại</Btn>
-          : st === 'mo' || st === 'sap-mo' ? <Btn size="sm" disabled={act.isPending} onClick={() => act.mutate({ do: 'close', id: b.id })} data-testid="nb-close">{st === 'mo' ? 'Đóng hộp' : 'Bỏ hẹn'}</Btn>
-            : <Btn size="sm" kind="primary" onClick={() => setOpening([b])} data-testid="nb-open">{st === 'dong' ? 'Mở lại' : 'Mở hộp'}</Btn>}
-      </li>
-    );
-  };
-
   return (
     <div className="tc-page nb-page">
       <PageHead title="Hộp nộp bài" sub="Học sinh gửi ảnh, PDF, ghi âm khi thầy/cô mở hộp. Tệp nằm trên Google Drive của trường." actions={<>
@@ -69,6 +55,7 @@ export default function NopBai({ user }: { user: Profile }) {
         <button type="button" role="tab" aria-selected={tab === 'tim'} onClick={() => setP('tab', 'tim')} data-testid="nb-tab-find">Tìm bài đã nộp</button>
       </div>
       {tab === 'tim' ? <TimBai classes={classes} /> : <>
+        <NewsBar news={news} classId={classId} classes={classes} to={(id) => `/nop-bai?lop=${encodeURIComponent(id)}`} what="bài mới" />
         {boxes.length > 5 || old || tags.length > 1 ? (
           <div className="tc-filters">
             <input className="tc-input tc-filters__search" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Tìm hộp theo tên, nhãn" aria-label="Tìm hộp" />
@@ -76,12 +63,11 @@ export default function NopBai({ user }: { user: Profile }) {
           </div>
         ) : null}
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        <ErrorNote error={act.error} />
-        {q.isLoading ? <Loading /> : shown.length ? <ul className="tc-card tc-card--flush tc-list">{shown.map(row)}</ul>
+        {q.isLoading ? <Loading /> : shown.length ? <ul className="tc-card tc-card--flush tc-list">{shown.map((b) => <TheHop key={b.id} box={b} now={now} grade={cls?.grade} roster={roster} onOpen={() => setOpening([b])} />)}</ul>
           : boxes.length ? <Empty icon="search" title="Không có hộp nào khớp" />
-            : old ? <Empty icon="image" title="Chưa cất hộp nào">Hộp dùng xong, thầy/cô bấm Cất đi ở trang của hộp. Bài đã nộp vẫn tìm được.</Empty>
+            : old ? <Empty icon="image" title="Chưa rút hộp nào">Hộp dùng xong, thầy/cô mở hộp rồi bấm Rút lại. Bài đã nộp vẫn giữ và vẫn tìm được.</Empty>
               : <Empty icon="image" title={cls ? `Lớp ${cls.name} chưa có hộp nộp bài` : 'Chưa có lớp nào'}>{cls ? 'Bấm Tạo hộp, đặt tên rồi mở cho học sinh gửi ảnh, PDF hoặc ghi âm.' : null}</Empty>}
-        <p className="nb-old"><button type="button" className="tc-linkbtn" onClick={() => setP('cat', old ? null : '1')} data-testid="nb-old">{old ? '← Về các hộp đang dùng' : 'Xem các hộp đã cất'}</button></p>
+        <p className="nb-old"><button type="button" className="tc-linkbtn" onClick={() => setP('cat', old ? null : '1')} data-testid="nb-old">{old ? '← Về các hộp đang dùng' : 'Xem các hộp đã rút'}</button></p>
       </>}
       {making && cls ? <SoanHop value={newDropBox(cls.id)} classes={classes} knownTags={tags} onClose={() => setMaking(false)} onSaved={(saved, open) => {
         setMaking(false);

@@ -1,16 +1,19 @@
 /** Danh sách bài đã giao: tìm, lọc, xếp theo tuần / tháng; mỗi bài một dòng, mở ra thấy từng em và các nút sửa, rút, giao lại. */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router';
-import { SUBJECTS, type Assignment, type Profile, type SubjectId } from '@openedu/contracts';
+import { SUBJECTS, type Assignment, type ClassInfo, type NewsItem, type Profile, type SubjectId } from '@openedu/contracts';
 import {
   GIVEN_LABEL, GIVEN_STATE_LABEL, givenMatches, givenState, groupGiven, inPeriod, periodRange, sortGiven, useSchoolSettings, type AssignmentReport, type GivenKind, type GivenSort, type GivenState, type ReportPeriod,
 } from '@openedu/data';
 import { Icon, type IconName } from '@openedu/ui';
 import { Avatar, Btn, Empty, FoldBtn, Loading } from '../../components/common';
+import { NewsBar } from '../../components/NewsBar';
 import { C, tint } from '../../lib/nav';
+import { useTodayWork } from '../../lib/todayWork';
 import { cx, fmtDateTime } from '../../lib/format';
-import { GivenActions, NoticeBar, type GivenNotice } from './GivenActions';
-import { useGivenReports, type GivenRow } from './given';
+import { GivenActions } from './GivenActions';
+import { NoticeBar, type GivenNotice } from './RutXoa';
+import { isOther, useGivenReports, type GivenRow } from './given';
 import { roundLabel, StudentChip } from './report';
 
 export const KIND_LOOK: Record<GivenKind, { icon: IconName; color: string }> = {
@@ -35,10 +38,13 @@ export function dueLine(a: Assignment, now = Date.now()): { text: string; tone: 
   return left < 0 ? { text: `Hết hạn ${fmtDateTime(a.dueAt)}`, tone: 'past' } : { text: `Hạn ${fmtDateTime(a.dueAt)} · ${leftText(left)}`, tone: left < 2 * DAY ? 'soon' : '' };
 }
 
-type Tab = 'tat-ca' | GivenState | 'cham';
+type Tab = 'tat-ca' | GivenState | 'cham' | 'moi';
+/** Bài mới (chưa xem) của một dòng. Hộp mở nhiều đợt: báo ở đợt mới nhất. */
+export const newsOf = (r: GivenRow, news: NewsItem[]) => (r.kind === 'drop' && r.drop && r.drop.box.rounds[0]?.id !== r.drop.round.id ? undefined
+  : news.find((x) => x.ref === (r.drop ? r.drop.box.id : isOther(r.kind) ? r.a.targetId : r.a.id) && (!x.classId || x.classId === r.a.classId)));
 const STEP = 20;
 
-function Row({ row, r, bad, me, students, all, onNotice, from }: { row: GivenRow; r?: AssignmentReport; bad: boolean; me: Profile; students: Profile[]; all: Assignment[]; onNotice: (n: GivenNotice | null) => void; from: string }) {
+function Row({ row, r, fresh, bad, me, students, all, onNotice, from }: { row: GivenRow; r?: AssignmentReport; fresh?: NewsItem; bad: boolean; me: Profile; students: Profile[]; all: Assignment[]; onNotice: (n: GivenNotice | null) => void; from: string }) {
   const { a, kind } = row;
   const [open, setOpen] = useState(false);
   const due = dueLine(a);
@@ -58,6 +64,7 @@ function Row({ row, r, bad, me, students, all, onNotice, from }: { row: GivenRow
             {(a.round ?? 1) > 1 ? <span className="tc-chip tc-chip--ok">{roundLabel(a)}</span> : null}
             {a.latePolicy === 'lock' && (kind === 'lesson' || kind === 'qpack' || kind === 'package') ? <span className="tc-chip" title="Quá hạn thì khóa bài">Khóa khi quá hạn</span> : null}
             {a.withdrawnAt ? <span className="tc-chip tc-chip--warn">Đã rút {fmtDateTime(a.withdrawnAt)}</span> : null}
+            {fresh ? <span className="tc-fresh" data-testid="given-new-n">{fresh.n} {kind === 'drop' ? 'bài mới' : 'em mới xong'}</span> : null}
             {s?.pending ? <span className="tc-chip tc-chip--warn" data-testid="given-pending">Chờ chấm {s.pending} em</span> : null}
           </div>
         </div>
@@ -75,7 +82,7 @@ function Row({ row, r, bad, me, students, all, onNotice, from }: { row: GivenRow
       </div>
       {open ? (
         <div className="gb-row__more">
-          {r ? <div className="tc-chips" data-testid="given-kids">{r.students.map((x) => <StudentChip key={x.studentId} s={x} profile={students.find((p) => p.id === x.studentId)} />)}</div> : null}
+          {r ? <div className="tc-chips" data-testid="given-kids">{r.students.map((x) => <StudentChip key={x.studentId} s={x} fresh={!!fresh && !!x.finishedAt && Date.parse(x.finishedAt) >= Date.parse(fresh.since) - 2000} profile={students.find((p) => p.id === x.studentId)} />)}</div> : null}
           <GivenActions row={row} me={me} students={students} all={all} onNotice={onNotice} />
         </div>
       ) : null}
@@ -83,8 +90,8 @@ function Row({ row, r, bad, me, students, all, onNotice, from }: { row: GivenRow
   );
 }
 
-export function GivenList({ rows, all, me, students, sp, put }: {
-  rows: GivenRow[]; all: Assignment[]; me: Profile; students: Profile[] | undefined;
+export function GivenList({ rows, all, me, students, sp, put, classes }: {
+  rows: GivenRow[]; all: Assignment[]; me: Profile; students: Profile[] | undefined; classes: ClassInfo[];
   sp: URLSearchParams; put: (v: Record<string, string>) => void;
 }) {
   const here = useLocation();
@@ -107,8 +114,11 @@ export function GivenList({ rows, all, me, students, sp, put }: {
   const subjects = [...new Set(rows.map((r) => r.subject).filter((x): x is SubjectId => !!x))];
   const base = rows.filter((r) => (!kind || r.kind === kind) && (!subject || r.subject === subject) && (!range || inPeriod(r.a, range))
     && givenMatches(q, r.a.title, r.words, GIVEN_LABEL[r.kind], r.subject ? SUBJECTS[r.subject]?.name : ''));
-  const count = (t: Tab) => base.filter((r) => (t === 'tat-ca' ? !r.a.withdrawnAt : givenState(r.a, now) === t)).length;
-  const live = sortGiven(base.filter((r) => (tab === 'tat-ca' || tab === 'cham' ? !r.a.withdrawnAt : givenState(r.a, now) === tab)), sort);
+  const work = useTodayWork().news;
+  const news = useMemo(() => [...work.done, ...work.drop], [work]);
+  const isNew = (r: GivenRow) => !!newsOf(r, news);
+  const count = (t: Tab) => base.filter((r) => (t === 'moi' ? isNew(r) : t === 'tat-ca' ? !r.a.withdrawnAt : givenState(r.a, now) === t)).length;
+  const live = sortGiven(base.filter((r) => (tab === 'moi' ? isNew(r) : tab === 'tat-ca' || tab === 'cham' ? !r.a.withdrawnAt : givenState(r.a, now) === tab)), sort);
   // Mục "Chờ chấm" phải xem kết quả của mọi bài mới biết; các mục khác chỉ tải bài đang hiện.
   const need = tab === 'cham' ? live : live.slice(0, size);
   const rep = useGivenReports(need, students);
@@ -121,7 +131,7 @@ export function GivenList({ rows, all, me, students, sp, put }: {
   const filters = [kind, subject, when, sort === 'moi' ? '' : sort].filter(Boolean).length;
   const from = `${here.pathname}${here.search}`;
   const tabs: { id: Tab; label: string; n?: number }[] = [
-    { id: 'tat-ca', label: 'Tất cả', n: count('tat-ca') }, { id: 'dang', label: GIVEN_STATE_LABEL.dang, n: count('dang') },
+    { id: 'tat-ca', label: 'Tất cả', n: count('tat-ca') }, { id: 'moi', label: 'Mới làm xong', n: count('moi') }, { id: 'dang', label: GIVEN_STATE_LABEL.dang, n: count('dang') },
     { id: 'cham', label: 'Chờ chấm', ...(tab === 'cham' || (rep.settled >= need.length && need.length === live.length && tab === 'tat-ca') ? { n: waiting.length } : {}) },
     { id: 'hen', label: GIVEN_STATE_LABEL.hen, n: count('hen') }, { id: 'het', label: GIVEN_STATE_LABEL.het, n: count('het') }, { id: 'rut', label: GIVEN_STATE_LABEL.rut, n: count('rut') },
   ];
@@ -155,6 +165,7 @@ export function GivenList({ rows, all, me, students, sp, put }: {
         ))}
       </div>
       <NoticeBar notice={notice} all={all} onNotice={setNotice} />
+      {tab === 'moi' ? <NewsBar news={news} classId={rows[0]?.a.classId ?? sp.get('lop') ?? ''} classes={classes} to={(id) => `/giao-bai?tt=moi&lop=${encodeURIComponent(id)}`} what="bài mới" /> : null}
       {kids.length ? (
         <p className="gb-kids tc-small" data-testid="given-find-kids">Xem mọi kết quả của: {kids.slice(0, 6).map((s) => <Link key={s.id} to={`/hoc-sinh/${encodeURIComponent(s.id)}`} state={{ from }} className="tc-chip tc-chip--student"><Avatar mascot={s.avatarMascot} color={s.avatarColor} size={20} />{s.name}</Link>)}</p>
       ) : null}
@@ -162,11 +173,11 @@ export function GivenList({ rows, all, me, students, sp, put }: {
       {!shown.length ? (busy ? <Loading label={`Đang xem ${rep.settled}/${need.length} bài…`} /> : !rows.length ? (
         <Empty icon="check" title="Lớp này chưa có bài nào được giao"><Link className="tc-btn tc-btn--primary" to={`/giao-bai/moi${sp.get('lop') ? `?lop=${encodeURIComponent(sp.get('lop')!)}` : ''}`}>Giao bài đầu tiên</Link></Empty>
       ) : (
-        <Empty icon="search" title={tab === 'cham' ? 'Không còn bài nào chờ chấm' : 'Không có bài nào khớp'}>{q || filters || tab !== 'tat-ca' ? <Btn size="sm" onClick={clear} data-testid="given-clear">Xem tất cả bài</Btn> : null}</Empty>
+        <Empty icon="search" title={tab === 'cham' ? 'Không còn bài nào chờ chấm' : tab === 'moi' ? 'Thầy/cô đã xem hết bài mới' : 'Không có bài nào khớp'}>{q || filters || tab !== 'tat-ca' ? <Btn size="sm" onClick={clear} data-testid="given-clear">Xem tất cả bài</Btn> : null}</Empty>
       )) : groups.map((g) => (
         <section key={g.id} className="tc-card tc-card--flush gb-group">
           {g.label ? <h2>{g.label} <small>{g.rows.length} bài</small></h2> : null}
-          {g.rows.map((r) => <Row key={r.a.id} row={r} r={rep.reports[r.a.id]} bad={rep.bad.has(r.a.id)} me={me} students={students ?? []} all={all} onNotice={setNotice} from={from} />)}
+          {g.rows.map((r) => <Row key={r.a.id} row={r} r={rep.reports[r.a.id]} fresh={newsOf(r, news)} bad={rep.bad.has(r.a.id)} me={me} students={students ?? []} all={all} onNotice={setNotice} from={from} />)}
         </section>
       ))}
       {busy && shown.length ? <Loading label={`Đang xem ${rep.settled}/${need.length} bài…`} /> : null}

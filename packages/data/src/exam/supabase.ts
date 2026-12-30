@@ -27,7 +27,9 @@ import type {
 } from '@openedu/contracts';
 import { orderByPassage } from '@openedu/contracts';
 import { fetchStudentResults } from '../results/supabase';
+import { withdrawnAt } from '../supabase/assessMapping';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
+import { callWithdraw } from '../withdraw';
 import { fromItem } from '../supabase/mapping';
 import { generatePaper, slotCandidates } from './matrix';
 import { buildExamReport } from './report';
@@ -94,7 +96,7 @@ const fromExamRow = (r: Row): Exam => ({
   ...(Array.isArray(r.essays) ? { essays: r.essays as ExamEssay[] } : {}),
   ...(r.setup && typeof r.setup === 'object' && Object.keys(r.setup as Row).length ? { setup: r.setup as Exam['setup'] } : {}),
   ...(r.created_by ? { createdBy: String(r.created_by) } : {}),
-  createdAt: String(r.created_at ?? ''), updatedAt: String(r.updated_at ?? ''),
+  createdAt: String(r.created_at ?? ''), updatedAt: String(r.updated_at ?? ''), ...withdrawnAt(r),
 });
 
 /** Kết quả (exam_my_result / grade exam-finalize) → ExamStudentResult. */
@@ -192,6 +194,9 @@ export class SupabaseExamService implements ExamService {
     const sb = await this.db();
     const { error } = await sb.from('exams').delete().eq('id', id);
     if (error) throw err(error, 'Chưa xoá được đề.');
+  }
+  async withdrawExam(id: string, on: boolean): Promise<void> {
+    await callWithdraw(await this.db(), 'exam', id, on);
   }
   async getReport(examId: string): Promise<ExamReport> {
     const exam = await this.getExam(examId);

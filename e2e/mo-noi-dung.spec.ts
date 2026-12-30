@@ -101,13 +101,13 @@ test('Xoá hành vi thi đua, xoá đề kiểm tra, thu hồi huy hiệu, nhân
 
   // Đề kiểm tra
   await spaGo(page, '/de-kiem-tra');
-  const exams = page.getByTestId('exam-delete');
+  const exams = page.getByTestId('assign-delete');
   await expect(exams.first()).toBeVisible();
   const ne = await exams.count();
   expect(ne).toBeGreaterThan(0);
   await exams.first().click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Xóa' }).click();
-  await expect(page.getByTestId('exam-delete')).toHaveCount(ne - 1);
+  await expect(page.getByTestId('assign-delete')).toHaveCount(ne - 1);
 
   // Huy hiệu của thầy/cô: tặng rồi thu hồi
   await spaGo(page, '/vuon-lop');

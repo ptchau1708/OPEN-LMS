@@ -53,12 +53,12 @@ Triển khai: chạy `25_linh-vat-moi.sql` trong SQL Editor (thêm 4 dòng vào 
 ## Thanh bên (`apps/teacher/src/lib/nav.ts`, `components/SideNav.tsx`, `components/Layout.tsx`, `styles/side.css`)
 
 - **Nguyên tắc**: các mục trên thanh bên đứng yên và vừa một màn hình. Mở nhóm không đẩy mục khác đi chỗ khác.
-- Từ trên xuống: tên trường và chuông · Tìm nhanh · **Tổng quan** · **Hay dùng** (mục đã ghim, có màu) · **Tất cả mục** (mỗi nhóm một dòng, biểu tượng xám) · tài khoản và nút thu gọn.
+- Từ trên xuống: nút ☰ và tên trường · Tìm nhanh và chuông · **Tổng quan** · **Hay dùng** (mục đã ghim, có màu) · **Tất cả mục** (mỗi nhóm một dòng, biểu tượng xám) · tài khoản.
 - **Bấm một nhóm** thì mở bảng bên cạnh: biểu tượng, tên, một dòng giải thích (`desc` trong `NAV`), số việc, ngôi sao ghim. Chỉ mở khi bấm, không mở khi rê chuột. Đóng: bấm ra ngoài, Esc, ×, hoặc chọn mục.
 - **Ghim**: ngôi sao trong bảng; trên thanh bên thì rê chuột vào mục đã ghim. Tối đa 8 mục, mục đã ghim vẫn còn trong nhóm. Ghim sẵn: Giao bài & kết quả, Chấm bài, Điểm danh, Phụ huynh, Trực tiếp.
 - **Gợi ý ghim** (`lib/navUse.ts`): mục chưa ghim mà mở khoảng 5 đến 7 lần trong hai tuần thì có lời hỏi ở cuối thanh bên. Bấm *Không cần* thì thôi hẳn. Số lần mở chỉ nằm trên máy, theo từng tài khoản (`tc-nav:<id>`).
 - **Bàn phím**: ↑ ↓ đi giữa các mục, → mở bảng, ← hoặc Esc đóng và về lại nhóm.
-- **Thu gọn** (nút góc dưới hoặc **Ctrl+\**): còn dải biểu tượng 64px, rê chuột hoặc Tab tới thì hiện tên mục, bấm nhóm vẫn mở bảng. Máy nhớ lựa chọn; chưa chọn thì màn hẹp dưới 1100px tự thu gọn. Trình soạn bài giảng luôn thu gọn.
+- **Thu gọn, mở rộng**: nút ☰ ở đầu thanh (thu hay mở đều nằm yên một chỗ) hoặc **Ctrl+\**. Đang thu gọn thì bấm chỗ trống bất kì trên dải cũng mở rộng, trừ lúc có bảng đang mở (lần bấm đó chỉ đóng bảng). Không tự bung khi rê chuột. Thu gọn còn dải biểu tượng 64px, rê chuột hoặc Tab tới thì hiện tên mục, bấm nhóm vẫn mở bảng. Máy nhớ lựa chọn; chưa chọn thì màn hẹp dưới 1100px tự thu gọn. Trình soạn bài giảng luôn thu gọn.
 - **Điện thoại**: ngăn kéo mở bằng nút ☰ hoặc **Tất cả** ở thanh dưới; bảng của nhóm phủ lên ngăn kéo, có nút quay lại. Thanh dưới có sẵn Tổng quan, Điểm danh, Chấm bài, Tin nhắn.
 - **Thêm mục mới**: thêm một dòng vào `NAV` với `desc` thật ngắn (dưới 35 chữ cái) và biểu tượng chưa dùng cho mục nào trong cùng nhóm.
 - Số việc cần làm hiện cạnh mục: **Chấm bài**, **Phụ huynh**, **Điểm danh**, **Duyệt tài khoản** (quản trị).

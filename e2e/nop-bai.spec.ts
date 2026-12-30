@@ -105,7 +105,7 @@ test('học sinh: hộp âm thanh đã đóng thì không gửi được; mở l
   w.expectClean();
 });
 
-test('thầy/cô: tạo hộp, mở 15 phút, đổi giờ, đóng, mở lại cho vài em, cất, lấy lại, xoá', async ({ page }) => {
+test('thầy/cô: tạo hộp, mở 15 phút, đổi giờ, đóng, mở lại cho vài em, rút lại, hiện lại, xoá', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
   await spaGo(page, '/nop-bai?lop=c-4a');
@@ -143,15 +143,18 @@ test('thầy/cô: tạo hộp, mở 15 phút, đổi giờ, đóng, mở lại c
   await expect(page.getByText('Chỉ 1 em')).toBeVisible();
   await page.getByRole('button', { name: /Đợt 2: Nộp bù/ }).click();
   await expect(page.getByTestId('nb-missing')).toHaveText('Ngọc Lan');
-  await page.getByTestId('nb-archive').click();
+  await page.getByTestId('assign-withdraw').click();
+  await expect(page.getByTestId('assign-pulled')).toContainText('Đã rút hộp');
+  await spaGo(page, '/nop-bai?lop=c-4a');
   await expect(page.getByTestId('nb-box')).toHaveCount(2);
   await page.getByTestId('nb-old').click();
   await expect(page.getByTestId('nb-box')).toHaveCount(1);
-  await expect(page.getByTestId('nb-state')).toHaveText('Đã đóng');
+  await expect(page.getByTestId('nb-state')).toHaveText('Đã rút');
   await page.getByTestId('nb-box-link').click();
-  await page.getByRole('button', { name: 'Lấy lại hộp' }).click();
-  await page.getByTestId('nb-del').click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Xoá hộp' }).click();
+  await page.getByTestId('assign-show').click();
+  await expect(page.getByTestId('assign-pulled')).toContainText('Học sinh thấy lại hộp');
+  await page.getByTestId('assign-delete').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Xóa' }).click();
   await expect(page.getByTestId('nb-box')).toHaveCount(2);
   w.expectClean();
 });

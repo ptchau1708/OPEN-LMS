@@ -33,6 +33,9 @@ export interface DropFile { id: string; pos: number; kind: DropKind; name: strin
 /** Một đợt mở. studentIds rỗng = cả lớp; closesAt null = mở tới khi thầy/cô đóng. */
 export interface DropRound { id: string; no: number; name: string; studentIds: string[]; opensAt: string; closesAt: string | null; /** Số em đã nộp trong đợt. */ sent: number }
 
+/** Lần nộp mới nhất của một em trong hộp. */
+export interface DropWho { id: string; name: string; roundId: string | null; at: string }
+
 export interface DropBoxInput {
   id?: string; classId: string; title: string; note: string; subject: string | null; tags: string[]; kinds: DropKind[]; maxFiles: number;
   /** Trong một đợt, em được nộp lại nhiều lần. */
@@ -44,6 +47,8 @@ export interface DropBox extends DropBoxInput {
   rounds: DropRound[];
   /** Số em đã nộp (mọi đợt), số bài, số em của lớp. */
   sent: number; items: number; students: number; lastAt: string | null;
+  /** Em nào đã nộp, em nộp sau đứng trước. Không có = máy chủ không gửi kèm (hộp đóng đã lâu, hoặc chưa chạy SQL 54): hỏi riêng khi cần. */
+  who?: DropWho[];
   /** Giờ máy chủ lúc trả lời. */
   now?: string;
 }
@@ -59,6 +64,31 @@ export function dropState(box: Pick<DropBox, 'rounds'>, now = Date.now()): DropS
   const r = dropRoundNow(box, now);
   if (r) return Date.parse(r.opensAt) > now ? 'sap-mo' : 'mo';
   return box.rounds.length ? 'dong' : 'chua-mo';
+}
+
+/** Ai đã nộp, ai chưa, tính theo đợt đang mở (hoặc đợt gần nhất đã mở). */
+export interface DropRollCall {
+  round: DropRound;
+  /** Đã nộp trong đợt này; em không còn trong lớp vẫn có mặt. */
+  sent: DropWho[];
+  /** Chưa nộp đợt này nhưng đã nộp ở đợt trước. */
+  earlier: DropWho[];
+  missing: { id: string; name: string }[];
+  /** Số em phải nộp trong đợt. */
+  total: number;
+}
+/** null = hộp chưa mở đợt nào. `students`: các em của lớp, theo thứ tự muốn hiện. */
+export function dropRollCall(box: Pick<DropBox, 'rounds'>, who: DropWho[], students: { id: string; name: string }[], now = Date.now()): DropRollCall | null {
+  const round = box.rounds.find((r) => Date.parse(r.opensAt) <= now);
+  if (!round) return null;
+  const due = students.filter((s) => !round.studentIds.length || round.studentIds.includes(s.id));
+  const isDue = new Set(due.map((s) => s.id));
+  // Hộp chỉ mở một đợt: mọi bài đều của đợt đó.
+  const inRound = (w: DropWho) => box.rounds.length < 2 || w.roundId === round.id;
+  const sent = who.filter(inRound);
+  const earlier = who.filter((w) => !inRound(w) && isDue.has(w.id));
+  const has = new Set([...sent, ...earlier].map((w) => w.id));
+  return { round, sent, earlier, missing: due.filter((s) => !has.has(s.id)), total: due.length };
 }
 
 /** null = ổn; ngược lại là câu nhắc cho thầy/cô. */

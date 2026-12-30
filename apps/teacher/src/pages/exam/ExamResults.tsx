@@ -1,27 +1,35 @@
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router';
-import { EXAM_LEVEL_LABEL, EXAM_LEVELS, type ExamReportStudent } from '@openedu/contracts';
+import { useNavigate, useParams } from 'react-router';
+import { EXAM_LEVEL_LABEL, EXAM_LEVELS, type ExamReportStudent, type Profile } from '@openedu/contracts';
 import { csvFileName, downloadText, examReportCsv, formatDuration, useAllowRetake, useExamReport, useItemsByIds, useReleaseResults } from '@openedu/data';
 import { Avatar, Btn, Dialog, ErrorNote, Loading, PageHead } from '../../components/common';
 import { LevelBadge } from '../../lib/assess';
 import { fmtDateTime, shorten } from '../../lib/format';
+import { useFresh } from '../../lib/news';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
 import { EssayGrader } from './EssayGrader';
+import { NoticeBar, useRutXoa, type GivenNotice, type PullTarget } from '../assign/RutXoa';
 
 const pTone = (p: number | null) => (p === null ? 'none' : p >= 0.8 ? 'hi' : p >= 0.5 ? 'mid' : 'lo');
 const KIND_LABEL: Record<string, string> = { hidden: 'Rời màn hình (đổi tab / ẩn ứng dụng)', blur: 'Rời cửa sổ bài làm', 'fullscreen-exit': 'Thoát toàn màn hình', 'paste-blocked': 'Thử dán chữ (đã chặn)', 'duplicate-session': 'Bài mở ở máy/tab khác', resume: 'Mở lại bài' };
 
-export default function ExamResults() {
+export default function ExamResults({ user }: { user: Profile }) {
   const { examId } = useParams();
+  const nav = useNavigate();
+  const [notice, setNotice] = useState<GivenNotice | null>(null);
   const rq = useExamReport(examId);
   const release = useReleaseResults();
   const retake = useAllowRetake();
   const [detail, setDetail] = useState<ExamReportStudent | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [grading, setGrading] = useState<string | null>(null);
+  const fresh = useFresh('gv-lam-xong', examId);
   const r = rq.data;
   const ids = useMemo(() => r?.questions.map((q) => q.itemId) ?? [], [r]);
   const items = useItemsByIds(ids);
+  const e0 = r?.exam;
+  const target: PullTarget = { kind: 'exam', id: examId ?? '', title: e0?.title ?? '', ...(e0?.withdrawnAt ? { withdrawnAt: e0.withdrawnAt } : {}) };
+  const { buttons, ask } = useRutXoa({ t: target, me: user, onNotice: setNotice, onDeleted: () => nav('/de-kiem-tra', { replace: true }), ...(e0?.status === 'draft' ? { only: 'xoa' as const } : {}) });
   if (rq.isLoading) return <div className="tc-page"><Loading /></div>;
   if (!r) return <div className="tc-page"><ErrorNote error={rq.error} onRetry={() => void rq.refetch()} /></div>;
   const e = r.exam;
@@ -39,7 +47,11 @@ export default function ExamResults() {
           <Btn icon="download" onClick={() => downloadText(csvFileName(`ket-qua-${e.title}`), examReportCsv(r))}>Xuất CSV</Btn>
           {needsRelease ? <Btn kind="primary" icon="eye" disabled={release.isPending} onClick={() => release.mutate(e.id, { onSuccess: () => setMsg('Đã công bố. Học sinh xem được điểm ở trang Hôm nay.') })}>Công bố kết quả</Btn>
             : <span className="tc-chip tc-chip--ok">{e.resultsPolicy === 'immediate' ? 'Học sinh thấy điểm ngay khi nộp' : 'Đã công bố'}</span>}
+          {buttons}
         </>} />
+      {ask}
+      <NoticeBar notice={notice} onNotice={setNotice} />
+      {e.withdrawnAt && !notice ? <div className="tc-alert tc-alert--warn" role="status" data-testid="withdrawn-note">Đề đã rút lại lúc {fmtDateTime(e.withdrawnAt)}: học sinh không thấy đề và điểm.</div> : null}
       <ExamTabs exam={e} />
       {msg ? <div className="tc-alert tc-alert--ok" role="status">{msg}</div> : null}
       <div className="ex-stats">
@@ -94,7 +106,7 @@ export default function ExamResults() {
                 const a = s.attempt;
                 return (
                   <tr key={s.student.id}>
-                    <td><span className="tc-row"><Avatar mascot={s.student.avatarMascot} color={s.student.avatarColor} size={28} />{s.student.name}</span></td>
+                    <td><span className="tc-row"><Avatar mascot={s.student.avatarMascot} color={s.student.avatarColor} size={28} />{s.student.name}{fresh(a?.submittedAt) ? <em className="tc-fresh">mới</em> : null}</span></td>
                     <td>{a?.variant ?? ''}{a && a.attemptNo > 1 ? <span className="tc-muted tc-small"> · lần {a.attemptNo}</span> : null}</td>
                     <td className="tc-small">{!a ? <span className="tc-muted">Chưa làm</span> : a.status === 'submitted' ? `${a.autoSubmitted ? 'Hết giờ, tự nộp' : 'Đã nộp'} ${fmtDateTime(a.submittedAt ?? undefined)}` : s.overdue ? 'Quá giờ' : 'Đang làm'}{a?.retakeAllowed ? <span className="tc-chip ex-ml">Được làm lại</span> : null}</td>
                     <td className="ex-c">{a?.status === 'submitted' ? (typeof a.score10 === 'number'

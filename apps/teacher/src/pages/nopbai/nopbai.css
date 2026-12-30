@@ -3,7 +3,26 @@
 .nb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; }
 .nb-row__main { flex: 1 1 300px; display: flex; flex-direction: column; gap: 3px; min-width: 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .nb-row__main:hover strong { text-decoration: underline; }
-.nb-count { min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; }
+.nb-count { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: end; gap: 4px 8px; min-width: 190px; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; cursor: pointer; }
+.nb-count:hover:not(:disabled) { border-color: var(--p-line); background: var(--tc-surface-2); }
+.nb-count:disabled { cursor: default; }
+.nb-count > .k-icon { grid-area: 1 / 2 / 3 / 3; color: var(--p-muted); transition: transform .15s; }
+.nb-count[aria-expanded="true"] > .k-icon { transform: rotate(90deg); }
+.nb-bar { grid-column: 1; display: block; width: 100%; min-width: 130px; height: 6px; border-radius: 99px; background: var(--p-line); overflow: hidden; }
+.nb-bar i { display: block; height: 100%; border-radius: 99px; background: var(--p-accent); }
+.nb-bar i.is-full { background: var(--tc-ok); }
+.nb-new, .nb-kid em { margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--tc-bad, #d92d3a); color: #fff; font-size: 12px; font-weight: 700; font-style: normal; line-height: 1.6; }
+.nb-box > .tc-alert { margin: 0 14px 12px; }
+.nb-who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin: 0 14px 14px; padding: 12px 14px; border-radius: var(--tc-radius); background: var(--tc-surface-2); }
+.nb-who > :only-child { grid-column: 1 / -1; }
+.nb-who h3 { display: flex; align-items: center; gap: 5px; margin: 0 0 7px; font-size: 14px; font-weight: 600; color: var(--tc-ok); }
+.nb-who h3.is-missing { color: var(--tc-warn); }
+.nb-who .tc-chips + h3 { margin-top: 12px; color: var(--p-muted); }
+.nb-who p { margin: 0; }
+.nb-kid { padding: 4px 10px; font-size: 14px; color: var(--p-ink); background: var(--p-surface); }
+.nb-kid.is-sent { border-color: color-mix(in srgb, var(--tc-ok) 45%, transparent); text-decoration: none; }
+.nb-kid.is-sent:hover, .nb-kid.is-sent:focus-visible { background: var(--tc-ok-soft); text-decoration: underline; }
+.nb-kid.is-new { font-weight: 700; padding-right: 4px; }
 .nb-old, .nb-back { margin: 10px 0; }
 .nb-back a { display: inline-flex; align-items: center; gap: 4px; }
 .nb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -11,11 +30,11 @@
 .nb-hints { margin-top: 6px; }
 .nb-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
 .nb-state__text { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.nb-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--p-line); }
 
 .nb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .nb-grid.is-old { opacity: .55; }
 .nb-card { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px; border: 1px solid var(--p-line); border-radius: var(--tc-radius); background: var(--p-surface); overflow-wrap: anywhere; }
+.nb-card.is-new { border-color: var(--p-accent); }
 .nb-card.is-picked { border-color: var(--p-accent); box-shadow: 0 0 0 1px var(--p-accent); }
 .nb-card__open { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .nb-card__open:hover strong { text-decoration: underline; }
@@ -45,7 +64,9 @@
 .nb-down svg { transform: rotate(180deg); }
 @media (max-width: 760px) {
   .nb-two { grid-template-columns: 1fr; }
-  .nb-count { min-width: 0; text-align: left; }
+  .nb-count { flex: 1 1 100%; justify-content: stretch; grid-template-columns: 1fr auto; padding-inline: 0; text-align: left; }
+  .nb-who { grid-template-columns: 1fr; }
+  .nb-kid { padding-block: 7px; }
   .nb-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .nb-view { grid-template-columns: 1fr; height: auto; }
   .nb-photo img, .nb-photo img.is-side { max-height: 60vh; }

@@ -49,12 +49,6 @@ export function useSaveExam() {
   return useMutation({ mutationFn: (e: Exam) => s.saveExam(e), onSuccess: () => qc.invalidateQueries({ queryKey: ['exam'] }) });
 }
 
-export function useDeleteExam() {
-  const s = useExamService();
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: string) => s.deleteExam(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['exam'] }) });
-}
-
 export function useExamReport(id?: string) {
   const s = useExamService();
   return useQuery({ queryKey: examKeys.report(id), queryFn: () => s.getReport(id as string), enabled: !!id, refetchInterval: 20_000 });

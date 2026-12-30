@@ -10,6 +10,7 @@ import { useNavigate, useParams } from 'react-router';
 import { readingSetup, type Item, type Passage, type QPackItemResult, type QPackResult, type QPackState } from '@openedu/contracts';
 import { fmtScore10, useItemsByIds, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackResult, useQPackState, useSaveRead } from '@openedu/data';
 import { ActivityView, SpellingNote, withSpelling } from '@openedu/activity-engine';
+import { AnswerDesk } from '../../components/AnswerDesk';
 import { assistFromSetup, EvidenceView, PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
@@ -168,7 +169,7 @@ function ReviewItem({ item, r, showHint, res, passage }: { item: Item; r: QPackR
   const ev = r.evidence?.[item.id] ?? (passage && (r.canReveal || showHint) ? passage.evidence?.[item.id] : undefined);
   return (
     <div className="ln-ot-review__body">
-      <ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} />
+      <AnswerDesk readOnly><ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} /></AnswerDesk>
       {shown.key ? null : <SpellingNote words={res.spelling?.words} />}
       {res.pending ? <p className="ln-qp-pend"><Icon name="clock" size={18} /> Thầy/cô sẽ đọc và chấm câu này.</p> : null}
       {res.comment ? <div className="ln-qp-cmt" data-testid="qp-comment"><b>Thầy/cô nhận xét</b><p>{res.comment}</p></div> : null}

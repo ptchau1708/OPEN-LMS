@@ -10,6 +10,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { groupByPassage, guideStops, readingSetup, type AnyResponse, type Item, type Passage, type PassageVersion, type QPackSession } from '@openedu/contracts';
 import { qpackKeys, useMyNote, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackService, useSaveNote, useSaveRead } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
+import { AnswerDesk } from '../../components/AnswerDesk';
 import { assistFromSetup, blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type FluencyProps, type GuidedReading, type PassageFocus } from '@openedu/activity-engine/reading';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -306,7 +307,7 @@ export default function QPackRoom() {
             </button>
           ) : null}
           <div className="ln-ex-q__body">
-            <ActivityView key={cur.id} item={cur} value={resp[cur.id]} onChange={onChange} bigText={settings.bigText} />
+            <AnswerDesk><ActivityView key={cur.id} item={cur} value={resp[cur.id]} onChange={onChange} bigText={settings.bigText} /></AnswerDesk>
           </div>
           <footer className="ln-ex-q__nav">
             <Button size="lg" variant="secondary" disabled={idx === 0} icon={<Icon name="back" size={24} />} onClick={() => goto(idx - 1)}>Câu trước</Button>

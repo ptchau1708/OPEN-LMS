@@ -51,11 +51,6 @@ export function useSaveOnThiAssignment() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (x: OnThiAssignmentInput) => s.saveAssignment(x), onSuccess: () => qc.invalidateQueries({ queryKey: onThiKeys.all }) });
 }
-export function useDeleteOnThiAssignment() {
-  const s = useOnThiService();
-  const qc = useQueryClient();
-  return useMutation({ mutationFn: (id: string) => s.deleteAssignment(id), onSuccess: () => qc.invalidateQueries({ queryKey: onThiKeys.all }) });
-}
 export function useOnThiAssignReport(id?: string) {
   const s = useOnThiService();
   return useQuery({ queryKey: onThiKeys.assignReport(id), queryFn: () => s.assignmentReport(id as string), enabled: !!id, refetchInterval: 30_000 });

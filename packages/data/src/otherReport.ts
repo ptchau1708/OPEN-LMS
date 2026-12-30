@@ -14,11 +14,11 @@ const pct = (x: number, max: number) => (max > 0 ? Math.round((Math.max(0, Math.
 
 /** Một lần giao của các loại bài trên, đủ để đưa vào danh sách Bài đã giao (chưa cần tải kết quả). `link`: trang kết quả riêng. */
 export interface OtherGiven { kind: OtherKind; link: string; assignment: Assignment }
-const given = (kind: OtherKind, link: string, a: { id: string; title: string; classId: string; studentIds?: string[]; openAt: string; dueAt?: string | null; lock?: boolean; createdBy?: string | null }): OtherGiven => ({
+const given = (kind: OtherKind, link: string, a: { id: string; title: string; classId: string; studentIds?: string[]; openAt: string; dueAt?: string | null; lock?: boolean; createdBy?: string | null; withdrawnAt?: string | null }): OtherGiven => ({
   kind, link,
   assignment: {
     id: `${kind}:${a.id}`, targetType: 'practice', targetId: a.id, title: a.title, classId: a.classId, studentIds: a.studentIds ?? [], openAt: a.openAt,
-    ...(a.dueAt ? { dueAt: a.dueAt } : {}), latePolicy: a.lock ? 'lock' : 'allow', createdBy: a.createdBy ?? '',
+    ...(a.dueAt ? { dueAt: a.dueAt } : {}), latePolicy: a.lock ? 'lock' : 'allow', createdBy: a.createdBy ?? '', ...(a.withdrawnAt ? { withdrawnAt: a.withdrawnAt } : {}),
   },
 });
 export const examGiven = (e: Exam): OtherGiven => given('exam', `/de-kiem-tra/${encodeURIComponent(e.id)}/ket-qua`, { ...e, dueAt: e.closeAt, lock: true, createdBy: null });
@@ -29,6 +29,8 @@ export const workGiven = (t: WorkTask, now = Date.now()): OtherGiven =>
 export const dropGiven = (box: DropBox, round: DropRound): OtherGiven => given('drop', `/nop-bai/${encodeURIComponent(box.id)}`, {
   id: round.id, title: box.rounds.length > 1 ? `${box.title}, ${round.name || `đợt ${round.no}`}` : box.title, classId: box.classId, studentIds: round.studentIds, openAt: round.opensAt, dueAt: round.closesAt, lock: true,
   createdBy: box.createdBy,
+  // Hộp chỉ rút cả hộp, không rút riêng từng đợt; máy chủ không ghi giờ rút nên lấy giờ đóng của đợt.
+  ...(box.archived ? { withdrawnAt: round.closesAt } : {}),
 });
 
 function make(g: OtherGiven, students: StudentResult[]): OtherReport {

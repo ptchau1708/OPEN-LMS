@@ -6,15 +6,16 @@ import { useNavigate, useParams } from 'react-router';
 import type { Item, OnThiAssignReport, OnThiAssignReportRow, OnThiResult, Profile } from '@openedu/contracts';
 import { ActivityView } from '@openedu/activity-engine';
 import {
-  bridge, fmtDuration, slugId, useDeleteOnThiAssignment, useExtendOnThiDue, useGrantOnThiAttempts, useGrantOnThiAttemptsMany, useItemsByIds, useOnThiAssignReport, useOnThiResult,
+  bridge, fmtDuration, slugId, useExtendOnThiDue, useGrantOnThiAttempts, useGrantOnThiAttemptsMany, useItemsByIds, useOnThiAssignReport, useOnThiResult,
   useOnThiStudentAttempts, useRemindOnThi,
 } from '@openedu/data';
 import { Icon, KidShell } from '@openedu/ui';
-import { Btn, ConfirmBar, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { fmtDateTime, toLocalInput, typeLabel } from '../../lib/format';
 import { AssignDialog } from './AssignDialog';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { STYLE_LABEL } from './OnThiHome';
+import { NoticeBar, useRutXoa, type GivenNotice } from '../assign/RutXoa';
 import './onthi.css';
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
@@ -45,12 +46,11 @@ export default function AssignDetail({ user }: { user: Profile }) {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const q = useOnThiAssignReport(id);
-  const del = useDeleteOnThiAssignment();
   const grant = useGrantOnThiAttempts();
   const grantMany = useGrantOnThiAttemptsMany();
   const remind = useRemindOnThi();
   const extend = useExtendOnThiDue();
-  const [askDel, setAskDel] = useState(false);
+  const [notice, setNotice] = useState<GivenNotice | null>(null);
   const [edit, setEdit] = useState(false);
   const [view, setView] = useState<OnThiAssignReportRow | null>(null);
   const [cls, setCls] = useState('');
@@ -59,6 +59,11 @@ export default function AssignDetail({ user }: { user: Profile }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [extOpen, setExtOpen] = useState(false);
   const shown = useMemo(() => (q.data?.students ?? []).filter((r) => (!cls || r.classId === cls) && inFilter(r, filter)), [q.data, cls, filter]);
+  const a0 = q.data?.assignment;
+  const { buttons, ask } = useRutXoa({
+    t: { kind: 'onthi', id, title: a0?.title ?? '', ...(a0 ? { onthi: a0 } : {}), ...(a0?.withdrawnAt ? { withdrawnAt: a0.withdrawnAt } : {}) },
+    me: user, onNotice: setNotice, onDeleted: () => nav('/on-thi', { replace: true }),
+  });
   if (q.isLoading) return <div className="tc-page"><Loading /></div>;
   if (q.error || !q.data) return <div className="tc-page"><ErrorNote error={q.error ?? new Error('Không tìm thấy bài giao.')} onRetry={() => void q.refetch()} /></div>;
   const r = q.data;
@@ -106,16 +111,18 @@ export default function AssignDetail({ user }: { user: Profile }) {
         sub={`Ôn thi ${STYLE_LABEL[a.style]} · khối ${a.grade} · ${a.setIds.length} vòng · ${a.unlock === 'pass' ? 'đạt vòng trước mới mở vòng sau' : 'nộp vòng trước là mở vòng sau'} · ${a.maxAttempts ? `tối đa ${a.maxAttempts} lần mỗi vòng` : 'không giới hạn số lần'} · mở ${fmtDateTime(a.openAt)}, ${due}`}
         actions={<>
           <Btn icon="back" onClick={() => nav('/on-thi')}>Danh sách</Btn>
-          <Btn icon="bell" kind="primary" disabled={busy || !waiting.length || Date.now() < Date.parse(a.openAt)} onClick={() => doRemind()} title="Gửi thông báo cho các em chưa xong" data-testid="ot-asg-remind-all">Nhắc em chưa xong ({waiting.length})</Btn>
+          <Btn icon="bell" kind="primary" disabled={busy || !!a.withdrawnAt || !waiting.length || Date.now() < Date.parse(a.openAt)} onClick={() => doRemind()} title="Gửi thông báo cho các em chưa xong" data-testid="ot-asg-remind-all">Nhắc em chưa xong ({waiting.length})</Btn>
           <ShareLinkButton info={{ kind: 'onthi', id: a.id, title: a.title, openAt: a.openAt, dueAt: a.dueAt ?? null, note: `${a.setIds.length} vòng, ${a.unlock === 'pass' ? 'đạt vòng trước mới mở vòng sau' : 'nộp vòng trước là mở vòng sau'}`, students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />
           <Btn icon="download" onClick={exportXlsx} disabled={!n} data-testid="ot-asg-xlsx">Xuất Excel</Btn>
           {mine ? <Btn icon="settings" onClick={() => setEdit(true)}>Sửa</Btn> : null}
-          {mine ? <Btn kind="ghost" icon="trash" onClick={() => setAskDel(true)}>Xoá</Btn> : null}
+          {buttons}
         </>}
       />
-      {askDel ? <ConfirmBar text={`Xoá bài giao “${a.title}”? Bài làm của học sinh vẫn giữ (tính vào luyện tự do).`} busy={del.isPending} onCancel={() => setAskDel(false)} onConfirm={() => del.mutate(a.id, { onSuccess: () => nav('/on-thi') })} /> : null}
+      {ask}
+      <NoticeBar notice={notice} onNotice={setNotice} />
+      {a.withdrawnAt && !notice ? <div className="tc-alert tc-alert--warn" role="status" data-testid="withdrawn-note">Bài đã rút lại lúc {fmtDateTime(a.withdrawnAt)}: học sinh không thấy bài, bài làm vẫn giữ.</div> : null}
       {msg ? <div className="tc-alert tc-alert--ok" role="status" data-testid="ot-asg-msg">{msg}</div> : null}
-      <ErrorNote error={del.error ?? grant.error ?? grantMany.error ?? remind.error ?? extend.error} />
+      <ErrorNote error={grant.error ?? grantMany.error ?? remind.error ?? extend.error} />
 
       <section className="tc-card tc-card--flush">
         <div className="tc-card__head ot-pad">

@@ -26,7 +26,7 @@ export function essayFromItem(item: Item, n: number, passageTitle?: string): Exa
     ...(img ? { image: img } : {}),
     points: 1,
     lines: Math.max(3, Math.min(20, (p.lines ?? 3) * 2)),
-    allowFiles: false,
+    allowFiles: true,
   };
 }
 

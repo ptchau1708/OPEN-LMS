@@ -17,6 +17,7 @@ export { buildStudentProfile, buildParentSummary, buildTimeline, lessonSummaries
 export * from './assess';
 export * from './hint';
 export * from './engagement';
+export { useAnswerPhotos } from './answerPhotos';
 export { compressWorkImage, imageUrlToDataUrl, WORK_IMAGE_MAX_SIDE } from './workImage';
 export { demoAiEnabled } from './demo/demoAi';
 export { homeSuggestions } from './suggestions';

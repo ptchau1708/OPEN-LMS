@@ -172,7 +172,8 @@ export class DemoQPackService implements QPackService {
     const eng = await engine();
     const items = await this.ds.getItems(a.itemIds);
     const byId = new Map(items.map((i) => [i.id, i] as const));
-    const spelling = (await this.ds.listAssignments({})).find((x) => x.id === a.assignmentId)?.qpack?.spelling;
+    const asg = (await this.ds.listAssignments({})).find((x) => x.id === a.assignmentId);
+    const spelling = asg?.qpack?.spelling;
     const g = qpackGrade({ itemIds: a.itemIds, items: byId, answers: a.answers, score: (i, r) => eng.score(eng.withSpelling(i, spelling), r), isComplete: eng.isComplete, ungraded: (it) => UNGRADED.has(it.type), manual: (it) => MANUAL.has(it.type) });
     const end = a.deadlineAt ? Math.min(now.getTime(), Date.parse(a.deadlineAt)) : now.getTime();
     const done: QAttempt = {
@@ -181,6 +182,7 @@ export class DemoQPackService implements QPackService {
     };
     this.putAttempt(s, done);
     await this.log(done);
+    if (asg) await (this.ds as DemoDataSource).tellAssignmentDone(asg, a.studentId);
     return done;
   }
   /** Ghi vào nhật ký học tập (bản thật: trigger của SQL 53). */

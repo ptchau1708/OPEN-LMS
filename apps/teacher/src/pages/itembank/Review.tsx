@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { cleanEvidence, hintLeak, itemSkill, PASSAGE_GENRE_LABEL, TEXT_STRUCTURE_LABEL, passageError, passageWords, qpackError, quoteBlock, READING_SKILL_LABEL, type Grade, type Item, type ItemBase, type Passage, type PassageEvidence, type PassageGenre, type QPack, type SubjectId, subjectInGrade, subjectOptionsFor } from '@openedu/contracts';
-import { qpackResolveTopics, useCurrentUser, useDataSource, useItems, useQPacks, useSavePassage, useSaveQPack, withTermTag, type Term } from '@openedu/data';
+import { qpackResolveTopics, useCurrentUser, useDataSource, useItems, usePassages, useQPacks, useSavePassage, useSaveQPack, withTermTag, type Term } from '@openedu/data';
 import { packDraftFor, PackFields, type PackDraft } from '../qpack/packs';
 import { Btn, Dialog, Empty } from '../../components/common';
 import { ItemPreview, ItemStudio, TypeBadge } from '../../components/items';
@@ -99,6 +99,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
   const patchGroup = (key: string, fn: (g: FileGroup) => FileGroup): void => setGroups((gs) => gs.map((g) => (g.key === key ? fn(g) : g)));
   const qc = useQueryClient();
   const bank = useItems();
+  const bankPassages = usePassages(undefined, { enabled: drafts.some((d) => !!d.passage) }).data;
   const me = useCurrentUser().data;
   const packList = useQPacks().data;
   /** Gói của thầy/cô đã có cùng tên, môn, lớp: mặc định thêm câu vào gói đó, không tạo gói trùng. */
@@ -122,9 +123,11 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
   const status = (r: Row): Status => lib.draftStatus(r.d);
   const dups = useMemo(() => {
     // Câu "cập nhật" (có Mã câu) không tính là trùng với chính nó — findDuplicate bỏ qua cùng id.
-    const marks = lib.markDuplicates(rows.map((r) => r.d.item), (bank.data ?? []).filter((b) => !rows.some((r) => r.saved && r.d.item.id === b.id)));
+    const marks = lib.markDuplicates(rows.map((r) => r.d.item), (bank.data ?? []).filter((b) => !rows.some((r) => r.saved && r.d.item.id === b.id)), {
+      drafts: rows.map((r) => (r.d.passage ? passages[r.d.passage.key]?.draft.body : null)), bank: bankPassages,
+    });
     return Object.fromEntries(rows.map((r, i) => [r.d.rowId, marks[i]]));
-  }, [rows, bank.data, lib]);
+  }, [rows, bank.data, bankPassages, passages, lib]);
   const isBlockedDup = (r: Row): boolean => skipDup && !!dups[r.d.rowId] && !r.d.updatesExisting;
   const canSave = (r: Row): boolean => !r.saved && r.selected && status(r) === 'ready' && !isBlockedDup(r);
 
@@ -322,7 +325,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
             {savedCount ? <span className="tc-chip tc-chip--ok">Đã lưu: {savedCount}</span> : null}
             {anyDemo ? <span className="tc-chip tc-qb-demo">bản mẫu (demo)</span> : null}
             <span className="tc-ebar__spacer" />
-            <label className="tc-switch"><input type="checkbox" checked={skipDup} onChange={(e) => setSkipDup(e.target.checked)} /> Bỏ qua câu trùng</label>
+            <label className="tc-switch" title="Câu trùng: cùng lời dẫn và cùng nội dung. Chỉ chung lời dẫn thì vẫn được lưu."><input type="checkbox" checked={skipDup} onChange={(e) => setSkipDup(e.target.checked)} /> Bỏ qua câu trùng</label>
           </div>
 
           <section className={cx('tc-card tc-card--flat tc-qb-pack', packOn && 'is-on')} aria-label="Gói câu hỏi" data-testid="qb-pack">
@@ -432,7 +435,7 @@ export function ReviewScreen({ lib, drafts, notes, onClose, onBack, onSaved, onA
                       <TypeBadge type={r.d.item.type} />
                       {lib.isTrueFalse(r.d.item) ? <span className="tc-chip">Đúng – Sai</span> : null}
                       {r.d.updatesExisting ? <span className="tc-chip" title="Dòng có Mã câu của một câu trong ngân hàng">Cập nhật câu đã có</span> : null}
-                      {dup && !r.d.updatesExisting ? <span className="tc-chip tc-chip--warn" title={dup.startsWith('bank:') ? 'Ngân hàng đã có câu cùng đề' : `Trùng với câu ${Number(dup.slice(6)) + 1} trong danh sách này`}>{dup.startsWith('bank:') ? 'Trùng ngân hàng' : `Trùng câu ${Number(dup.slice(6)) + 1}`}</span> : null}
+                      {dup && !r.d.updatesExisting ? <span className="tc-chip tc-chip--warn" title={dup.startsWith('bank:') ? 'Ngân hàng đã có câu cùng lời dẫn, cùng nội dung' : `Trùng với câu ${Number(dup.slice(6)) + 1} trong danh sách này`}>{dup.startsWith('bank:') ? 'Trùng ngân hàng' : `Trùng câu ${Number(dup.slice(6)) + 1}`}</span> : null}
                       {r.d.demo ? <span className="tc-chip tc-qb-demo">bản mẫu (demo)</span> : null}
                       {itemSkill(r.d.item) ? <span className={cx('dh-kn', `dh-kn--${itemSkill(r.d.item)}`)} data-testid="qb-skill">{READING_SKILL_LABEL[itemSkill(r.d.item)!]}</span> : null}
                       {r.d.evidence?.blocks.length ? <span className="dh-kn dh-kn--ev" data-testid="qb-evidence" title={r.d.evidence.quote ? `“${r.d.evidence.quote}”` : undefined}>📍 {r.d.passage?.genre === 'tho' ? 'khổ' : 'đoạn'} {r.d.evidence.blocks.join(', ')}</span> : null}

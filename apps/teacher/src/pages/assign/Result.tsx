@@ -15,9 +15,11 @@ import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead, Seg } from '../../com
 import { LessonWorks } from '../../components/LessonWorks';
 import { NoSkillNote } from '../../components/SkillTag';
 import { useClasses } from '../../lib/focusGrade';
+import { useFresh } from '../../lib/news';
 import { resultPath } from '../../lib/givenPath';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
-import { GivenActions, NoticeBar, type GivenNotice } from './GivenActions';
+import { GivenActions } from './GivenActions';
+import { NoticeBar, type GivenNotice } from './RutXoa';
 import { rowOf, useGivenReports } from './given';
 import { headIcon } from './GivenList';
 import { roundLabel, STATUS } from './report';
@@ -87,6 +89,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
   const byId: Record<string, Item | null | undefined> = items.data ?? {};
   const ev = useQuery({ queryKey: ['assign-report-events', id], queryFn: () => ds.listEvents({ assignmentIds: [id], limit: 50_000 }), enabled: !!a && a.targetType !== 'package', staleTime: 30_000 });
   const [notice, setNotice] = useState<GivenNotice | null>(null);
+  const fresh = useFresh('gv-lam-xong', id);
   const kid = r?.students.find((s) => s.studentId === sp.get('hs'));
   const setKid = (hs: string | null) => setSp((p) => { const n = new URLSearchParams(p); if (hs) n.set('hs', hs); else n.delete('hs'); return n; }, { replace: true, state: here.state });
   const home = { to: `/giao-bai${a ? `?lop=${encodeURIComponent(a.classId)}` : ''}`, label: 'Bài đã giao' };
@@ -139,7 +142,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
                 <thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Điểm</th>{isPkg ? null : <th>Đúng ngay</th>}<th>Xong lúc</th>{isPkg ? null : <th />}</tr></thead>
                 <tbody>{[...r.students].sort((x, y) => (y.percent ?? -1) - (x.percent ?? -1)).map((s) => (
                   <tr key={s.studentId}>
-                    <td>{s.name}</td>
+                    <td>{s.name}{fresh(s.finishedAt) ? <em className="tc-fresh">mới</em> : null}</td>
                     <td>{s.overdue ? <span className="tc-bad">Quá hạn</span> : STATUS[s.status]}{s.late ? <span className="tc-warn"> · muộn</span> : null}</td>
                     <td>{s.percent !== null ? `${s.percent}%` : '—'} {isPkg ? null : <span className="tc-muted tc-small">(làm {s.answered}/{s.total} câu)</span>}</td>
                     {isPkg ? null : <td>{s.answered && r.graded ? `${s.firstTry}/${r.graded}` : '—'}</td>}

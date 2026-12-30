@@ -4,10 +4,11 @@
  */
 import { schoolYearOf, type Exam, type SubjectId, type Tt27TermId } from '@openedu/contracts';
 
-export type ExamState = 'draft' | 'upcoming' | 'open' | 'closed';
-export const EXAM_STATE_LABEL: Record<ExamState, string> = { draft: 'Nháp', upcoming: 'Sắp mở', open: 'Đang mở', closed: 'Đã đóng' };
+export type ExamState = 'draft' | 'upcoming' | 'open' | 'closed' | 'withdrawn';
+export const EXAM_STATE_LABEL: Record<ExamState, string> = { draft: 'Nháp', upcoming: 'Sắp mở', open: 'Đang mở', closed: 'Đã đóng', withdrawn: 'Đã rút' };
 
-export function examState(e: Pick<Exam, 'status' | 'openAt' | 'closeAt'>, now = Date.now()): ExamState {
+export function examState(e: Pick<Exam, 'status' | 'openAt' | 'closeAt' | 'withdrawnAt'>, now = Date.now()): ExamState {
+  if (e.withdrawnAt) return 'withdrawn';
   if (e.status === 'draft') return 'draft';
   if (now < Date.parse(e.openAt)) return 'upcoming';
   return now < Date.parse(e.closeAt) ? 'open' : 'closed';
@@ -62,8 +63,8 @@ export interface CopyOptions {
 
 /** Bản sao của đề cho một lớp: id mới (để trống), bỏ danh sách HS riêng, chưa công bố điểm, ghi nguồn. */
 export function copyExamFor(src: Exam, classId: string, o: CopyOptions): Exam {
-  const { id: _id, createdAt: _c, updatedAt: _u, createdBy: _b, studentIds: _s, ...rest } = src;
-  void _id; void _c; void _u; void _b; void _s;
+  const { id: _id, createdAt: _c, updatedAt: _u, createdBy: _b, studentIds: _s, withdrawnAt: _w, ...rest } = src;
+  void _w; void _id; void _c; void _u; void _b; void _s;
   return {
     ...rest,
     id: '',

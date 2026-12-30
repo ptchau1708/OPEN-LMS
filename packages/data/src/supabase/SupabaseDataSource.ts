@@ -103,6 +103,7 @@ import {
 import { ACTIVITY_DAYS, classActivity } from '../classActivity';
 import { readRows } from './pages';
 import { mergeProgress } from '../progress';
+import { callWithdraw } from '../withdraw';
 import { readEnv } from '../env';
 import { dayKey } from '../rewards';
 import { buildTodayTasks } from '../tasks';
@@ -1276,6 +1277,10 @@ export class SupabaseDataSource implements DataSource {
     for (let i = 0; i < paths.length; i += 100) await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100));
     const { error } = await sb.from('work_tasks').delete().eq('id', id);
     if (error) fail(error, 'Chưa xoá được bài làm');
+  }
+
+  async withdrawWorkTask(id: string, on: boolean): Promise<void> {
+    await callWithdraw(await this.db(), 'work', id, on);
   }
 
   async submitWork(input: SubmitWorkInput): Promise<SubmissionDetail> {

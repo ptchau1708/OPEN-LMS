@@ -1,7 +1,7 @@
 /** Hook hộp nộp bài (khoá bắt đầu bằng 'nopbai'). */
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { dropState, type DriveInfo, type DropBox, type DropBoxInput, type DropFile, type DropFind, type DropJob, type DropSource } from '@openedu/contracts';
+import { dropState, type DriveInfo, type DropBox, type DropBoxInput, type DropFile, type DropFind, type DropJob, type DropSource, type DropWho } from '@openedu/contracts';
 import { requestGoogleCode } from '../export/gis';
 import { DRIVE_SCOPES } from '../gdrive/drive';
 import { useDataSource } from '../react';
@@ -16,9 +16,30 @@ function useDrop() {
   return { ds, run: async <T,>(f: (s: DropSource) => Promise<T>): Promise<T> => f(await getDropSource(ds)) };
 }
 
+/** Có hộp đang mở thì danh sách tự mới (em nộp là thấy tên), chậm hơn trang của hộp cho nhẹ. */
 export function useDropBoxes(classId: string | null, archived = false) {
   const { run } = useDrop();
-  return useQuery({ queryKey: ['nopbai', 'list', classId ?? '', archived], queryFn: () => run((s) => s.list(classId, archived)), staleTime: 10_000 });
+  return useQuery({
+    queryKey: ['nopbai', 'list', classId ?? '', archived], queryFn: () => run((s) => s.list(classId, archived)), staleTime: 10_000,
+    refetchInterval: (q) => (q.state.data?.boxes.some((b) => dropState(b, dropNow()) === 'mo') ? LIVE_MS * 2 : false),
+  });
+}
+/** Em nào đã nộp hộp này. Danh sách hộp thường gửi kèm; hộp đóng đã lâu thì hỏi riêng khi `on`. */
+export function useDropWho(box: Pick<DropBox, 'id' | 'who' | 'items'>, on: boolean): { who: DropWho[] | undefined; error: unknown; retry: () => void } {
+  const { run } = useDrop();
+  const q = useQuery({
+    queryKey: ['nopbai', 'who', box.id, box.items], enabled: on && !box.who, staleTime: 30_000,
+    queryFn: () => run(async (s) => {
+      if (!box.items) return [];
+      const known = (await s.get(box.id)).who;
+      if (known) return known;
+      // Chưa chạy SQL 54: suy ra từ các lần nộp (mới nhất ở đầu).
+      const seen = new Map<string, DropWho>();
+      for (const i of (await s.find({ boxId: box.id, limit: 200 })).rows) if (!seen.has(i.studentId)) seen.set(i.studentId, { id: i.studentId, name: i.studentName, roundId: i.roundId, at: i.sentAt });
+      return [...seen.values()];
+    }),
+  });
+  return { who: box.who ?? q.data, error: box.who ? null : q.error, retry: () => void q.refetch() };
 }
 /** Hộp đang mở thì số em đã nộp tự cập nhật. */
 export function useDropBox(id: string | undefined) {

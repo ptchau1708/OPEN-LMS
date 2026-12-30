@@ -3,7 +3,7 @@
  * mỗi câu của mỗi lần giao giữ một bản, em nộp lại thì thay bản cũ. Tải lười để không vào gói tải đầu của app HS.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AnyResponse, Item, LessonWork, LessonWorkFilter } from '@openedu/contracts';
+import { OPEN_RESPONSE_PHOTOS, type AnyResponse, type Item, type LessonWork, type LessonWorkFilter } from '@openedu/contracts';
 import { AUDIO_MAX_BYTES, audioKind } from './reading/shared';
 
 type Row = Record<string, unknown>;
@@ -47,7 +47,7 @@ export async function saveLessonWork(sb: SupabaseClient, x: { userId: string; le
   // Đọc tệp ngay, trước khi trang của em bỏ bản ghi khỏi bộ nhớ.
   const file = x.item.type === 'DRAW' ? drawing(String(r.dataUrl ?? '')) : x.item.type === 'RECORD_READ' ? recording(String(r.audioUrl ?? '')) : null;
   const ready = file ? await file.catch(() => null) : null;
-  const body = x.item.type === 'OPEN_RESPONSE' ? { text: String(r.text ?? '').slice(0, 6000) } : x.item.type === 'POLL' ? { choice: r.choice } : x.item.type === 'RECORD_READ' ? { durationSec: r.durationSec } : {};
+  const body = x.item.type === 'OPEN_RESPONSE' ? { text: String(r.text ?? '').slice(0, 6000), ...(Array.isArray(r.photos) && r.photos.length ? { photos: r.photos.map(String).slice(0, OPEN_RESPONSE_PHOTOS) } : {}), ...(r.voice ? { voice: true } : {}) } : x.item.type === 'POLL' ? { choice: r.choice } : x.item.type === 'RECORD_READ' ? { durationSec: r.durationSec } : {};
   const save = async (path: string | null) => {
     const { data, error } = await sb.rpc('lesson_work_save', { p_lesson: x.lessonId, p_item: x.item.id, p_response: body, p_assignment: x.assignmentId ?? null, p_path: path });
     if (error) {

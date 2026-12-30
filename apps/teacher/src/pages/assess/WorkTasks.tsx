@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { SUBJECTS, type ClassInfo, type Profile, type Rubric, type SubmissionStatus, type WorkTask } from '@openedu/contracts';
-import { compressWorkImage, isLegacyTaskId, useDeleteWorkTask, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
-import { Btn, ConfirmBar, DateInput, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
+import { compressWorkImage, isLegacyTaskId, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
+import { Btn, DateInput, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
 import { ClassPicker, LegacyBadge, QUEUE_TABS, useClassPick, useRoster } from '../../lib/assess';
 import { fmtDateTime, shorten, toLocalInput } from '../../lib/format';
 import { RubricEditor, blankRubric } from './Rubrics';
@@ -10,6 +10,7 @@ import { ShareClassroomButton } from '../bridge/ShareClassroom';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { useFocusGrade } from '../../lib/focusGrade';
 import { useDraftState } from '../../lib/useDraftState';
+import { NoticeBar, useRutXoa, type GivenNotice } from '../assign/RutXoa';
 
 const COUNT_COLS: { label: string; status: SubmissionStatus[]; tone?: string }[] = [
   { label: 'Cần xem', status: ['needs-review'], tone: 'warn' },
@@ -94,14 +95,37 @@ function TaskDialog({ user, cls, initial, rubrics, onClose }: { user: Profile; c
   );
 }
 
+/** Các nút của một bài viết, kèm Rút lại và Xoá. */
+function WorkButtons({ t, me, classId, onEdit, onNotice }: { t: WorkTask; me: Profile; classId: string; onEdit: () => void; onNotice: (n: GivenNotice | null) => void }) {
+  // Bài chuyển từ app cũ: chỉ xem / tải bài nộp; không sửa đề, không chia sẻ link cho HS làm.
+  const legacy = isLegacyTaskId(t.id);
+  const { buttons, ask } = useRutXoa({ t: { kind: 'work', id: t.id, title: t.title, ...(t.withdrawnAt ? { withdrawnAt: t.withdrawnAt } : {}) }, me, onNotice, ...(legacy ? { only: 'xoa' as const } : {}) });
+  return (
+    <>
+      <div className="tc-row tc-wrap tc-taskcard__actions">
+        {t.allowPhoto ? <Link className="tc-btn tc-btn--primary" to={`/bai-viet/${t.id}/chup?lop=${classId}`}>Chụp bài giấy</Link> : null}
+        <Link className="tc-btn" to={`/cham-bai?lop=${classId}&bai=${t.id}&tab=${QUEUE_TABS[0].id}`}>Xem bài nộp</Link>
+        <Link className="tc-btn" to={`/bai-nop?lop=${classId}&bai=${t.id}`} title="Tải bài làm cả lớp kèm bảng chấm, tải lên bảng chấm, xoá ảnh cho nhẹ dung lượng">Tải bài làm / bảng chấm</Link>
+        {legacy ? null : <Btn icon="pencil" onClick={onEdit}>Sửa</Btn>}
+        {legacy || t.withdrawnAt ? null : <>
+          <ShareLinkButton info={{ kind: 'work', id: t.id, title: t.title, dueAt: t.dueAt ?? null }} />
+          <ShareClassroomButton kind="work" id={t.id} title={t.title} compact />
+        </>}
+        <span className="tc-ebar__spacer" />
+        {buttons}
+      </div>
+      {ask}
+    </>
+  );
+}
+
 export default function WorkTasks({ user }: { user: Profile }) {
   const { classes, list, cls, classId, setClassId } = useClassPick(user);
   const tasks = useWorkTasks(classId ? { classId } : undefined);
   const subs = useSubmissions(classId ? { classId } : undefined);
   const rubrics = useRubrics();
-  const del = useDeleteWorkTask();
   const [edit, setEdit] = useState<WorkTask | null>(null);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const [notice, setNotice] = useState<GivenNotice | null>(null);
   const [sp, setSp] = useSearchParams();
   const counts = useMemo(() => {
     const m: Record<string, Partial<Record<SubmissionStatus, number>> & { students: Set<string> }> = {};
@@ -127,6 +151,7 @@ export default function WorkTasks({ user }: { user: Profile }) {
         <Btn kind="primary" icon="plus" disabled={!cls} onClick={() => setEdit(blank())}>Giao bài viết</Btn>
       </>} />
       <ErrorNote error={classes.error ?? tasks.error ?? subs.error} onRetry={() => { void tasks.refetch(); void subs.refetch(); }} />
+      <NoticeBar notice={notice} onNotice={setNotice} />
       {classes.isLoading || tasks.isLoading ? <Loading /> : !cls ? <Empty icon="team" title="Chưa có lớp nào" /> : !tasks.data?.length ? (
         <Empty icon="pencil" title="Chưa có bài viết nào">Giao một bài (vd giải toán có lời văn, tả con vật), rồi chụp bài làm trên giấy để AI chấm.</Empty>
       ) : (
@@ -135,7 +160,6 @@ export default function WorkTasks({ user }: { user: Profile }) {
             const c = counts[t.id];
             const total = t.studentIds.length || cls.studentIds.length;
             const r = rubricOf(t.rubricId);
-            // Bài chuyển từ app cũ: chỉ xem / tải bài nộp; không sửa đề, không chia sẻ link cho HS làm.
             const legacy = isLegacyTaskId(t.id);
             return (
               <li key={t.id} className="tc-card tc-taskcard">
@@ -144,6 +168,7 @@ export default function WorkTasks({ user }: { user: Profile }) {
                   <h2>{t.title}</h2>
                   {legacy ? <p className="tc-row"><LegacyBadge /><span className="tc-small tc-muted">Điểm bài kiểm tra trên app cũ — chỉ để xem lại.</span></p> : null}
                   <p className="tc-small tc-muted">{shorten(t.prompt.text, 140)}</p>
+                  {t.withdrawnAt ? <p><span className="tc-chip tc-chip--warn">Đã rút {fmtDateTime(t.withdrawnAt)}</span></p> : null}
                   <p className="tc-small">Tiêu chí: {r ? r.title : <span className="tc-warn">chưa có</span>}</p>
                 </div>
                 <div className="tc-taskcard__counts" aria-label="Số bài theo trạng thái">
@@ -153,20 +178,7 @@ export default function WorkTasks({ user }: { user: Profile }) {
                     return <div key={col.label} className={n && col.tone ? `is-${col.tone}` : ''}><strong>{n}</strong><span>{col.label}</span></div>;
                   })}
                 </div>
-                {confirm === t.id ? <ConfirmBar text="Xóa bài này và mọi bài nộp (cả ảnh bài làm)?" busy={del.isPending} onCancel={() => setConfirm(null)} onConfirm={() => del.mutate(t.id, { onSettled: () => setConfirm(null) })} /> : (
-                  <div className="tc-row tc-wrap tc-taskcard__actions">
-                    {t.allowPhoto ? <Link className="tc-btn tc-btn--primary" to={`/bai-viet/${t.id}/chup?lop=${classId}`}>Chụp bài giấy</Link> : null}
-                    <Link className="tc-btn" to={`/cham-bai?lop=${classId}&bai=${t.id}&tab=${QUEUE_TABS[0].id}`}>Xem bài nộp</Link>
-                    <Link className="tc-btn" to={`/bai-nop?lop=${classId}&bai=${t.id}`} title="Tải bài làm cả lớp kèm bảng chấm, tải lên bảng chấm, xoá ảnh cho nhẹ dung lượng">Tải bài làm / bảng chấm</Link>
-                    {legacy ? null : <>
-                      <Btn icon="pencil" onClick={() => setEdit(t)}>Sửa</Btn>
-                      <ShareLinkButton info={{ kind: 'work', id: t.id, title: t.title, dueAt: t.dueAt ?? null }} />
-                      <ShareClassroomButton kind="work" id={t.id} title={t.title} compact />
-                    </>}
-                    <span className="tc-ebar__spacer" />
-                    <Btn kind="danger" icon="trash" aria-label={`Xóa ${t.title}`} onClick={() => setConfirm(t.id)} />
-                  </div>
-                )}
+                <WorkButtons t={t} me={user} classId={classId} onEdit={() => setEdit(t)} onNotice={setNotice} />
               </li>
             );
           })}

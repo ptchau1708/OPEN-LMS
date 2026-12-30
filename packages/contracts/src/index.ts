@@ -22,6 +22,7 @@ export * from './linhvat';
 export * from './exam';
 export * from './arena';
 export * from './parentHub';
+export * from './dictation';
 export * from './onthi';
 export * from './qpack';
 export * from './dochieu';

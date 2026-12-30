@@ -77,7 +77,7 @@ Gói câu hỏi, bài đọc, bài ôn thi của mình cũng có nút **Tải v�
   - `xlsx.ts`: đọc/ghi .xlsx tối giản trên `fflate`. Ghi chuỗi nội tuyến, số, tiêu đề đậm cố định, độ rộng cột, danh sách chọn. Đọc sharedStrings (kể cả rich text), inlineStr, boolean, kết quả công thức. Tự chứa (agent xuất sổ điểm có thể dùng lại).
   - `docx.ts`: `docxToText` (đoạn, bảng, công thức OMML dạng a/b, đánh dấu ✓ cho chữ đậm/gạch chân/tô màu trong lựa chọn).
   - `template.ts`: cột mẫu, `buildTemplateXlsx`, `importXlsx` / `rowsToDrafts`, `exportItemsXlsx` / `itemToRow`. Xuất → nhập giữ nguyên nội dung và đáp án; dòng có "Mã câu" trùng câu trong ngân hàng → cập nhật (giữ ảnh, thẻ, sao).
-  - `dedupe.ts`: `promptKey` (bỏ "Câu n:", chữ thường, gộp khoảng trắng, bỏ dấu câu cuối; **giữ** dấu tiếng Việt). Đề ≥ 20 kí tự thì trùng đề là trùng; đề ngắn ("Tính:") phải trùng cả nội dung lựa chọn / đáp án.
+  - `dedupe.ts`: `promptKey` (bỏ "Câu n:", chữ thường, gộp khoảng trắng, bỏ dấu câu cuối; **giữ** dấu tiếng Việt). Trùng là cùng lời dẫn **và** cùng nội dung (`contentKey` theo từng dạng: lựa chọn, nhận định, thẻ, đoạn điền…), vì nhiều câu chung một lời dẫn ("Mỗi nhận định sau đúng hay sai?"). Lời dẫn ≥ 20 kí tự thì cho lệch chút ít: trắc nghiệm cùng đáp án đúng, chung từ nửa số lựa chọn; điền ngắn chung một cách trả lời. Khác ảnh, khác bài đọc là câu khác.
   - `check.ts`: `checkItem`, `draftStatus`, `draftReasons`.
   - `ai.ts`: `aiGenerateItems`, `aiExtractItems` (demo → bản mẫu), `prepareAiFile` (nén ảnh bằng `compressWorkImage`, giới hạn 4 MB), `pdfLooksTextual`.
 - App GV: `apps/teacher/src/pages/itembank/{QuickAdd,Review,SkillPicker,lib}.tsx`, `styles/itembank.css`; `pages/ItemBank.tsx` (nút, nhân bản, xuất).

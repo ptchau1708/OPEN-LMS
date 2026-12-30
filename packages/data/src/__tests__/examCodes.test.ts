@@ -192,6 +192,6 @@ describe('đề có bài đọc (đọc hiểu)', () => {
     const e = essayFromItem(it, 1, 'Mùa gặt');
     expect(e.prompt).toBe('(Dựa vào bài đọc “Mùa gặt”) Em thích hình ảnh nào? Vì sao?');
     expect(e.guide).toBe('Đáp án mẫu: Em thích cánh đồng.\nÝ cần có / cách cho điểm: Nêu hình ảnh ½ đ; lí do ½ đ.');
-    expect([e.points, e.lines, e.allowText, e.allowFiles]).toEqual([1, 6, true, false]);
+    expect([e.points, e.lines, e.allowText, e.allowFiles]).toEqual([1, 6, true, true]);
   });
 });

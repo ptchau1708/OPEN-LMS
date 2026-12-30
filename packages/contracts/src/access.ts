@@ -10,7 +10,7 @@ export interface AccessRule { who: AccessWho; id: string; key: string; allow: bo
 
 export interface AccessFeature<K extends string = string> { key: K; label: string; /** Tắt thì chuyện gì xảy ra. */ text: string }
 
-export type StudentFeature = 'dau-truong' | 'on-thi' | 'nop-bai' | 'thao-luan' | 'vuon-lop' | 'cua-hang' | 'ung-dung' | 'ban-do' | 'ai';
+export type StudentFeature = 'dau-truong' | 'on-thi' | 'nop-bai' | 'thao-luan' | 'vuon-lop' | 'cua-hang' | 'ung-dung' | 'ban-do' | 'noi-thay-go' | 'ai';
 export const STUDENT_FEATURES: AccessFeature<StudentFeature>[] = [
   { key: 'dau-truong', label: 'Đấu trường', text: 'Leo tháp, Đấu 1–1, giải đấu và bảng xếp hạng.' },
   { key: 'on-thi', label: 'Ôn thi tự luyện', text: 'Em tự chọn bài luyện. Bài ôn thi thầy/cô giao vẫn làm được.' },
@@ -20,6 +20,7 @@ export const STUDENT_FEATURES: AccessFeature<StudentFeature>[] = [
   { key: 'ban-do', label: 'Bản đồ tự học', text: 'Em tự mở bài học trên bản đồ. Bài thầy/cô giao vẫn làm được.' },
   { key: 'vuon-lop', label: 'Vườn lớp', text: 'Trang vườn chung của lớp.' },
   { key: 'cua-hang', label: 'Tủ đồ', text: 'Dùng xu đổi đồ cho bạn đồng hành. Em vẫn nhận sao và xu.' },
+  { key: 'noi-thay-go', label: 'Nói thay gõ', text: 'Nút micrô ở ô viết câu trả lời, bài viết. Tắt khi muốn em tự gõ để rèn chính tả.' },
   { key: 'ai', label: 'Gợi ý bằng AI', text: 'Tắt thì em vẫn có gợi ý soạn sẵn khi làm sai.' },
 ];
 

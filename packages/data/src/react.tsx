@@ -443,32 +443,6 @@ export function useUpdateAssignment() {
   });
 }
 
-export function useDeleteAssignment() {
-  const ds = useDataSource();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => ds.deleteAssignment(id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['assignments'] });
-      void qc.invalidateQueries({ queryKey: ['todayTasks'] });
-    },
-  });
-}
-
-/** Rút lại / hiện lại bài đã giao (SQL 51). */
-export function useWithdrawAssignment() {
-  const ds = useDataSource();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { id: string; on: boolean }) => ds.withdrawAssignment(v.id, v.on),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['assignments'] });
-      void qc.invalidateQueries({ queryKey: ['todayTasks'] });
-      void qc.invalidateQueries({ queryKey: ['qpack', 'report'] });
-    },
-  });
-}
-
 export function useTodayTasks(userId?: string) {
   const ds = useDataSource();
   return useQuery({ queryKey: qk.todayTasks(userId), queryFn: () => ds.getTodayTasks(userId as string), enabled: !!userId });
@@ -751,18 +725,6 @@ export function useSaveWorkTask() {
     onSuccess: (t) => {
       void qc.invalidateQueries({ queryKey: ['workTasks'] });
       qc.setQueryData(qk.workTask(t.id), t);
-    },
-  });
-}
-
-export function useDeleteWorkTask() {
-  const ds = useDataSource();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => ds.deleteWorkTask(id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['workTasks'] });
-      void qc.invalidateQueries({ queryKey: ['submissions'] });
     },
   });
 }
