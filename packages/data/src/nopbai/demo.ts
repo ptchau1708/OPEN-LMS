@@ -13,6 +13,12 @@ import { sendDrop } from './send';
 interface SBox extends DropBoxInput { id: string; createdBy: string; createdAt: string }
 interface SRound { id: string; boxId: string; no: number; name: string; studentIds: string[]; opensAt: string; closesAt: string | null }
 interface SItem { id: string; boxId: string; roundId: string | null; classId: string; studentId: string; turn: number; note: string; sentAt: string | null; files: DropFile[] }
+/** 22 giờ (giờ Việt Nam) ngày cuối tháng sắp tới, như v2_private.month_end_at ở máy chủ. */
+const monthEnd = (now: number): string => {
+  const vn = new Date(now + 7 * 3600_000);
+  const at = (add: number) => Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth() + add + 1, 0, 15);
+  return new Date(at(0) > now ? at(0) : at(1)).toISOString();
+};
 interface Store { v: 1; drive: { email: string; at: string; on: boolean }; boxes: SBox[]; rounds: SRound[]; items: SItem[] }
 interface DemoKv { schoolKv(): Promise<{ storage: KVStorage; now: () => Date }> }
 
@@ -303,7 +309,7 @@ export class DemoDropSource implements DropSource {
     const files = s.items.filter((i) => i.sentAt).flatMap((i) => i.files);
     const bytes = files.reduce((n, f) => n + f.size, 0);
     return { configured: true, connected: s.drive.on, email: s.drive.email, connectedAt: s.drive.at, files: files.length, bytes, trash: 0, ...(s.drive.on ? { usage: 3.2 * 1024 ** 3 + bytes, limit: 15 * 1024 ** 3 } : {}),
-      work: { files: 129, bytes: 129 * 320 * 1024, waiting: 0, failed: 0 } };
+      work: { files: 129, bytes: 129 * 320 * 1024, waiting: 0, failed: 0, kept: 34, keptBytes: 34 * 320 * 1024, clearAt: monthEnd(Date.now()), storeUsed: 212 * 1024 ** 2, storeRoom: 1024 ** 3 } };
   }
   async connectDrive(): Promise<DriveInfo> { const { s, now, save } = await this.admin(); s.drive = { ...s.drive, on: true, at: new Date(now).toISOString() }; save(); return this.drive(); }
   async disconnectDrive(): Promise<DriveInfo> { const { s, save } = await this.admin(); s.drive.on = false; save(); return this.drive(); }

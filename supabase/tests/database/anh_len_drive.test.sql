@@ -1,8 +1,8 @@
--- pgTAP: SQL 55, 57 — ảnh bài làm sang Google Drive: nộp xong là đi ngay, ghi sổ đủ năm loại bài, chép rồi mới xoá, ai mở được tệp nào, dọn tệp thừa.
+-- pgTAP: SQL 55, 57, 58 — ảnh bài làm sang Google Drive: nộp xong là đi ngay, cuối tháng hoặc kho đầy mới xoá bản ở Supabase, ghi sổ đủ năm loại bài, chép rồi mới xoá, ai mở được tệp nào, dọn tệp thừa.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(60);
+select plan(81);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('0000f501-0000-0000-0000-000000000001', 'dr-a@test.local', '{"role":"teacher","name":"Cô An"}'),
@@ -106,10 +106,10 @@ select is((select x - 'at' from dr, jsonb_array_elements(j) x where k = 'me1' an
   'đủ thông tin để đặt tên và chọn thư mục trên Drive');
 select is(v2.work_files_take(50), '[]'::jsonb, 'lượt chạy khác không nhận trùng tệp đang chép');
 update v2.work_files set busy_until = now() - interval '1 hour', tries = 6 where path like '%/goi.jpg';
-update v2.work_files set busy_until = null, state = 'da-chep', drive_id = 'drv-a', size = 300000, mime = 'image/jpeg', copied_at = now() - interval '2 hours' where path like '%/a.jpg' and bucket = 'submissions';
-update v2.work_files set busy_until = null, state = 'da-chep', drive_id = 'drv-b', size = 200000, mime = 'image/jpeg', copied_at = now() - interval '25 hours' where path like '%/b.jpg' and bucket = 'submissions';
+update v2.work_files set busy_until = null, state = 'da-chep', drive_id = 'drv-a', size = 300000, mime = 'image/jpeg', copied_at = v2_private.work_clear_mark() + interval '1 minute' where path like '%/a.jpg' and bucket = 'submissions';
+update v2.work_files set busy_until = null, state = 'da-chep', drive_id = 'drv-b', size = 200000, mime = 'image/jpeg', copied_at = v2_private.work_clear_mark() - interval '1 minute' where path like '%/b.jpg' and bucket = 'submissions';
 insert into dr select 'me2', v2.work_files_take(50);
-select is((select jsonb_agg(x ->> 'driveId') from dr, jsonb_array_elements(j) x where k = 'me2'), '["drv-b"]'::jsonb, 'đủ một ngày mới xoá bản trong kho; tệp hỏng sáu lần thì hôm sau mới thử lại');
+select is((select jsonb_agg(x ->> 'driveId') from dr, jsonb_array_elements(j) x where k = 'me2'), '["drv-b"]'::jsonb, 'chỉ xoá bản chép trước mốc cuối tháng; tệp hỏng sáu lần thì hôm sau mới thử lại');
 select is((select tries from v2.work_files where drive_id = 'drv-b'), 1::smallint, 'lượt xoá không tính vào số lần chép hỏng');
 
 -- ---------- 4. Ai mở được tệp nào ----------
@@ -167,7 +167,9 @@ reset role;
 update v2.work_files set state = 'cho', drive_id = null, tries = 6, error = 'Tệp quá lớn', busy_until = now() where path like '%/goi.jpg';
 update v2.work_files set state = 'cho', drive_id = null, tries = 1 where path like '%/bai.jpg';
 set local role authenticated;
-select is(v2.drive_info() -> 'work', '{"files":6,"bytes":900000,"waiting":1,"failed":1,"error":"Tệp quá lớn"}'::jsonb, 'quản trị thấy số ảnh đã chuyển, đang chờ, chưa chuyển được');
+select is((v2.drive_info() -> 'work') - 'clearAt' - 'storeUsed', '{"files":6,"bytes":900000,"waiting":1,"failed":1,"error":"Tệp quá lớn","kept":1,"keptBytes":300000,"storeRoom":1073741824}'::jsonb, 'quản trị thấy số ảnh đã chuyển, đang chờ, chưa chuyển được, còn giữ ở Supabase');
+select ok((v2.drive_info() -> 'work' ->> 'clearAt')::timestamptz > now() and (v2.drive_info() -> 'work' ->> 'clearAt')::timestamptz <= now() + interval '32 days', '… thấy ngày dọn sắp tới');
+select is((v2.drive_info() -> 'work' ->> 'storeUsed')::bigint, (select sum((metadata ->> 'size')::bigint)::bigint from storage.objects), '… thấy cả kho Supabase đang dùng bao nhiêu');
 select ok(exists (select 1 from jsonb_array_elements(v2.backup_tables()) t where t ->> 'name' = 'work_files'), 'sổ tệp có trong bản sao lưu');
 reset role;
 
@@ -228,7 +230,54 @@ update v2.work_files set state = 'xong', busy_until = null;
 select lives_ok($$ update v2.submissions set images = images || '[{"path":"dr-t1/0000f502-0000-0000-0000-000000000001/u.jpg"}]' where id = '0000f5aa-0000-0000-0000-000000000003' $$, 'gọi máy chủ không được thì em vẫn nộp được');
 select is((select state from v2.work_files where path like '%/u.jpg'), 'cho', '… ảnh vẫn vào sổ, lịch 5 phút sẽ làm');
 
--- ---------- 8. Chưa nối Drive ----------
+-- ---------- 8. Cuối tháng hoặc kho đầy 90% mới xoá bản ở Supabase (SQL 58) ----------
+create function pg_temp.vn(p text) returns timestamptz language sql as $$ select p::timestamp at time zone 'Asia/Ho_Chi_Minh' $$;
+select is(v2_private.month_end_at(pg_temp.vn('2026-12-31 08:00')), pg_temp.vn('2026-12-31 22:00'), 'dọn lúc 22 giờ ngày cuối tháng');
+select is(v2_private.month_end_at(pg_temp.vn('2027-02-01 00:10')), pg_temp.vn('2027-02-28 22:00'), '… tháng Hai có 28 ngày');
+select is(v2_private.month_end_at(pg_temp.vn('2028-02-10 12:00')), pg_temp.vn('2028-02-29 22:00'), '… năm nhuận có 29 ngày');
+select is(v2_private.month_end_at(pg_temp.vn('2027-01-31 23:30'), 1), pg_temp.vn('2027-02-28 22:00'), '… lần sau của ngày 31 là cuối tháng sau');
+select is(v2_private.work_clear_mark(pg_temp.vn('2027-01-31 21:59')), pg_temp.vn('2026-12-31 22:00'), 'trước 22 giờ ngày cuối tháng: chưa dọn ảnh trong tháng');
+select is(v2_private.work_clear_mark(pg_temp.vn('2027-01-31 22:00')), pg_temp.vn('2027-01-31 22:00'), 'đúng 22 giờ: dọn mọi ảnh đã chép trước đó');
+select is(v2_private.work_clear_mark(pg_temp.vn('2027-02-03 09:00')), pg_temp.vn('2027-01-31 22:00'), 'hôm đó dọn chưa xong thì các hôm sau dọn tiếp');
+
+create or replace function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into goi_mang values (url, headers); select 1::bigint $$;
+update v2.work_files set state = 'xong', left_at = null, busy_until = null;
+update v2.work_files set state = 'da-chep', copied_at = v2_private.work_clear_mark() + interval '1 second' where path like '%/x.jpg' or path like '%/y.jpg';
+update v2.work_files set state = 'cho', tries = 0, error = null, copied_at = null, busy_until = now() + interval '20 minutes' where path like '%/z.jpg';
+insert into storage.objects (bucket_id, name, metadata) values ('goi-html5', 'thu/lon.zip', '{"size":900000000}');
+select pg_temp.goi();
+select v2_private.drive_tick();
+select is(pg_temp.goi(), 0, 'kho mới đầy 84%, chưa cuối tháng: để yên');
+select is(v2.work_files_take(50), '[]'::jsonb, '… không tệp nào bị xoá');
+update storage.objects set metadata = '{"size":970000000}' where name = 'thu/lon.zip';
+update v2.drive_link set broken = true;
+select v2_private.drive_tick();
+select ok((select clear_mark is null from v2.drive_link), 'Drive đang ngắt thì kho đầy cũng không xoá');
+update v2.drive_link set broken = false;
+update v2.work_files set copied_at = now() - interval '1 minute' where state = 'da-chep' and now() - interval '1 minute' > v2_private.work_clear_mark();
+create temporary table moc on commit drop as select v2_private.work_clear_mark() as truoc;
+select v2_private.drive_tick();
+select is((select clear_mark from v2.drive_link), now(), 'kho đầy 90%: dời mốc dọn tới bây giờ');
+select ok((select truoc < now() from moc) and v2_private.work_clear_mark() = now(), '… mốc mới có tác dụng ngay');
+select is(pg_temp.goi(), 1, '… gọi kho-anh ngay, không chờ cuối tháng');
+select is((select jsonb_agg(right(x ->> 'path', 5) order by x ->> 'path') from jsonb_array_elements(v2.work_files_take(50)) x), '["x.jpg", "y.jpg"]'::jsonb, '… xoá các bản đã có trên Drive, không đụng ảnh chưa chuyển xong');
+update v2.work_files set state = 'xong', busy_until = null where state = 'da-chep';
+update v2.drive_link set clear_mark = now() - interval '1 hour';
+select v2_private.drive_tick();
+select is((select clear_mark from v2.drive_link), now() - interval '1 hour', 'kho vẫn đầy vì tệp khác: không có gì để dọn thì thôi');
+update v2.work_files set state = 'da-chep', copied_at = now() where path like '%/x.jpg';
+update v2.drive_link set room_gb = 100;
+select v2_private.drive_tick();
+select is((select clear_mark from v2.drive_link), now() - interval '1 hour', 'đổi sang gói 100 GB: không còn tính là đầy');
+set local role authenticated;
+select pg_temp.la('qt');
+select throws_ok('select v2_private.drive_tick()', '42501', null, 'app không gọi thẳng việc dọn');
+select throws_ok('select v2_private.store_used()', '42501', null, 'app không đếm thẳng cả kho');
+select throws_ok($$ update v2.drive_link set clear_mark = now() $$, '42501', null, 'app không tự dời được mốc dọn');
+reset role;
+delete from storage.objects where name = 'thu/lon.zip';
+
+-- ---------- 9. Chưa nối Drive ----------
 delete from v2.drive_link;
 select lives_ok('select v2_private.drive_kick()', 'chưa nối Drive thì việc nền đứng yên, không báo lỗi');
 

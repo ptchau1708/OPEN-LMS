@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { fmtBytes } from '@openedu/contracts';
 import { preloadGoogle, useDriveAction, useDriveInfo } from '@openedu/data';
 import { Btn, ConfirmBar, ErrorNote, Loading } from '../../components/common';
-import { fmtDateTime } from '../../lib/format';
+import { fmtDate, fmtDateTime } from '../../lib/format';
 
 const FULL = 0.9;
 
@@ -17,13 +17,14 @@ export function DriveCard() {
   const other = (connect.error as { code?: string } | null)?.code === 'other_account';
   const w = d?.work;
   const share = d?.limit ? (d.usage ?? 0) / d.limit : 0;
+  const store = w?.storeRoom ? (w.storeUsed ?? 0) / w.storeRoom : 0;
   return (
     <section className="tc-card ad-drive" data-testid="drive-card">
       <div className="tc-row tc-wrap">
         <h2>Google Drive chứa bài của học sinh</h2>
         {d?.connected ? <span className="tc-chip tc-chip--ok" data-testid="drive-on">Đã nối</span> : d ? <span className="tc-chip tc-chip--warn" data-testid="drive-off">Chưa nối</span> : null}
       </div>
-      <p className="tc-small tc-muted">Tệp gửi vào Hộp nộp bài nằm ở tài khoản Google này. Học sinh nộp xong thì ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ và ghi âm tự sang đây, không ai phải bấm gì. OPEN-EDU chỉ thấy các tệp do chính nó tạo, không đọc được tệp khác trong Drive.</p>
+      <p className="tc-small tc-muted">Tệp gửi vào Hộp nộp bài nằm ở tài khoản Google này. Học sinh nộp xong thì ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ và ghi âm tự sang đây, không ai phải bấm gì. {w?.clearAt ? 'Bản ở Supabase được giữ tới 22 giờ ngày cuối tháng rồi tự xoá; kho Supabase đầy 90% thì xoá sớm hơn. ' : ''}OPEN-EDU chỉ thấy các tệp do chính nó tạo, không đọc được tệp khác trong Drive.</p>
       {q.isLoading ? <Loading /> : null}
       <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       {d?.missing ? <div className="tc-alert tc-alert--warn"><span>{d.lastError ?? 'Máy chủ nhận bài chưa được bật.'}</span></div>
@@ -33,11 +34,14 @@ export function DriveCard() {
           <div><dt>Tài khoản</dt><dd data-testid="drive-email">{d.email}</dd></div>
           <div><dt>Hộp nộp bài</dt><dd>{d.files} tệp, {fmtBytes(d.bytes)}</dd></div>
           {w ? <div><dt>Ảnh, ghi âm bài làm</dt><dd data-testid="drive-work">{w.files} tệp, {fmtBytes(w.bytes)}{w.waiting ? `, đang chuyển ${w.waiting} tệp` : ''}</dd></div> : null}
-          {d.usage != null ? <div><dt>Cả tài khoản đã dùng</dt><dd>{fmtBytes(d.usage)}{d.limit ? ` / ${fmtBytes(d.limit)}` : ''}</dd></div> : null}
+          {w?.clearAt ? <div><dt>Còn giữ ở Supabase</dt><dd data-testid="drive-kept">{w.kept ? `${w.kept} tệp, ${fmtBytes(w.keptBytes ?? 0)}, xoá ngày ${fmtDate(w.clearAt)}` : 'Không có tệp nào'}</dd></div> : null}
+          {w?.storeRoom ? <div><dt>Kho Supabase đã dùng</dt><dd data-testid="drive-store">{fmtBytes(w.storeUsed ?? 0)} / {fmtBytes(w.storeRoom)}</dd></div> : null}
+          {d.usage != null ? <div><dt>Google Drive đã dùng</dt><dd>{fmtBytes(d.usage)}{d.limit ? ` / ${fmtBytes(d.limit)}` : ''}</dd></div> : null}
           {d.lastOkAt ? <div><dt>Nhận bài gần nhất</dt><dd>{fmtDateTime(d.lastOkAt)}</dd></div> : null}
         </dl>
         {d.limit ? <span className="ad-st-bar ad-drive__bar" role="img" aria-label={`Đã dùng ${Math.round(share * 100)}% dung lượng`}><i style={{ width: `${Math.max(1, Math.min(100, Math.round(share * 100)))}%` }} /></span> : null}
         {share >= FULL ? <div className="tc-alert tc-alert--warn"><span>Drive sắp đầy. Dọn bớt tệp hoặc mua thêm dung lượng, nếu không học sinh sẽ không gửi được bài.</span></div> : null}
+        {store >= FULL ? <div className="tc-alert tc-alert--warn" data-testid="drive-store-full"><span>Kho Supabase đã dùng {Math.round(store * 100)}%. {w?.kept ? 'Máy chủ đang tự xoá các ảnh đã có trên Google Drive.' : 'Ảnh đã có trên Google Drive được xoá hết rồi mà vẫn đầy: dọn bớt ảnh thảo luận, gói HTML5 hoặc nâng gói Supabase.'}</span></div> : null}
         {d.lastError ? <div className="tc-alert tc-alert--warn"><span>{d.lastError}</span></div> : null}
         {w?.failed ? <div className="tc-alert tc-alert--warn" data-testid="drive-work-failed"><span>{w.failed} tệp bài làm thử nhiều lần chưa chuyển được{w.error ? ` (${w.error.replace(/\.$/, '')})` : ''}. Các tệp này vẫn xem được, mỗi ngày máy chủ tự thử lại.</span></div> : null}
         {ask ? <ConfirmBar text="Ngắt Google Drive? Học sinh không gửi được vào Hộp nộp bài, và không ai mở được các tệp đã nằm trên Drive, tới khi nối lại đúng tài khoản này." confirmLabel="Ngắt" busy={disconnect.isPending} onCancel={() => setAsk(false)} onConfirm={() => disconnect.mutate(undefined, { onSuccess: () => setAsk(false) })} /> : (

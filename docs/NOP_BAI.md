@@ -1,4 +1,4 @@
-# Hộp nộp bài và ảnh bài làm trên Google Drive (SQL 46, 55, 57)
+# Hộp nộp bài và ảnh bài làm trên Google Drive (SQL 46, 55, 57, 58)
 
 Thầy/cô tạo **hộp nộp bài** cho lớp và mở hộp khi cần. Học sinh gửi ảnh, PDF hoặc ghi âm vào hộp. Tệp gốc nằm ở **một tài khoản Google Drive của trường**,
 máy chủ chỉ giữ ảnh xem nhỏ (tối đa 60 KB mỗi ảnh) và danh sách bài.
@@ -60,7 +60,13 @@ Học sinh gửi bài như cũ. Mọi việc sau đó máy chủ tự làm, **th
 |---|---|
 | Em vừa gửi | Kho Supabase, thầy/cô xem được ngay |
 | Vài giây sau khi em nộp (chưa chạy SQL 57: trong 5 phút) | Cả Supabase và Google Drive |
-| Một ngày sau, khi máy chủ đã kiểm lại tệp trên Drive | Chỉ còn ở Google Drive |
+| Từ 22 giờ ngày cuối tháng, khi máy chủ đã kiểm lại tệp trên Drive | Chỉ còn ở Google Drive |
+| Kho Supabase đầy 90% trước cuối tháng | Bản nào đã có trên Drive thì xoá ngay ở Supabase, cũng kiểm lại trước |
+
+- Ảnh nộp sau 22 giờ ngày cuối tháng được giữ tới cuối tháng sau. Hôm đó máy chủ hay Drive hỏng thì các hôm sau xoá tiếp.
+- Ảnh **chưa** lên được Drive thì không bao giờ bị xoá ở Supabase, dù kho đầy.
+- Mức đầy tính cho cả kho tệp của dự án Supabase này (ảnh bài làm, ảnh thảo luận, gói HTML5…), 5 phút xem một lần. Gói Free có 1 GB.
+  Đổi gói thì báo cho máy chủ biết: `update v2.drive_link set room_gb = 100;` trong SQL Editor. Dự án Supabase khác trong cùng tổ chức cũng dùng chung hạn mức nhưng app không thấy.
 
 | Được chuyển | Thư mục trên Drive |
 |---|---|
@@ -75,13 +81,14 @@ Học sinh gửi bài như cũ. Mọi việc sau đó máy chủ tự làm, **th
 - Drive hỏng, đầy hoặc bị ngắt: bài em vừa nộp vẫn an toàn trên Supabase, tự chuyển tiếp khi Drive dùng lại được.
 - Trường chưa nối Google Drive: tệp nằm yên trên Supabase như trước. Nối xong thì cả tệp cũ cũng được chuyển.
 - Em nộp lại, thầy/cô xoá ảnh hoặc xoá bài: hai ngày sau tệp trên Drive vào thùng rác Drive. Bài còn trong thùng rác quản trị thì tệp được giữ.
-- **Quản trị → Lưu trữ → Google Drive** cho biết đã chuyển bao nhiêu tệp, bao nhiêu tệp đang chuyển. Chỉ để xem. Tệp nào hỏng thì máy chủ tự thử lại, sau sáu lần thì mỗi ngày thử lại một lần.
+- **Quản trị → Lưu trữ → Google Drive** cho biết đã chuyển bao nhiêu tệp, bao nhiêu tệp đang chuyển, bao nhiêu tệp còn giữ ở Supabase và ngày xoá, kho Supabase đã dùng bao nhiêu. Chỉ để xem. Tệp nào hỏng thì máy chủ tự thử lại, sau sáu lần thì mỗi ngày thử lại một lần.
 
 **Bật phần này:** đã nối Google Drive và đã có thông báo trên điện thoại (hàm `push`, SQL 23) thì làm theo đúng thứ tự
 1. Đưa bản app mới lên Vercel (học sinh và giáo viên).
 2. Chạy **SQL 55** `supabase/migrations/20270102000001_v2_anh_len_drive.sql`.
 3. Triển khai ba hàm `kho-anh` (kèm `--no-verify-jwt`), `nop-bai`, `ai-grade`, hoặc chạy `trien-khai-ham.bat`.
 4. Chạy **SQL 57** `supabase/migrations/20270104000001_v2_anh_len_drive_ngay.sql` để ảnh đi ngay lúc em nộp, không đợi lịch 5 phút.
+5. Chạy **SQL 58** `supabase/migrations/20270105000001_v2_don_anh_cuoi_thang.sql` để ảnh ở lại Supabase tới cuối tháng. Chưa chạy thì bản ở Supabase bị xoá sau một ngày.
 
 ## Cài một lần (quản trị)
 Dùng chung **một ứng dụng Google** với Google Tasks và Google Classroom.
@@ -139,6 +146,7 @@ Máy học sinh                       Edge Function nop-bai                     
 - **Ảnh bài làm (SQL 55).** Sổ `v2.work_files`, mỗi tệp một dòng: `cho` → `da-chep` → `xong`. Trigger ở `submissions`, `exam_attempts`, `qpack_attempts`, `lesson_works`, `fluency_reads`
   ghi sổ khi bài đã nộp; ghi sổ lỗi thì em vẫn nộp được. Có tệp mới vào sổ thì trigger `work_files_go` (SQL 57) gọi `v2_private.drive_kick()` ngay, mỗi lần nộp một lần gọi, đang có lượt chép thì không gọi chồng;
   pg_cron 5 phút một lần gọi lại để nhặt tệp sót. `drive_kick` thấy có việc mới gọi hàm `kho-anh` (địa chỉ và khoá lấy từ `push_config`).
+  Bản ở Supabase tới lượt xoá khi `copied_at` trước `v2_private.work_clear_mark()` (SQL 58): 22 giờ ngày cuối tháng gần nhất, hoặc `drive_link.clear_mark` nếu muộn hơn. Lịch 5 phút gọi `drive_tick()`, thấy kho đầy 90% thì dời `clear_mark` tới bây giờ.
   Hàm nhận từng mẻ bằng `work_files_take`, chép bằng `gdrive/carry.ts`, dọn bằng `work_files_sweep`. Trước khi xoá bản ở Supabase, hàm hỏi lại Drive: có tệp, đúng cỡ, không nằm trong thùng rác.
 - Xem ảnh đã chuyển: app gọi `fileUrls()` (`packages/data/src/workFiles.ts`), kí ở Supabase trước, tệp nào không còn thì xin `kho-anh`. Quyền do `v2.work_files_open` xét bằng tài khoản người xem;
   địa chỉ trả về có chữ kí, dùng được 2–4 giờ (`gdrive/links.ts`). Mỗi lần xem ảnh ở Drive có tính vào băng thông Supabase; trình duyệt nhớ ảnh 2 giờ.

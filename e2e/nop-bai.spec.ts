@@ -217,6 +217,10 @@ test('quản trị: ngắt rồi nối lại Google Drive; lúc ngắt, thầy/c
   await expect(page.getByTestId('drive-work')).toContainText('129 tệp');
   await expect(page.getByTestId('drive-card')).toContainText('không ai phải bấm gì');
   await expect(page.getByTestId('drive-card').getByRole('button')).toHaveText(['Gửi thử một tệp', 'Ngắt kết nối']);
+  // Bản ở Supabase giữ tới cuối tháng (SQL 58).
+  await expect(page.getByTestId('drive-kept')).toContainText(/34 tệp, .+, xoá ngày (28|29|30|31)\/\d+/);
+  await expect(page.getByTestId('drive-store')).toHaveText('212 MB / 1 GB');
+  await expect(page.getByTestId('drive-store-full')).toHaveCount(0);
   await page.getByTestId('drive-disconnect').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Ngắt' }).click();
   await expect(page.getByTestId('drive-off')).toBeVisible();

@@ -36,5 +36,5 @@ tools/run-db-tests.sh --plain                 # hơn 1.000 kiểm tra CSDL (cầ
 ## 4. Theo dõi
 
 - Lỗi máy học sinh / giáo viên gặp: `select at, app, message, url from v2.client_errors order by at desc limit 50;`
-- Dung lượng: Dashboard → Usage (CSDL 500 MB, lưu trữ 1 GB ở gói Free — kiểm tra lại trang Pricing).
+- Dung lượng: Dashboard → Usage (CSDL 500 MB, lưu trữ 1 GB ở gói Free — kiểm tra lại trang Pricing). Lưu trữ đầy 90% thì ảnh bài làm đã có trên Google Drive tự được xoá khỏi Supabase (SQL 58, `docs/NOP_BAI.md`).
 - Lịch pg_cron (nếu có): `select jobname, schedule, active from cron.job;`

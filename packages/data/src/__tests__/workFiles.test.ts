@@ -61,7 +61,7 @@ describe('tên tệp, thư mục bài làm trên Drive', () => {
 });
 
 describe('chép ảnh bài làm sang Drive', () => {
-  it('chép, một ngày sau kiểm lại trên Drive rồi mới xoá bản trong kho', async () => {
+  it('chép; tới lượt xoá thì kiểm lại trên Drive rồi mới xoá bản trong kho', async () => {
     const w = world({ 'hs/em/a.jpg': 'ảnh một' });
     expect(await carryBatch(w.deps, [job()])).toEqual({ copied: 1, cleared: 0, failed: 0 });
     const row = w.rows.get('hs/em/a.jpg')!;

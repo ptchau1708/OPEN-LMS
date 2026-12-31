@@ -125,13 +125,13 @@ giáo viên**: số lớp, HS, bài nộp, dung lượng, lần tải lên gần
 Muốn giảm dung lượng: nhắc GV vào *Chấm bài → Bài nộp & lưu trữ* tải bài về máy rồi **Xoá ảnh, giữ kết quả**.
 
 **Google Drive chứa bài của học sinh**: tệp gửi vào *Hộp nộp bài* nằm ở một tài khoản Google của trường, không chiếm chỗ trên Supabase.
-Ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ, ghi âm cũng tự chuyển sang đó sau khi học sinh nộp; một ngày sau bản trên Supabase được xoá (cần SQL 55, 57 và hàm `kho-anh`). **Quản trị không phải bấm gì.**
+Ảnh câu tự luận, Bài viết, đề kiểm tra, bài vẽ, ghi âm cũng tự chuyển sang đó sau khi học sinh nộp; bản trên Supabase được giữ tới 22 giờ ngày cuối tháng rồi tự xoá, kho Supabase đầy 90% thì xoá sớm hơn (cần SQL 55, 57, 58 và hàm `kho-anh`). **Quản trị không phải bấm gì.**
 
 ![Google Drive chứa bài của học sinh](img/qt-07-google-drive.png)
 
 - Cài một lần, từng bước có hình: [Nối Google Drive](google-drive.md). Xong thì bấm **Nối Google Drive** và chọn tài khoản làm kho.
 - Bấm **Gửi thử một tệp** sau khi nối, và mỗi khi giáo viên báo học sinh không gửi được bài.
-- Dòng **Ảnh, ghi âm bài làm** cho biết đã chuyển bao nhiêu tệp, bao nhiêu tệp đang chuyển; chỉ để xem. Chi tiết: [Ảnh bài làm trên Google Drive](../NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
+- Dòng **Ảnh, ghi âm bài làm** cho biết đã chuyển bao nhiêu tệp, bao nhiêu tệp đang chuyển. Dòng **Còn giữ ở Supabase** cho biết ngày xoá, dòng **Kho Supabase đã dùng** cho biết còn bao nhiêu chỗ. Chỉ để xem. Chi tiết: [Ảnh bài làm trên Google Drive](../NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
 - **Đừng xoá hay chuyển tệp bằng tay trong Drive**, app sẽ không mở được bài. Thẻ báo Google không còn cho dùng kho thì bấm **Nối lại Google Drive**, chọn đúng tài khoản cũ.
 
 ### 2.4 Cài đặt trường
@@ -228,7 +228,7 @@ Tài khoản tên ngắn / số điện thoại (`…@openlms.edu`) không nhậ
 - Gói Supabase Free **không có sao lưu tự động**. Mỗi tuần: *Quản trị → Lưu trữ → **Tải bản sao lưu*** → cất 2 nơi (ổ trường + đám mây trường).
   Tệp có thông tin học sinh, đừng gửi qua nhóm chat. Trong tệp không có mật khẩu và ảnh.
 - Bản đầy đủ bằng `pg_dump` trước những lần thay đổi lớn: `docs/VAN_HANH.md` mục 1.
-- Ảnh bài làm mới nộp ở Supabase Storage, hơn một ngày thì ở Google Drive của trường (chưa nối Drive hoặc chưa chạy SQL 55 thì ở Supabase hết); gói HTML5/ảnh bài giảng ở Cloudflare R2.
+- Ảnh bài làm trong tháng có ở cả Supabase Storage và Google Drive của trường, tháng trước thì chỉ còn ở Google Drive (chưa nối Drive hoặc chưa chạy SQL 55 thì ở Supabase hết); gói HTML5/ảnh bài giảng ở Cloudflare R2.
 
 ## 6. Chuyển dữ liệu từ app cũ
 ```bash

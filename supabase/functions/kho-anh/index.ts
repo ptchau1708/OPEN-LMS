@@ -1,10 +1,10 @@
 /**
  * Edge Function `kho-anh` — ảnh bài làm (câu tự luận, Bài viết, đề kiểm tra, bài vẽ, ghi âm) trên Google Drive của trường
- * (SQL 55, docs/NOP_BAI.md). Máy em vẫn gửi tệp vào kho Supabase như cũ; hàm này chép sang Drive, một ngày sau xoá bản trong kho.
+ * (SQL 55, docs/NOP_BAI.md). Máy em vẫn gửi tệp vào kho Supabase như cũ; hàm này chép sang Drive; cuối tháng hoặc khi kho đầy 90% thì xoá bản trong kho (SQL 58).
  *
  *   GET ?t=<mã>                      → tệp. Mã có chữ kí và hạn 2–4 giờ, chỉ cấp qua 'links'.
  *   POST { action: 'links', files: [{bucket,path}] } → { links: [{bucket,path,t}] }  Người đã đăng nhập, chỉ những tệp họ được xem.
- *   POST { action: 'run', retry? }   → { copied, cleared, failed, stopped? }  Quản trị bấm "Chuyển ngay".
+ *   POST { action: 'run', retry? }   → { copied, cleared, failed, stopped? }  Quản trị gọi tay khi cần; app không dùng.
  *   POST (header x-openedu-push)     → { ok }  pg_cron gọi 5 phút một lần khi có việc; chép tiếp ở nền sau khi trả lời.
  *
  * Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (như `nop-bai`). Triển khai (GET không kèm phiên đăng nhập nên cần --no-verify-jwt):

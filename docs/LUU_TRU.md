@@ -26,7 +26,7 @@ Mở từ trang Chấm bài (nút *Bài nộp & lưu trữ*), trang Bài viết 
 
 ## Quản trị — *Lưu trữ* (`/quan-tri/luu-tru`)
 
-- Dung lượng **trên máy chủ Supabase**: tổng, ảnh bài nộp, ảnh thảo luận, ảnh tự luận và tệp đề kiểm tra, tệp mồ côi. Tệp đã chuyển sang Google Drive (SQL 55) tính riêng ở thẻ **Google Drive**: [NOP_BAI.md](NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
+- Dung lượng **trên máy chủ Supabase**: tổng, ảnh bài nộp, ảnh thảo luận, ảnh tự luận và tệp đề kiểm tra, tệp mồ côi. Tệp đã chuyển sang Google Drive (SQL 55) tính riêng ở thẻ **Google Drive**, bản ở Supabase giữ tới cuối tháng (SQL 58): [NOP_BAI.md](NOP_BAI.md#ảnh-bài-làm-ngoài-hộp-nộp-bài-sql-55).
 - Bảng theo **tài khoản giáo viên**: số lớp phụ trách (chủ nhiệm hoặc GV của lớp), số HS các lớp đó, số bài nộp,
   ảnh bài nộp (số ảnh, dung lượng), ảnh thảo luận, tổng, lần tải lên gần nhất. Sắp xếp theo cột, tìm GV, **Xuất Excel**.
   Lớp nhiều GV thì ảnh của lớp tính cho mỗi GV.

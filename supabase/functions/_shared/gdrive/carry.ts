@@ -3,7 +3,7 @@
  * Chuyển ảnh bài làm từ kho Supabase sang Google Drive (Edge Function `kho-anh`, SQL 55). Mã THUẦN, mọi thứ chạm mạng được tiêm vào.
  *
  *  - Tệp 'cho': giữ mã Drive trước, gửi, rồi ghi 'da-chep'. Lượt trước đứt giữa chừng thì lượt sau hỏi Drive theo mã đã giữ, không tạo tệp trùng.
- *  - Tệp 'da-chep' đủ một ngày: hỏi lại Drive, có đúng tệp thì mới xoá bản trong kho; không có thì quay về 'cho' để chép lại.
+ *  - Tệp 'da-chep' tới lượt xoá (cuối tháng hoặc kho đầy, SQL 58): hỏi lại Drive, có đúng tệp thì mới xoá bản trong kho; không có thì quay về 'cho' để chép lại.
  *  - Lỗi chung (Drive hỏng, đầy, bận, mất mạng) dừng cả lượt và không tính vào số lần hỏng của tệp. Lỗi riêng của một tệp thì tính.
  */
 import { DriveError, type DriveApi } from './drive.ts';

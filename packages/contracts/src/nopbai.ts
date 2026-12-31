@@ -136,7 +136,11 @@ export interface DriveInfo {
   configured: boolean; connected: boolean; email: string | null; connectedAt?: string | null; lastOkAt?: string | null; lastError?: string | null;
   files: number; bytes: number; /** Tệp chờ bỏ vào thùng rác Drive. */ trash: number; /** Dung lượng tài khoản Google; không có limit = không giới hạn. */ usage?: number; limit?: number;
   /** Ảnh bài làm ngoài Hộp nộp bài (SQL 55): đã sang Drive, đang chuyển, thử nhiều lần chưa được (máy chủ tự thử lại). Không có = máy chủ chưa có phần này. */
-  work?: { files: number; bytes: number; waiting: number; failed: number; error?: string | null };
+  work?: {
+    files: number; bytes: number; waiting: number; failed: number; error?: string | null;
+    /** SQL 58: bản đã lên Drive mà còn giữ ở Supabase, lần xoá sắp tới (22 giờ ngày cuối tháng), cả kho Supabase đang dùng / được dùng. */
+    kept?: number; keptBytes?: number; clearAt?: string; storeUsed?: number; storeRoom?: number;
+  };
   missing?: boolean;
 }
 

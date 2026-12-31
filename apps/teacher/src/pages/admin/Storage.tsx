@@ -71,7 +71,7 @@ export default function AdminStorage() {
             <div className="tc-card ad-st-tile"><span>Tệp mồ côi</span><strong>{fmtBytes(r.orphan.bytes)}</strong><small>{r.orphan.files} tệp không còn bài nào dùng</small></div>
           </section>
           <p className="tc-small tc-muted">
-            {r.estimated ? 'Bản dùng thử: dung lượng ảnh mẫu là ước tính. ' : ''}Tính lúc {fmtDateTime(r.generatedAt)}. Tệp đã chuyển sang Google Drive không tính ở đây. Lớp có nhiều thầy/cô thì ảnh của lớp tính cho mỗi người.
+            {r.estimated ? 'Bản dùng thử: dung lượng ảnh mẫu là ước tính. ' : ''}Tính lúc {fmtDateTime(r.generatedAt)}. Tệp chỉ còn ở Google Drive không tính ở đây. Lớp có nhiều thầy/cô thì ảnh của lớp tính cho mỗi người.
             Thầy/cô giảm dung lượng ở <b>Chấm bài → Bài nộp &amp; lưu trữ</b>: tải bài làm về máy rồi <b>xoá ảnh, giữ kết quả</b>.
           </p>
           <div className="tc-filters tc-card tc-card--flat">
