@@ -77,7 +77,7 @@ export const NAV: NavItem[] = [
   { group: 'lop', to: '/hoc-sinh', label: 'Hồ sơ học sinh', desc: 'Kết quả và tiến bộ của từng em', icon: 'user', color: C.cyan, match: /^\/hoc-sinh/, keywords: 'ho so hoc sinh' },
   { group: 'lop', to: '/phan-quyen', label: 'Phân quyền', desc: 'Mở, tắt chức năng cho học sinh', icon: 'lock', color: C.slate, keywords: 'phan quyen chan an tat mo khoa chuc nang ung dung cho hoc sinh giao vien duoc phep' },
   { group: 'lop', to: '/phu-huynh', feature: 'phu-huynh', label: 'Phụ huynh', desc: 'Nhắn tin, gửi thông báo', icon: 'parent', color: C.pink, match: /^\/phu-huynh/, badge: 'parents', keywords: 'phu huynh tin nhan thong bao lien ket' },
-  { group: 'lop', to: '/diem-danh', feature: 'diem-danh', label: 'Điểm danh', desc: 'Có mặt, vắng, đi muộn', icon: 'clock', color: C.teal, badge: 'attendance', keywords: 'chuyen can vang' },
+  { group: 'lop', to: '/diem-danh', feature: 'diem-danh', label: 'Điểm danh', desc: 'Chấm hằng ngày, thống kê, Excel', icon: 'clock', color: C.teal, badge: 'attendance', keywords: 'chuyen can vang di muon thong ke tuan thang xuat nhap excel' },
   { group: 'lop', to: '/tt27', feature: 'tt27', label: 'Nhận xét TT27', desc: 'Viết nhận xét theo Thông tư 27', icon: 'passport', color: C.green, keywords: 'thong tu 27 danh gia nhan xet hoc ba' },
   { group: 'lop', to: '/kien-thuc', label: 'Kiến thức', desc: 'Lớp vững phần nào, hổng phần nào', icon: 'map', color: C.teal, match: /^\/(kien-thuc|lop\/[^/]+\/ban-do-kien-thuc)/, keywords: 'ban do kien thuc thanh thao lo hong' },
   { group: 'vui', to: '/thi-dua', feature: 'thi-dua', label: 'Thi đua', desc: 'Khen, nhắc nhở, điểm từng tổ', icon: 'trophy', color: C.amber, match: /^\/thi-dua/, keywords: 'khen nhac nho diem thi dua' },

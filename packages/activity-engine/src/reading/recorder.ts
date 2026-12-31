@@ -3,6 +3,7 @@
  * Không có micro / trang không https → `problem` (vẫn bấm giờ được, không ghi âm).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { holdAway } from '@openedu/ui';
 
 export type RecState = 'idle' | 'asking' | 'rec' | 'done';
 
@@ -72,12 +73,13 @@ export function useAudioRecorder(maxSeconds = 900) {
     setError(null);
     setState('asking');
     let s: MediaStream;
+    const asked = holdAway(); // hộp xin micro không phải là rời bài
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (e) {
       if (alive.current) { setError(micError(e)); setState('idle'); }
       return false;
-    }
+    } finally { asked(); }
     if (!alive.current) { s.getTracks().forEach((t) => t.stop()); return false; }
     stream.current = s;
     const mime = pickMime();

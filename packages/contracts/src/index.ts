@@ -29,6 +29,7 @@ export * from './dochieu';
 export * from './readingMode';
 export * from './access';
 export * from './bank';
+export * from './guard';
 
 /** Tạo id ngắn, đủ duy nhất cho client (demo). */
 export function uid(prefix = ''): string {

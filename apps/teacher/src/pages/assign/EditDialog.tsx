@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { QPACK_DEFAULT_SETTINGS, qpackSettingsError, type Assignment, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
-import { useQPacks, useUpdateAssignment } from '@openedu/data';
+import { GUARD_OFF, QPACK_DEFAULT_SETTINGS, qpackSettingsError, type Assignment, type GuardSettings, type LatePolicy, type Profile, type QPackSettings } from '@openedu/contracts';
+import { GUARD_NEED_SQL, guardMissed, useQPacks, useUpdateAssignment } from '@openedu/data';
 import { Avatar, Btn, DateInput, Dialog, ErrorNote, Field, Seg } from '../../components/common';
+import { GuardField } from '../../components/Guard';
 import { ReadingModeDialog, readingStudents } from '../../components/ReadingMode';
 import { useSpellItems } from '../../components/SpellingPick';
 import { dueProblem, toLocalInput } from '../../lib/format';
@@ -22,11 +23,13 @@ export function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Ass
   const packs = useQPacks();
   const spellItems = useSpellItems(isPack ? packs.data?.find((p) => p.id === a.targetId) : undefined);
   const [readingOpen, setReadingOpen] = useState(false);
+  const [guard, setGuard] = useState<GuardSettings>(a.guard ?? GUARD_OFF);
+  const [guardOff, setGuardOff] = useState(false);
   const bad = !title.trim() || (!all && !picked.length) || !!dueProblem(openAt, dueAt) || (isPack && !!qpackSettingsError(qs));
   const submit = () => {
-    const next: Assignment = { ...a, title: title.trim(), studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), latePolicy: late, ...(isPack ? { qpack: qs } : {}) };
+    const next: Assignment = { ...a, title: title.trim(), studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), latePolicy: late, ...(isPack ? { qpack: qs } : {}), ...(guard.on || a.guard ? { guard } : {}) };
     if (dueAt) next.dueAt = new Date(dueAt).toISOString(); else delete next.dueAt;
-    save.mutateAsync(next).then(onSaved, () => undefined); // dòng có thể đổi chỗ trong danh sách ngay khi lưu
+    save.mutateAsync(next).then((x) => { if (guardMissed(next.guard, x.guard)) setGuardOff(true); else onSaved(x); }, () => undefined); // dòng có thể đổi chỗ trong danh sách ngay khi lưu
   };
   return (
     <Dialog open title="Sửa bài đã giao" onClose={onClose} footer={<>
@@ -53,6 +56,8 @@ export function EditAssignmentDialog({ a, students, onClose, onSaved }: { a: Ass
           <Field label="Hạn nộp (để trống = không hạn)"><DateInput className="tc-input" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Hạn nộp" /></Field>
         </div>
         <LateField value={late} onChange={setLate} />
+        <GuardField value={guard} onChange={setGuard} collect={isPack} help="Em đang làm dở thì mở lại bài mới thấy thay đổi." />
+        {guardOff ? <p className="tc-alert tc-alert--warn" role="status">{GUARD_NEED_SQL}</p> : null}
         {isPack ? <QPackSettingsFields value={qs} onChange={setQs} spellItems={spellItems} /> : null}
         {isPack ? (
           <div className="tc-row tc-wrap">

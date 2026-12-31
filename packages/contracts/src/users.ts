@@ -1,3 +1,4 @@
+import type { GuardSettings } from './guard';
 import type { QPackSettings } from './qpack';
 import type { ReadingChoice } from './readingMode';
 import type { Grade } from './items';
@@ -116,6 +117,8 @@ export interface Assignment {
   round?: number;
   /** Cài đặt khi giao gói câu hỏi (targetType 'qpack'). */
   qpack?: QPackSettings;
+  /** Chế độ phòng thi (SQL 60). Không có = không bật. */
+  guard?: GuardSettings;
   /** Đã rút lại (SQL 51): học sinh, phụ huynh không thấy; bài làm và điểm còn nguyên, hiện lại được. */
   withdrawnAt?: string;
 }

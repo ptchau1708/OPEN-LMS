@@ -90,7 +90,7 @@
 |  | Kiến thức | Bản đồ kiến thức (bảng nhiệt) | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
 |  | Phân quyền | Chọn em nào được vào chức năng, ứng dụng nào | [21](#21-lớp-học) |
 |  | Phụ huynh | Thông báo, tin nhắn, liên kết | [27](#27-phụ-huynh) |
-|  | Điểm danh | Chuyên cần hằng ngày | [26](#26-điểm-danh) |
+|  | Điểm danh | Chuyên cần hằng ngày, thống kê tuần/tháng, Excel | [26](#26-điểm-danh) |
 |  | Nhận xét TT27 | Nhận xét định kì, chốt, in | [20](#20-nhận-xét-tt27) |
 | Thi đua, đấu trường | Thi đua | Khen, nhắc nhở, vinh danh | [24](#24-thi-đua) |
 |  | Vườn lớp & huy hiệu | Cây lớp, huy hiệu tặng riêng | [25](#25-vườn-lớp--huy-hiệu) |
@@ -371,6 +371,7 @@ Thầy/cô xem tất cả nhóm cùng lúc, nhắn vào từng nhóm, duyệt / 
 2. **Chọn nội dung**: gõ tên, môn hoặc mạch để tìm. Đặt **Tên hiển thị cho HS** nếu muốn.
 3. **Giao cho ai**: lớp, *Cả lớp* hoặc *Chọn từng em*.
 4. **Thời gian**: *Mở lúc*, *Hạn nộp* (bấm nhanh *Tối nay, Tối mai, 3 ngày, 1 tuần, Không hạn*), **Khi quá hạn nộp**: *Cho nộp muộn* (ghi "muộn") hoặc *Khóa bài*.
+   Muốn em làm nghiêm túc như kiểm tra thì bật **Chế độ phòng thi** (mục 17).
 5. **Giao bài**. Dòng báo có nút **Chia sẻ link cho HS** và **Xem bài đã giao**.
 
 Thấy dòng *N câu chưa gắn kĩ năng* thì bấm **Gắn kĩ năng** để gắn ngay: câu chưa gắn vẫn có điểm nhưng không tính vào **Kiến thức**.
@@ -456,11 +457,30 @@ Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08.
 3. **Phần tự luận (thầy/cô chấm)** ở cuối: đề, điểm, hướng dẫn chấm; HS gõ bài và / hoặc chụp ảnh bài làm
    (ảnh hoặc PDF, tối đa 6 tệp mỗi câu, 10 MB mỗi tệp).
 4. Cài đặt làm trực tuyến: lớp / từng em, giờ mở – đóng, thời gian, kết quả *hiện ngay* hay *sau khi công bố*, đề A hoặc
-   A/B (máy chia ngẫu nhiên), mời HS mở toàn màn hình.
+   A/B (máy chia ngẫu nhiên), **Chế độ phòng thi** (đề mới bật sẵn, xem dưới).
 5. **Bản in**: tạo **nhiều mã đề** (xáo câu, xáo đáp án), chọn cỡ chữ, lề, dòng họ tên, khung điểm; **In** hoặc **Tải Word
    (.docx)**, **Tải bộ N mã đề (.zip)** kèm phiếu đáp án.
 6. **Kết quả**: điểm thang 10, **Chấm tự luận** (lần lượt từng bài), **công bố** kết quả. Máy ghi lại việc HS rời màn
    hình, thử dán chữ, mở bài ở hai máy… (chỉ để thầy/cô biết, **không trừ điểm**).
+
+### Chế độ phòng thi
+<img src="img/gv-45-phong-thi.png" alt="Lựa chọn Chế độ phòng thi khi giao bài" width="260" align="right">
+
+Có ở **đề kiểm tra** (bật sẵn), **bài giao** và **ôn thi** (tắt sẵn, thầy/cô bật khi cần). Bài, đề giao từ trước giữ nguyên.
+- Bài mở **toàn màn hình**. Em mở tab khác, ứng dụng khác thì bài bị che, em quay lại thấy lời nhắc đã rời mấy lần, bao lâu.
+- **Tắt gợi ý AI** của app, không chép và dán, không chuột phải. **Nghe đọc đề** vẫn có; muốn tắt thì bỏ tích *Cho em bấm nghe đọc đề*.
+- **Khi em rời bài**: *Chỉ nhắc em và ghi lại*, hoặc *Rời quá 3 / 5 / 10 lần thì máy thu bài*.
+- Chụp ảnh, chọn tệp, bật micro trong bài **không** bị tính. Bấm nhầm, tải lại trang, mất mạng cũng vậy.
+- **Xem số lần**: trang kết quả, ở dòng của từng em; bấm vào để thấy từng lần lúc nào, bao lâu.
+- Máy tự tắt màn hình hay có cuộc gọi cũng bị ghi là rời bài, nên thầy/cô hỏi em trước khi kết luận.
+
+<br clear="right">
+
+![Các lần rời bài của một em](img/gv-46-phong-thi-ket-qua.png)
+
+**Không chặn hẳn được**: trình duyệt không cho cấm mở tab mới; máy cũng không biết em dùng điện thoại khác, chụp màn hình hay dùng tiện ích AI cài trong
+trình duyệt. Bài quan trọng nên làm ở lớp và khoá máy: iPad bật **Truy cập được hướng dẫn**, Android bật **Ghim ứng dụng**, Chromebook của trường dùng **kiosk**.
+Cách bật từng loại máy: `docs/PHONG_THI.md`. App báo *cần chạy SQL 60* thì nhờ quản trị.
 
 **Nhân bản / giao lớp khác**: mỗi lớp một bản, kết quả tách riêng. Điểm đề cuối kì (lớp 4–5) được gợi ý vào TT27.
 
@@ -660,6 +680,24 @@ hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được tr�
 **Lưu**. Trên điện thoại mỗi em một dòng: **M** muộn, **P** vắng có phép, **K** vắng không phép. Phụ huynh thấy điểm danh của con (vắng học được báo ngay, nếu lớp bật).
 
 ![Điểm danh](img/gv-11-diem-danh.png)
+
+**Thống kê tuần, tháng** (thẻ thứ hai trên trang): chọn **Tuần** hoặc **Tháng**, bấm mũi tên để sang đợt trước, đợt sau. Mỗi em có số buổi có mặt,
+đi muộn, vắng có phép, vắng không phép và tỉ lệ chuyên cần; dòng **Cả lớp** ở cuối. **Xếp** *vắng nhiều trước* để thấy em cần quan tâm.
+Bấm vào một ngày để mở buổi đó và sửa. Dấu **–** là buổi đó chưa ghi cho em: mở buổi, bấm **Lưu** để ghi bổ sung.
+
+![Thống kê điểm danh](img/gv-43-diem-danh-thong-ke.png)
+
+**Xuất Excel**: tải bảng của tuần hoặc tháng đang xem (ở thẻ Điểm danh thì là tháng của ngày đang chọn).
+
+**Nhập Excel**, khi thầy/cô ghi điểm danh ở sổ hay tệp khác:
+1. Bấm **Nhập Excel** → **Tải tệp mẫu**. Tệp có sẵn tên học sinh và các ngày học.
+2. Ghi vào từng ô: **x** có mặt, **M** đi muộn, **P** vắng có phép, **K** vắng không phép. Cột nào đã ghi thì ô để trống là có mặt; cột để trống hết thì app bỏ qua.
+3. Bấm **Chọn tệp Excel**, xem trước rồi bấm **Lưu**. Chỗ sai (tên lạ, trùng tên, ghi nhầm, sai ngày) hiện ở khung vàng và không được lưu; phần đúng vẫn lưu được.
+
+Buổi đã điểm danh mà tệp ghi khác thì app **giữ kết quả đang có**; muốn đổi theo tệp thì đánh dấu buổi đó. Tệp tải bằng **Xuất Excel** sửa xong cũng nhập lại được.
+Lớp bật báo tự động thì phụ huynh nhận tin khi thầy/cô nhập buổi vắng của hôm nay hoặc hôm qua. Chi tiết: [Điểm danh](../DIEM_DANH.md).
+
+![Xem trước khi nhập điểm danh từ Excel](img/gv-44-diem-danh-nhap-excel.png)
 
 ---
 

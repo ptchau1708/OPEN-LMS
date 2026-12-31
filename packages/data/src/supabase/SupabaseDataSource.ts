@@ -650,10 +650,16 @@ export class SupabaseDataSource implements DataSource {
     const row: Row = { title: a.title, student_ids: a.studentIds ?? [], open_at: a.openAt, due_at: a.dueAt ?? null };
     if (a.latePolicy) row.late_policy = a.latePolicy;
     if (a.qpack) row.settings = a.qpack;
+    if (a.guard) row.guard = a.guard;
     let res = await sb.from('assignments').update(row).eq('id', a.id).select('*').maybeSingle();
     // CSDL chưa có cột late_policy (chưa chạy SQL 13): sửa phần còn lại.
     if (res.error && /late_policy/.test(res.error.message ?? '')) {
       delete row.late_policy;
+      res = await sb.from('assignments').update(row).eq('id', a.id).select('*').maybeSingle();
+    }
+    // Chưa chạy SQL 60: vẫn sửa phần còn lại, trang giao bài báo riêng phần phòng thi.
+    if (res.error && row.guard && /guard/.test(res.error.message ?? '')) {
+      delete row.guard;
       res = await sb.from('assignments').update(row).eq('id', a.id).select('*').maybeSingle();
     }
     if (res.error) fail(res.error, 'Không sửa được bài đã giao');
@@ -679,7 +685,12 @@ export class SupabaseDataSource implements DataSource {
 
   async createAssignment(a: Omit<Assignment, 'id'>): Promise<Assignment> {
     const sb = await this.db();
-    const { data, error } = await sb.from('assignments').insert(toAssignmentRow(a)).select('*').single();
+    const row = toAssignmentRow(a);
+    let { data, error } = await sb.from('assignments').insert(row).select('*').single();
+    if (error && row.guard && /guard/.test(error.message ?? '')) {
+      delete row.guard;
+      ({ data, error } = await sb.from('assignments').insert(row).select('*').single());
+    }
     if (error) fail(error, 'Không giao được bài');
     return fromAssignment(data as Row);
   }
@@ -1499,6 +1510,25 @@ export class SupabaseDataSource implements DataSource {
       if (error) fail(error, 'Chưa lưu được điểm danh');
     }
     return (await this.listAttendance(r.classId, { from: r.date, to: r.date }))[0] ?? { classId: r.classId, date: r.date, entries: {} };
+  }
+
+  async saveAttendanceDays(classId: string, days: Omit<AttendanceRecord, 'classId'>[]): Promise<number> {
+    const sb = await this.db();
+    const at = new Date().toISOString();
+    // Mỗi lần gửi gồm trọn một số buổi (khoảng 600 dòng), nên mất mạng giữa chừng không có buổi nào ghi dở.
+    const parts: { class_id: string; date: string; student_id: string; status: string; updated_at: string }[][] = [];
+    for (const d of days) {
+      const rows = Object.entries(d.entries).map(([student_id, status]) => ({ class_id: classId, date: d.date, student_id, status, updated_at: at }));
+      const last = parts[parts.length - 1];
+      if (last && last.length + rows.length <= 600) last.push(...rows); else if (rows.length) parts.push(rows);
+    }
+    let n = 0;
+    for (const rows of parts) {
+      const { error } = await sb.from('attendance').upsert(rows, { onConflict: 'class_id,date,student_id' });
+      if (error) fail(error, n ? 'Mới lưu được một phần điểm danh' : 'Chưa lưu được điểm danh');
+      n += rows.length;
+    }
+    return n;
   }
 
   /* ================= trực tiếp ================= */

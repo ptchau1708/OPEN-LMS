@@ -30,6 +30,9 @@ Vào `{ task: 'hint', input: { itemId, response, attempt } }` → ra `{ text, pr
 3. Tra quan niệm sai (`key.misconceptions`, `Choice.misconception`; lời nhắc lấy từ `v2.misconceptions`, thiếu thì danh mục trong mã).
 4. Có khóa AI và còn lượt → gọi mô hình với lời nhắc tiếng Việt (Socratic, 1–3 câu, theo mức). Kết quả qua bộ lọc; không đạt → gợi ý quy tắc.
 
+Em đang làm bài bật **chế độ phòng thi** ([PHONG_THI.md](PHONG_THI.md), SQL 60) thì không có gợi ý ở bất cứ câu nào: `ai-gateway` hỏi `v2.guard_ai_off` → 403, và `v2.ai_quota_take` không cấp lượt
+nên hàm chưa triển khai lại cũng không gọi AI được.
+
 ## Cam kết "không lộ đáp án" và giới hạn
 - Server **không bao giờ trả `key`**; chỉ trả `text`.
 - Bộ lọc `leaksAnswer` loại câu của AI nếu chứa: chữ của đáp án (không phân biệt hoa thường, dấu câu); số đúng theo **giá trị**

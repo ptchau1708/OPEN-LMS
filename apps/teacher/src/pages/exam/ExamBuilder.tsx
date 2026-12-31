@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { EXAM_LEVEL_LABEL, EXAM_QTYPE_LABEL, EXAM_SORT_LABEL, type Exam, type ExamEssay, type ExamMatrix, type ExamShortfall, type ExamSlot, type ExamSortMode, type ExamVariant, type Item, type Profile } from '@openedu/contracts';
-import { ESSAY_MAX, SWAP_DEFAULT, essayErrors, essayFromItem, essayMax, itemLevel, useDocHieuService, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
+import { EXAM_LEVEL_LABEL, EXAM_QTYPE_LABEL, EXAM_SORT_LABEL, GUARD_OFF, GUARD_ON, type Exam, type ExamEssay, type ExamMatrix, type ExamShortfall, type ExamSlot, type ExamSortMode, type ExamVariant, type Item, type Profile } from '@openedu/contracts';
+import { ESSAY_MAX, GUARD_NEED_SQL, SWAP_DEFAULT, essayErrors, essayFromItem, essayMax, guardMissed, itemLevel, useDocHieuService, moveSlot, newEssay, openSlots, orderPaper, paperPoints, skillLabel, swapCandidates, swapSlot, useExam, useExamMatrices, useExamService, useItems, useItemsByIds, useSaveExam, type SwapFilter } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
+import { GuardField } from '../../components/Guard';
 import { BankItemPreview, ItemPickerDialog, TypeBadge } from '../../components/items';
 import { shorten, toLocalInput } from '../../lib/format';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
@@ -16,7 +17,7 @@ function draftFrom(m: ExamMatrix, paper: Exam['paper'], classId: string): Exam {
   return {
     id: '', title: `Kiểm tra ${m.title}`, matrixId: m.id, subject: m.subject, grade: m.grade, ...(m.termId ? { termId: m.termId } : {}),
     classId, durationMin: m.durationMin, openAt: open.toISOString(), closeAt: new Date(open.getTime() + 7 * 24 * HOUR).toISOString(),
-    resultsPolicy: 'after-release', releasedAt: null, maxAttempts: 1, onlineVariants: 'AB', fullscreenPrompt: true, status: 'draft',
+    resultsPolicy: 'after-release', releasedAt: null, maxAttempts: 1, onlineVariants: 'AB', fullscreenPrompt: true, guard: GUARD_ON, status: 'draft',
     rows: m.rows.map((r) => ({ id: r.id, label: r.label })), paper,
   };
 }
@@ -117,7 +118,8 @@ export default function ExamBuilder({ user }: { user: Profile }) {
     save.mutate({ ...exam, status }, {
       onSuccess: (saved) => {
         setExam(saved);
-        setMsg({ ok: true, text: status === 'published' ? 'Đã giao đề. Học sinh thấy bài ở mục Hôm nay khi đến giờ mở.' : 'Đã lưu nháp.' });
+        const missed = guardMissed(exam.guard, saved.guard);
+        setMsg({ ok: !missed, text: `${status === 'published' ? 'Đã giao đề. Học sinh thấy bài ở mục Hôm nay khi đến giờ mở.' : 'Đã lưu nháp.'}${missed ? ` ${GUARD_NEED_SQL}` : ''}` });
         if (!examId) nav(`/de-kiem-tra/${saved.id}/sua`, { replace: true });
       },
       onError: (e) => setMsg({ ok: false, text: (e as Error).message }),
@@ -216,8 +218,9 @@ export default function ExamBuilder({ user }: { user: Profile }) {
             <Seg label="Đề trực tuyến" value={exam.onlineVariants} onChange={(v) => set({ onlineVariants: v })} options={[{ value: 'A', label: 'Chỉ đề A' }, { value: 'AB', label: 'Đề A và B' }]} />
           </Field>
           <Field label="Số lần làm"><Seg label="Số lần làm" value={exam.maxAttempts} onChange={(v) => set({ maxAttempts: v })} options={[{ value: 1, label: '1 lần' }, { value: 2, label: '2 lần' }]} /></Field>
-          <label className="tc-switch"><input type="checkbox" checked={exam.fullscreenPrompt} onChange={(e) => set({ fullscreenPrompt: e.target.checked })} /> Gợi ý bật toàn màn hình khi bắt đầu</label>
-          <p className="tc-small tc-muted">Máy ghi nhận lại (không trừ điểm): rời màn hình, thoát toàn màn hình, thử dán chữ, mở bài ở 2 nơi, trả lời quá nhanh. Mỗi câu chỉ có đáp án ở máy chủ.</p>
+          <GuardField value={exam.guard ?? GUARD_OFF} onChange={(guard) => set({ guard })} collect />
+          {exam.guard?.on ? null : <label className="tc-switch"><input type="checkbox" checked={exam.fullscreenPrompt} onChange={(e) => set({ fullscreenPrompt: e.target.checked })} /> Gợi ý bật toàn màn hình khi bắt đầu</label>}
+          <p className="tc-small tc-muted">{exam.guard?.on ? 'Máy còn ghi lại (không trừ điểm) khi bài mở ở 2 nơi, trả lời quá nhanh.' : 'Máy ghi nhận lại (không trừ điểm): rời màn hình, thoát toàn màn hình, thử dán chữ, mở bài ở 2 nơi, trả lời quá nhanh.'} Mỗi câu chỉ có đáp án ở máy chủ.</p>
         </aside>
       </div>
       {save.error ? <ErrorNote error={save.error} /> : null}

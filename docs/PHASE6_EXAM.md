@@ -29,6 +29,9 @@ Tách khỏi `DataSource` (không đổi interface). Supabase: migration `202611
 - Gợi ý TT27: `suggestTt27` nhận `examScores` (lớp 4–5, bài mới nhất cùng `termId`, đã công bố) → `subjects[môn].score` (Điểm KTĐK) + dòng căn cứ.
 
 ## 3. Chống gian lận nhẹ (không trừ điểm)
+Đề mới bật sẵn **chế độ phòng thi** ([PHONG_THI.md](PHONG_THI.md)): che bài khi em rời ra, đếm lần rời, chặn chép và dán, tắt AI. Phần dưới dùng cho đề không bật; `duplicate-session`,
+`resume`, trả lời nhanh, nộp nhanh thì đề nào cũng ghi.
+
 Máy HS ghi (`logIntegrity`, gửi theo lô mỗi 20 giây + khi nộp): `hidden` (visibilitychange), `blur` (rời cửa sổ > 300 ms, không trùng `hidden`) kèm `awayMs`,
 `fullscreen-exit`, `paste-blocked` (dán / kéo thả chữ vào ô gõ bị chặn; sao chép/cắt cũng bị chặn trong bài). Server ghi `duplicate-session`
 (phiên khác có nhịp < 45 giây — HS thấy lời nhắc "Bài này đang mở ở máy hoặc tab khác") và `resume` (mở lại sau khi phiên cũ đã im).

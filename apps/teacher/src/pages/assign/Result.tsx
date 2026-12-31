@@ -8,10 +8,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { Item, LearningEvent, Profile } from '@openedu/contracts';
 import { ActivityView } from '@openedu/activity-engine';
 import {
-  bridge, GIVEN_LABEL, roundsOf, useAssignments, useDataSource, useItemsByIds, useLessons, usePackages, useStudents, type AssignmentReport, type StudentResult,
+  bridge, GIVEN_LABEL, guardSettingsText, roundsOf, useAssignments, useDataSource, useGuardReport, useItemsByIds, useLessons, usePackages, useStudents, type AssignmentReport, type StudentResult,
 } from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
+import { GuardCell, guardBreak } from '../../components/Guard';
 import { LessonWorks } from '../../components/LessonWorks';
 import { NoSkillNote } from '../../components/SkillTag';
 import { useClasses } from '../../lib/focusGrade';
@@ -88,6 +89,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
   const items = useItemsByIds(r?.questions.map((q) => q.itemId) ?? []);
   const byId: Record<string, Item | null | undefined> = items.data ?? {};
   const ev = useQuery({ queryKey: ['assign-report-events', id], queryFn: () => ds.listEvents({ assignmentIds: [id], limit: 50_000 }), enabled: !!a && a.targetType !== 'package', staleTime: 30_000 });
+  const guardLog = useGuardReport(a?.guard ? { work: 'asg', id } : null);
   const [notice, setNotice] = useState<GivenNotice | null>(null);
   const fresh = useFresh('gv-lam-xong', id);
   const kid = r?.students.find((s) => s.studentId === sp.get('hs'));
@@ -109,7 +111,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
   return (
     <div className="tc-page tc-page--wide gb-page" data-testid="assign-detail">
       <PageHead title={a.title} back={home} {...headIcon(a.targetType)}
-        sub={`${GIVEN_LABEL[a.targetType]}${className ? ` · Lớp ${className}, ${who}` : ''} · Mở ${fmtDateTime(a.openAt)}${a.dueAt ? ` · Hạn ${fmtDateTime(a.dueAt)}, ${a.latePolicy === 'lock' ? 'khóa bài khi quá hạn' : 'cho nộp muộn'}` : ' · Không hạn'}`}
+        sub={`${GIVEN_LABEL[a.targetType]}${className ? ` · Lớp ${className}, ${who}` : ''} · Mở ${fmtDateTime(a.openAt)}${a.dueAt ? ` · Hạn ${fmtDateTime(a.dueAt)}, ${a.latePolicy === 'lock' ? 'khóa bài khi quá hạn' : 'cho nộp muộn'}` : ' · Không hạn'}${a.guard?.on ? ` · ${guardSettingsText({ ...a.guard, maxLeaves: 0 })}` : ''}`}
         actions={<Btn icon="download" disabled={!r} onClick={exportXlsx} data-testid="detail-export">Xuất Excel</Btn>} />
       {a.withdrawnAt ? <p><span className="tc-chip tc-chip--warn">Đã rút {fmtDateTime(a.withdrawnAt)}, học sinh không thấy</span></p> : null}
       <GivenActions row={rowOf(a)} me={user} students={students.data ?? []} all={all} onNotice={setNotice} onDeleted={() => nav(home.to, { replace: true })} />
@@ -125,6 +127,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
       ) : null}
       {rep.bad.size ? <ErrorNote error="Chưa tải được kết quả." onRetry={rep.refetch} /> : null}
       <ErrorNote error={students.error} onRetry={() => void students.refetch()} />
+      {guardLog.error ? <ErrorNote error="Chưa tải được số lần rời bài." onRetry={() => void guardLog.refetch()} /> : null}
       {!r ? (rep.bad.size || students.error ? null : <Loading />) : (
         <>
           <dl className="gb-sum">
@@ -139,7 +142,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
             <section className="tc-card">
               <h2>Từng học sinh</h2>
               <table className="tc-table" data-testid="detail-students">
-                <thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Điểm</th>{isPkg ? null : <th>Đúng ngay</th>}<th>Xong lúc</th>{isPkg ? null : <th />}</tr></thead>
+                <thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Điểm</th>{isPkg ? null : <th>Đúng ngay</th>}<th>Xong lúc</th>{a.guard ? <th>Rời bài</th> : null}{isPkg ? null : <th />}</tr></thead>
                 <tbody>{[...r.students].sort((x, y) => (y.percent ?? -1) - (x.percent ?? -1)).map((s) => (
                   <tr key={s.studentId}>
                     <td>{s.name}{fresh(s.finishedAt) ? <em className="tc-fresh">mới</em> : null}</td>
@@ -147,6 +150,7 @@ export default function AssignmentResult({ user }: { user: Profile }) {
                     <td>{s.percent !== null ? `${s.percent}%` : '—'} {isPkg ? null : <span className="tc-muted tc-small">(làm {s.answered}/{s.total} câu)</span>}</td>
                     {isPkg ? null : <td>{s.answered && r.graded ? `${s.firstTry}/${r.graded}` : '—'}</td>}
                     <td className="tc-small">{s.finishedAt ? fmtDateTime(s.finishedAt) : ''}{s.minutes ? <span className="tc-muted"> · {s.minutes}′</span> : null}</td>
+                    {a.guard ? <td><GuardCell name={s.name} events={guardLog.data?.[s.studentId]} breakMs={guardBreak(a)} /></td> : null}
                     {isPkg ? null : <td>{s.answered ? <Btn size="sm" onClick={() => setKid(s.studentId)} aria-label={`Xem bài của ${s.name}`} data-testid="detail-kid">Xem bài</Btn> : null}</td>}
                   </tr>
                 ))}</tbody>

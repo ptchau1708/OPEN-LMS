@@ -4,11 +4,13 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { joinSpoken } from '@openedu/contracts';
+import { holdAway } from './awayPass';
 import { Icon } from './components/Icon';
 import { stopSpeaking } from './speech';
 
 interface Recognizer {
   lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number;
+  onstart: (() => void) | null;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((e: { error?: string }) => void) | null;
   onend: (() => void) | null;
@@ -78,13 +80,17 @@ export function useDictation(o: DictationOptions): { button: ReactNode; note: Re
     r.continuous = false;
     r.interimResults = true;
     r.maxAlternatives = 1;
+    const asked = holdAway(); // hộp xin micro không phải là rời bài
+    r.onstart = asked;
     r.onresult = (e) => { s.heard = Array.from(e.results).map((x) => x[0]?.transcript ?? '').join(' ').replace(/\s+/g, ' '); setHeard(s.heard); };
     r.onerror = (e) => {
+      asked();
       if (e.error === 'no-speech' || e.error === 'aborted') return;
       s.want = false;
       setMsg(PROBLEM[e.error ?? ''] ?? 'Chưa nghe được. Em bấm micrô để thử lại nhé.');
     };
     r.onend = () => {
+      asked();
       s.rec = null;
       const got = commit();
       setHeard('');
@@ -96,7 +102,7 @@ export function useDictation(o: DictationOptions): { button: ReactNode; note: Re
       setOn(false);
     };
     s.rec = r;
-    try { r.start(); } catch { s.rec = null; s.want = false; setOn(false); setMsg('Chưa bật được micrô. Em thử lại nhé.'); }
+    try { r.start(); } catch { asked(); s.rec = null; s.want = false; setOn(false); setMsg('Chưa bật được micrô. Em thử lại nhé.'); }
   };
   const stop = () => { st.current.want = false; st.current.rec?.stop(); };
   const toggle = () => {
@@ -116,7 +122,7 @@ export function useDictation(o: DictationOptions): { button: ReactNode; note: Re
     const s = st.current;
     s.want = false;
     if (!s.rec) return;
-    s.rec.onend = s.rec.onresult = s.rec.onerror = null;
+    s.rec.onstart = s.rec.onend = s.rec.onresult = s.rec.onerror = null;
     s.rec.abort();
     s.rec = null;
     if (keep) commit(); else s.heard = '';

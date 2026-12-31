@@ -6,14 +6,17 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import type { AnyResponse, Item, OnThiSession, OnThiStyle } from '@openedu/contracts';
-import { onThiKeys, useMyOnThiAssignments, useOnThiCards, useOnThiService } from '@openedu/data';
+import type { AnyResponse, GuardSettings, Item, OnThiSession, OnThiStyle } from '@openedu/contracts';
+import { onThiKeys, useGuardOf, useMyOnThiAssignments, useOnThiCards, useOnThiService } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { errText, resolveSettings, useMe } from '../../lib/util';
 import { useAutoSubmit } from '../../lib/autoSubmit';
+import { GuardNote } from '../../components/guard/GuardNote';
+import { WorkGuard, type WorkGuardHandle } from '../../components/guard/WorkGuard';
+import { enterFullscreen } from '../../components/guard/fullscreen';
 import { StyleArt } from './Art';
 import { STYLE_PATH, fmtClock, fmtScore, styleFromPath, styleTitle, typeLabel } from './shared';
 import '../exam/exam.css';
@@ -69,6 +72,9 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
   const qc = useQueryClient();
   const svc = useOnThiService();
   const info = useBrief(style, setId, giao);
+  const guardQ = useGuardOf(giao ? { work: 'onthi', id: giao } : null);
+  const guard = guardQ.guard?.on ? guardQ.guard : null;
+  const guardRef = useRef<WorkGuardHandle>(null);
   const card = info.brief;
   const base = `/on-thi/${STYLE_PATH[style]}`;
   const back = giao ? `/on-thi/giao/${giao}` : base;
@@ -185,6 +191,7 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
     try {
       await flushRef.current();
       const r = await svc.submit(s.attemptId);
+      void guardRef.current?.finish();
       void qc.invalidateQueries({ queryKey: onThiKeys.all });
       qc.setQueryData(onThiKeys.result(r.attemptId), r);
       sfx.correct();
@@ -219,9 +226,9 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
   }, [phase]);
 
   /* ---------- giao diện ---------- */
-  if (phase === 'loading') return <LoadingScreen label="Đang mở bài luyện" />;
+  if (phase === 'loading' || guardQ.pending) return <LoadingScreen label="Đang mở bài luyện" />;
   if (phase === 'error') return <ErrorState message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
-  if (phase === 'intro' && card) return <Intro style={style} title={card.round ? `Vòng ${card.round} · ${card.title}` : card.title} questions={card.questions} minutes={card.minutes} points={card.points} passScore={card.passScore} maxScore={card.maxScore} onStart={() => { sfx.tap(); void load(); }} back={back} />;
+  if (phase === 'intro' && card) return <Intro style={style} title={card.round ? `Vòng ${card.round} · ${card.title}` : card.title} questions={card.questions} minutes={card.minutes} points={card.points} passScore={card.passScore} maxScore={card.maxScore} guard={guard} onStart={() => { sfx.tap(); void (guard ? enterFullscreen().then(load) : load()); }} back={back} />;
   if (!s || !cur) return <ErrorState message="Bài luyện chưa có câu hỏi." extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;
@@ -264,6 +271,7 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
   );
 
   return (
+    <WorkGuard ref={guardRef} guard={guard} work={giao ? { work: 'onthi', id: giao } : null} attemptId={s.attemptId} itemId={cur.id} onCollect={submit} onAway={(ms) => { enteredAt.current += ms; }}>
     <div className={`ln-ex-take ln-ot-room ln-ot-room--${style}`}>
       {bar}
       {style === 'vio' ? <PaceBar usedMs={totalMs - Math.max(0, left)} totalMs={totalMs} done={doneCount} total={items.length} /> : null}
@@ -322,6 +330,7 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
         </div>
       ) : null}
     </div>
+    </WorkGuard>
   );
 }
 
@@ -341,8 +350,8 @@ function PaceBar({ usedMs, totalMs, done, total }: { usedMs: number; totalMs: nu
 const fold = (x: string) => x.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** Màn quy định trước khi làm bài (theo kiểu thi) + ô gõ thử bộ gõ tiếng Việt. */
-function Intro({ style, title, questions, minutes, points, passScore, maxScore, onStart, back }: {
-  style: OnThiStyle; title: string; questions: number; minutes: number; points: number; passScore: number; maxScore: number; onStart: () => void; back: string;
+function Intro({ style, title, questions, minutes, points, passScore, maxScore, guard, onStart, back }: {
+  style: OnThiStyle; title: string; questions: number; minutes: number; points: number; passScore: number; maxScore: number; guard: GuardSettings | null; onStart: () => void; back: string;
 }) {
   const [typed, setTyped] = useState('');
   const [caps, setCaps] = useState(false);
@@ -384,6 +393,7 @@ function Intro({ style, title, questions, minutes, points, passScore, maxScore, 
                   : <p className="ln-ot-typing__msg">Khi thi thật trên máy tính, em cần bộ gõ tiếng Việt (Telex) và tắt Caps Lock.</p>}
           </div>
         ) : null}
+        {guard ? <GuardNote guard={guard} /> : null}
         <Button size="xl" icon={<Icon name="play" size={30} />} onClick={onStart} data-testid="onthi-start">Bắt đầu làm bài</Button>
       </div>
     </div>

@@ -133,5 +133,6 @@ Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/func
 ## Triển khai
 1. Supabase → SQL Editor: chạy `28_goi-cau-hoi.sql` (và `33_doc-hieu-cham-tay.sql` cho câu viết + chấm tay).
    Chấm chính tả, tính vào Kiến thức và Tổng quan: SQL 53 `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`.
+   Làm bài ở chế độ phòng thi (toàn màn hình, đếm lần rời, luôn tắt gợi ý): SQL 60, [PHONG_THI.md](PHONG_THI.md).
 2. `trien-khai-ham.bat` (Edge Function `grade` có thêm `qpack-finalize`).
 3. Đẩy mã lên GitHub (`day-len-github.bat`) → Vercel tự dựng lại hai app; mở app bấm Ctrl+Shift+R.

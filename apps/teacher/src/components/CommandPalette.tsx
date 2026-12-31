@@ -23,6 +23,7 @@ const ACTIONS: { label: string; to: string; icon: IconName; keywords: string }[]
   { label: 'Xem bảng điểm của lớp', to: '/giao-bai?xem=bang', icon: 'chart', keywords: 'bang diem thong ke ket qua bao cao bai giao' },
   { label: 'Gửi thông báo cho phụ huynh', to: '/phu-huynh?the=gui', icon: 'send', keywords: 'thong bao phu huynh gui tin' },
   { label: 'Điểm danh hôm nay', to: '/diem-danh', icon: 'clock', keywords: 'diem danh vang co mat' },
+  { label: 'Thống kê điểm danh, xuất / nhập Excel', to: '/diem-danh?xem=thong-ke', icon: 'chart', keywords: 'thong ke chuyen can diem danh tuan thang vang muon xuat nhap excel' },
   { label: 'Ghi điểm thi đua', to: '/thi-dua', icon: 'trophy', keywords: 'khen nhac nho thi dua' },
   { label: 'Ra đề kiểm tra', to: '/de-kiem-tra/ra-de', icon: 'pencil', keywords: 'de kiem tra ra de' },
   { label: 'Cài đặt cá nhân (khối ưu tiên)', to: '/cai-dat', icon: 'settings', keywords: 'cai dat khoi uu tien' },

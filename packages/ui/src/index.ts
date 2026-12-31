@@ -35,6 +35,7 @@ export { TimerRing } from './components/TimerRing';
 export type { TimerRingProps } from './components/TimerRing';
 export { QrCode } from './components/QrCode';
 export type { QrCodeProps } from './components/QrCode';
+export { holdAway, awayHeld, clearAwayHolds } from './awayPass';
 export { useDictation } from './dictation';
 export type { DictationOptions } from './dictation';
 export { useLongPress, useMediaQuery, usePrefersReducedMotion } from './hooks';

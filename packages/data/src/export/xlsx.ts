@@ -335,11 +335,17 @@ export interface XSheetSpec {
   merges?: XMerge[];
   /** Cột luôn là chữ (định dạng "Text"), vd mã học sinh. */
   textCols?: number[];
+  /** Cột căn giữa (vd ô x / M / P / K của bảng điểm danh). */
+  centerCols?: number[];
   /** Cố định dòng tiêu đề khi cuộn (mặc định có). */
   freeze?: boolean;
+  /** Cố định thêm mấy cột đầu (bảng nhiều cột, kéo ngang vẫn thấy tên). */
+  freezeCols?: number;
+  /** In ngang khổ A4, thu cho vừa bề ngang một trang. */
+  landscape?: boolean;
 }
 
-const STYLE = { plain: 0, header: 1, text: 2, date: 3, body: 4, title: 5 } as const;
+const STYLE = { plain: 0, header: 1, text: 2, date: 3, body: 4, title: 5, center: 6 } as const;
 
 const STYLES_XML =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -349,13 +355,14 @@ const STYLES_XML =
   '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF7"/><bgColor indexed="64"/></patternFill></fill></fills>' +
   '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="6">' +
+  '<cellXfs count="7">' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
   '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
   '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
   '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>' +
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
@@ -404,6 +411,7 @@ export function writeXlsx(specs: XSheetSpec[]): Uint8Array {
     const headerEnd = header + (spec.headerRows ?? 1) - 1;
     const width = spec.rows.reduce((w, r) => Math.max(w, r.length), 0);
     const textCols = new Set(spec.textCols ?? []);
+    const centerCols = new Set(spec.centerCols ?? []);
     let data = '';
     spec.rows.forEach((row, r) => {
       let cells = '';
@@ -412,7 +420,7 @@ export function writeXlsx(specs: XSheetSpec[]): Uint8Array {
       for (let c = 0; c < (isTitle ? row.length : width); c++) {
         const v = row[c] ?? null;
         const ref = cellRef(r, c);
-        const base = isHead ? STYLE.header : isTitle ? STYLE.title : textCols.has(c) ? STYLE.text : STYLE.body;
+        const base = isHead ? STYLE.header : isTitle ? STYLE.title : textCols.has(c) ? STYLE.text : centerCols.has(c) ? STYLE.center : STYLE.body;
         if (v === null || v === '') {
           if (!isTitle) cells += `<c r="${ref}" s="${base}"/>`;
         } else if (typeof v === 'number') {
@@ -433,13 +441,13 @@ export function writeXlsx(specs: XSheetSpec[]): Uint8Array {
       cols += `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`;
     }
     const freeze = spec.freeze !== false && spec.rows.length > headerEnd + 1
-      ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerEnd + 1}" topLeftCell="A${headerEnd + 2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+      ? `<sheetViews><sheetView workbookViewId="0"><pane ${spec.freezeCols ? `xSplit="${spec.freezeCols}" ` : ''}ySplit="${headerEnd + 1}" topLeftCell="${colLetters(spec.freezeCols ?? 0)}${headerEnd + 2}" activePane="${spec.freezeCols ? 'bottomRight' : 'bottomLeft'}" state="frozen"/></sheetView></sheetViews>`
       : '';
     const merges = spec.merges?.length
       ? `<mergeCells count="${spec.merges.length}">${spec.merges.map((m) => `<mergeCell ref="${cellRef(m.r1, m.c1)}:${cellRef(m.r2, m.c2)}"/>`).join('')}</mergeCells>`
       : '';
     files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(
-      `${X}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze}<sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${merges}</worksheet>`,
+      `${X}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${spec.landscape ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}${freeze}<sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${merges}${spec.landscape ? '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : ''}</worksheet>`,
     );
   });
 

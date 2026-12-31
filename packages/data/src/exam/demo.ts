@@ -354,7 +354,7 @@ export class DemoExamService implements ExamService {
     const slots = variantSlots(exam, a);
     const items = await this.ds.getItems(slots.map((x) => x.itemId!));
     return {
-      exam: { id: exam.id, title: exam.title, subject: exam.subject, grade: exam.grade, durationMin: exam.durationMin, closeAt: exam.closeAt, resultsPolicy: exam.resultsPolicy, fullscreenPrompt: exam.fullscreenPrompt },
+      exam: { id: exam.id, title: exam.title, subject: exam.subject, grade: exam.grade, durationMin: exam.durationMin, closeAt: exam.closeAt, resultsPolicy: exam.resultsPolicy, fullscreenPrompt: exam.fullscreenPrompt, ...(exam.guard?.on ? { guard: exam.guard } : {}) },
       attemptId: a.id, attemptNo: a.attemptNo, variant: a.variant, seed: a.seed, startedAt: a.startedAt, deadlineAt: a.deadlineAt,
       serverNow: now.toISOString(),
       items: a.status === 'in-progress' ? arrangeForStudent(items.map(strip), a.seed) : [],

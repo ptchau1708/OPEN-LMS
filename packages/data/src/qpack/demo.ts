@@ -216,7 +216,7 @@ export class DemoQPackService implements QPackService {
     const opened = Date.parse(a.openAt) <= now.getTime();
     return {
       assignmentId: a.id, title: a.title || p.title, packTitle: p.title, subject: p.subject, grade: p.grade, topics: [...p.topics], questions: p.itemIds.length,
-      settings: { ...a.qpack }, openAt: a.openAt, dueAt: a.dueAt ?? null, overdue, locked,
+      settings: { ...a.qpack, ...(a.guard?.on ? { showHints: false } : {}) }, openAt: a.openAt, dueAt: a.dueAt ?? null, overdue, locked,
       attempts: done.map((x) => this.row(x)), attemptsLeft: left,
       ...(best ? { best: { attemptId: best.id, score: best.score ?? 0 } } : {}),
       ...(ip ? { inProgress: { attemptId: ip.id, deadlineAt: ip.deadlineAt } } : {}),
@@ -429,10 +429,11 @@ export class DemoQPackService implements QPackService {
     }
     const items = await this.ds.getItems(att.itemIds);
     const byId = new Map(items.map((i) => [i.id, i] as const));
+    const hints = a.qpack.showHints && !a.guard?.on;
     return {
       attemptId: att.id, assignmentId, title: st.title, attemptNo: att.attemptNo, startedAt: att.startedAt, deadlineAt: att.deadlineAt, serverNow: now.toISOString(),
-      showHints: a.qpack.showHints,
-      items: att.itemIds.map((id) => byId.get(id)).filter((x): x is Item => !!x).map((it) => forStudent(it, a.qpack.showHints)),
+      showHints: hints,
+      items: att.itemIds.map((id) => byId.get(id)).filter((x): x is Item => !!x).map((it) => forStudent(it, hints)),
       answers: clone(att.answers) as QPackSession['answers'],
     };
   }

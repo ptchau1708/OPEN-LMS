@@ -5,10 +5,12 @@
  */
 import { useNavigate, useParams } from 'react-router';
 import { SUBJECTS, type QPackState } from '@openedu/contracts';
-import { fmtScore10, useQPackState } from '@openedu/data';
+import { fmtScore10, useGuardOf, useQPackState } from '@openedu/data';
 import { Button, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { useMe } from '../../lib/util';
+import { GuardNote } from '../../components/guard/GuardNote';
+import { enterFullscreen } from '../../components/guard/fullscreen';
 import { fmtTime } from '../onthi/shared';
 import '../onthi/onthi.css';
 import './qpack.css';
@@ -50,6 +52,13 @@ function Body({ s }: { s: QPackState }) {
   const me = useMe();
   const nav = useNavigate();
   const st = s.settings;
+  const { guard } = useGuardOf({ work: 'asg', id: s.assignmentId });
+  // Vào toàn màn hình phải gọi ngay lúc em bấm nút.
+  const start = async () => {
+    sfx.tap();
+    if (guard?.on) await enterFullscreen();
+    nav(`/goi-cau-hoi/${encodeURIComponent(s.assignmentId)}/lam`);
+  };
   const done = s.attempts.length;
   const opened = Date.parse(s.openAt) <= Date.now();
   const label = s.inProgress ? 'Làm tiếp' : done ? 'Làm lại' : 'Bắt đầu làm bài';
@@ -84,8 +93,10 @@ function Body({ s }: { s: QPackState }) {
       <MascotBubble mascot={me.avatarMascot} mood={mood}>{msg}</MascotBubble>
       <p className="ln-qp-reveal" data-testid="qp-reveal-line"><Icon name="eye" size={20} /> {revealLine(s)}</p>
 
+      {guard?.on && s.canStart ? <GuardNote guard={guard} /> : null}
+
       <div className="ln-qp-actions">
-        <Button size="xl" disabled={!s.canStart} icon={<Icon name={s.canStart ? 'play' : 'lock'} size={30} />} onClick={() => { sfx.tap(); nav(`/goi-cau-hoi/${encodeURIComponent(s.assignmentId)}/lam`); }} data-testid="qp-start">{label}</Button>
+        <Button size="xl" disabled={!s.canStart} icon={<Icon name={s.canStart ? 'play' : 'lock'} size={30} />} onClick={() => void start()} data-testid="qp-start">{label}</Button>
         {s.canReveal && last ? (
           <Button size="lg" variant="secondary" icon={<Icon name="eye" size={24} />} onClick={() => nav(`/goi-cau-hoi/${encodeURIComponent(s.assignmentId)}/ket-qua/${last.attemptId}`)} data-testid="qp-see-keys">Xem đáp án và lời giải</Button>
         ) : null}

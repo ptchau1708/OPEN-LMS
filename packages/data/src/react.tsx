@@ -882,6 +882,19 @@ export function useSaveAttendance() {
   });
 }
 
+/** Nhập nhiều buổi từ tệp Excel. Hỏng giữa chừng vẫn tải lại, vì có thể đã ghi được một phần. */
+export function useSaveAttendanceDays() {
+  const ds = useDataSource();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { classId: string; days: Omit<AttendanceRecord, 'classId'>[] }) => ds.saveAttendanceDays(v.classId, v.days),
+    onSettled: (_n, _e, v) => {
+      void qc.invalidateQueries({ queryKey: ['attendance', v.classId] });
+      invalidateStudents(qc, [...new Set(v.days.flatMap((d) => Object.keys(d.entries)))]);
+    },
+  });
+}
+
 /* ================= trực tiếp ================= */
 export function useCreateLiveSession() {
   const ds = useDataSource();

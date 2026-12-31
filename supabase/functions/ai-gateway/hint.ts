@@ -81,6 +81,9 @@ async function assertNotInContest(userId: string, itemId: string): Promise<void>
   // Câu có trong đề đang mở của em, dù em chưa vào làm (SQL 39). CSDL cũ chưa có hàm → bỏ qua.
   const lock = await admin.rpc('exam_item_locked', { p_user: userId, p_item: itemId });
   if (!lock.error && lock.data === true) throw new HttpError(403, 'Câu này đang có trong bài kiểm tra của lớp nên chưa xin gợi ý được nhé.', 'exam_locked');
+  // Em đang làm bài thầy/cô giao ở chế độ phòng thi (SQL 60). CSDL cũ chưa có hàm → bỏ qua.
+  const guard = await admin.rpc('guard_ai_off', { p_user: userId, p_item: itemId });
+  if (!guard.error && guard.data === true) throw new HttpError(403, 'Em đang làm bài ở chế độ phòng thi nên chưa xem gợi ý được nhé.', 'guarded');
   const duel = await admin
     .from('duels')
     .select('id')

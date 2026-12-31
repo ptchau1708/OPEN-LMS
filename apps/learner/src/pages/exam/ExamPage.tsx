@@ -1,12 +1,12 @@
 /**
  * Làm bài kiểm tra trực tuyến: màn nội quy → làm bài (đồng hồ cả bài, bảng câu, đánh dấu xem lại, tự lưu) → nộp → kết quả
  * (theo cài đặt của thầy/cô). Chống gian lận NHẸ, thân thiện: ghi lại rời màn hình / thoát toàn màn hình / chặn dán ở ô gõ /
- * mở trùng — chỉ để thầy/cô xem, không trừ điểm, không doạ em.
+ * mở trùng — chỉ để thầy/cô xem, không trừ điểm, không doạ em. Đề bật chế độ phòng thi thì WorkGuard lo phần này (docs/PHONG_THI.md).
  * Đề có câu đọc hiểu: câu cùng bài đọc đứng liền nhau; em đọc hết bài đọc rồi mới làm câu của bài (như gói câu hỏi).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { groupByPassage, orderByPassage, type AnyResponse, type ExamEssayFile, type ExamSession, type ExamStudentResult, type IntegrityEvent, type Item, type Passage } from '@openedu/contracts';
+import { groupByPassage, orderByPassage, type AnyResponse, type ExamEssayFile, type ExamSession, type ExamStudentResult, type GuardSettings, type IntegrityEvent, type Item, type Passage } from '@openedu/contracts';
 import { examKeys, useExamService, useMyExamResult, usePassagesForItems } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout } from '@openedu/activity-engine/reading';
@@ -15,6 +15,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
 import { errText, resolveSettings, useMe } from '../../lib/util';
 import { useAutoSubmit } from '../../lib/autoSubmit';
+import { GuardNote } from '../../components/guard/GuardNote';
+import { WorkGuard, type WorkGuardHandle } from '../../components/guard/WorkGuard';
+import { canFullscreen, enterFullscreen } from '../../components/guard/fullscreen';
 import { EssayAnswer } from './EssayAnswer';
 import './exam.css';
 
@@ -40,7 +43,6 @@ const fmtClock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-const canFullscreen = () => typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && !/iPhone|iPod/.test(navigator.userAgent);
 const answered = (it: Item | undefined, r: AnyResponse | undefined) => {
   if (!it || r === undefined || r === null) return false;
   try { return isComplete(it, r); } catch { return true; }
@@ -51,7 +53,6 @@ export default function ExamPage() {
   const me = useMe();
   const settings = resolveSettings(me);
   // hỗ trợ đọc của em (thầy/cô bật): nghe và dò theo, dễ đọc — đề kiểm tra vẫn dùng; không có khởi động từ ngữ, không chỉ đoạn
-  const assist = { listen: !!settings.listenAlong, easy: !!settings.easyRead };
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useExamService();
@@ -74,10 +75,12 @@ export default function ExamPage() {
   const enteredAt = useRef(Date.now());
   const pending = useRef<Map<string, number>>(new Map());
   const evQueue = useRef<IntegrityEvent[]>([]);
+  const guardRef = useRef<WorkGuardHandle>(null);
   // Câu tự luận dài (GV chấm): chữ + tệp, tự lưu.
   const [eText, setEText] = useState<Record<string, string>>({});
   const [eFiles, setEFiles] = useState<Record<string, ExamEssayFile[]>>({});
   const essayDirty = useRef<Set<string>>(new Set());
+  const assist = { listen: !!settings.listenAlong && s?.exam.guard?.listen !== false, easy: !!settings.easyRead, ...(s?.exam.guard?.on && !s.exam.guard.listen ? { listenOff: true } : {}) };
   const myResult = useMyExamResult(phase === 'done' && !result ? examId : undefined);
 
   /* ---------- tải ---------- */
@@ -102,7 +105,7 @@ export default function ExamPage() {
   }, [examId, sessionId, svc]);
 
   // Lần đầu: chỉ xem trước (không tạo lần làm) — dùng danh sách đề trên Hôm nay; bắt đầu thật khi bấm.
-  const [intro, setIntro] = useState<{ title: string; durationMin: number; questions: number } | null>(null);
+  const [intro, setIntro] = useState<{ title: string; durationMin: number; questions: number; guard?: GuardSettings } | null>(null);
   useEffect(() => {
     let off = false;
     svc.listMyExams(me.id).then((list) => {
@@ -111,7 +114,7 @@ export default function ExamPage() {
       if (!c) { setErr('Không tìm thấy bài kiểm tra này.'); setPhase('error'); return; }
       if (c.state === 'in-progress' || c.state === 'submitted') { void load(); return; }
       if (c.state !== 'open') { setErr(c.state === 'upcoming' ? 'Bài kiểm tra chưa mở. Em quay lại sau nhé.' : 'Bài kiểm tra đã đóng.'); setPhase('error'); return; }
-      setIntro({ title: c.title, durationMin: c.durationMin, questions: c.questions });
+      setIntro({ title: c.title, durationMin: c.durationMin, questions: c.questions, ...(c.guard?.on ? { guard: c.guard } : {}) });
       setPhase('intro');
     }).catch((e) => { if (!off) { setErr(errText(e)); setPhase('error'); } });
     return () => { off = true; };
@@ -241,6 +244,7 @@ export default function ExamPage() {
       const ev = evQueue.current.splice(0);
       if (ev.length) await svc.logIntegrity(s.attemptId, ev).catch(() => undefined);
       const r = await svc.submitExam(s.attemptId);
+      void guardRef.current?.finish();
       setResult(r);
       setPhase('done');
       setConfirm(false);
@@ -263,9 +267,11 @@ export default function ExamPage() {
   }, [left, phase, s]);
   useAutoSubmit(phase === 'taking' && !!s && left <= 0, submit);
 
-  /* ---------- chống gian lận nhẹ ---------- */
+  /* ---------- chống gian lận nhẹ (đề không bật chế độ phòng thi) ---------- */
+  const guard = s?.exam.guard?.on ? s.exam.guard : null;
+  const guarded = !!guard;
   useEffect(() => {
-    if (phase !== 'taking') return;
+    if (phase !== 'taking' || guarded) return;
     let leftAt: number | null = null;
     let kind: 'hidden' | 'blur' = 'blur';
     let blurTimer = 0;
@@ -295,9 +301,10 @@ export default function ExamPage() {
       document.removeEventListener('fullscreenchange', onFs);
       window.clearTimeout(blurTimer);
     };
-  }, [phase, cur]);
+  }, [phase, cur, guarded]);
   /** Ô gõ chữ: không dán / kéo thả chữ vào, không sao chép đề. */
   const blockPaste = (e: React.ClipboardEvent | React.DragEvent) => {
+    if (guarded) return;
     const t = e.target as HTMLElement;
     if (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') return;
     e.preventDefault();
@@ -309,7 +316,7 @@ export default function ExamPage() {
 
   const start = async (fullscreen: boolean) => {
     sfx.tap();
-    if (fullscreen && canFullscreen()) await document.documentElement.requestFullscreen().catch(() => undefined);
+    if (fullscreen) await enterFullscreen();
     setPhase('loading');
     await load();
   };
@@ -330,13 +337,15 @@ export default function ExamPage() {
             <li>Đồng hồ chạy cho cả bài. Hết giờ, máy tự nộp bài giúp em.</li>
             <li>Em làm câu nào trước cũng được. Câu chưa chắc, bấm <b>Xem lại sau</b>.</li>
             <li>Bài tự lưu sau mỗi câu. Lỡ tắt máy, em mở lại là làm tiếp.</li>
-            <li>Em ở lại trong bài và tự làm nhé. Máy ghi lại nếu em rời màn hình để thầy/cô biết.</li>
+            {intro.guard ? null : <li>Em ở lại trong bài và tự làm nhé. Máy ghi lại nếu em rời màn hình để thầy/cô biết.</li>}
             <li>Em chỉ làm <b>một lần</b>. Làm xong, bấm <b>Nộp bài</b>.</li>
           </ul>
           <SpeakButton text="Đồng hồ chạy cho cả bài. Em làm câu nào trước cũng được. Bài tự lưu. Em ở lại trong bài và tự làm nhé. Làm xong bấm Nộp bài." label="Nghe đọc nội quy" />
+          {intro.guard ? <GuardNote guard={intro.guard} /> : null}
           <div className="ln-ex-introact">
-            {canFullscreen() ? <Button size="xl" icon={<Icon name="play" size={30} />} onClick={() => void start(true)}>Bắt đầu (toàn màn hình)</Button> : null}
-            <Button size="xl" variant={canFullscreen() ? 'secondary' : 'primary'} icon={canFullscreen() ? undefined : <Icon name="play" size={30} />} onClick={() => void start(false)}>{canFullscreen() ? 'Bắt đầu' : 'Bắt đầu làm bài'}</Button>
+            {intro.guard ? <Button size="xl" icon={<Icon name="play" size={30} />} onClick={() => void start(true)} data-testid="exam-start">Bắt đầu làm bài</Button> : null}
+            {!intro.guard && canFullscreen() ? <Button size="xl" icon={<Icon name="play" size={30} />} onClick={() => void start(true)}>Bắt đầu (toàn màn hình)</Button> : null}
+            {!intro.guard ? <Button size="xl" variant={canFullscreen() ? 'secondary' : 'primary'} icon={canFullscreen() ? undefined : <Icon name="play" size={30} />} onClick={() => void start(false)}>{canFullscreen() ? 'Bắt đầu' : 'Bắt đầu làm bài'}</Button> : null}
           </div>
         </div>
       </div>
@@ -397,6 +406,7 @@ export default function ExamPage() {
     );
   });
   return (
+    <WorkGuard ref={guardRef} guard={guard} work={{ work: 'exam', id: examId }} attemptId={s.attemptId} itemId={curEssay?.id ?? cur?.id} onCollect={submit} onAway={(ms) => { enteredAt.current += ms; }}>
     <div className="ln-ex-take" onPaste={blockPaste} onDrop={blockPaste} onCopy={blockPaste} onCut={blockPaste}>
       <header className="ln-ex-bar">
         <span className="ln-ex-bar__title">{s.exam.title}</span>
@@ -478,5 +488,6 @@ export default function ExamPage() {
         </div>
       ) : null}
     </div>
+    </WorkGuard>
   );
 }

@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { AnswerEvent, ContentPackage, MascotId } from '@openedu/contracts';
+import type { AnswerEvent, ContentPackage, Item, MascotId } from '@openedu/contracts';
 import { SUBJECTS } from '@openedu/contracts';
 import {
   useEmbedOriginsSync,
-  lessonItemIds, useCompleteLesson, useItemsByIds, useLesson, usePackages, usePassport, useProgress,
+  lessonItemIds, useCompleteLesson, useGuardOf, useItemsByIds, useLesson, usePackages, usePassport, useProgress,
   useHint, useRecordEvent, useSaveProgress, useSubmitAnswer, useTodayTasks,
 } from '@openedu/data';
 import { SelfPacedPlayer, setEmbedOrigins } from '@openedu/lesson-player';
 import { Button, Confetti, Icon, Mascot, StarCount, sfx } from '@openedu/ui';
 import { AnswerDesk } from '../components/AnswerDesk';
 import { ErrorState, LoadingScreen } from '../components/Common';
+import { WorkGuard, type WorkGuardHandle } from '../components/guard/WorkGuard';
 import { useUi } from '../lib/store';
 import { useGiao } from '../lib/giao';
 import { errText, resolveSettings, useMe } from '../lib/util';
@@ -47,6 +48,18 @@ export default function LessonPage() {
   const [done, setDone] = useState<Done | null>(null);
   const [showEnd, setShowEnd] = useState(false);
   const started = useRef(false);
+  // Thầy/cô bật chế độ phòng thi cho lần giao này: theo dõi tới khi em học xong; mở lại để xem thì thôi.
+  const work = assignmentId ? { work: 'asg' as const, id: assignmentId } : null;
+  const guardQ = useGuardOf(work);
+  const guardRef = useRef<WorkGuardHandle>(null);
+  const guard = guardQ.guard?.on && !guardQ.done && (done || !progressQ.data?.completedAt) ? guardQ.guard : null;
+  const items = useMemo(() => {
+    const all = itemsQ.data ?? {};
+    if (!guard) return all;
+    const m: Record<string, Item> = {};
+    for (const [k, it] of Object.entries(all)) m[k] = it.hint ? { ...it, hint: undefined } : it;
+    return m;
+  }, [itemsQ.data, guard]);
 
   // Giữ màn mở khóa linh vật tới khi học xong.
   useEffect(() => { setHold(!showEnd); return () => setHold(false); }, [showEnd, setHold]);
@@ -64,7 +77,7 @@ export default function LessonPage() {
   }, [pkgQ.data]);
 
   if (typeof gate === 'object') return <ErrorState title="Bài đã hết hạn nộp" message={gate.error} extra={<Button size="lg" variant="secondary" onClick={() => nav('/')}>Về trang Hôm nay</Button>} home={false} />;
-  if (gate === 'wait') return <LoadingScreen label="Đang mở bài học" mascot={companion} />;
+  if (gate === 'wait' || guardQ.pending) return <LoadingScreen label="Đang mở bài học" mascot={companion} />;
   if (lessonQ.isError) return <ErrorState message="Chưa mở được bài học." onRetry={() => void lessonQ.refetch()} />;
   if (lessonQ.isPending || (ids.length > 0 && itemsQ.isPending) || progressQ.isPending || (needsPkg && pkgQ.isPending))
     return <LoadingScreen label="Đang mở bài học" mascot={companion} />;
@@ -84,6 +97,7 @@ export default function LessonPage() {
 
   const onComplete = (summary: Done['summary']) => {
     setDone({ summary, bonus: null });
+    void guardRef.current?.finish(true);
     complete.mutate({ userId: me.id, lessonId: lesson.id }, {
       onSuccess: (r) => {
         setDone({ summary, bonus: r.starsAwarded, pending: r.pending });
@@ -96,9 +110,9 @@ export default function LessonPage() {
   if (showEnd && done) return <Completion lessonTitle={lesson.title} mascot={lesson.mascot ?? SUBJECTS[lesson.subject]?.mascot ?? companion} done={done} lessonId={lesson.id} subject={lesson.subject} />;
 
   return (
-    <AnswerDesk><SelfPacedPlayer
+    <WorkGuard ref={guardRef} guard={guard} work={work} title={lesson.title} intro canPause><AnswerDesk><SelfPacedPlayer
       lesson={lesson}
-      items={itemsQ.data ?? {}}
+      items={items}
       packages={packages}
       progress={progressQ.data ?? null}
       settings={settings}
@@ -116,9 +130,9 @@ export default function LessonPage() {
       })}
       onComplete={onComplete}
       pendingFeedback={!online}
-      onHint={(r) => hint.mutateAsync({ userId: me.id, item: r.item, response: r.response, attempt: r.attempt })}
+      onHint={guard ? undefined : (r) => hint.mutateAsync({ userId: me.id, item: r.item, response: r.response, attempt: r.attempt })}
       onExit={() => (done ? setShowEnd(true) : nav('/'))}
-    /></AnswerDesk>
+    /></AnswerDesk></WorkGuard>
   );
 }
 

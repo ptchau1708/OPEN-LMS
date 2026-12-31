@@ -77,11 +77,21 @@
    Nếu thầy/cô ghép em với bạn (**Đọc cùng bạn**): bạn nghe em đọc rồi chấm 😐 🙂 😄, sau đó hai bạn đổi vai.
 
 ## 5. Bài kiểm tra
+<img src="img/hs-14-phong-thi.png" alt="Lời nhắc khi em rời bài" width="300" align="right">
+
 - Mở bài lúc thầy/cô cho phép. Đọc phần quy định, bấm bắt đầu. Máy có thể mời em mở **toàn màn hình**.
 - Bài **tự lưu** sau mỗi câu. Hết giờ máy tự nộp.
 - Em **ở yên trong bài**: không chuyển sang trang khác, không dán chữ. Máy ghi lại để thầy/cô biết (không trừ điểm).
 - Phần **tự luận**: gõ bài hoặc **chụp ảnh** bài làm trên giấy.
+- Bài ghi **Bài này làm như trong phòng thi** (có khi là bài tập thầy/cô giao):
+  - Bấm **Bắt đầu làm bài**, bài mở **toàn màn hình**. Lỡ thoát ra thì bấm **Làm bài tiếp** để vào lại.
+  - Mở tab khác hay ứng dụng khác, máy nhắc em và đếm số lần cho thầy/cô biết. Bấm nhầm rồi quay lại ngay thì không sao.
+  - Bài này không có gợi ý, không chép và dán.
+  - **Chụp ảnh** bài làm, chọn ảnh, **nói thay gõ** thì không bị tính.
+  - Tải lại trang hay mất mạng, câu trả lời của em vẫn còn.
 - Điểm hiện ngay hoặc khi thầy/cô **công bố**. Trước đó em thấy chữ "đã nộp".
+
+<br clear="right">
 
 ## 6. Bài viết
 1. Mở bài viết ở Nhiệm vụ hôm nay, đọc đề.

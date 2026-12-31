@@ -25,6 +25,7 @@ import type {
   Slide,
   Wallet,
 } from '@openedu/contracts';
+import { readGuard } from '@openedu/contracts';
 import { levelForXp } from '../rewards';
 
 /** Hàng thô từ PostgREST / RPC: không có kiểu sinh sẵn nên dùng bản ghi chung. */
@@ -266,6 +267,7 @@ export function fromAssignment(r: Row): Assignment {
     parentId: optStr(r, 'parentId'),
     round: typeof r.round === 'number' ? r.round : undefined,
     qpack: r.settings && typeof r.settings === 'object' && str(r, 'targetType') === 'qpack' ? (r.settings as Assignment['qpack']) : undefined,
+    guard: readGuard(r.guard) ?? undefined,
   });
 }
 export function toAssignmentRow(a: Omit<Assignment, 'id'> & { id?: string }): Row {
@@ -285,6 +287,8 @@ export function toAssignmentRow(a: Omit<Assignment, 'id'> & { id?: string }): Ro
   if (a.round && a.round > 1) row.round = a.round;
   // Cột settings (SQL 28): chỉ gửi với gói câu hỏi.
   if (a.qpack) row.settings = a.qpack;
+  // Cột guard (SQL 60): chỉ gửi khi bật.
+  if (a.guard?.on) row.guard = a.guard;
   if (a.id) row.id = a.id;
   return row;
 }

@@ -3,9 +3,10 @@
  * số lần mỗi vòng, điều kiện mở vòng sau, xử lí quá hạn, báo phụ huynh. Dùng cả để sửa bài đã giao.
  */
 import { useEffect, useMemo, useState } from 'react';
-import type { Grade, OnThiAssignment, OnThiStyle, OnThiTarget, Profile } from '@openedu/contracts';
-import { useOnThiSets, useSaveOnThiAssignment, useStudents, validateAssignment } from '@openedu/data';
+import { GUARD_OFF, type Grade, type GuardSettings, type OnThiAssignment, type OnThiStyle, type OnThiTarget, type Profile } from '@openedu/contracts';
+import { GUARD_NEED_SQL, guardMissed, useOnThiSets, useSaveOnThiAssignment, useStudents, validateAssignment } from '@openedu/data';
 import { Avatar, Btn, DateInput, Dialog, ErrorNote, Field, Seg } from '../../components/common';
+import { GuardField } from '../../components/Guard';
 import { useClasses } from '../../lib/focusGrade';
 import { toLocalInput } from '../../lib/format';
 import { STYLE_LABEL } from './OnThiHome';
@@ -52,11 +53,16 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
   const [notify, setNotify] = useState(true);
   const [pickClass, setPickClass] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [guard, setGuard] = useState<GuardSettings>(GUARD_OFF);
+  /** Đã lưu nhưng máy chủ chưa có chế độ phòng thi: báo rồi mới đóng hộp. */
+  const [saved, setSaved] = useState<OnThiAssignment | null>(null);
 
   useEffect(() => {
     if (!open) return;
     save.reset();
     setProblem(null);
+    setSaved(null);
+    setGuard((editing ?? copyFrom)?.guard ?? GUARD_OFF);
     if (editing) {
       setTitle(editing.title);
       setRounds(editing.setIds);
@@ -116,15 +122,20 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
       title: title.trim(), style, grade, setIds: rounds, targets,
       openAt: isoOrNull(openAt) ?? new Date().toISOString(), dueAt: isoOrNull(dueAt),
       maxAttempts, unlock, latePolicy: late, notifyParents: notify,
+      ...(guard.on || editing?.guard ? { guard } : {}),
     };
     const bad = validateAssignment(input);
     if (bad) { setProblem(bad); return; }
     setProblem(null);
-    save.mutate(input, { onSuccess: (a) => onSaved(a) });
+    save.mutate(input, { onSuccess: (a) => (guardMissed(guard, a.guard) ? setSaved(a) : onSaved(a)) });
   };
 
   const roundsChanged = !!editing && started > 0 && rounds.join() !== editing.setIds.join();
   const total = targets.reduce((n, t) => n + (t.studentIds.length || (myClasses.find((c) => c.id === t.classId)?.studentIds.length ?? 0)), 0);
+  if (saved) {
+    const done = () => { setSaved(null); onSaved(saved); };
+    return <Dialog open={open} onClose={done} title="Đã lưu bài giao" footer={<Btn kind="primary" onClick={done}>Đóng</Btn>}><p className="tc-alert tc-alert--warn" role="status">{GUARD_NEED_SQL}</p></Dialog>;
+  }
   return (
     <Dialog open={open} onClose={onClose} wide title={editing ? 'Sửa bài đã giao' : copyFrom ? `Nhân bản bài giao · khối ${grade}` : `Giao bài ôn ${STYLE_LABEL[style]} · khối ${grade}`}
       footer={<>
@@ -211,6 +222,7 @@ export function AssignDialog({ open, onClose, user, style, grade, preset, editin
             <span>Báo phụ huynh khi giao bài và khi con nộp mỗi vòng</span>
           </label>
         </div>
+        <GuardField value={guard} onChange={setGuard} collect help="Áp dụng cho mọi vòng." />
         {problem ? <p className="tc-alert tc-alert--warn" role="alert">{problem}</p> : null}
         <ErrorNote error={save.error} />
       </div>

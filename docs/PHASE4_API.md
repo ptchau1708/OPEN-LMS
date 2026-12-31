@@ -76,7 +76,7 @@ Nhãn: `TT27_LEVEL_LABEL`, `SUBMISSION_STATUS_LABEL`, `GRADE_FLAG_LABEL`, `MOCK_
 | `recordBehavior({ classId, behaviorId, studentIds[], note?, by })` | `useRecordBehavior` | ghi cả tổ/lớp một lần; điểm dương → +sao (1 sao/điểm, `sourceType 'behavior'`) |
 | `undoBehavior(logId)` | `useUndoBehavior` | xoá lần ghi và sao đã cộng |
 | `getClassLeaderboard(classId, { from?, to? })` | `useClassLeaderboard` | mặc định thứ Hai 0 giờ (giờ VN) → nay. `mode: 'team'` lớp 1–3 (hiện tổ trước), `'student'` lớp 4–5; `teams[]`, `students[]` đã sắp |
-| `listAttendance(classId, { from?, to? })`, `saveAttendance(r)` | `useAttendance`, `useSaveAttendance` | `AttendanceRecord { classId; date 'YYYY-MM-DD'; entries: Record<studentId, 'co-mat'\|'vang-co-phep'\|'vang-khong-phep'\|'muon'> }` |
+| `listAttendance(classId, { from?, to? })`, `saveAttendance(r)`, `saveAttendanceDays(classId, days)` (nhiều buổi, chỉ ghi em có trong `entries`; [DIEM_DANH.md](DIEM_DANH.md)) | `useAttendance`, `useSaveAttendance`, `useSaveAttendanceDays` | `AttendanceRecord { classId; date 'YYYY-MM-DD'; entries: Record<studentId, 'co-mat'\|'vang-co-phep'\|'vang-khong-phep'\|'muon'> }` |
 
 ```ts
 Tt27Evaluation { studentId; classId; termId: 'GK1'|'CK1'|'GK2'|'CN'; schoolYear '2026-2027';

@@ -319,4 +319,9 @@ export interface DataSource {
   getClassLeaderboard(classId: string, range?: { from?: string; to?: string }): Promise<ClassLeaderboard>;
   listAttendance(classId: string, range?: { from?: string; to?: string }): Promise<AttendanceRecord[]>;
   saveAttendance(r: AttendanceRecord): Promise<AttendanceRecord>;
+  /**
+   * Ghi nhiều buổi một lần (nhập tệp Excel). Chỉ ghi những em có trong `entries`; em khác của buổi đó giữ nguyên.
+   * Trả về số lượt đã ghi.
+   */
+  saveAttendanceDays(classId: string, days: Omit<AttendanceRecord, 'classId'>[]): Promise<number>;
 }

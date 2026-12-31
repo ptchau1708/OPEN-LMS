@@ -6,18 +6,19 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
-  itemSkill, QPACK_GRADE_STEPS, READING_SKILL_HINT, READING_SKILL_LABEL, READING_SKILL_SHORT, READING_SKILLS, skillPct, skillStats, skillSupportGroups, SUBJECTS,
+  GUARD_BREAK_MS, itemSkill, QPACK_GRADE_STEPS, READING_SKILL_HINT, READING_SKILL_LABEL, READING_SKILL_SHORT, READING_SKILLS, skillPct, skillStats, skillSupportGroups, SUBJECTS,
   TEACHER_GRADED_TYPES, type Item, type Passage, type Profile, type QPackItemResult, type QPackReport, type QPackReportRow, type QPackResult, type ReadingSkill,
   type ReadingSkillStat,
 } from '@openedu/contracts';
 import { ActivityView, withSpelling } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
 import {
-  bridge, fmtDuration, fmtScore10, slugId, useAssignments, useClasses, useGradeQPackItems, useGrantQPack, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
+  bridge, fmtDuration, fmtScore10, guardLines, guardSettingsText, slugId, useAssignments, useClasses, useGradeQPackItems, useGrantQPack, useGuardReport, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
   useQPackStudentAttempts, useStudents,
 } from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
+import { GuardCell } from '../../components/Guard';
 import { ItemPreview } from '../../components/items';
 import { cx, fmtDateTime, shorten, typeLabel } from '../../lib/format';
 import { GivenActions } from '../assign/GivenActions';
@@ -63,6 +64,8 @@ export default function AssignTrack({ user }: { user: Profile }) {
   const roster = useStudents(a?.classId);
   const nav = useNavigate();
   const [openQ, setOpenQ] = useState<string | null>(null);
+  // Mở trang bằng link không kèm lớp thì chưa biết bài có bật chế độ phòng thi không: cứ hỏi máy chủ.
+  const guardLog = useGuardReport(id ? { work: 'asg', id } : null);
   if (q.isLoading) return <div className="tc-page"><Loading /></div>;
   if (q.error || !q.data) return <div className="tc-page"><ErrorNote error={q.error ?? new Error('Không tìm thấy bài giao.')} onRetry={() => void q.refetch()} /></div>;
   const r: QPackReport = q.data;
@@ -76,12 +79,14 @@ export default function AssignTrack({ user }: { user: Profile }) {
   const bests = r.students.map((s) => s.best).filter((x): x is number => x !== undefined);
   const avg = bests.length ? bests.reduce((a, b) => a + b, 0) / bests.length : null;
   const byId = items.data ?? {};
+  const guarded = !!a?.guard?.on || Object.keys(guardLog.data ?? {}).length > 0;
+  const breakMs = r.settings.timeLimitMin > 0 ? undefined : GUARD_BREAK_MS;
 
   const exportXlsx = () => {
-    const head = ['STT', 'Học sinh', 'Số lần làm', 'Lượt còn', 'Điểm cao nhất (/10)', 'Điểm lần gần nhất', 'Nộp gần nhất', 'Trạng thái', 'Câu chờ chấm'];
+    const head = ['STT', 'Học sinh', 'Số lần làm', 'Lượt còn', 'Điểm cao nhất (/10)', 'Điểm lần gần nhất', 'Nộp gần nhất', 'Trạng thái', 'Câu chờ chấm', ...(guarded ? ['Rời bài'] : [])];
     const rows = r.students.map((s, i) => [
       i + 1, s.name, s.attempts, s.attemptsLeft === null ? 'không giới hạn' : s.attemptsLeft,
-      s.best ?? '', s.last ?? '', s.lastAt ? fmtDateTime(s.lastAt) : '', rowState(s, overdue).text, s.pending ?? '',
+      s.best ?? '', s.last ?? '', s.lastAt ? fmtDateTime(s.lastAt) : '', rowState(s, overdue).text, s.pending ?? '', ...(guarded ? [guardLines(guardLog.data?.[s.studentId] ?? [], breakMs).join('; ')] : []),
     ]);
     const qrows = r.itemStats.map((x, i) => [i + 1, typeLabel(x.type), shorten(byId[x.itemId]?.prompt.text ?? x.itemId, 120), x.done, x.correct, x.done ? `${Math.round((x.correct / x.done) * 100)}%` : '']);
     const sk = readingSkillRows(r, byId);
@@ -102,7 +107,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
         title={r.title}
         back={home}
         {...headIcon('qpack')}
-        sub={`Gói “${r.pack.title}” · ${SUBJECTS[r.pack.subject]?.name ?? ''} lớp ${r.pack.grade} · ${r.pack.itemIds.length} câu · mạch: ${r.pack.topics.join(', ')} · ${qpackSettingsText(r.settings)}${r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : ''}`}
+        sub={`Gói “${r.pack.title}” · ${SUBJECTS[r.pack.subject]?.name ?? ''} lớp ${r.pack.grade} · ${r.pack.itemIds.length} câu · mạch: ${r.pack.topics.join(', ')} · ${qpackSettingsText(r.settings)}${r.dueAt ? ` · hạn ${fmtDateTime(r.dueAt)}` : ''}${a?.guard?.on ? ` · ${guardSettingsText(a.guard)}` : ''}`}
         actions={<>
           {r.withdrawnAt ? <span className="tc-chip" data-testid="qp-withdrawn">Đã rút, học sinh không thấy</span> : a ? null : <ShareLinkButton info={{ kind: 'qpack', id: r.assignmentId, title: r.title, dueAt: r.dueAt ?? null, note: qpackSettingsText(r.settings), students: r.students.map((x) => ({ id: x.studentId, name: x.name, role: 'student' }) as Profile) }} />}
           <Btn icon="download" onClick={exportXlsx} disabled={!n} data-testid="qp-xlsx">Xuất Excel</Btn>
@@ -128,7 +133,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
         {!n ? <Empty icon="team" title="Chưa có học sinh">Không có em nào trong bài giao này.</Empty> : (
           <div className="tc-tablewrap">
             <table className="tc-table ot-prog" data-testid="qp-progress">
-              <thead><tr><th>Học sinh</th><th>Số lần</th><th>Điểm cao nhất</th><th>Lần gần nhất</th><th>Trạng thái</th><th /></tr></thead>
+              <thead><tr><th>Học sinh</th><th>Số lần</th><th>Điểm cao nhất</th><th>Lần gần nhất</th><th>Trạng thái</th>{guarded ? <th>Rời bài</th> : null}<th /></tr></thead>
               <tbody>
                 {r.students.map((s) => {
                   const st = rowState(s, overdue);
@@ -142,6 +147,7 @@ export default function AssignTrack({ user }: { user: Profile }) {
                         <span className={cx('tc-chip', st.tone === 'ok' && 'tc-chip--ok', st.tone === 'warn' && 'tc-chip--warn')}>{st.text}</span>
                         {s.pending ? <span className="tc-chip tc-chip--warn qp-pend" data-testid="qp-pending">✍ Chờ chấm {s.pending} câu</span> : null}
                       </td>
+                      {guarded ? <td><GuardCell name={s.name} events={guardLog.data?.[s.studentId]} breakMs={breakMs} part="Lần" /></td> : null}
                       <td className="ot-right">
                         <span className="tc-row ot-endrow">
                           {s.attempts ? <Btn size="sm" kind={s.pending ? 'primary' : undefined} onClick={() => setView(s)} data-testid="qp-view">{s.pending ? 'Chấm bài' : 'Xem bài'}</Btn> : null}

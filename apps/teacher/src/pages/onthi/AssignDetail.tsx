@@ -6,12 +6,13 @@ import { useNavigate, useParams } from 'react-router';
 import type { Item, OnThiAssignReport, OnThiAssignReportRow, OnThiResult, Profile } from '@openedu/contracts';
 import { ActivityView } from '@openedu/activity-engine';
 import {
-  bridge, fmtDuration, slugId, useExtendOnThiDue, useGrantOnThiAttempts, useGrantOnThiAttemptsMany, useItemsByIds, useOnThiAssignReport, useOnThiResult,
+  bridge, fmtDuration, guardLines, guardSettingsText, slugId, useExtendOnThiDue, useGrantOnThiAttempts, useGrantOnThiAttemptsMany, useGuardReport, useItemsByIds, useOnThiAssignReport, useOnThiResult,
   useOnThiStudentAttempts, useRemindOnThi,
 } from '@openedu/data';
 import { Icon, KidShell } from '@openedu/ui';
 import { Btn, DateInput, Dialog, Empty, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { fmtDateTime, toLocalInput, typeLabel } from '../../lib/format';
+import { GuardCell } from '../../components/Guard';
 import { AssignDialog } from './AssignDialog';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { STYLE_LABEL } from './OnThiHome';
@@ -60,6 +61,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
   const [extOpen, setExtOpen] = useState(false);
   const shown = useMemo(() => (q.data?.students ?? []).filter((r) => (!cls || r.classId === cls) && inFilter(r, filter)), [q.data, cls, filter]);
   const a0 = q.data?.assignment;
+  const guardLog = useGuardReport(a0?.guard ? { work: 'onthi', id } : null);
   const { buttons, ask } = useRutXoa({
     t: { kind: 'onthi', id, title: a0?.title ?? '', ...(a0 ? { onthi: a0 } : {}), ...(a0?.withdrawnAt ? { withdrawnAt: a0.withdrawnAt } : {}) },
     me: user, onNotice: setNotice, onDeleted: () => nav('/on-thi', { replace: true }),
@@ -93,11 +95,11 @@ export default function AssignDetail({ user }: { user: Profile }) {
   });
 
   const exportXlsx = () => {
-    const head = ['STT', 'Học sinh', 'Lớp', ...rounds.flatMap((x, i) => [`Vòng ${i + 1}: điểm cao nhất (/${fmt(x.maxScore)})`, `Vòng ${i + 1}: số lần`]), 'Số vòng xong', 'Trạng thái', 'Hạn riêng'];
+    const head = ['STT', 'Học sinh', 'Lớp', ...rounds.flatMap((x, i) => [`Vòng ${i + 1}: điểm cao nhất (/${fmt(x.maxScore)})`, `Vòng ${i + 1}: số lần`]), 'Số vòng xong', 'Trạng thái', 'Hạn riêng', ...(a.guard ? ['Rời bài'] : [])];
     const rows = r.students.map((s, i) => [
       i + 1, s.name, s.className ?? '',
       ...s.rounds.flatMap((x) => [x.best ? x.best.score : '', x.attempts]),
-      `${s.done}/${s.total}`, rowState(s).text, s.dueExt ? fmtDateTime(s.dueExt) : '',
+      `${s.done}/${s.total}`, rowState(s).text, s.dueExt ? fmtDateTime(s.dueExt) : '', ...(a.guard ? [guardLines(guardLog.data?.[s.studentId] ?? []).join('; ')] : []),
     ]);
     bridge.downloadBytes(`on-thi-${slugId(a.title, [], 'bai-giao')}.xlsx`, bridge.writeXlsx([
       { name: 'Tiến độ', header: 2, rows: [[`${a.title} — Ôn thi ${STYLE_LABEL[a.style]} khối ${a.grade}`], [`Mở ${fmtDateTime(a.openAt)} · ${due} · ${a.unlock === 'pass' ? 'đạt vòng trước mới mở vòng sau' : 'nộp vòng trước là mở vòng sau'}`], head, ...rows] },
@@ -108,7 +110,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
     <div className="tc-page ot-page">
       <PageHead
         title={a.title}
-        sub={`Ôn thi ${STYLE_LABEL[a.style]} · khối ${a.grade} · ${a.setIds.length} vòng · ${a.unlock === 'pass' ? 'đạt vòng trước mới mở vòng sau' : 'nộp vòng trước là mở vòng sau'} · ${a.maxAttempts ? `tối đa ${a.maxAttempts} lần mỗi vòng` : 'không giới hạn số lần'} · mở ${fmtDateTime(a.openAt)}, ${due}`}
+        sub={`Ôn thi ${STYLE_LABEL[a.style]} · khối ${a.grade} · ${a.setIds.length} vòng · ${a.unlock === 'pass' ? 'đạt vòng trước mới mở vòng sau' : 'nộp vòng trước là mở vòng sau'} · ${a.maxAttempts ? `tối đa ${a.maxAttempts} lần mỗi vòng` : 'không giới hạn số lần'} · mở ${fmtDateTime(a.openAt)}, ${due}${a.guard?.on ? ` · ${guardSettingsText(a.guard)}` : ''}`}
         actions={<>
           <Btn icon="back" onClick={() => nav('/on-thi')}>Danh sách</Btn>
           <Btn icon="bell" kind="primary" disabled={busy || !!a.withdrawnAt || !waiting.length || Date.now() < Date.parse(a.openAt)} onClick={() => doRemind()} title="Gửi thông báo cho các em chưa xong" data-testid="ot-asg-remind-all">Nhắc em chưa xong ({waiting.length})</Btn>
@@ -123,6 +125,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
       {a.withdrawnAt && !notice ? <div className="tc-alert tc-alert--warn" role="status" data-testid="withdrawn-note">Bài đã rút lại lúc {fmtDateTime(a.withdrawnAt)}: học sinh không thấy bài, bài làm vẫn giữ.</div> : null}
       {msg ? <div className="tc-alert tc-alert--ok" role="status" data-testid="ot-asg-msg">{msg}</div> : null}
       <ErrorNote error={grant.error ?? grantMany.error ?? remind.error ?? extend.error} />
+      {guardLog.error ? <ErrorNote error="Chưa tải được số lần rời bài." onRetry={() => void guardLog.refetch()} /> : null}
 
       <section className="tc-card tc-card--flush">
         <div className="tc-card__head ot-pad">
@@ -163,7 +166,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
                   <th className="ot-checkcol"><input type="checkbox" aria-label="Chọn tất cả em đang hiện" checked={allShownSel} onChange={() => setSel(allShownSel ? sel.filter((x) => !shown.some((y) => y.studentId === x)) : [...new Set([...sel, ...shown.map((x) => x.studentId)])])} /></th>
                   <th>Học sinh</th><th>Lớp</th>
                   {rounds.map((x, i) => <th key={x.setId} title={x.title}>Vòng {i + 1}<div className="tc-muted tc-small ot-thsub">{x.title}</div></th>)}
-                  <th>Trạng thái</th><th />
+                  <th>Trạng thái</th>{a.guard ? <th>Rời bài</th> : null}<th />
                 </tr>
               </thead>
               <tbody>
@@ -188,6 +191,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
                         {s.dueExt ? <div className="tc-small ot-note" data-testid="ot-asg-dueext">Hạn riêng {fmtDateTime(s.dueExt)}</div> : null}
                         {s.remindedAt ? <div className="tc-small tc-muted">Đã nhắc {fmtDateTime(s.remindedAt)}</div> : null}
                       </td>
+                      {a.guard ? <td><GuardCell name={s.name} events={guardLog.data?.[s.studentId]} part="Vòng" /></td> : null}
                       <td className="ot-right">
                         <span className="tc-row ot-endrow">
                           {s.rounds.some((x) => x.attempts > 0) ? <Btn size="sm" onClick={() => setView(s)} data-testid="ot-asg-view">Xem bài</Btn> : null}
@@ -210,7 +214,7 @@ export default function AssignDetail({ user }: { user: Profile }) {
                       {x.avg !== null ? <div className="tc-muted">TB {fmt(x.avg)} · cao nhất {fmt(x.top ?? 0)}/{fmt(rounds[i]!.maxScore)}</div> : null}
                     </td>
                   ))}
-                  <td colSpan={2} />
+                  <td colSpan={a.guard ? 3 : 2} />
                 </tr>
               </tfoot>
             </table>

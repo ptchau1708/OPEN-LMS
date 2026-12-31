@@ -131,7 +131,7 @@ SQL 27 — `supabase/migrations/20261130000001_v2_on_thi_giao.sql`:
 
 ## Triển khai
 
-1. Chạy `supabase-sql/26_on-thi.sql`, `supabase-sql/27_giao-bai-on-thi.sql` rồi `supabase-sql/32_on-thi-nhac-gia-han.sql` trong SQL Editor của Supabase. Chấm chính tả: SQL 53 `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`.
+1. Chạy `supabase-sql/26_on-thi.sql`, `supabase-sql/27_giao-bai-on-thi.sql` rồi `supabase-sql/32_on-thi-nhac-gia-han.sql` trong SQL Editor của Supabase. Chấm chính tả: SQL 53 `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`. Giao ở chế độ phòng thi: SQL 60, [PHONG_THI.md](PHONG_THI.md).
 2. Chạy `trien-khai-ham.bat` (hàm `grade` có action mới và mã chấm dạng mới; các hàm khác dùng chung `_shared/scoring`). Tệp đã có `--yes` vì Supabase CLI mới hỏi xác nhận trước khi triển khai.
 3. Chạy `day-len-github.bat`, rồi Ctrl+Shift+R trên app.
 

@@ -92,6 +92,7 @@ dòng `completed`). Nhờ vậy các nơi sau tính đủ: thẻ *Bài đã giao
    Gói câu hỏi, ôn thi vào Tổng quan / Kiến thức, xem lại bài vẽ và ghi âm, nhắc hạn đủ loại bài: **SQL 53** `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`
    (ghi bù cả các lần làm từ trước; chạy lại nhiều lần được). Bài vẽ, ghi âm chỉ giữ từ lúc chạy SQL 53 trở đi.
    Báo bài mới, rút lại ôn thi, đề kiểm tra, bài viết: **SQL 54** `supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql` (chạy lại nhiều lần được).
+   Cột *Rời bài* ở trang kết quả (bài bật chế độ phòng thi): **SQL 60**, [PHONG_THI.md](PHONG_THI.md).
 2. Triển khai lại `grade`: `npx supabase@latest functions deploy grade --project-ref <ref> --use-api`.
 
 Mã: `packages/data/src/assignReport.ts`, `otherReport.ts`, `practiceLog.ts`, `lessonWorks.ts`, `live/past.ts`, `export/assignReportXlsx.ts`, `givenList.ts` (lọc, xếp nhóm, bảng điểm), `apps/teacher/src/pages/assign/`

@@ -11,6 +11,7 @@
 import type { AnyResponse, Grade, Item, ItemType, SpellingMode, SpellingResult } from './items';
 import type { SubjectId } from './subjects';
 import type { StudentOnThiResult } from './profile';
+import type { GuardSettings } from './guard';
 
 export type OnThiStyle = 'tn' | 'vio';
 
@@ -260,6 +261,8 @@ export interface OnThiAssignment {
   /** Sau hạn: 'allow' vẫn làm (ghi trễ hạn), 'lock' khóa bài. */
   latePolicy: 'allow' | 'lock';
   notifyParents: boolean;
+  /** Chế độ phòng thi (SQL 60). Không có = không bật. */
+  guard?: GuardSettings;
   /** Lượt làm thêm thầy/cô cho từng em (id HS → số lượt), cộng vào maxAttempts của mọi vòng. */
   extra?: Record<string, number>;
   /** Hạn riêng từng em (id HS → thời điểm) — thầy/cô gia hạn cho em vắng / ốm. SQL 32. */

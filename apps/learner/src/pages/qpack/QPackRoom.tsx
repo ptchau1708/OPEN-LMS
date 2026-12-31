@@ -8,9 +8,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { groupByPassage, guideStops, readingSetup, type AnyResponse, type Item, type Passage, type PassageVersion, type QPackSession } from '@openedu/contracts';
-import { qpackKeys, useMyNote, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackService, useSaveNote, useSaveRead } from '@openedu/data';
+import { qpackKeys, useGuardOf, useMyNote, useMyReadingPlan, useMyReads, usePassagesForItems, useQPackService, useSaveNote, useSaveRead } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { AnswerDesk } from '../../components/AnswerDesk';
+import { WorkGuard, type WorkGuardHandle } from '../../components/guard/WorkGuard';
 import { assistFromSetup, blockLabel, PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout, type FluencyProps, type GuidedReading, type PassageFocus } from '@openedu/activity-engine/reading';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -54,6 +55,9 @@ export default function QPackRoom() {
   const msRef = useRef<Record<string, number>>({});
   const enteredAt = useRef(Date.now());
   const pending = useRef<Set<string>>(new Set());
+  const guardQ = useGuardOf({ work: 'asg', id });
+  const guard = guardQ.guard?.on ? guardQ.guard : null;
+  const guardRef = useRef<WorkGuardHandle>(null);
 
   useEffect(() => {
     let off = false;
@@ -111,7 +115,8 @@ export default function QPackRoom() {
   const choice = planQ.data?.choice;
   const setup = useMemo(() => readingSetup(choice, { listenAlong: settings.listenAlong, easyRead: settings.easyRead, simpleText: settings.simpleText }),
     [choice, settings.listenAlong, settings.easyRead, settings.simpleText]);
-  const assist = useMemo(() => assistFromSetup(setup), [setup]);
+  const noListen = guard?.listen === false;
+  const assist = useMemo(() => ({ ...assistFromSetup(setup), ...(noListen ? { listen: false, listenOff: true } : {}) }), [setup, noListen]);
   const passageOf = useMemo(() => {
     const m = new Map<string, Passage>();
     for (const p of psq.data ?? []) for (const id of p.itemIds) if (!m.has(id)) m.set(id, p);
@@ -221,6 +226,7 @@ export default function QPackRoom() {
     try {
       await flushRef.current();
       const r = await svc.submit(s.attemptId);
+      void guardRef.current?.finish();
       void qc.invalidateQueries({ queryKey: qpackKeys.all });
       void qc.invalidateQueries({ queryKey: ['todayTasks'] });
       qc.setQueryData(qpackKeys.result(r.attemptId), r);
@@ -244,14 +250,14 @@ export default function QPackRoom() {
   useAutoSubmit(phase === 'taking' && !!s && left !== null && left <= 0, submit);
 
   /* ---------- giao diện ---------- */
-  if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && (psq.isPending || (planQ.isPending && !!psq.data?.length)))) return <LoadingScreen label="Đang mở bài" />;
+  if (phase === 'loading' || guardQ.pending || (phase === 'taking' && ids.length > 0 && (psq.isPending || (planQ.isPending && !!psq.data?.length)))) return <LoadingScreen label="Đang mở bài" />;
   if (phase === 'error') return <ErrorState message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
   if (!s || !cur) return <ErrorState message="Bài chưa có câu hỏi." extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;
   const low = left !== null && left < 60_000 * 2;
   const onChange = (v: AnyResponse) => { setResp((r) => ({ ...r, [cur.id]: v })); touch(cur.id); };
-  const hintsOn = s.showHints && setup.hints;
+  const hintsOn = s.showHints && setup.hints && !guard;
   const hint = hintsOn ? cur.hint?.trim() : '';
   const curP = passageOf.get(cur.id);
   const gate = !!curP && !read[curP.id];
@@ -265,6 +271,7 @@ export default function QPackRoom() {
   const hasPassages = groups.some((g) => !!g.passage);
 
   return (
+    <WorkGuard ref={guardRef} guard={guard} work={{ work: 'asg', id }} attemptId={s.attemptId} itemId={cur.id} onCollect={submit} canPause={!s.deadlineAt} onAway={(ms) => { enteredAt.current += ms; }}>
     <div className="ln-ex-take ln-ot-room ln-qp">
       <header className="ln-ex-bar ln-ot-bar">
         <span className="ln-ex-bar__title">{s.title}{s.attemptNo > 1 ? ` · lần ${s.attemptNo}` : ''}</span>
@@ -354,5 +361,6 @@ export default function QPackRoom() {
         </div>
       ) : null}
     </div>
+    </WorkGuard>
   );
 }

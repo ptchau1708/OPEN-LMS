@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { EXAM_LEVEL_LABEL, EXAM_LEVELS, type ExamReportStudent, type Profile } from '@openedu/contracts';
-import { csvFileName, downloadText, examReportCsv, formatDuration, useAllowRetake, useExamReport, useItemsByIds, useReleaseResults } from '@openedu/data';
+import { csvFileName, downloadText, examReportCsv, formatDuration, guardLines, guardSettingsText, useAllowRetake, useExamReport, useGuardReport, useItemsByIds, useReleaseResults } from '@openedu/data';
 import { Avatar, Btn, Dialog, ErrorNote, Loading, PageHead } from '../../components/common';
+import { GuardTimeline } from '../../components/Guard';
 import { LevelBadge } from '../../lib/assess';
 import { fmtDateTime, shorten } from '../../lib/format';
 import { useFresh } from '../../lib/news';
@@ -24,7 +25,16 @@ export default function ExamResults({ user }: { user: Profile }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [grading, setGrading] = useState<string | null>(null);
   const fresh = useFresh('gv-lam-xong', examId);
-  const r = rq.data;
+  // Đề bật chế độ phòng thi: thêm số lần rời bài của lần làm đang xem vào ghi chú từng em.
+  const guardLog = useGuardReport(rq.data?.exam.guard ? { work: 'exam', id: rq.data.exam.id } : null, { live: !!rq.data?.inProgress });
+  const leavesOf = (s: ExamReportStudent) => (guardLog.data?.[s.student.id] ?? []).filter((x) => x.attemptId === s.attempt?.id);
+  const r = useMemo(() => {
+    if (!rq.data || !guardLog.data) return rq.data;
+    return { ...rq.data, students: rq.data.students.map((s) => {
+      const lines = guardLines((guardLog.data[s.student.id] ?? []).filter((x) => x.attemptId === s.attempt?.id));
+      return lines.length && s.integrity ? { ...s, integrity: { ...s.integrity, lines: [...lines, ...s.integrity.lines] } } : s;
+    }) };
+  }, [rq.data, guardLog.data]);
   const ids = useMemo(() => r?.questions.map((q) => q.itemId) ?? [], [r]);
   const items = useItemsByIds(ids);
   const e0 = r?.exam;
@@ -42,7 +52,7 @@ export default function ExamResults({ user }: { user: Profile }) {
 
   return (
     <div className="tc-page ex-page">
-      <PageHead title={`Kết quả: ${e.title}`} sub={`${fmtDateTime(e.openAt)} → ${fmtDateTime(e.closeAt)} · ${e.durationMin} phút`}
+      <PageHead title={`Kết quả: ${e.title}`} sub={`${fmtDateTime(e.openAt)} → ${fmtDateTime(e.closeAt)} · ${e.durationMin} phút${e.guard?.on ? ` · ${guardSettingsText(e.guard)}` : ''}`}
         actions={<>
           <Btn icon="download" onClick={() => downloadText(csvFileName(`ket-qua-${e.title}`), examReportCsv(r))}>Xuất CSV</Btn>
           {needsRelease ? <Btn kind="primary" icon="eye" disabled={release.isPending} onClick={() => release.mutate(e.id, { onSuccess: () => setMsg('Đã công bố. Học sinh xem được điểm ở trang Hôm nay.') })}>Công bố kết quả</Btn>
@@ -53,6 +63,7 @@ export default function ExamResults({ user }: { user: Profile }) {
       <NoticeBar notice={notice} onNotice={setNotice} />
       {e.withdrawnAt && !notice ? <div className="tc-alert tc-alert--warn" role="status" data-testid="withdrawn-note">Đề đã rút lại lúc {fmtDateTime(e.withdrawnAt)}: học sinh không thấy đề và điểm.</div> : null}
       <ExamTabs exam={e} />
+      {guardLog.error ? <ErrorNote error="Chưa tải được số lần rời bài." onRetry={() => void guardLog.refetch()} /> : null}
       {msg ? <div className="tc-alert tc-alert--ok" role="status">{msg}</div> : null}
       <div className="ex-stats">
         <div className="tc-card"><span>Đã nộp</span><b>{r.submitted}/{r.students.length}</b></div>
@@ -151,6 +162,7 @@ export default function ExamResults({ user }: { user: Profile }) {
           <div className="ex-detail">
             <p>Bắt đầu {fmtDateTime(detail.attempt.startedAt)}{detail.attempt.submittedAt ? ` · nộp ${fmtDateTime(detail.attempt.submittedAt)} (${formatDuration(Date.parse(detail.attempt.submittedAt) - Date.parse(detail.attempt.startedAt))})` : ''} · đề {detail.attempt.variant}</p>
             {detail.integrity?.lines.length ? <ul>{detail.integrity.lines.map((l) => <li key={l}>{l}</li>)}</ul> : <p className="tc-muted">Không có ghi chú nào.</p>}
+            {leavesOf(detail).length ? <GuardTimeline events={leavesOf(detail)} bare /> : null}
             {detail.integrity?.timeline.length ? (
               <>
                 <h3 className="tc-h3">Mốc thời gian</h3>

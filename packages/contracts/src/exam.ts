@@ -10,6 +10,7 @@ import type { SubjectId } from './subjects';
 import type { Tt27TermId } from './engagement';
 import type { Profile } from './users';
 import type { StudentExamResult } from './profile';
+import type { GuardSettings } from './guard';
 
 export type ExamLevel = 1 | 2 | 3;
 export const EXAM_LEVELS: ExamLevel[] = [1, 2, 3];
@@ -217,8 +218,10 @@ export interface Exam {
   maxAttempts: number;
   /** 'A' = mọi em làm đề A; 'AB' = máy chia ngẫu nhiên đề A hoặc B cho từng em. */
   onlineVariants: 'A' | 'AB';
-  /** Gợi ý bật toàn màn hình khi bắt đầu (máy tính bảng / PC). */
+  /** Đề giao trước khi có chế độ phòng thi: gợi ý bật toàn màn hình khi bắt đầu. */
   fullscreenPrompt: boolean;
+  /** Chế độ phòng thi (SQL 60). Không có = đề cũ, chỉ ghi chú nhẹ như trước. */
+  guard?: GuardSettings;
   status: 'draft' | 'published';
   /** Tên hàng của ma trận lúc ra đề (để báo cáo theo ô). */
   rows: { id: string; label: string }[];
@@ -329,11 +332,12 @@ export interface ExamStudentCard {
   /** Có thể xem điểm. */
   resultReady: boolean;
   canRetake: boolean;
+  guard?: GuardSettings;
 }
 
 /** Phiên làm bài gửi xuống máy HS: KHÔNG có đáp án, câu và lựa chọn đã xáo theo `seed`. */
 export interface ExamSession {
-  exam: Pick<Exam, 'id' | 'title' | 'subject' | 'grade' | 'durationMin' | 'closeAt' | 'resultsPolicy' | 'fullscreenPrompt'>;
+  exam: Pick<Exam, 'id' | 'title' | 'subject' | 'grade' | 'durationMin' | 'closeAt' | 'resultsPolicy' | 'fullscreenPrompt' | 'guard'>;
   attemptId: string;
   attemptNo: number;
   variant: ExamVariant;

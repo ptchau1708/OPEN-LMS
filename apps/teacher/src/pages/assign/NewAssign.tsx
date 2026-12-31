@@ -6,13 +6,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
-  DEFAULT_ASSIGNMENT_READING, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type Item, type LatePolicy, type Profile, type QPackSettings, type TeacherFeature,
+  DEFAULT_ASSIGNMENT_READING, GUARD_OFF, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type GuardSettings, type Item, type LatePolicy, type Profile, type QPackSettings, type TeacherFeature,
 } from '@openedu/contracts';
-import { GIVEN_LABEL, givenMatches, useCreateAssignment, useItemsByIds, useLessons, useMyAccess, usePackages, usePassagesForItems, useQPacks, useSaveAssignmentReading, useStudents, type GivenKind } from '@openedu/data';
+import { GIVEN_LABEL, GUARD_NEED_SQL, givenMatches, guardMissed, useCreateAssignment, useItemsByIds, useLessons, useMyAccess, usePackages, usePassagesForItems, useQPacks, useSaveAssignmentReading, useStudents, type GivenKind } from '@openedu/data';
 import { byFocus, useFocusGrade } from '../../lib/focusGrade';
 import { useClassPick } from '../../lib/assess';
 import { Avatar, Btn, DateInput, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ReadingModeEditor, readingStudents } from '../../components/ReadingMode';
+import { GuardField } from '../../components/Guard';
 import { ShareLinkDialog } from '../../components/ShareLink';
 import { NoSkillNote } from '../../components/SkillTag';
 import { useSpellItems } from '../../components/SpellingPick';
@@ -62,6 +63,8 @@ export default function NewAssign({ user }: { user: Profile }) {
   const [late, setLate] = useState<LatePolicy>(mau?.latePolicy ?? 'allow');
   // Bài vừa giao: báo kèm nút chia sẻ link, xem trong danh sách.
   const [made, setMade] = useState<Assignment | null>(null);
+  const [guard, setGuard] = useState<GuardSettings>(mau?.guard ?? GUARD_OFF);
+  const [guardOff, setGuardOff] = useState(false);
   const [share, setShare] = useState(false);
   const focus = useFocusGrade().grade;
   const grade = (cls?.grade ?? focus) as Grade;
@@ -93,9 +96,11 @@ export default function NewAssign({ user }: { user: Profile }) {
     if (!target || !classId) return;
     setMade(null);
     create.mutate(
-      { targetType: kind, targetId, title: title.trim() || target.title, classId, studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), createdBy: user.id, latePolicy: late, ...(kind === 'qpack' ? { qpack: qs } : {}) },
+      { targetType: kind, targetId, title: title.trim() || target.title, classId, studentIds: all ? [] : picked, openAt: new Date(openAt).toISOString(), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), createdBy: user.id, latePolicy: late, ...(kind === 'qpack' ? { qpack: qs } : {}), ...(guard.on ? { guard: kind === 'qpack' ? guard : { ...guard, maxLeaves: 0 } } : {}) },
       {
         onSuccess: (a) => {
+          setGuardOff(guardMissed(guard, a.guard));
+          setGuard(GUARD_OFF);
           setMade(a); setTargetId(''); setTitle(''); setQ('');
           // cách đọc lưu riêng (SQL 36); mặc định thì không cần lưu
           if (kind === 'qpack' && hasReading && (rcfg.all.mode !== 'theo-bai' || !rcfg.keepProfile || rcfg.groups.length)) {
@@ -121,6 +126,7 @@ export default function NewAssign({ user }: { user: Profile }) {
           </span>
         </div>
       ) : null}
+      {made && guardOff ? <div className="tc-alert tc-alert--warn" role="status" data-testid="guard-missed">{GUARD_NEED_SQL}</div> : null}
       {saveReading.error ? <div className="tc-small tc-warn" data-testid="assign-reading-error">Đã giao bài, nhưng chưa lưu được cách đọc: <ErrorNote error={saveReading.error} /> Thầy/cô mở kết quả của bài › Đổi cách đọc để lưu lại.</div> : null}
       <div className="gb-new">
         <div className="tc-stack">
@@ -203,6 +209,7 @@ export default function NewAssign({ user }: { user: Profile }) {
           </div>
           {!dueProblem(openAt, dueAt) && duePast(dueAt) ? <p className="tc-small tc-warn">Hạn nộp này đã qua rồi. Thầy/cô xem lại nhé.</p> : null}
           {dueAt ? <LateField value={late} onChange={setLate} /> : null}
+          <GuardField value={guard} onChange={setGuard} collect={kind === 'qpack'} />
           <ErrorNote error={create.error} />
           {bad ? <p className="tc-small tc-warn" role="alert" data-testid="due-problem">{bad}</p> : null}
           <Btn kind="primary" size="lg" onClick={submit} disabled={!target || !classId || (!all && !picked.length) || create.isPending || !!bad} data-testid="assign-go">{create.isPending ? 'Đang giao…' : 'Giao bài'}</Btn>

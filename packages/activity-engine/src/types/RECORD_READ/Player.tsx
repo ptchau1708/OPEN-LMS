@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, SpeakButton, sfx, unlockAudio } from '@openedu/ui';
+import { Button, SpeakButton, holdAway, sfx, unlockAudio } from '@openedu/ui';
 import type { TypePlayerProps } from '../../shared/typeApi';
 import './style.css';
 
@@ -148,6 +148,7 @@ export function Player({ item, value, onChange, disabled, mode }: TypePlayerProp
     const before = phase;
     setPhase('asking');
     let s: MediaStream;
+    const asked = holdAway(); // hộp xin micro không phải là rời bài
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (e) {
@@ -155,7 +156,7 @@ export function Player({ item, value, onChange, disabled, mode }: TypePlayerProp
       setErr(micError(e));
       setPhase(before === 'done' ? 'done' : 'idle');
       return;
-    }
+    } finally { asked(); }
     if (!alive.current) {
       s.getTracks().forEach((t) => t.stop());
       return;

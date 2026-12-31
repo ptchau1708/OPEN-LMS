@@ -25,7 +25,7 @@ import type {
   OnThiStyle,
   SpellingMode,
 } from '@openedu/contracts';
-import { ONTHI_GRACE_MS, ONTHI_PRACTICE_SIZE, SPELLING_MODES } from '@openedu/contracts';
+import { ONTHI_GRACE_MS, ONTHI_PRACTICE_SIZE, SPELLING_MODES, readGuard } from '@openedu/contracts';
 import { fetchStudentResults } from '../results/supabase';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { fromItem } from '../supabase/mapping';
@@ -73,12 +73,13 @@ export function fromResultJson(r: Row): OnThiResult {
 }
 
 export function fromAssignmentJson(r: Row): OnThiAssignment {
+  const guard = readGuard(r.guard);
   return {
     id: String(r.id), title: String(r.title ?? ''), style: r.style as OnThiStyle, grade: num(r.grade) as OnThiAssignment['grade'],
     setIds: ((r.setIds ?? []) as unknown[]).map(String),
     targets: ((r.targets ?? []) as Row[]).map((t) => ({ classId: String(t.classId), studentIds: ((t.studentIds ?? []) as unknown[]).map(String) })),
     openAt: String(r.openAt ?? ''), dueAt: r.dueAt ? String(r.dueAt) : null, maxAttempts: num(r.maxAttempts),
-    unlock: r.unlock === 'submit' ? 'submit' : 'pass', latePolicy: r.latePolicy === 'lock' ? 'lock' : 'allow', notifyParents: r.notifyParents !== false,
+    unlock: r.unlock === 'submit' ? 'submit' : 'pass', latePolicy: r.latePolicy === 'lock' ? 'lock' : 'allow', notifyParents: r.notifyParents !== false, ...(guard ? { guard } : {}),
     extra: Object.fromEntries(Object.entries((r.extra ?? {}) as Row).map(([k, v]) => [k, num(v)])),
     ...(r.dueExt && typeof r.dueExt === 'object' && Object.keys(r.dueExt as Row).length ? { dueExt: Object.fromEntries(Object.entries(r.dueExt as Row).map(([k, v]) => [k, String(v)])) } : {}),
     ...(r.createdBy ? { createdBy: String(r.createdBy) } : {}), ...(r.createdByName ? { createdByName: String(r.createdByName) } : {}),

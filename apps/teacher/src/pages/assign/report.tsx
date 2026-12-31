@@ -39,7 +39,7 @@ export function RetryDialog({ base, rounds, report, students, me, onClose, onDon
   const submit = () => create.mutate({
     targetType: base.targetType, targetId: base.targetId, title: title.trim() || root.title, classId: base.classId, studentIds: ids,
     openAt: new Date(openAt).toISOString(), dueAt: new Date(dueAt).toISOString(), createdBy: me.id,
-    latePolicy: late, parentId: root.id, round: nextRound,
+    latePolicy: late, parentId: root.id, round: nextRound, ...(base.guard?.on ? { guard: base.guard } : {}),
   }, { onSuccess: onDone });
   return (
     <Dialog open title={`Giao lại “${root.title}” — lượt ${nextRound}`} onClose={onClose} footer={<>

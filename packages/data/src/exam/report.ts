@@ -143,6 +143,7 @@ export function studentCard(exam: Exam, attempts: ExamAttempt[], studentId: stri
     state: canRetake ? 'open' : state,
     resultReady: state === 'submitted' && !canRetake && (exam.resultsPolicy === 'immediate' || !!exam.releasedAt),
     canRetake,
+    ...(exam.guard?.on ? { guard: exam.guard } : {}),
   };
 }
 

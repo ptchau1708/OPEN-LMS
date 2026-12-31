@@ -662,7 +662,7 @@ export class DemoDataSource implements DataSource {
     const i = list.findIndex((x) => x.id === a.id);
     if (i < 0) throw new Error('Không tìm thấy bài đã giao.');
     const old = list[i]!;
-    const next: Assignment = { ...old, title: a.title, studentIds: a.studentIds ?? [], openAt: a.openAt, ...(a.latePolicy ? { latePolicy: a.latePolicy } : {}), ...(a.qpack ? { qpack: a.qpack } : {}) };
+    const next: Assignment = { ...old, title: a.title, studentIds: a.studentIds ?? [], openAt: a.openAt, ...(a.latePolicy ? { latePolicy: a.latePolicy } : {}), ...(a.qpack ? { qpack: a.qpack } : {}), ...(a.guard ? { guard: a.guard } : {}) };
     if (a.dueAt) next.dueAt = a.dueAt; else delete next.dueAt;
     list[i] = next;
     this.put(K.assignments, list);
@@ -879,6 +879,7 @@ export class DemoDataSource implements DataSource {
   /** Gợi ý theo quy tắc từ item + đáp án demo đang giữ (không gọi AI); ghi `hintsUsed` vào lần trả lời gần nhất. */
   async getHint(input: HintInput): Promise<HintResult> {
     await this.ready();
+    if (input.userId && (await import('../guard/demo')).demoGuardBusy(this.storage, input.userId, this.now())) throw friendly('Em đang làm bài ở chế độ phòng thi nên chưa xem gợi ý được nhé.');
     const item = this.itemsMap()[input.item.id] ?? input.item;
     const hint = (await import('../hint')).localHint(item, input.response, input.attempt);
     if (input.userId) {
@@ -1673,6 +1674,16 @@ export class DemoDataSource implements DataSource {
     list.push(saved);
     this.put(K.attendance, list);
     return clone(saved);
+  }
+
+  async saveAttendanceDays(classId: string, days: Omit<AttendanceRecord, 'classId'>[]): Promise<number> {
+    let n = 0;
+    for (const d of days) {
+      const old = this.get<AttendanceRecord[]>(K.attendance, []).find((x) => x.classId === classId && x.date === d.date);
+      await this.saveAttendance({ classId, date: d.date, entries: { ...old?.entries, ...d.entries } });
+      n += Object.keys(d.entries).length;
+    }
+    return n;
   }
 
   /* ================= trực tiếp ================= */

@@ -25,7 +25,7 @@ import type {
   Item,
   Passage,
 } from '@openedu/contracts';
-import { orderByPassage } from '@openedu/contracts';
+import { orderByPassage, readGuard } from '@openedu/contracts';
 import { fetchStudentResults } from '../results/supabase';
 import { withdrawnAt } from '../supabase/assessMapping';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
@@ -85,7 +85,10 @@ const toExamRow = (e: Exam): Row => ({
   // Cột essays / setup có từ SQL 31 — chỉ gửi khi đề có (đề cũ vẫn lưu được khi chưa chạy SQL 31).
   ...(e.essays !== undefined ? { essays: e.essays } : {}),
   ...(e.setup !== undefined ? { setup: e.setup } : {}),
+  // Cột guard có từ SQL 60.
+  ...(e.guard ? { guard: e.guard } : {}),
 });
+const guardOf = (v: unknown): Pick<Exam, 'guard'> => { const guard = readGuard(v); return guard ? { guard } : {}; };
 const fromExamRow = (r: Row): Exam => ({
   id: String(r.id), title: String(r.title), ...(r.matrix_id ? { matrixId: String(r.matrix_id) } : {}), subject: r.subject as Exam['subject'],
   grade: Number(r.grade) as Exam['grade'], ...(r.term_id ? { termId: r.term_id as Exam['termId'] } : {}), classId: String(r.class_id),
@@ -96,7 +99,7 @@ const fromExamRow = (r: Row): Exam => ({
   ...(Array.isArray(r.essays) ? { essays: r.essays as ExamEssay[] } : {}),
   ...(r.setup && typeof r.setup === 'object' && Object.keys(r.setup as Row).length ? { setup: r.setup as Exam['setup'] } : {}),
   ...(r.created_by ? { createdBy: String(r.created_by) } : {}),
-  createdAt: String(r.created_at ?? ''), updatedAt: String(r.updated_at ?? ''), ...withdrawnAt(r),
+  createdAt: String(r.created_at ?? ''), updatedAt: String(r.updated_at ?? ''), ...withdrawnAt(r), ...guardOf(r.guard),
 });
 
 /** Kết quả (exam_my_result / grade exam-finalize) → ExamStudentResult. */
@@ -186,7 +189,13 @@ export class SupabaseExamService implements ExamService {
   }
   async saveExam(e: Exam): Promise<Exam> {
     const sb = await this.db();
-    const { data, error } = await sb.from('exams').upsert(toExamRow(e)).select('*').single();
+    const row = toExamRow(e);
+    let { data, error } = await sb.from('exams').upsert(row).select('*').single();
+    // Máy chủ chưa chạy SQL 60: vẫn lưu đề, trang tạo đề báo riêng phần phòng thi.
+    if (error && row.guard && /guard/.test(error.message ?? '')) {
+      delete row.guard;
+      ({ data, error } = await sb.from('exams').upsert(row).select('*').single());
+    }
     if (error) throw err(error, 'Chưa lưu được đề.');
     return fromExamRow(data as Row);
   }
@@ -253,7 +262,7 @@ export class SupabaseExamService implements ExamService {
       return {
         examId: String(e.id), title: String(e.title), subject: e.subject as ExamStudentCard['subject'], durationMin: Number(e.durationMin),
         openAt: String(e.openAt), closeAt: String(e.closeAt), questions: Number(e.questions), state, canRetake,
-        resultReady: submitted && !canRetake && (e.resultsPolicy === 'immediate' || !!e.releasedAt),
+        resultReady: submitted && !canRetake && (e.resultsPolicy === 'immediate' || !!e.releasedAt), ...guardOf(e.guard),
       };
     });
   }
@@ -262,7 +271,7 @@ export class SupabaseExamService implements ExamService {
     const e = j.exam as Row;
     const items = ((j.items ?? []) as Row[]).map(fromItem);
     return {
-      exam: { id: String(e.id), title: String(e.title), subject: e.subject as Exam['subject'], grade: Number(e.grade) as Exam['grade'], durationMin: Number(e.durationMin), closeAt: String(e.closeAt), resultsPolicy: e.resultsPolicy as Exam['resultsPolicy'], fullscreenPrompt: !!e.fullscreenPrompt },
+      exam: { id: String(e.id), title: String(e.title), subject: e.subject as Exam['subject'], grade: Number(e.grade) as Exam['grade'], durationMin: Number(e.durationMin), closeAt: String(e.closeAt), resultsPolicy: e.resultsPolicy as Exam['resultsPolicy'], fullscreenPrompt: !!e.fullscreenPrompt, ...guardOf(e.guard) },
       attemptId: String(j.attemptId), attemptNo: Number(j.attemptNo), variant: j.variant as ExamSession['variant'], seed: Number(j.seed),
       startedAt: String(j.startedAt), deadlineAt: String(j.deadlineAt), serverNow: String(j.serverNow), status: j.status as ExamSession['status'],
       otherSession: !!j.otherSession, items: arrangeForStudent(items, Number(j.seed) >>> 0), points: (j.points ?? {}) as Record<string, number>,
