@@ -65,6 +65,8 @@ Chạy kiểm thử CSDL: `tools/run-db-tests.sh --plain`.
 GV `cothu`/123456: ma trận mẫu, đề "Kiểm tra cuối học kì I – Toán 4" (4A, mở 7 ngày, A/B, điểm hiện ngay) với 6 bài làm mẫu (có ghi chú rời màn hình / trả lời nhanh / mở trùng).
 HS `lan4a2` (Ngọc Lan) hoặc `vy4a6` chưa làm → thấy thẻ trên Hôm nay. Kho localStorage riêng theo origin: đề GV tạo ở app GV không sang app HS (Supabase thì có).
 
+> **Ma trận, bản đặc tả, đề từ tệp và đề không theo ma trận**: `docs/DE_TU_TEP.md`. `MatrixCell.pointsTl` (tuỳ chọn): điểm mỗi câu tự luận khi khác câu trắc nghiệm trong cùng ô, đọc bằng `cellPoints(cell, qtype)`.
+
 ## 7. Tự luận dài (GV chấm) — SQL 31
 `Exam.essays[]` (≤ 5): `{ id, prompt, image?, points (0,25–10, bội 0,25), guide? (chỉ GV), allowText, allowFiles, lines? (dòng kẻ bản in) }` — soạn ở
 "Phần tự luận (thầy/cô chấm)" cuối trang Soạn đề, kiểm tra bằng `essayErrors`.
@@ -86,7 +88,7 @@ câu khác mức ô gắn nhãn "khác mức ô". Ngân hàng chỉ tải khi m�
 - `setup.codes = { count 1–10, first (vd 101), base A|B, shuffle none|part|group, shuffleOptions, seed }`. `buildCodes` (codes.ts) → mỗi mã: thứ tự câu
   (xáo trong từng phần, hoặc trong từng nhóm cùng mức / dạng / mạch theo cách xếp đề) + thứ tự đáp án câu chọn (A–D), xác định theo seed; hai mã trùng hệt → thử seed khác.
   "Trộn lại" đổi seed. Tự luận dài luôn cuối, không xáo. Mã đề chỉ dùng cho giấy / Word.
-- `setup.print`: cơ quan chủ quản, tên trường, tên bài kiểm tra (mặc định theo kì: GIỮA/CUỐI HỌC KÌ I…, CUỐI NĂM HỌC), năm học (theo giờ mở đề), phông Times New Roman / Arial,
+- `setup.print`: cơ quan chủ quản, tên trường, tên bài kiểm tra (mặc định theo kì: GIỮA/CUỐI HỌC KÌ I…, CUỐI NĂM HỌC; không gắn kì thì lấy tên bài), năm học (theo giờ mở đề), phông Times New Roman / Arial,
   cỡ 12/13/14, lề hẹp / vừa / rộng, dòng Họ tên–Lớp, khung Điểm–Nhận xét, chữ kí GV coi / GV chấm, điểm từng câu, số trang (Word), đáp án kèm hướng dẫn.
 - Một mô hình trang (`buildPaperDoc` / `buildKeyDoc` / `codesAnswerTable`, printdoc.ts) cho cả xem trước A4 và tệp Word (`@openedu/data/exam-word`, thư viện `docx`, tải lười ~200 KB):
   đầu trang 2 cột, ô "Mã đề 101", phần/câu/điểm, lựa chọn xếp lưới, dòng chấm cho tự luận, "— HẾT —", chân trang "Mã đề 101 – Trang n";

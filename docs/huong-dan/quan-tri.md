@@ -194,7 +194,7 @@ Mức của máy chủ nằm ở **Supabase → Edge Functions → Secrets**. Kh
 | Secret | Mặc định | Tính cho |
 |---|---|---|
 | `AI_DAILY_LIMIT_GRADE` | 200 | lượt chấm bài, mỗi giáo viên mỗi ngày |
-| `AI_DAILY_LIMIT_GENERATE` | 60 | lượt soạn câu hỏi, đọc đề từ ảnh, mỗi giáo viên mỗi ngày |
+| `AI_DAILY_LIMIT_GENERATE` | 60 | lượt soạn câu hỏi, đọc đề, ma trận từ ảnh (mỗi trang một lượt), mỗi giáo viên mỗi ngày |
 | `AI_DAILY_LIMIT_HINT` | 40 | lượt gợi ý, mỗi học sinh mỗi ngày |
 | `AI_DAILY_LIMIT_SPEAK` / `AI_DAILY_LIMIT_SPEAK_SCHOOL` | 80 / 600 | câu mới cần đọc thành tiếng, mỗi người / cả trường mỗi ngày |
 
@@ -260,7 +260,7 @@ Cài một lần cho cả trường:
 1. Google Cloud: bật **Google Tasks API** (và Classroom API nếu dùng), tạo OAuth client *Web application*.
 2. Vercel: biến `VITE_GOOGLE_CLIENT_ID` cho app giáo viên, rồi Redeploy.
 3. Supabase Secrets: `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` (cho Google Tasks).
-4. Chạy **SQL 38**, triển khai hàm `google-tasks`.
+4. Chạy **SQL 38** rồi **SQL 61**, triển khai hàm `google-tasks`.
 
 Sau đó đăng kí **Email Google** cho từng GV ở **Tài khoản → Giáo viên**. GV chỉ kết nối Google Tasks được bằng đúng
 email này; GV đăng nhập bằng tên ngắn thì bắt buộc phải đăng kí.
@@ -274,6 +274,7 @@ Các bước chi tiết: [Nối Google Drive](google-drive.md); [Kết nối Goo
 |---|---|
 | Không ai đăng nhập được | Project bị tạm dừng? Dashboard → *Restore*. Hết băng thông/quota? |
 | GV đăng nhập ở địa chỉ chung không được chuyển sang app GV | Thiếu `VITE_TEACHER_URL` ở dự án Vercel học sinh |
+| Tải đề, ma trận bằng ảnh báo không đọc được | Ảnh và PDF quét cần khoá AI trong Secrets và bản `ai-gateway` mới; chưa có thì GV dùng Word, Excel, PDF có chữ (`docs/DE_TU_TEP.md`) |
 | AI không chấm (bài kẹt "Đang chấm") | Secrets `OPENROUTER_API_KEY`/`GEMINI_API_KEY`; nhật ký Edge Function `ai-grade`; hạn mức AI trong ngày |
 | Lớp trực tiếp chập chờn | > 200 kết nối Realtime đồng thời? Dùng máy chủ LAN `pnpm relay` |
 | TV báo "Quản trị trường chạy SQL 21" | Chạy SQL 21 (màn hình lớp không cần đăng nhập) |
@@ -286,7 +287,10 @@ Các bước chi tiết: [Nối Google Drive](google-drive.md); [Kết nối Goo
 | Trang Sơ đồ lớp báo cần SQL 50 | Chạy `supabase/migrations/20261229000001_v2_so_do_lop.sql` trong SQL Editor (`docs/SO_DO_LOP.md`) |
 | Nút Rút lại ở trang Giao bài báo cần SQL 51 | Chạy `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
 | Nút Rút lại ở ôn thi, đề kiểm tra, bài viết báo cần SQL 54; không có số báo khi em làm xong, nộp vào hộp | Chạy **SQL 54** `supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql` rồi triển khai lại hàm `grade` (`docs/BAO_CAO_BAI_GIAO.md`) |
+| Thầy/cô xoá bài mà học sinh chỉ thấy *Không thấy bài này*, trang Hôm nay không có dòng *Giáo viên đã thu hồi đề* | Chạy **SQL 63** `supabase/migrations/20270110000001_v2_bao_thu_hoi_de.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
+| Thống kê bông hoa báo cần SQL 62 | Chạy **SQL 62** `supabase/migrations/20270109000001_v2_thong_ke_bong_hoa.sql` trong SQL Editor, rồi triển khai lại hàm `grade` (`docs/BONG_HOA.md`) |
 | Chế độ phòng thi báo cần SQL 60 | Chạy **SQL 60** `supabase/migrations/20270107000001_v2_phong_thi.sql` trong SQL Editor (`docs/PHONG_THI.md`) |
+| Thẻ Google Tasks ở Tổng quan không hiện, hoặc báo cần SQL 61 | Chạy **SQL 61** `supabase/migrations/20270108000001_v2_google_tasks_quyen.sql` trong SQL Editor (`docs/GOOGLE_TASKS.md`) |
 | Cài đặt trường, Mẫu dùng chung báo cần SQL 52 | Chạy `supabase/migrations/20261230000001_v2_mo_them_cai_dat.sql` trong SQL Editor (`docs/QUAN_TRI.md`) |
 | Chọn *Chấm chính tả* mà kết quả vẫn chấm như cũ; Tổng quan không đếm gói câu hỏi, bài đọc; không xem được bài vẽ, ghi âm của em | Chạy **SQL 53** `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql` rồi `trien-khai-ham.bat` (`docs/CHINH_TA.md`, `docs/BAO_CAO_BAI_GIAO.md`) |
 | Trang Phân quyền báo cần SQL 44 | Chạy `supabase/migrations/20261225000002_v2_phan_quyen.sql` trong SQL Editor, rồi triển khai lại hàm `lti` (`docs/PHAN_QUYEN.md`) |

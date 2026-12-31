@@ -1,11 +1,11 @@
 /**
  * Rút lại / hiện lại và xoá bài đã giao, dùng chung cho mọi loại bài: danh sách Bài đã giao, trang kết quả và trang riêng của từng loại.
- * Rút lại: học sinh không còn thấy bài, bài làm và điểm vẫn giữ. Hộp nộp bài: rút là đóng và cất cả hộp.
+ * Rút lại: học sinh chỉ thấy "Giáo viên đã thu hồi đề" (xóa: "Giáo viên đã xóa đề"), bài làm và điểm vẫn giữ. Hộp nộp bài: rút là đóng và cất cả hộp.
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Assignment, DropBox, OnThiAssignment, Profile } from '@openedu/contracts';
-import { getDropSource, onThiKeys, useDataSource, useExamService, useOnThiService, type GivenKind } from '@openedu/data';
+import { getDropSource, GONE_TITLE, onThiKeys, useDataSource, useExamService, useOnThiService, type GivenKind } from '@openedu/data';
 import { Btn, ConfirmBar, ErrorNote } from '../../components/common';
 import { roundLabel } from './report';
 import type { GivenRow } from './given';
@@ -102,7 +102,7 @@ export function NoticeBar({ notice, all = [], onNotice }: { notice: GivenNotice 
     <>
       <div className="tc-alert tc-alert--ok tc-row gb-notice" role="status" data-testid="assign-pulled">
         <span>{out
-          ? <>Đã rút {what}. Học sinh không còn thấy{t.box ? ' hộp này, bài đã nộp vẫn giữ' : ' bài, kết quả vẫn giữ'} ở mục Đã rút.{twin ? ` Lớp còn “${twin.title}”${(twin.round ?? 1) > 1 ? ` (${roundLabel(twin)})` : ''} cùng nội dung đang giao, muốn ẩn hẳn thì rút cả bài đó.` : ''}</>
+          ? <>Đã rút {what}. Học sinh không còn thấy tên {t.box ? 'hộp' : 'bài'}, chỉ thấy “{GONE_TITLE.rut}”. {t.box ? 'Bài đã nộp' : 'Kết quả'} vẫn giữ ở mục Đã rút.{twin ? ` Lớp còn “${twin.title}”${(twin.round ?? 1) > 1 ? ` (${roundLabel(twin)})` : ''} cùng nội dung đang giao, muốn ẩn hẳn thì rút cả bài đó.` : ''}</>
           : <>Học sinh thấy lại {what}.{t.box ? ' Hộp đang đóng, bấm Mở lại khi muốn nhận bài tiếp.' : a?.dueAt && Date.parse(a.dueAt) < Date.now() ? ' Hạn nộp đã qua, bấm Sửa để dời hạn.' : ''}</>}</span>
         <Btn size="sm" disabled={pull.isPending} onClick={() => pull.mutate({ t, on: !out }, { onSuccess: (n) => onNotice({ pulled: n }) })} data-testid="assign-pull-undo">{out ? 'Hiện lại' : 'Rút lại'}</Btn>
         {close}

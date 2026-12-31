@@ -243,7 +243,7 @@ export function buildSynthetic4A(items: Item[], at: (daysAgo: number, hour: numb
         const src = `${it.id}@${isArena ? 'arena' : 'practice'}`;
         if (ok && !rewarded.has(src)) {
           rewarded.add(src);
-          rewards.push({ id: `rw-4a-${++rw}`, userId: plan.id, stars: 1, coins: 1, xp: 10, reason: `Trả lời đúng: ${it.prompt.text.slice(0, 38)}`, sourceType: isArena ? 'arena' : 'item', sourceId: src, at: t });
+          rewards.push({ id: `rw-4a-${++rw}`, userId: plan.id, stars: 1, coins: 1, xp: 10, reason: `Trả lời đúng: ${it.prompt.text.slice(0, 38)}`, sourceType: isArena ? 'arena' : 'item', sourceId: src, origin: isArena ? 'leo-thap' : 'luyen-dang', at: t });
         }
       }
     }

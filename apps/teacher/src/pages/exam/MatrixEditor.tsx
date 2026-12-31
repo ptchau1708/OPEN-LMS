@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { EXAM_LEVELS, SUBJECTS, fitSubjectToGrade, subjectsForGrade, TT27_TERM_LABEL, cellKey, skillsFor, type ExamLevel, type ExamMatrix, type Grade, type MatrixCell, type SubjectId, type Tt27TermId } from '@openedu/contracts';
 import { defaultRows, itemLevel, itemQType, matrixTotals, skillLabel, useDeleteMatrix, useExamMatrices, useItems, useSaveMatrix, validateMatrix } from '@openedu/data';
 import { Btn, ConfirmBar, Dialog, DraftNote, ErrorNote, Field, Loading, PageHead } from '../../components/common';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
+import { MatrixUploadDialog } from './MatrixUpload';
+import { downloadBytes, errText, loadImportLib } from '../itembank/lib';
 import { useFocusGrade } from '../../lib/focusGrade';
 import { dropDraft, readDraft, writeDraft } from '../../lib/draft';
 
 const GRADES: Grade[] = [1, 2, 3, 4, 5];
 const TERMS: Tt27TermId[] = ['GK1', 'CK1', 'GK2', 'CN'];
 const POINTS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3];
+const pointList = (p: number) => (POINTS.includes(p) ? POINTS : [...POINTS, p].sort((a, b) => a - b));
+const FILE_MSG = 'Đã đưa ma trận từ tệp vào đây, chưa lưu. Thầy/cô xem số câu, điểm và kĩ năng từng hàng rồi bấm Lưu.';
 
 function blank(subject: SubjectId = 'toan', grade: Grade = 4): ExamMatrix {
   return { id: '', title: '', subject, grade, termId: 'CK1', durationMin: 40, rows: defaultRows(subject, grade).slice(0, 4), cells: {} };
@@ -18,6 +22,8 @@ function blank(subject: SubjectId = 'toan', grade: Grade = 4): ExamMatrix {
 export default function MatrixEditor() {
   const { id } = useParams();
   const nav = useNavigate();
+  /** Ma trận vừa đọc từ tệp ở trang Đề kiểm tra. */
+  const fromFile = (useLocation().state as { maTran?: ExamMatrix } | null)?.maTran;
   const mq = useExamMatrices();
   const save = useSaveMatrix();
   const del = useDeleteMatrix();
@@ -27,18 +33,20 @@ export default function MatrixEditor() {
   const [confirmDel, setConfirmDel] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
+  const [upload, setUpload] = useState(false);
   const base = useRef<ExamMatrix | null>(null);
   const draftKey = `ma-tran:${id}`;
   useEffect(() => {
     if (m || (id !== 'moi' && !mq.data)) return;
     const first = (id === 'moi' ? undefined : mq.data?.find((x) => x.id === id)) ?? blank('toan', focus);
     base.current = first;
+    if (id === 'moi' && fromFile) { setM(fromFile); setMsg(FILE_MSG); void nav('.', { replace: true, state: null }); return; }
     // Phần đang soạn dở trên máy này (ma trận đã lưu: chỉ khi bản lưu vẫn như lúc đó).
     const d = readDraft<{ b: string; v: ExamMatrix }>(draftKey);
     const ok = !!d?.v && (id === 'moi' || d.b === JSON.stringify(first));
     setM(ok ? d.v : first);
     setRestored(ok);
-  }, [id, mq.data, m, focus, draftKey]);
+  }, [id, mq.data, m, focus, draftKey, fromFile, nav]);
   useEffect(() => {
     if (!m || !base.current) return;
     const b = JSON.stringify(base.current);
@@ -86,10 +94,17 @@ export default function MatrixEditor() {
     });
   };
 
+  const onDownload = async () => {
+    try {
+      const lib = await loadImportLib();
+      downloadBytes(lib.buildMatrixXlsx(m), `${lib.matrixFileName(m)}.xlsx`, lib.XLSX_MIME);
+    } catch (e) { setMsg(errText(e)); }
+  };
+
   return (
     <div className="tc-page ex-page">
       <PageHead title={m.id ? `Ma trận: ${m.title}` : 'Ma trận mới'} sub="Mỗi ô: số câu trắc nghiệm (TN), tự luận ngắn (TL) và điểm mỗi câu. “có N” = số câu đang có trong ngân hàng cho ô đó (ô tô cam: chưa đủ)."
-        actions={<><Btn onClick={() => onSave()} disabled={save.isPending}>Lưu</Btn><Btn kind="primary" icon="play" onClick={() => onSave('ra-de')} disabled={save.isPending}>Lưu và ra đề</Btn></>} />
+        actions={<><Btn icon="upload" onClick={() => setUpload(true)} data-testid="mt-upload">Tải lên từ tệp</Btn><Btn icon="download" onClick={() => void onDownload()} disabled={!totals.questions} title="Tệp Excel có ma trận và bản đặc tả" data-testid="mt-download">Tải về Excel</Btn><Btn onClick={() => onSave()} disabled={save.isPending}>Lưu</Btn><Btn kind="primary" icon="play" onClick={() => onSave('ra-de')} disabled={save.isPending}>Lưu và ra đề</Btn></>} />
       <ExamTabs />
       {msg ? <div className={`tc-alert ${msg.startsWith('Đã') ? 'tc-alert--ok' : 'tc-alert--warn'}`} role="status">{msg}</div> : null}
       {restored ? <DraftNote onDrop={() => { setM(base.current); setRestored(false); }}>Đang mở lại ma trận soạn dở lần trước, chưa lưu.</DraftNote> : null}
@@ -121,7 +136,8 @@ export default function MatrixEditor() {
                       <td key={l} className={`ex-cell ${short ? 'is-short' : ''}`}>
                         <label><input className="tc-input tc-input--sm" inputMode="numeric" aria-label={`TN mức ${l} ${r.label}`} value={c?.tn ?? 0} onChange={(e) => setCell(r.id, l, { tn: num(e.target.value) })} /><small title={`Ngân hàng có ${a.tn} câu`}>có {a.tn}</small></label>
                         <label><input className="tc-input tc-input--sm" inputMode="numeric" aria-label={`TL mức ${l} ${r.label}`} value={c?.tl ?? 0} onChange={(e) => setCell(r.id, l, { tl: num(e.target.value) })} /><small title={`Ngân hàng có ${a.tl} câu`}>có {a.tl}</small></label>
-                        <label><select className="tc-input tc-input--sm" aria-label={`Điểm mỗi câu mức ${l} ${r.label}`} value={c?.points ?? (l === 1 ? 0.5 : 1)} onChange={(e) => setCell(r.id, l, { points: pts(e.target.value) })}>{POINTS.map((p) => <option key={p} value={p}>{fmtPoints(p)}</option>)}</select></label>
+                        <label><select className="tc-input tc-input--sm" aria-label={`Điểm mỗi câu mức ${l} ${r.label}`} value={c?.points ?? (l === 1 ? 0.5 : 1)} onChange={(e) => setCell(r.id, l, { points: pts(e.target.value) })}>{pointList(c?.points ?? 1).map((p) => <option key={p} value={p}>{fmtPoints(p)}</option>)}</select>{c?.tn && c.tl ? <small>mỗi câu TN</small> : null}</label>
+                        {c?.tn && c.tl ? <label className="ex-tlpts">mỗi câu TL <select className="tc-input tc-input--sm" aria-label={`Điểm mỗi câu TL mức ${l} ${r.label}`} value={c.pointsTl ?? c.points} onChange={(e) => setCell(r.id, l, { pointsTl: pts(e.target.value) })}>{pointList(c.pointsTl ?? c.points).map((p) => <option key={p} value={p}>{fmtPoints(p)}</option>)}</select></label> : null}
                       </td>
                     );
                   })}
@@ -155,6 +171,7 @@ export default function MatrixEditor() {
       </details>
       {m.id ? (confirmDel ? <ConfirmBar text="Xóa ma trận này? Các đề đã ra vẫn giữ nguyên." onCancel={() => setConfirmDel(false)} onConfirm={() => del.mutate(m.id, { onSuccess: () => nav('/de-kiem-tra') })} busy={del.isPending} /> : <div><Btn kind="danger" icon="trash" onClick={() => setConfirmDel(true)}>Xóa ma trận</Btn></div>) : null}
       {save.error ? <ErrorNote error={save.error} /> : null}
+      {upload ? <MatrixUploadDialog subject={m.subject} grade={m.grade} replacing={totals.questions > 0} onClose={() => setUpload(false)} onUse={(x) => { setUpload(false); setRestored(false); setMsg(FILE_MSG); setM({ ...m, ...x, id: m.id, title: m.title.trim() && m.id ? m.title : x.title }); }} /> : null}
       <Dialog open={!!row} onClose={() => setSkillRow(null)} title={`Kĩ năng của mạch “${row?.label ?? ''}”`} wide footer={<Btn kind="primary" onClick={() => setSkillRow(null)}>Xong</Btn>}>
         {row ? (
           <div className="ex-skills">

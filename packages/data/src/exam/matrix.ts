@@ -8,6 +8,7 @@ import {
   EXAM_QTYPE_LABEL,
   SKILL_BY_CODE,
   cellKey,
+  cellPoints,
   skillsFor,
   type ExamLevel,
   type ExamMatrix,
@@ -109,11 +110,13 @@ export function matrixTotals(m: Pick<ExamMatrix, 'rows' | 'cells'>): MatrixTotal
     for (const l of EXAM_LEVELS) {
       const c = m.cells[cellKey(r.id, l)];
       if (!c) continue;
-      const q = Math.max(0, c.tn | 0) + Math.max(0, c.tl | 0);
-      const p = q * Math.max(0, c.points || 0);
+      const tn = Math.max(0, c.tn | 0);
+      const tl = Math.max(0, c.tl | 0);
+      const q = tn + tl;
+      const p = tn * cellPoints(c, 'tn') + tl * cellPoints(c, 'tl');
       t.questions += q;
-      t.tn += Math.max(0, c.tn | 0);
-      t.tl += Math.max(0, c.tl | 0);
+      t.tn += tn;
+      t.tl += tl;
       t.points += p;
       t.byLevel[l].questions += q;
       t.byLevel[l].points += p;
@@ -134,7 +137,7 @@ export function validateMatrix(m: ExamMatrix): string[] {
   const t = matrixTotals(m);
   if (!t.questions) out.push('Ma trận chưa có câu nào.');
   if (t.questions > 60) out.push('Đề tối đa 60 câu.');
-  for (const [k, c] of Object.entries(m.cells)) if ((c.tn || c.tl) && !(c.points > 0)) out.push(`Ô ${k} chưa có điểm mỗi câu.`);
+  for (const [k, c] of Object.entries(m.cells)) if ((c.tn && !(cellPoints(c, 'tn') > 0)) || (c.tl && !(cellPoints(c, 'tl') > 0))) out.push(`Ô ${k} chưa có điểm mỗi câu.`);
   return out;
 }
 
@@ -198,7 +201,7 @@ export function generatePaper(m: ExamMatrix, bank: Item[], opts: RankOptions): G
         const ranked = rankCandidates(usable.filter((it) => itemMatches(it, m, row, level, g.qtype)), row, opts);
         const a = ranked.filter((it) => !usedA.has(it.id)).slice(0, n);
         a.forEach((it) => usedA.add(it.id));
-        plans.push({ row, level, qtype: g.qtype, n, points: cell.points, ranked, a });
+        plans.push({ row, level, qtype: g.qtype, n, points: cellPoints(cell, g.qtype), ranked, a });
       }
     }
   }

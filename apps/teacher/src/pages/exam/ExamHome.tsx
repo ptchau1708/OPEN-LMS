@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SUBJECTS, TT27_TERM_LABEL, type Exam, type Profile } from '@openedu/contracts';
 import { EXAM_STATE_LABEL, examFacets, examState, filterExams, matrixTotals, useExamMatrices, useExams, type ExamListFilter, type ExamState } from '@openedu/data';
+import { Icon } from '@openedu/ui';
 import { byFocus, useClasses, useFocusGrade } from '../../lib/focusGrade';
 import { Btn, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { fmtDateTime } from '../../lib/format';
@@ -9,6 +10,7 @@ import { ExamTabs, fmtPoints } from './shared';
 import { ShareClassroomButton } from '../bridge/ShareClassroom';
 import { ShareLinkButton } from '../../components/ShareLink';
 import { DuplicateDialog } from './DuplicateDialog';
+import { MatrixUploadDialog } from './MatrixUpload';
 import { NoticeBar, useRutXoa, type GivenNotice } from '../assign/RutXoa';
 
 /** Các nút của một đề, kèm Rút lại và Xoá. */
@@ -45,19 +47,24 @@ export default function ExamHome({ user }: { user: Profile }) {
   const [f, setF] = useState<ExamListFilter>({});
   const [dup, setDup] = useState<Exam | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [upload, setUpload] = useState(false);
   const facets = useMemo(() => examFacets(eq.data ?? []), [eq.data]);
   const list = useMemo(() => filterExams(eq.data ?? [], f), [eq.data, f]);
   const filtered = Object.values(f).some(Boolean);
   const put = (p: Partial<ExamListFilter>) => setF((x) => ({ ...x, ...p }));
   return (
     <div className="tc-page ex-page">
-      <PageHead title="Đề kiểm tra" sub="Ma trận đề theo 3 mức (TT27), ra đề A/B từ ngân hàng câu hỏi, làm bài trực tuyến hoặc in giấy."
-        actions={<Btn kind="primary" icon="plus" onClick={() => nav('/de-kiem-tra/ma-tran/moi')}>Ma trận mới</Btn>} />
+      <PageHead title="Đề kiểm tra" sub="Ra đề theo ma trận, từ tệp có sẵn hoặc tự chọn câu. Học sinh làm trên máy hoặc in giấy." />
       <ExamTabs />
+      <nav className="ex-ways" aria-label="Cách ra đề">
+        <button type="button" className="ex-way" onClick={() => nav('/de-kiem-tra/tu-tep')} data-testid="way-file"><Icon name="upload" size={22} /><b>Tạo đề từ tệp</b><span>Có sẵn đề Word, PDF hoặc ảnh</span></button>
+        <button type="button" className="ex-way" onClick={() => nav('/de-kiem-tra/ra-de?tuDo=1')} data-testid="way-free"><Icon name="plus" size={22} /><b>Tạo đề không cần ma trận</b><span>Tự chọn câu trong ngân hàng</span></button>
+        <button type="button" className="ex-way" onClick={() => nav('/de-kiem-tra/ma-tran/moi')} data-testid="way-matrix"><Icon name="map" size={22} /><b>Ma trận mới</b><span>Máy chọn câu theo ma trận</span></button>
+      </nav>
       <section className="tc-card">
-        <div className="tc-card__head"><h2 className="ex-h2">Ma trận đề</h2></div>
+        <div className="tc-card__head"><h2 className="ex-h2">Ma trận đề</h2><Btn size="sm" icon="upload" onClick={() => setUpload(true)} data-testid="home-mt-upload">Tải lên ma trận, bản đặc tả</Btn></div>
         {mq.isLoading ? <Loading /> : mq.error ? <ErrorNote error={mq.error} onRetry={() => void mq.refetch()} /> : !mq.data?.length ? (
-          <Empty icon="map" title="Chưa có ma trận">Tạo ma trận: chọn mạch kiến thức, số câu mỗi mức và điểm.</Empty>
+          <Empty icon="map" title="Chưa có ma trận">Tải lên ma trận hoặc bản đặc tả có sẵn, hoặc bấm “Ma trận mới” để tự lập.</Empty>
         ) : (
           <div className="ex-cards">
             {byFocus(mq.data, focus, (m) => m.grade).map((m) => {
@@ -97,7 +104,7 @@ export default function ExamHome({ user }: { user: Profile }) {
           </div>
         ) : null}
         <NoticeBar notice={notice} onNotice={setNotice} />
-        {eq.isLoading ? <Loading /> : eq.error ? <ErrorNote error={eq.error} /> : !eq.data?.length ? <Empty title="Chưa có đề nào">Bấm “Ra đề” ở một ma trận.</Empty> : !list.length ? <Empty title="Không có đề khớp bộ lọc"><Btn size="sm" onClick={() => setF({})}>Bỏ lọc</Btn></Empty> : (
+        {eq.isLoading ? <Loading /> : eq.error ? <ErrorNote error={eq.error} /> : !eq.data?.length ? <Empty title="Chưa có đề nào">Chọn một cách ra đề ở đầu trang.</Empty> : !list.length ? <Empty title="Không có đề khớp bộ lọc"><Btn size="sm" onClick={() => setF({})}>Bỏ lọc</Btn></Empty> : (
           <div className="tc-tablewrap">
             <table className="tc-table">
               <thead><tr><th>Đề</th><th>Lớp</th><th>Thời gian mở</th><th>Trạng thái</th><th /></tr></thead>
@@ -121,6 +128,7 @@ export default function ExamHome({ user }: { user: Profile }) {
           </div>
         )}
       </section>
+      {upload ? <MatrixUploadDialog subject="toan" grade={focus} onClose={() => setUpload(false)} onUse={(m) => nav('/de-kiem-tra/ma-tran/moi', { state: { maTran: m } })} /> : null}
       {dup ? <DuplicateDialog exam={dup} classes={classes.data ?? []} onClose={() => setDup(null)} onDone={(m) => { setDup(null); setMsg(m); }} /> : null}
     </div>
   );

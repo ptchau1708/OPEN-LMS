@@ -41,10 +41,12 @@ const Rubrics = lazy(() => import('./pages/assess/Rubrics'));
 const Tt27 = lazy(() => import('./pages/assess/Tt27'));
 const BehaviorPage = lazy(() => import('./pages/assess/Behavior'));
 const ClassGardenTeacher = lazy(() => import('./pages/rewards/ClassGarden'));
+const BongHoa = lazy(() => import('./pages/rewards/BongHoa'));
 const Attendance = lazy(() => import('./pages/assess/Attendance'));
 const ExamHome = lazy(() => import('./pages/exam/ExamHome'));
 const MatrixEditor = lazy(() => import('./pages/exam/MatrixEditor'));
 const ExamBuilder = lazy(() => import('./pages/exam/ExamBuilder'));
+const ExamFromFile = lazy(() => import('./pages/exam/ExamFromFile'));
 const ExamPrint = lazy(() => import('./pages/exam/ExamPrint'));
 const ExamResults = lazy(() => import('./pages/exam/ExamResults'));
 const OnThiHome = lazy(() => import('./pages/onthi/OnThiHome'));
@@ -146,9 +148,11 @@ export function App() {
         <Route path="tt27" element={<Suspense fallback={<Loading />}><Tt27 user={user} /></Suspense>} />
         <Route path="thi-dua" element={<Suspense fallback={<Loading />}><BehaviorPage user={user} /></Suspense>} />
         <Route path="vuon-lop" element={<Suspense fallback={<Loading />}><ClassGardenTeacher user={user} /></Suspense>} />
+        <Route path="bong-hoa" element={<Suspense fallback={<Loading />}><BongHoa user={user} /></Suspense>} />
         <Route path="diem-danh" element={<Suspense fallback={<Loading />}><Attendance user={user} /></Suspense>} />
         <Route path="de-kiem-tra" element={<Suspense fallback={<Loading />}><ExamHome user={user} /></Suspense>} />
         <Route path="de-kiem-tra/ma-tran/:id" element={<Suspense fallback={<Loading />}><MatrixEditor /></Suspense>} />
+        <Route path="de-kiem-tra/tu-tep" element={<Suspense fallback={<Loading />}><ExamFromFile user={user} /></Suspense>} />
         <Route path="de-kiem-tra/ra-de" element={<Suspense fallback={<Loading />}><ExamBuilder user={user} /></Suspense>} />
         <Route path="de-kiem-tra/:examId/sua" element={<Suspense fallback={<Loading />}><ExamBuilder user={user} /></Suspense>} />
         <Route path="de-kiem-tra/:examId/in" element={<Suspense fallback={<Loading />}><ExamPrint /></Suspense>} />

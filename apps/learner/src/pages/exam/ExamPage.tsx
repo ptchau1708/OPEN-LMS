@@ -13,6 +13,7 @@ import { PassageBar, PassageSheet, PassageView, ReadingGate, useReadingLayout } 
 import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { MissingWork, useGoneCheck } from '../../components/Gone';
 import { errText, resolveSettings, useMe } from '../../lib/util';
 import { useAutoSubmit } from '../../lib/autoSubmit';
 import { GuardNote } from '../../components/guard/GuardNote';
@@ -56,6 +57,7 @@ export default function ExamPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useExamService();
+  const isGone = useGoneCheck(examId);
   const sessionId = useMemo(() => examSessionId(examId, me.id), [examId, me.id]);
   const [phase, setPhase] = useState<Phase>('loading');
   const [err, setErr] = useState('');
@@ -184,8 +186,9 @@ export default function ExamPage() {
       setSaveState('saved');
     } catch {
       setSaveState('offline');
+      if (await isGone()) setPhase('error');
     }
-  }, [s, svc, resp, flags, eText, eFiles]);
+  }, [s, svc, resp, flags, eText, eFiles, isGone]);
   const flushRef = useRef(flush);
   flushRef.current = flush;
   useEffect(() => {
@@ -253,6 +256,7 @@ export default function ExamPage() {
       sfx.correct();
       return true;
     } catch (e) {
+      if (await isGone()) { setPhase('error'); return false; }
       setNudge(errText(e, 'Chưa nộp được bài. Em bấm Nộp bài lần nữa nhé.'));
       return false;
     } finally {
@@ -323,7 +327,7 @@ export default function ExamPage() {
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading' || (phase === 'taking' && ids.length > 0 && psq.isPending)) return <LoadingScreen label="Đang mở bài kiểm tra" />;
-  if (phase === 'error') return <ErrorState message={err} />;
+  if (phase === 'error') return <MissingWork id={examId} message={err}>{/Không tìm thấy/.test(err) ? undefined : <ErrorState title="Chưa vào làm bài được" message={err} />}</MissingWork>;
 
   if (phase === 'intro' && intro) {
     return (

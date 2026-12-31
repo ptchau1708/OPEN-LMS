@@ -30,6 +30,8 @@ export * from './readingMode';
 export * from './access';
 export * from './bank';
 export * from './guard';
+export * from './flowers';
+export * from './gone';
 
 /** Tạo id ngắn, đủ duy nhất cho client (demo). */
 export function uid(prefix = ''): string {

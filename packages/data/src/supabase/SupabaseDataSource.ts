@@ -858,13 +858,13 @@ export class SupabaseDataSource implements DataSource {
     if (context.lessonId && UNGRADED_TYPE_LIST.includes(item.type)) {
       void import('../lessonWorks').then((m) => m.saveLessonWork(sb as never, { userId, lessonId: context.lessonId!, assignmentId: context.assignmentId, item, response })).catch(() => undefined);
     }
-    // Hợp đồng grade nhận context { lessonId, assignmentId, liveSessionId, slideIndex }; gửi thêm slideId, source (server bỏ qua nếu không dùng).
+    // Hợp đồng grade nhận context { lessonId, assignmentId, liveSessionId, slideIndex }; gửi thêm slideId, source, origin (mục tự luyện, SQL 62).
     const { data, error } = await sb.functions.invoke('grade', {
       body: {
         itemId: item.id,
         response,
         attempt: input.attempt,
-        context: { lessonId: context.lessonId, assignmentId: context.assignmentId, slideId: context.slideId, source: context.source },
+        context: { lessonId: context.lessonId, assignmentId: context.assignmentId, slideId: context.slideId, source: context.source, ...(context.origin ? { origin: context.origin } : {}) },
         // Hàng đợi offline: khóa chống trùng + thời điểm trả lời thật (server kiểm tra ≤ 14 ngày).
         ...(input.clientEventId ? { clientEventId: input.clientEventId } : {}),
         ...(input.answeredAt ? { answeredAt: input.answeredAt } : {}),

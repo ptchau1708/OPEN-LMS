@@ -60,6 +60,10 @@ async function invokeError(error: unknown): Promise<GTasksError> {
     if (v && typeof v === 'object') body = v as { error?: unknown; code?: unknown };
   } catch { /* không phải JSON */ }
   const status = typeof ctx?.status === 'number' ? ctx.status : 0;
+  // CSDL chưa cấp quyền cho hàm (SQL 38 thiếu dòng grant, SQL 61 thêm vào).
+  if (typeof body?.error === 'string' && /^permission denied for/i.test(body.error)) {
+    return new GTasksError('Máy chủ chưa mở quyền cho Google Tasks. Nhờ quản trị trường chạy tệp SQL 61 trên Supabase.', 'need_sql', status);
+  }
   const msg = typeof body?.error === 'string' && VI.test(body.error) ? body.error : 'Chưa lấy được việc từ Google Tasks. Thử lại sau ít phút.';
   const code = typeof body?.code === 'string' ? body.code : status === 404 ? 'not_deployed' : 'error';
   return new GTasksError(msg, code, status);

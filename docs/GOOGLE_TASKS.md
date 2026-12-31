@@ -1,4 +1,4 @@
-# Google Tasks trên Tổng quan giáo viên (SQL 38)
+# Google Tasks trên Tổng quan giáo viên (SQL 38, 61)
 
 Việc GV ghi trên điện thoại (Google Tasks, Gmail “Thêm vào Việc cần làm”, Lịch Google) hiện ở **Tổng quan** của app giáo
 viên. **Chỉ đọc** (`tasks.readonly`). GV chỉ kết nối được bằng **đúng email Google** bắt buộc.
@@ -36,13 +36,16 @@ Khi email bắt buộc đổi:
 - Quản trị đổi qua `google_email_set`: kết nối bằng tài khoản khác bị xoá ngay.
 - Trường hợp khác: `status` / `list` của hàm tự xoá kết nối không còn khớp.
 
-## Dữ liệu (SQL 38 — `20261221000001_v2_google_tasks.sql`)
+## Dữ liệu (SQL 38 — `20261221000001_v2_google_tasks.sql`, SQL 61 — `20270108000001_v2_google_tasks_quyen.sql`)
 | Bảng / hàm | Ghi chú |
 |---|---|
 | `v2.google_emails(user_id, email, set_by, set_at)` | RLS bật, **không policy**: app đọc qua RPC |
 | `v2.google_task_links(user_id, google_email, refresh_token, scope, connected_at, last_sync_at, last_error)` | RLS bật, **không policy**, `revoke all` với anon/authenticated: chỉ service role (Edge Function) |
 | `v2.google_email_list()` | Quản trị: email đăng kí, email đăng nhập, trạng thái kết nối của GV/quản trị |
 | `v2.google_email_set(p_user, p_email)` | Quản trị: đăng kí / đổi / xoá (`''`). Chỉ cho GV/quản trị; kiểm dạng email |
+
+**SQL 61** cấp quyền cho service role: chỉ đọc `google_emails`; đọc, ghi, xoá `google_task_links`. Thiếu SQL 61 thì hàm bị CSDL từ chối
+(`permission denied for table google_emails`, HTTP 403) ngay ở `status`, và thẻ báo cần chạy SQL 61.
 
 Refresh token được mã hoá trước khi lưu (`gtasks/seal.ts`):
 - Định dạng `v1.<iv>.<bản mã>`, AES-GCM.
@@ -92,7 +95,9 @@ Triển khai hàm: `npx supabase@latest functions deploy google-tasks --project-
   - bản demo: chọn nhầm email, quản trị đổi email.
 - `supabase/tests/database/google_tasks.test.sql`:
   - GV / HS không đọc được token, không tự đăng kí email;
-  - quản trị đăng kí / đổi / xoá; đổi email thì gỡ kết nối cũ.
+  - quản trị đăng kí / đổi / xoá; đổi email thì gỡ kết nối cũ;
+  - service role đọc email, ghi và xoá được kết nối (SQL 61).
+- `supabase/tests/database/quyen_ham.test.sql`: mọi bảng Edge Function đọc thẳng đều đã cấp quyền cho service role.
 - `e2e/google-tasks.spec.ts`:
   - GV chọn nhầm rồi chọn đúng tài khoản, việc hiện theo hạn, thêm việc rồi Làm mới, ngắt kết nối;
   - quản trị đăng kí email.

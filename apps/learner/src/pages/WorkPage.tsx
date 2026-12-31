@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MascotId, SubmissionDetail, WorkTask } from '@openedu/contracts';
-import { compressWorkImage, fmtScore, isLegacyTaskId, LEGACY_LABEL, usePassport, useRemediationSets, useMyAccess, useRequestAiGrade, useStudentProfile, useSubmission, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
+import { useQueryClient } from '@tanstack/react-query';
+import { compressWorkImage, fmtScore, isLegacyTaskId, LEGACY_LABEL, qk, usePassport, useRemediationSets, useMyAccess, useRequestAiGrade, useStudentProfile, useSubmission, useSubmissions, useSubmitWork, useWorkTask } from '@openedu/data';
 import { Button, Confetti, Icon, Mascot, MascotBubble, SpeakButton, StarShape, sfx, useDictation, usePrefersReducedMotion } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../components/Common';
+import { MissingWork, useGoneCheck } from '../components/Gone';
 import { LevelSticker } from '../components/WorkCards';
 import { remPath } from '../lib/remediation';
 import { useUi } from '../lib/store';
@@ -25,7 +27,7 @@ export default function WorkPage() {
   if (taskQ.isPending || subsQ.isPending) return <LoadingScreen label="Đang mở bài" mascot={mascot} />;
   if (taskQ.isError || subsQ.isError) return <ErrorState message="Chưa mở được bài viết này." onRetry={() => { void taskQ.refetch(); void subsQ.refetch(); }} mascot={mascot} />;
   const task = taskQ.data;
-  if (!task) return <ErrorState title="Không tìm thấy bài" message="Bài viết này không còn nữa. Em về trang Hôm nay nhé." mascot={mascot} />;
+  if (!task) return <MissingWork id={taskId} />;
   const latest = subsQ.data?.[0];
   const state = workState(latest);
 
@@ -63,6 +65,8 @@ function SubmitForm({ task, redo, mascot, tw, onSent }: { task: WorkTask; redo?:
   const me = useMe();
   const toast = useUi((s) => s.toast);
   const key = draftKey(me.id, task.id);
+  const qc = useQueryClient();
+  const isGone = useGoneCheck(task.id, true);
   const both = task.allowPhoto && task.allowText;
   const [mode, setMode] = useState<'photo' | 'text' | null>(both ? (safeGet(key) ? 'text' : null) : task.allowPhoto ? 'photo' : 'text');
   const [pages, setPages] = useState<Page[]>([]);
@@ -123,7 +127,7 @@ function SubmitForm({ task, redo, mascot, tw, onSent }: { task: WorkTask; redo?:
       { taskId: task.id, studentId: me.id, submittedBy: 'student', ...(mode === 'text' ? { text: text.trim() } : { images: pages.map((p) => p.url) }) },
       {
         onSuccess: (d) => { clearDraft(key); sfx.fanfare(); grade.mutate(d.id, { onError: () => { /* GV sẽ chấm tay */ } }); onSent(); },
-        onError: (x) => { setErr(errText(x, 'Chưa nộp được bài. Em kiểm tra mạng rồi bấm Nộp bài lần nữa nhé!')); sfx.tryAgain(); },
+        onError: (x) => { setErr(errText(x, 'Chưa nộp được bài. Em kiểm tra mạng rồi bấm Nộp bài lần nữa nhé!')); sfx.tryAgain(); void isGone().then((g) => { if (g) qc.setQueryData(qk.workTask(task.id), null); }); },
       },
     );
   };

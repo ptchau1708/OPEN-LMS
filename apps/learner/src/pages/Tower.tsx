@@ -64,7 +64,7 @@ function TowerGame({ pool, companion, bigText }: { pool: Item[]; companion: Masc
 
   const check = () => {
     if (!item || !ready || submit.isPending || result) return;
-    submit.mutate({ userId: me.id, item, response: value as AnyResponse, context: { source: 'arena' }, attempt: 1 }, {
+    submit.mutate({ userId: me.id, item, response: value as AnyResponse, context: { source: 'arena', origin: 'leo-thap' }, attempt: 1 }, {
       onSuccess: (res) => {
         setResult({ r: res.result, stars: res.starsAwarded });
         if (res.award?.newlyUnlocked.length) queueUnlocks(res.award.newlyUnlocked);

@@ -59,6 +59,21 @@ describe('text helpers', () => {
     expect(parseNumberCandidates('abc')).toEqual([]);
     expect(parseNumberCandidates('−3')).toEqual([-3]);
   });
+  it('toán: nhiều cách gõ cùng một nội dung', () => {
+    const same: [string, string][] = [
+      ['13 / 100', '13/100'], ['13⁄100', '13/100'], ['5  6 / 1000', '5 6/1000'], ['1½', '1 1/2'], ['½', '1/2'],
+      ['20 m2', '20 m²'], ['20m^2', '20 m²'], ['20 M²', '20 m2'], ['7.04 m', '7,04 m'], ['7,04m', '7,04 m'], ['1.200 m', '1200 m'], ['1 200 m', '1200m'],
+      ['3 x 4', '3 × 4'], ['3*4', '3 × 4'], ['12 ÷ 3', '12 : 3'], ['12:3', '12 : 3'], ['5 - 2 = 3', '5 – 2 = 3'], ['5 400 000 đồng', '5400000 đồng'], ['3/4 giờ.', '3/4 giờ'],
+    ];
+    for (const [g, a] of same) { expect([g, answersMatch(g, [a])]).toEqual([g, true]); expect([a, answersMatch(a, [g])]).toEqual([a, true]); }
+  });
+  it('toán: khác nội dung thì vẫn sai', () => {
+    const diff: [string, string][] = [
+      ['2/4', '1/2'], ['56/1000', '5 6/1000'], ['5 6', '56'], ['34', '3 4'], ['20 m', '20 m²'], ['20 cm²', '20 m²'], ['7,4 m', '7,04 m'], ['3 x 4', '12'], ['3 + 4', '3 × 4'], ['100/13', '13/100'], ['1,200', '1200'], ['13', '13/100'],
+    ];
+    for (const [g, a] of diff) expect([g, a, answersMatch(g, [a])]).toEqual([g, a, false]);
+    expect(answersMatch('hai mươi', ['hai mươi lăm'])).toBe(false);
+  });
   it('ignores trailing punctuation, rejects empty', () => {
     expect(answersMatch('con mèo.', ['con mèo'])).toBe(true);
     expect(answersMatch('', ['x'])).toBe(false);

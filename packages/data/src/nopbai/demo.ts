@@ -3,6 +3,7 @@ import {
   dropBoxProblem, teachesClass,
   type ClassInfo, type DataSource, type DriveInfo, type DropBox, type DropBoxInput, type DropFile, type DropFind, type DropItem, type DropJob, type DropList, type DropSource, type MyDrops, type Profile,
 } from '@openedu/contracts';
+import { noteGone } from '../gone/demo';
 import { demoNotify } from '../notify/demo';
 import { tellDrop } from '../notify/tell';
 import { DEMO_CLASSES, DEMO_GUARDIANS, DEMO_USERS } from '../seed/users';
@@ -129,7 +130,8 @@ export class DemoDropSource implements DropSource {
     if (problem) throw new Error(problem);
     const tags = i.tags.map((t) => t.trim()).filter((t, n, all) => t && all.findIndex((x) => bare(x) === bare(t)) === n);
     if (i.id) {
-      const { s, box, cls, now, save } = await this.needBox(i.id);
+      const { s, box, cls, now, storage, save } = await this.needBox(i.id);
+      if (i.archived !== box.archived) noteGone(storage, this.gone(s, box, now), i.archived ? 'rut' : null, new Date(now));
       Object.assign(box, { title: i.title.trim(), note: i.note, subject: i.subject, tags, kinds: i.kinds, maxFiles: i.maxFiles, resend: i.resend, archived: i.archived });
       if (i.archived) { this.shut(s, box.id, now); demoNotify.forget('boxId', box.id); }
       save();
@@ -141,6 +143,13 @@ export class DemoDropSource implements DropSource {
     s.boxes.push(b);
     save();
     return this.view(s, b, cls);
+  }
+  /** Hộp giao cho ai: mọi em từng có tên trong một đợt. Hộp chưa mở đợt nào: chưa em nào thấy. Hộp đã đóng: không báo ở Hôm nay. */
+  private gone(s: Store, b: SBox, now: number) {
+    const rounds = s.rounds.filter((r) => r.boxId === b.id);
+    const all = rounds.some((r) => !r.studentIds.length);
+    const live = rounds.some((r) => !r.closesAt || Date.parse(r.closesAt) > now);
+    return { kind: 'drop' as const, id: b.id, targets: [{ classId: b.classId, studentIds: all ? [] : [...new Set(rounds.flatMap((r) => r.studentIds))] }], was: b.archived, seen: rounds.length > 0, quiet: !live };
   }
   private shut(s: Store, boxId: string, now: number) {
     s.rounds = s.rounds.filter((r) => r.boxId !== boxId || Date.parse(r.opensAt) <= now);
@@ -173,7 +182,8 @@ export class DemoDropSource implements DropSource {
     return out.length;
   }
   async remove(id: string): Promise<number> {
-    const { s, storage, save } = await this.needBox(id);
+    const { s, box, storage, now, save } = await this.needBox(id);
+    noteGone(storage, this.gone(s, box, now), 'xoa', new Date(now));
     const n = this.drop(s, storage, (i) => i.boxId === id);
     s.boxes = s.boxes.filter((b) => b.id !== id);
     s.rounds = s.rounds.filter((r) => r.boxId !== id);

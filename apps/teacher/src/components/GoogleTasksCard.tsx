@@ -2,6 +2,7 @@
  * Thẻ "Việc trên Google Tasks" ở Tổng quan (docs/GOOGLE_TASKS.md, docs/huong-dan/google-tasks.md).
  * Việc GV ghi trên điện thoại (Google Tasks, Gmail, Lịch Google) hiện ở đây; tự lấy lại mỗi 2 phút và khi quay lại tab.
  * Chỉ kết nối được bằng đúng email Google bắt buộc. Trường chưa cài Google → thẻ ẩn (quản trị thấy một dòng nhắc).
+ * Đã cài mà máy chủ báo lỗi → thẻ nói rõ lỗi, không ẩn (mất mạng thì thôi: trang đã có lời báo mất mạng riêng).
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { Profile } from '@openedu/contracts';
@@ -22,7 +23,16 @@ const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('vi-VN', 
 export function GoogleTasksCard({ user }: { user: Profile }) {
   const status = useGTasksStatus();
   const s = status.data;
-  if (!s) return null;
+  if (!s) {
+    const e = status.error;
+    if (!e || (e instanceof GTasksError && e.code === 'network')) return null;
+    return (
+      <section className="gt-card" aria-labelledby="gt-h" data-testid="gtasks-error">
+        <header className="gt-head"><h2 id="gt-h">Việc của tôi trên Google Tasks</h2></header>
+        <ErrorNote error={e} onRetry={() => void status.refetch()} />
+      </section>
+    );
+  }
   if (!s.configured) {
     return user.role === 'admin' ? (
       <p className="gt-off tc-muted tc-small" data-testid="gtasks-off">

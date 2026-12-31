@@ -8,6 +8,7 @@ import { useGiao } from '../lib/giao';
 import { useMe } from '../lib/util';
 import { WorkGuard, type WorkGuardHandle } from '../components/guard/WorkGuard';
 import { ErrorState, LoadingScreen, TopBack } from '../components/Common';
+import { GoneState, MissingWork } from '../components/Gone';
 
 /** Gói HTML5 được giao riêng (không nằm trong bài giảng). Chơi xong: ghi kết quả theo lần giao để thầy/cô xem trong Giao bài & kết quả. */
 export default function PackagePage() {
@@ -33,9 +34,10 @@ export default function PackagePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ ghi một lần khi mở
   }, [gate, q.data]);
 
+  if (typeof gate === 'object' && 'gone' in gate) return <GoneState how={gate.gone} />;
   if (typeof gate === 'object') return <ErrorState title="Bài đã hết hạn nộp" message={gate.error} extra={<Button size="lg" variant="secondary" onClick={() => nav('/')}>Về trang Hôm nay</Button>} />;
   if (q.isPending || gate === 'wait' || guardQ.pending) return <LoadingScreen label="Đang mở bài chơi" />;
-  if (q.isError || !q.data) return <ErrorState title="Chưa mở được bài chơi" onRetry={() => void q.refetch()} />;
+  if (q.isError || !q.data) return <MissingWork id={assignmentId} target={packageId}><ErrorState title="Chưa mở được bài chơi" onRetry={() => void q.refetch()} /></MissingWork>;
 
   const finish = (score?: number) => {
     // Gói báo nhiều lần: chỉ ghi lần đầu và khi điểm cao hơn.

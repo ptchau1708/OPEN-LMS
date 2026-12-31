@@ -85,6 +85,7 @@ Gói câu hỏi, bài đọc, bài ôn thi của mình cũng có nút **Tải v�
 
 ### Edge Function `ai-gateway`
 
+- Task `read_text` (chép chữ trong ảnh đề, ma trận): `docs/DE_TU_TEP.md` §6.
 - **Mới, task `extract_items`** (`supabase/functions/ai-gateway/extract.ts`). Chỉ GV/admin, hạn mức nhóm `generate`. Vào `{ fileBase64, mimeType, grade?, subject? }`. Server kiểm tra mimeType, chữ kí đầu tệp và kích thước ≤ 4 MB. Gửi tệp cho mô hình như `ai-grade`: OpenRouter dùng `image_url` (data URL) với ảnh và `file` với PDF; Gemini dùng `inline_data`. Thời gian chờ 60 giây. Kết quả đi qua **cùng `normalizeItem`** với `generate_items`. Câu MCQ / SHORT_ANSWER không có đáp án vẫn được giữ, với đáp án rỗng (để màn hình soát báo "Thiếu đáp án"). Đáp án do AI tự giải được gắn thẻ `dap-an-ai`; màn hình soát nhắc GV kiểm tra, rồi bỏ thẻ này khi lưu.
 - Thân yêu cầu giờ đọc tối đa ~6 MB. Các task khác vẫn bị chặn ở 100 KB (kiểm tra sau khi đọc).
 - **Mở rộng `generate_items`**: ngoài `text` còn nhận `topic`, `skillCodes` + `skillTexts` (yêu cầu cần đạt), `difficultyMix`. Phải có `text` ≥ 20 kí tự **hoặc** `topic` / `skillTexts`. Có `skillCodes` thì gắn `skills` vào item trả về.

@@ -63,6 +63,15 @@
 
 <br clear="right">
 
+### Thấy “Giáo viên đã thu hồi đề”
+<img src="img/hs-15-thu-hoi-de.png" alt="Dòng báo giáo viên đã thu hồi đề, đã xóa đề" width="240" align="right">
+
+- **Giáo viên đã thu hồi đề**, **Giáo viên đã xóa đề**: thầy/cô không giao bài đó nữa. Em **không cần làm**, máy của em không bị hỏng.
+- Đọc xong bấm **Đã hiểu** để ẩn dòng báo.
+- Em đang làm dở bài kiểm tra, gói câu hỏi, bài ôn thi mà thầy/cô thu hồi thì cứ làm tiếp rồi nộp. Chưa rõ thì em hỏi thầy/cô.
+
+<br clear="right">
+
 ## 4. Bài đọc hiểu
 1. Gặp bài đọc, em **đọc hết bài trước**. Kéo xuống cuối, bấm **Em đọc xong — làm câu hỏi**.
 2. Trong lúc làm câu hỏi, bấm **📖 Xem lại bài đọc** để đọc lại (trên máy tính, bài đọc nằm luôn bên trái).

@@ -8,7 +8,15 @@ import { xmlEscape } from './xlsx';
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-export type DocxPara = { text: string; kind?: 'title' | 'h' | 'q' | 'note' | 'body' };
+export interface DocxTable {
+  rows: string[][];
+  /** Ô gộp (chỉ số từ 0, tính cả ô cuối). */
+  merges?: { r1: number; c1: number; r2: number; c2: number }[];
+  headerRows?: number;
+  /** Tỉ lệ độ rộng các cột. */
+  widths?: number[];
+}
+export type DocxPara = { text: string; kind?: 'title' | 'h' | 'q' | 'note' | 'body'; /** Bảng thay cho đoạn chữ. */ table?: DocxTable };
 type Para = DocxPara;
 
 /** Ví dụ mỗi dạng một câu (đề tiểu học, CT GDPT 2018). Dùng cả cho kiểm thử: đọc lại phải ra đúng dạng. */
@@ -106,7 +114,31 @@ function headLines(style: 'tn' | 'vio'): Para[] {
   return ONTHI_HEAD[style].map((text) => ({ kind: 'body' as const, text }));
 }
 
-function pXml(p: Para): string {
+function tableXml(t: DocxTable, total: number): string {
+  const cols = Math.max(...t.rows.map((r) => r.length));
+  const w = Array.from({ length: cols }, (_x, c) => t.widths?.[c] ?? 1);
+  const sum = w.reduce((a, b) => a + b, 0);
+  const px = w.map((v) => Math.round((v / sum) * total));
+  const inMerge = (r: number, c: number) => t.merges?.find((m) => r >= m.r1 && r <= m.r2 && c >= m.c1 && c <= m.c2);
+  const side = (n: string) => `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="8A93A3"/>`;
+  const rows = t.rows.map((r, ri) => {
+    let out = '';
+    for (let c = 0; c < cols; c++) {
+      const m = inMerge(ri, c);
+      if (m && c > m.c1) continue;
+      const span = m ? m.c2 - m.c1 + 1 : 1;
+      const head = ri < (t.headerRows ?? 1);
+      const pr = `<w:tcPr><w:tcW w:w="${px.slice(c, c + span).reduce((a, b) => a + b, 0)}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${m && m.r2 > m.r1 ? (ri === m.r1 ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>') : ''}${head ? '<w:shd w:val="clear" w:color="auto" w:fill="E8EEF7"/><w:vAlign w:val="center"/>' : ''}</w:tcPr>`;
+      const lines = m && ri > m.r1 ? [''] : (r[c] ?? '').split('\n');
+      out += `<w:tc>${pr}${lines.map((l) => `<w:p><w:pPr>${head || l.length < 12 ? '<w:jc w:val="center"/>' : ''}</w:pPr>${l ? `<w:r><w:rPr>${head ? '<w:b/>' : ''}<w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${xmlEscape(l)}</w:t></w:r>` : ''}</w:p>`).join('')}</w:tc>`;
+    }
+    return `<w:tr>${ri < (t.headerRows ?? 1) ? '<w:trPr><w:tblHeader/></w:trPr>' : ''}${out}</w:tr>`;
+  }).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(side).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${px.map((v) => `<w:gridCol w:w="${v}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
+}
+
+function pXml(p: Para, landscape = false): string {
+  if (p.table) return tableXml(p.table, landscape ? 14286 : 9354);
   const t = xmlEscape(p.text);
   const rPr =
     p.kind === 'title' ? '<w:rPr><w:b/><w:sz w:val="32"/><w:color w:val="1F2A44"/></w:rPr>'
@@ -364,19 +396,20 @@ export function buildDocHieuTemplateDocx(): Uint8Array {
 }
 
 /** Tệp .docx đơn giản (mỗi phần tử một đoạn; tiêu đề / mục / dòng đậm / ghi chú nghiêng). */
-export function buildSimpleDocx(paras: DocxPara[]): Uint8Array {
-  return docxOf(paras);
+export function buildSimpleDocx(paras: DocxPara[], opts: { landscape?: boolean } = {}): Uint8Array {
+  return docxOf(paras, opts.landscape);
 }
 
-function docxOf(paras: Para[]): Uint8Array {
+function docxOf(paras: Para[], landscape = false): Uint8Array {
   const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const body = paras.map(pXml).join('');
+  const body = paras.map((p) => pXml(p, landscape)).join('');
+  const pgSz = landscape ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>';
   const files: Record<string, Uint8Array> = {
     '[Content_Types].xml': strToU8(`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`),
     '_rels/.rels': strToU8(`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`),
     'word/_rels/document.xml.rels': strToU8(`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
     'word/styles.xml': strToU8(`${H}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/><w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="vi-VN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`),
-    'word/document.xml': strToU8(`${H}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`),
+    'word/document.xml': strToU8(`${H}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr>${pgSz}<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`),
   };
   return zipSync(files, { level: 6 });
 }

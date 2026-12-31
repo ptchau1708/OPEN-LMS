@@ -83,7 +83,7 @@
 |  | Bài viết · Chấm bài | Giao bài viết, AI chấm, duyệt | [18](#18-bài-viết-chấm-bài-bằng-ai-và-duyệt) |
 |  | Hộp nộp bài | HS gửi ảnh, PDF, ghi âm; tệp nằm ở Google Drive | [19](#hộp-nộp-bài) |
 |  | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
-|  | Đề kiểm tra | Ma trận, ra đề, in đề, làm trực tuyến | [17](#17-đề-kiểm-tra) |
+|  | Đề kiểm tra | Ra đề từ tệp, ma trận, ngân hàng; in; làm trực tuyến | [17](#17-đề-kiểm-tra) |
 |  | Tiêu chí chấm | Rubric cho bài viết | [9](#9-tiêu-chí-chấm-rubric) |
 | Lớp và học sinh | Lớp học | Danh sách HS, tổ, mật khẩu HS | [21](#21-lớp-học) |
 |  | Hồ sơ học sinh | Mỗi em nắm được gì, cần gì | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
@@ -94,6 +94,7 @@
 |  | Nhận xét TT27 | Nhận xét định kì, chốt, in | [20](#20-nhận-xét-tt27) |
 | Thi đua, đấu trường | Thi đua | Khen, nhắc nhở, vinh danh | [24](#24-thi-đua) |
 |  | Vườn lớp & huy hiệu | Cây lớp, huy hiệu tặng riêng | [25](#25-vườn-lớp--huy-hiệu) |
+|  | Thống kê bông hoa | Em nào có bao nhiêu hoa, từ việc nào | [25](#thống-kê-bông-hoa) |
 |  | Đấu trường | Giải đấu, bảng xếp hạng | [13](#13-đấu-trường) |
 | Báo cáo, dữ liệu | Báo cáo · Xuất / nhập dữ liệu | Báo cáo lớp, VnEdu, Classroom | [28](#28-báo-cáo-lớp), [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom) |
 | Quản trị | (chỉ tài khoản quản trị) | Duyệt tài khoản, lớp, tài khoản, lưu trữ, năm học | [quan-tri.md](quan-tri.md) |
@@ -395,7 +396,9 @@ Gắn xong thì tính cho các lần làm sau đó.
 **Rút lại bài đã giao**
 - Bấm **Rút lại**: học sinh, phụ huynh thôi thấy bài, app thôi nhắc hạn. Bài làm, điểm và báo cáo vẫn giữ. Bấm nhầm thì bấm **Hiện lại** ngay trên dòng báo.
 - Bài đã rút nằm ở mục **Đã rút** của danh sách. Ở đó thầy/cô vẫn **Xem kết quả**, **Sửa** hạn nộp, rồi bấm **Hiện lại cho HS**.
-- Em đang làm dở gói câu hỏi lúc thầy/cô rút vẫn nộp được nếu chưa rời trang. Em mở link cũ thì thấy *Thầy/cô đã rút bài này lại*.
+- Em đang làm dở gói câu hỏi lúc thầy/cô rút vẫn nộp được nếu chưa rời trang.
+- **Học sinh thấy gì?** Tên bài biến mất. Trang Hôm nay có dòng **Giáo viên đã thu hồi đề** (xoá thì **Giáo viên đã xóa đề**), kèm loại bài và câu *Em không cần làm nữa*.
+  Em mở link cũ hay bấm thông báo cũ cũng thấy đúng câu đó. Dòng báo ở Hôm nay tự hết sau 7 ngày, hoặc khi em bấm **Đã hiểu**. Cần quản trị chạy SQL 63.
 - Chỉ rút của vài em: **Sửa** → *Chọn từng em* → bỏ em đó ra.
 - Nút **Xoá** là xoá hẳn, không lấy lại được: báo cáo của bài giao mất, **gói câu hỏi thì bài làm và điểm mất theo**.
 - Mọi loại bài đều có hai nút này, ở **Bài đã giao** (*Tuỳ chọn*) và ở trang riêng của loại đó:
@@ -450,6 +453,45 @@ Tuần tính từ thứ Hai; HK I 01/09 → 15/01, HK II 16/01 → 31/08.
 ## 17. Đề kiểm tra
 ![Đề kiểm tra](img/gv-23-de-kiem-tra.png)
 
+Có ba cách ra đề, chọn ngay đầu trang:
+
+| Thầy/cô đang có | Bấm |
+|---|---|
+| Đề soạn sẵn (Word, PDF, ảnh) | **Tạo đề từ tệp** |
+| Muốn tự chọn câu trong ngân hàng | **Tạo đề không cần ma trận** |
+| Ma trận hoặc bản đặc tả | **Ma trận mới**, hoặc **Tải lên ma trận, bản đặc tả** |
+
+### Tạo đề từ tệp
+![Soát đề đọc từ tệp](img/gv-49-de-tu-tep.png)
+
+1. **Chọn tệp** Word, PDF, Excel hoặc ảnh; hay **Chụp ảnh**, kéo thả, dán chữ. Đáp án ở tệp riêng thì chọn cả hai tệp. Đề chụp nhiều trang thì chọn hết các ảnh.
+2. **Soát từng câu**: máy đã điền sẵn câu hỏi, đáp án, điểm. Mỗi câu chọn **Máy chấm** hoặc **Thầy/cô chấm** (tối đa 5 câu thầy/cô chấm).
+   - Câu điền chỗ trống: đáp án nằm trong ngoặc vuông, nhiều cách viết đúng thì cách nhau bằng dấu |, ví dụ `[0,5 | 1/2]`.
+   - Câu có ý a, b, c: **Tách từng ý** để chấm riêng, **Gộp lại** nếu muốn như cũ.
+   - Câu cần hình: **Thêm hình, sửa kĩ**. Máy không tự lấy hình trong tệp.
+3. Bấm **Tạo đề**. Câu máy chấm được lưu vào ngân hàng riêng của thầy/cô, đề mở ra ở dạng nháp để đặt giờ rồi **Giao cho lớp** hoặc in.
+
+Chưa có tệp mẫu thì bấm **Tải đề mẫu (Word)**. Đang soát mà thoát ra, lần sau mở lại vẫn còn.
+
+**Công thức toán**: phân số xếp tầng, hỗn số, `½`, `x` hay `×`, `cm2` hay `cm²` đều đọc được và đưa về một kiểu (`3/4`, `2 1/2`, `cm²`). Riêng công thức **MathType** thì máy
+báo không đọc được: lưu tệp thành PDF rồi tải lên. Khi làm bài, em gõ `13 / 100`, `25cm2`, `7.05` cũng được chấm đúng.
+
+**Ảnh chụp và PDF quét** cần AI (quản trị cài khoá AI); mỗi trang tính một lượt AI trong ngày. Chụp thẳng, đủ sáng, mỗi ảnh một trang. Word, Excel, PDF xuất từ Word không cần AI.
+
+### Tạo đề không cần ma trận
+![Đề tự chọn câu](img/gv-50-de-tu-chon.png)
+
+1. Chọn môn, lớp ở khung bên phải.
+2. **Chọn câu từ ngân hàng** (đánh dấu nhiều câu một lần), hoặc **Máy chọn nhanh**: ghi số câu mỗi mức, máy chọn giúp.
+3. Sửa điểm, mức, thứ tự hoặc bỏ câu ngay trên danh sách. **Chia đủ 10 điểm** để máy chia lại điểm.
+
+### Tải ma trận, bản đặc tả lên
+![Bản đặc tả thành ma trận](img/gv-48-tai-ma-tran.png)
+
+Bấm **Tải lên ma trận, bản đặc tả** (hoặc **Tải lên từ tệp** khi đang soạn ma trận), chọn tệp Word, Excel, PDF hoặc ảnh. **Chỉ có bản đặc tả cũng được**: máy tự lập ma trận từ
+số câu và yêu cầu cần đạt. Xem lại bảng, bấm **Dùng ma trận này**, sửa nếu cần rồi **Lưu**. Trong hộp có sẵn tệp mẫu Excel, Word. Ma trận đang có thì **Tải về Excel** được.
+
+### Ra đề theo ma trận
 1. **Ma trận mới**: hàng = mạch kiến thức, cột = **Mức 1 / 2 / 3**; mỗi ô ghi số câu trắc nghiệm (TN), tự luận (TL), điểm.
    Có sẵn ma trận mẫu Toán 4, Toán 5 để nhân bản.
 2. **Ra đề**: máy chọn câu từ ngân hàng khớp từng ô, tạo **đề A / B**. Thiếu câu thì báo rõ ("Thiếu 2 câu Mức 3 – Phân số");
@@ -674,6 +716,21 @@ hành vi nổi bật), **Lịch sử** (ghi nhầm → *Xóa*, sao được tr�
   sẽ nở hoa → **Lưu mục tiêu**. Đạt mục tiêu, cây vào **Bộ sưu tập**. **Mở trên TV** (ẩn tên, ẩn số sao từng em).
 - HS chỉ thấy cây của mình và tổng lớp — **không có bảng xếp hạng**.
 - **Huy hiệu của thầy/cô**: đặt tên (≤ 40 kí tự), chọn biểu tượng, viết lời khen → tặng một em. Em thấy màn chúc mừng khi mở app.
+
+### Thống kê bông hoa
+**Thi đua, đấu trường** → **Thống kê bông hoa**:
+
+![Thống kê bông hoa của lớp](img/gv-47-bong-hoa.png)
+
+- **Hoa của cả lớp đến từ đâu**: mỗi việc một thanh (Bài giảng, Trực tiếp, Luyện theo dạng, Ôn lại cho chắc, Leo tháp, Đấu trường, Bài viết, Thầy/cô khen), kèm số hoa, tỉ lệ và số em.
+- **Từng em**: nhận bao nhiêu hoa ở mỗi việc, **Đã đổi đồ**, **Đang có**. Ô **Xếp** để đưa em nhận ít hoặc nhận nhiều lên trước.
+- **Bấm tên một em**: từng ngày em nhận hoa từ bài nào, ai khen, đổi món gì. Bấm một thanh để chỉ xem việc đó.
+- Chọn **Tuần, Tháng, Học kì** để xem theo đợt. *Đang có* luôn là số hoa em có lúc này.
+- **Xuất Excel**: ba trang Từng em, Nguồn hoa, Từng việc.
+- Từ **hồ sơ học sinh**, bấm số bông hoa của em cũng mở đúng phần này.
+- Học sinh và phụ huynh không thấy bảng này. Bài kiểm tra, gói câu hỏi, đọc hiểu, bài ôn thi được giao và hộp nộp bài hiện chưa cộng hoa.
+- *Tự luyện (lượt cũ)*: câu em tự luyện từ trước khi app ghi rõ mục.
+- App báo *cần chạy tệp SQL 62* thì nhờ quản trị. Chi tiết: `docs/BONG_HOA.md`.
 
 ## 26. Điểm danh
 **Điểm danh** → ngày hôm nay → mặc định *Có mặt*, bấm vào em để đổi: **Vắng có phép / Vắng không phép / Muộn** →

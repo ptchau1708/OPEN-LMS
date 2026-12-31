@@ -35,6 +35,8 @@ export * from './duel';
 export * from './school';
 export * from './exam';
 export * from './guard';
+export * from './flowers';
+export * from './gone';
 export * from './onthi';
 export * from './qpack';
 export * from './items/xep';

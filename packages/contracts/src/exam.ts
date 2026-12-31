@@ -34,7 +34,11 @@ export interface MatrixCell {
   tl: number;
   /** Điểm mỗi câu (bội của 0,25). */
   points: number;
+  /** Điểm mỗi câu tự luận khi khác câu trắc nghiệm cùng ô; thiếu = như `points`. */
+  pointsTl?: number;
 }
+/** Điểm mỗi câu của một dạng trong ô. */
+export const cellPoints = (c: MatrixCell, qtype: ExamQType): number => Math.max(0, (qtype === 'tl' ? c.pointsTl ?? c.points : c.points) || 0);
 
 /** Khóa ô: `${rowId}:${level}`. */
 export function cellKey(rowId: string, level: ExamLevel): string {
@@ -467,6 +471,8 @@ export interface ExamService {
   generate(matrix: ExamMatrix, opts?: { seed?: number; classId?: string }): Promise<GenerateResult>;
   /** Câu có thể thay vào một ô (cùng hàng, mức, dạng), câu chưa dùng gần đây trước. */
   candidates(matrix: ExamMatrix, slot: ExamSlot, exclude: string[]): Promise<Item[]>;
+  /** itemId → số lần dùng trong các đề 60 ngày qua (để ưu tiên câu lâu chưa dùng). */
+  recentUse(): Promise<Record<string, number>>;
   /* đề */
   listExams(filter?: ExamFilter): Promise<Exam[]>;
   getExam(id: string): Promise<Exam | null>;

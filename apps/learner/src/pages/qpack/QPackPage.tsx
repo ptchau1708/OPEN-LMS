@@ -7,7 +7,8 @@ import { useNavigate, useParams } from 'react-router';
 import { SUBJECTS, type QPackState } from '@openedu/contracts';
 import { fmtScore10, useGuardOf, useQPackState } from '@openedu/data';
 import { Button, Icon, MascotBubble, sfx } from '@openedu/ui';
-import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { MissingWork } from '../../components/Gone';
 import { useMe } from '../../lib/util';
 import { GuardNote } from '../../components/guard/GuardNote';
 import { enterFullscreen } from '../../components/guard/fullscreen';
@@ -35,15 +36,7 @@ export default function QPackPage() {
   if (q.isPending) return <LoadingScreen label="Đang mở bài được giao" />;
   if (q.isError) {
     const msg = (q.error as Error | null)?.message ?? '';
-    if (/Không tìm thấy/.test(msg)) {
-      return (
-        <div className="ln-page ln-ot ln-qp">
-          <TopBack title="Bài được giao" to="/" />
-          <EmptyState title="Không thấy bài này" text="Bài có thể đã bị thầy/cô xoá. Em quay lại trang chính nhé." />
-        </div>
-      );
-    }
-    return <ErrorState message={msg || undefined} onRetry={() => void q.refetch()} />;
+    return <MissingWork id={id} message={msg}>{/Không tìm thấy/.test(msg) ? undefined : <ErrorState message={msg || undefined} onRetry={() => void q.refetch()} />}</MissingWork>;
   }
   return <Body s={q.data} />;
 }

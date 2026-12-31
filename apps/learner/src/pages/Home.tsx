@@ -18,6 +18,8 @@ import { workPath } from '../lib/work';
 /** Phase 6: thẻ bài kiểm tra (tải lười). */
 const ExamCards = lazy(() => import('./exam/ExamCards'));
 const OnThiAssignedCards = lazy(() => import('./onthi/AssignedCards'));
+/** Bài giáo viên đã thu hồi, đã xóa: "Giáo viên đã thu hồi đề", không còn tên bài. */
+const GoneRows = lazy(() => import('../components/Gone'));
 
 const KIND_ICON: Record<Task['kind'], IconName> = { lesson: 'book', practice: 'pencil', arena: 'tower', package: 'puzzle', qpack: 'check' };
 
@@ -134,6 +136,7 @@ export default function Home() {
             <div className="ln-tasks">{tasks.map((t) => isReviewTask(t) ? <ReviewCard key={t.id} t={t} onOpen={() => openTask(t, nav)} /> : <TaskCard key={t.id} t={t} onOpen={() => openTask(t, nav)} />)}</div>
           </>
         )}
+        {hs && <Suspense fallback={null}><GoneRows /></Suspense>}
         <Suspense fallback={null}><ExamCards /></Suspense>
         {me.role === 'student' && <Suspense fallback={null}><OnThiAssignedCards activeOnly /></Suspense>}
         {writing.length > 0 && (

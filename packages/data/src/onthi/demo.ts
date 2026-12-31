@@ -36,12 +36,14 @@ import {
 } from '@openedu/contracts';
 import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
+import { seedOnce } from '../demo/seedOnce';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignProgress, compareOnThi, buildCards, isTargeted, orderSets, rankRows, summarize, validateAssignment, validateSet, type RoundHistory } from './scoring';
 import { demoNotify } from '../notify/demo';
 import { answerAnnotations } from '../mastery/observe';
 import { tellDone } from '../notify/tell';
 import { pulled } from '../withdraw';
+import { noteGone } from '../gone/demo';
 import { practiceKey, practiceLog } from '../practiceLog';
 
 const K = { meta: 'onthi.meta', sets: 'onthi.sets', attempts: 'onthi.attempts', asg: 'onthi.assignments', remind: 'onthi.remind' } as const;
@@ -98,7 +100,7 @@ export class DemoOnThiService implements OnThiService {
 
   private async kv(): Promise<{ s: KVStorage; now: Date }> {
     const { storage, now } = await (this.ds as DemoDataSource).schoolKv();
-    if (!this.seeded) this.seeded = this.ensureSeed(storage, now()).catch((e) => { this.seeded = null; throw e; });
+    if (!this.seeded) this.seeded = seedOnce(this.ds, 'onthi', () => this.ensureSeed(storage, now())).catch((e) => { this.seeded = null; throw e; });
     await this.seeded;
     return { s: storage, now: now() };
   }
@@ -427,14 +429,18 @@ export class DemoOnThiService implements OnThiService {
   }
   async deleteAssignment(id: string): Promise<void> {
     const me = await this.staff();
-    const { s } = await this.kv();
+    const { s, now } = await this.kv();
     const old = this.asgs(s).find((x) => x.id === id);
     if (!old) return;
     if (old.createdBy !== me.id && me.role !== 'admin') throw friendly('Chỉ thầy/cô giao bài này mới xoá được.');
+    noteGone(s, this.goneAsg(old, now), 'xoa', now);
     writeJson(s, K.asg, this.asgs(s).filter((x) => x.id !== id));
     // Bài làm vẫn giữ (tính vào luyện tự do), chỉ bỏ gắn với bài giao.
     writeJson(s, K.attempts, this.attempts(s).map((a) => (a.assignmentId === id ? { ...a, assignmentId: undefined } : a)));
     demoNotify.forget('giao', id);
+  }
+  private goneAsg(g: OnThiAssignment, now: Date) {
+    return { kind: 'onthi' as const, id: g.id, targets: g.targets, was: !!g.withdrawnAt, quiet: g.latePolicy === 'lock' && !!g.dueAt && Date.parse(g.dueAt) < now.getTime() };
   }
   async withdrawAssignment(id: string, on: boolean): Promise<void> {
     const me = await this.staff();
@@ -442,6 +448,7 @@ export class DemoOnThiService implements OnThiService {
     const list = this.asgs(s);
     const old = list.find((x) => x.id === id);
     if (!old || (old.createdBy !== me.id && me.role !== 'admin')) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    noteGone(s, this.goneAsg(old, now), on ? 'rut' : null, now);
     writeJson(s, K.asg, list.map((x) => (x.id === id ? pulled(x, on, now) : x)));
     if (on) demoNotify.forget('giao', id);
   }

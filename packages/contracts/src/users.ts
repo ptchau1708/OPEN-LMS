@@ -1,3 +1,4 @@
+import type { FlowerOrigin } from './flowers';
 import type { GuardSettings } from './guard';
 import type { QPackSettings } from './qpack';
 import type { ReadingChoice } from './readingMode';
@@ -143,6 +144,8 @@ export interface RewardEntry {
   /** 'shop' = đổi hoa lấy đồ cho linh vật (số hoa âm, không sao). */
   sourceType: 'item' | 'lesson' | 'live' | 'arena' | 'behavior' | 'bonus' | 'work' | 'shop';
   sourceId?: string;
+  /** Mục em tự luyện lúc nhận hoa (docs/BONG_HOA.md). */
+  origin?: FlowerOrigin;
   at: string;
 }
 

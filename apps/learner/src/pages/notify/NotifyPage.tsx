@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { NOTIFY_KINDS, type AppNotification, type NotifyPrefs } from '@openedu/contracts';
 import {
-  isIos, isStandalone, useDataSource, useDisablePush, useEnablePush, useMarkNotificationsRead, useNotifications, useNotifyPrefs, useNotifyTest,
+  isIos, isStandalone, maskNotice, useGone, useDataSource, useDisablePush, useEnablePush, useMarkNotificationsRead, useNotifications, useNotifyPrefs, useNotifyTest,
   usePushInfo, usePushState, useSaveNotifyPrefs,
 } from '@openedu/data';
 import { Button, Icon } from '@openedu/ui';
@@ -34,11 +34,14 @@ export default function NotifyPage() {
   const me = useMe();
   const nav = useNavigate();
   const q = useNotifications(true, false);
+  // Bài đã thu hồi, đã xóa: thông báo cũ không còn tên bài.
+  const goneQ = useGone({ on: me.role === 'student' });
+  const gone = goneQ.data ?? [];
   const read = useMarkNotificationsRead();
   const back = me.role === 'parent' ? '/phu-huynh' : '/';
-  if (q.isPending) return <LoadingScreen label="Đang mở thông báo" />;
+  if (q.isPending || goneQ.isLoading) return <LoadingScreen label="Đang mở thông báo" />;
   if (q.isError) return <ErrorState message="Chưa tải được thông báo." onRetry={() => void q.refetch()} />;
-  const items = q.data.items;
+  const items = q.data.items.map((n) => maskNotice(n, gone));
   const open = (n: AppNotification) => {
     if (!n.readAt) read.mutate([n.id]);
     if (n.link && n.link !== '/thong-bao') nav(n.link);

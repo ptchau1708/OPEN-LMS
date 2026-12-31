@@ -6,6 +6,7 @@ export * from './integrity';
 export * from './report';
 export * from './essay';
 export * from './arrange';
+export * from './freeExam';
 export * from './codes';
 export * from './printdoc';
 export * from './library';

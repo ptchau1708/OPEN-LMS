@@ -7,6 +7,8 @@
  *        Cần `text` (nội dung SGK ≥ 20 kí tự) HOẶC `topic` / `skillTexts` (soạn theo chủ đề, yêu cầu cần đạt).
  *   task 'extract_items'   (GV/admin) input { fileBase64, mimeType (image/jpeg|png|webp|application/pdf), grade?, subject? } — tệp ≤ 4 MB
  *        → { text, items }  AI chép lại câu hỏi từ ảnh / PDF đề (./extract.ts, docs/PHASE7_QUESTION_BANK.md). Hạn mức chung nhóm 'generate'.
+ *   task 'read_text'       (GV/admin) input { fileBase64, mimeType, about?: 'ma-tran' | 'de' } — tệp ≤ 4 MB
+ *        → { text }  AI chép lại chữ và bảng trong ảnh / bản quét (./read.ts, docs/DE_TU_TEP.md). Hạn mức chung nhóm 'generate'.
  *   task 'lesson_outline'  (GV/admin) input { topic, grade, subject?, minutes?, text? }
  *        → { text, outline } outline: { title, minutes, slides: { layout, title, text?, teacherNotes? }[] }
  *   task 'encourage'       (mọi người) input { mood?: 'correct'|'retry'|'complete', correct?, total?, subject?, streakDays? }
@@ -26,9 +28,10 @@ import { HttpError, isObject, type JsonObject, readJsonObject, serveJson } from 
 import { adminClient, fromPgError, isStaff, requireCaller } from '../_shared/supabase.ts';
 import { handleHint } from './hint.ts';
 import { EXTRACT_BODY_MAX_BYTES, handleExtract, type LlmFile } from './extract.ts';
+import { handleReadText } from './read.ts';
 import { handleSpeak } from './speak.ts';
 
-type Task = 'generate_items' | 'lesson_outline' | 'encourage' | 'hint' | 'extract_items' | 'speak';
+type Task = 'generate_items' | 'lesson_outline' | 'encourage' | 'hint' | 'extract_items' | 'read_text' | 'speak';
 type Provider = 'openrouter' | 'gemini' | 'fallback';
 
 const SUBJECT_IDS: readonly SubjectId[] = [
@@ -426,10 +429,10 @@ async function takeQuota(userId: string, bucket: Bucket): Promise<boolean> {
 /* ------------------------------------------------------------------ */
 serveJson(async (req) => {
   const caller = await requireCaller(req);
-  // extract_items gửi kèm ảnh/PDF (≤ 4 MB) nên đọc thân tới ~6 MB; các tác vụ khác vẫn bị giới hạn 100 KB như cũ.
+  // extract_items, read_text gửi kèm ảnh/PDF (≤ 4 MB) nên đọc thân tới ~6 MB; các tác vụ khác vẫn bị giới hạn 100 KB như cũ.
   const body = await readJsonObject(req, EXTRACT_BODY_MAX_BYTES);
   const task = body.task as Task;
-  if (task !== 'extract_items' && (Number(req.headers.get('Content-Length') ?? '0') > 100_000 || JSON.stringify(body).length > 100_000)) {
+  if (task !== 'extract_items' && task !== 'read_text' && (Number(req.headers.get('Content-Length') ?? '0') > 100_000 || JSON.stringify(body).length > 100_000)) {
     throw new HttpError(413, 'Dữ liệu gửi lên quá lớn.', 'too_large');
   }
   const input = isObject(body.input) ? body.input : {};
@@ -494,8 +497,17 @@ serveJson(async (req) => {
     }, { grade: g ? (g as 1 | 2 | 3 | 4 | 5) : null, subject: typeof input.subject === 'string' ? subjectOf(input.subject) : null });
   }
 
+  if (task === 'read_text') {
+    if (!isStaff(caller)) throw new HttpError(403, 'Chỉ thầy/cô mới dùng được trợ lý soạn bài.', 'forbidden');
+    return handleReadText(input, {
+      complete,
+      takeQuota: () => takeQuota(caller.id, 'generate'),
+      quotaMessage: `Hôm nay thầy/cô đã dùng hết ${limitFor('generate')} lượt AI. Mai dùng tiếp nhé.`,
+    });
+  }
+
   if (task !== 'generate_items' && task !== 'lesson_outline') {
-    throw new HttpError(400, 'Tác vụ AI không hợp lệ (generate_items, lesson_outline, encourage, hint, extract_items, speak).', 'bad_task');
+    throw new HttpError(400, 'Tác vụ AI không hợp lệ (generate_items, lesson_outline, encourage, hint, extract_items, read_text, speak).', 'bad_task');
   }
   if (!isStaff(caller)) throw new HttpError(403, 'Chỉ thầy/cô mới dùng được trợ lý soạn bài.', 'forbidden');
   const grade = gradeOf(input.grade);

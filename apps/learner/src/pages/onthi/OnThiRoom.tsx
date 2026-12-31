@@ -12,6 +12,7 @@ import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { MissingWork } from '../../components/Gone';
 import { errText, resolveSettings, useMe } from '../../lib/util';
 import { useAutoSubmit } from '../../lib/autoSubmit';
 import { GuardNote } from '../../components/guard/GuardNote';
@@ -227,7 +228,10 @@ function Room({ style, setId, giao }: { style: OnThiStyle; setId: string; giao?:
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading' || guardQ.pending) return <LoadingScreen label="Đang mở bài luyện" />;
-  if (phase === 'error') return <ErrorState message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
+  if (phase === 'error') {
+    const bad = <ErrorState title="Chưa mở được bài này" message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
+    return giao ? <MissingWork id={giao} message={err}>{bad}</MissingWork> : bad;
+  }
   if (phase === 'intro' && card) return <Intro style={style} title={card.round ? `Vòng ${card.round} · ${card.title}` : card.title} questions={card.questions} minutes={card.minutes} points={card.points} passScore={card.passScore} maxScore={card.maxScore} guard={guard} onStart={() => { sfx.tap(); void (guard ? enterFullscreen().then(load) : load()); }} back={back} />;
   if (!s || !cur) return <ErrorState message="Bài luyện chưa có câu hỏi." extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
 

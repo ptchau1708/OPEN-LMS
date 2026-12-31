@@ -115,6 +115,7 @@ import { classActivity } from '../classActivity';
 import { toLessonInfo } from '../lessonInfo';
 import { mergeProgress } from '../progress';
 import { pulled } from '../withdraw';
+import { noteGone } from '../gone/demo';
 
 export { mergeProgress };
 
@@ -642,7 +643,8 @@ export class DemoDataSource implements DataSource {
     await this.ready();
     const s = this.get<{ userId: string } | null>(K.session, null);
     const a = this.get<Assignment[]>(K.assignments, []).find((x) => x.id === assignmentId);
-    if (!s || !a) return;
+    if (!s) return;
+    if (!a) throw friendly('Không tìm thấy bài được giao.');
     if (a.withdrawnAt) throw friendly('Thầy/cô đã rút bài này lại.');
     if (a.latePolicy === 'lock' && a.dueAt && Date.parse(a.dueAt) < this.now().getTime()) throw friendly('Bài này đã hết hạn nộp. Em hỏi thầy/cô nhé.');
     if (a.targetType !== 'lesson') return;
@@ -675,10 +677,16 @@ export class DemoDataSource implements DataSource {
     const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
     const next = pulled(list[i]!, on, this.now());
+    noteGone(this.storage, this.goneAsg(list[i]!), on ? 'rut' : null, this.now());
     list[i] = next;
     this.put(K.assignments, list);
     if (on) demoNotify.forget('giao', id);
     return clone(next);
+  }
+
+  /** Bài giao, để ghi lại khi rút hoặc xóa (học sinh thấy "Giáo viên đã thu hồi đề"). */
+  private goneAsg(a: Assignment) {
+    return { kind: a.targetType, id: a.id, target: a.targetId, targets: [{ classId: a.classId, studentIds: a.studentIds }], was: !!a.withdrawnAt, seen: Date.parse(a.openAt) <= this.now().getTime() };
   }
 
   /** Em làm xong bài giảng, gói câu hỏi, gói HTML5 được giao: báo thầy/cô (bản thật: SQL 54). */
@@ -694,6 +702,8 @@ export class DemoDataSource implements DataSource {
   async deleteAssignment(id: string): Promise<void> {
     await this.ready();
     demoNotify.forget('giao', id);
+    const old = this.get<Assignment[]>(K.assignments, []).find((x) => x.id === id);
+    if (old) noteGone(this.storage, this.goneAsg(old), 'xoa', this.now());
     const list = this.get<Assignment[]>(K.assignments, []).filter((x) => x.id !== id).map((x) => (x.parentId === id ? (() => { const y = { ...x }; delete y.parentId; return y; })() : x));
     this.put(K.assignments, list);
   }
@@ -846,6 +856,7 @@ export class DemoDataSource implements DataSource {
           reason: ungraded ? `Em đã nộp bài: ${shortText(item.prompt.text)}` : `Trả lời đúng: ${shortText(item.prompt.text)}`,
           sourceType,
           sourceId,
+          ...(!context.lessonId && context.origin ? { origin: context.origin } : {}),
         });
         starsAwarded = stars;
       }
@@ -1301,6 +1312,8 @@ export class DemoDataSource implements DataSource {
   async deleteWorkTask(id: string): Promise<void> {
     await this.ready();
     this.requireStaff();
+    const old = this.tasksList().find((t) => t.id === id);
+    if (old) noteGone(this.storage, this.goneWork(old), 'xoa', this.now());
     const gone = new Set(this.subs().filter((x) => x.taskId === id).map((x) => x.id));
     this.put(K.workTasks, this.tasksList().filter((t) => t.id !== id));
     this.put(K.submissions, this.subs().filter((x) => !gone.has(x.id)));
@@ -1314,12 +1327,17 @@ export class DemoDataSource implements DataSource {
     this.put(K.gradeReviews, rv);
   }
 
+  private goneWork(t: WorkTask) {
+    return { kind: 'work' as const, id: t.id, targets: [{ classId: t.classId, studentIds: t.studentIds }], was: !!t.withdrawnAt };
+  }
+
   async withdrawWorkTask(id: string, on: boolean): Promise<void> {
     await this.ready();
     this.requireStaff();
     const list = this.tasksList();
     const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    noteGone(this.storage, this.goneWork(list[i]!), on ? 'rut' : null, this.now());
     list[i] = pulled(list[i]!, on, this.now());
     this.put(K.workTasks, list);
   }

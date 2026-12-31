@@ -2,6 +2,7 @@
  * Vườn lớp (GV): xem tiến độ tuần, đặt mục tiêu sao + loại cây, mở màn hình TV; tặng "Huy hiệu của thầy/cô".
  */
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { BADGE_CATEGORIES, PLANTS, TEACHER_BADGE_GLYPHS, type BadgeGlyph, type PlantKind, type Profile } from '@openedu/contracts';
 import { defaultGoalTarget, useClassGarden, useGardenTvKey, useGrantTeacherBadge, useRevokeTeacherBadge, useSetGardenGoal, useTeacherBadges } from '@openedu/data';
 import { BadgeArt, GardenScene, Icon, Plant } from '@openedu/ui';
@@ -75,6 +76,7 @@ export default function ClassGardenTeacher({ user }: { user: Profile }) {
       <PageHead title="Vườn lớp" sub="Sao cả lớp kiếm trong tuần tưới cây chung. Học sinh chỉ thấy cây của mình và tổng lớp — không có bảng xếp hạng."
         actions={<>
           <ClassPicker list={list} value={classId} onChange={setClassId} />
+          <Link className="tc-btn" to={`/bong-hoa?lop=${encodeURIComponent(classId)}`} data-testid="open-bong-hoa"><Icon name="flower" size={18} />Thống kê bông hoa</Link>
           <TvLink classId={classId} />
         </>} />
       {garden.isLoading ? <Loading /> : garden.error ? <ErrorNote error={garden.error} onRetry={() => void garden.refetch()} /> : g ? (

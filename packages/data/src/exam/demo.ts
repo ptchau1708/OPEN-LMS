@@ -34,6 +34,7 @@ import { answerAnnotations } from '../mastery';
 import { demoNotify } from '../notify/demo';
 import { tellDone } from '../notify/tell';
 import { pulled } from '../withdraw';
+import { noteGone } from '../gone/demo';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { sanitizeIntegrity } from './integrity';
 import { generatePaper, slotCandidates } from './matrix';
@@ -200,6 +201,11 @@ export class DemoExamService implements ExamService {
     return out;
   }
 
+  async recentUse(): Promise<Record<string, number>> {
+    const { s, now } = await this.kv();
+    return this.recent(s, now);
+  }
+
   /* ---------------- ma trận ---------------- */
   async listMatrices(): Promise<ExamMatrix[]> {
     const { s } = await this.kv();
@@ -252,16 +258,23 @@ export class DemoExamService implements ExamService {
   }
   async deleteExam(id: string): Promise<void> {
     await this.staff();
-    const { s } = await this.kv();
+    const { s, now } = await this.kv();
+    const old = this.exams(s).find((x) => x.id === id);
+    if (old) noteGone(s, this.goneExam(old), 'xoa', now);
     writeJson(s, KX.exams, this.exams(s).filter((x) => x.id !== id));
     writeJson(s, KX.attempts, this.attempts(s).filter((a) => a.examId !== id));
     demoNotify.forget('giao', id);
+  }
+  private goneExam(e: Exam) {
+    return { kind: 'exam' as const, id: e.id, targets: [{ classId: e.classId, studentIds: e.studentIds ?? [] }], was: !!e.withdrawnAt, seen: e.status === 'published' };
   }
   async withdrawExam(id: string, on: boolean): Promise<void> {
     await this.staff();
     const { s, now } = await this.kv();
     const list = this.exams(s);
-    if (!list.some((x) => x.id === id)) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    const old = list.find((x) => x.id === id);
+    if (!old) throw friendly('Không tìm thấy bài này, hoặc thầy/cô không có quyền rút.');
+    noteGone(s, this.goneExam(old), on ? 'rut' : null, now);
     writeJson(s, KX.exams, list.map((x) => (x.id === id ? pulled(x, on, now) : x)));
     if (on) demoNotify.forget('giao', id);
   }

@@ -37,6 +37,7 @@ import {
 } from '@openedu/contracts';
 import { teachesClass } from '@openedu/contracts';
 import type { DemoDataSource } from '../demo/DemoDataSource';
+import { seedOnce } from '../demo/seedOnce';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignmentAppliesTo } from '../tasks';
 import { answerAnnotations } from '../mastery/observe';
@@ -82,7 +83,7 @@ export class DemoQPackService implements QPackService {
   /* ---------------- kho ---------------- */
   private async kv(): Promise<{ s: KVStorage; now: Date }> {
     const { storage, now } = await (this.ds as DemoDataSource).schoolKv();
-    if (!this.seeded) this.seeded = this.ensureSeed(storage, now()).catch((e) => { this.seeded = null; throw e; });
+    if (!this.seeded) this.seeded = seedOnce(this.ds, 'qpack', () => this.ensureSeed(storage, now())).catch((e) => { this.seeded = null; throw e; });
     await this.seeded;
     return { s: storage, now: now() };
   }

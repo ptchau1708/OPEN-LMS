@@ -6,7 +6,8 @@ import { useNavigate, useParams } from 'react-router';
 import type { OnThiMyAssignment, OnThiRoundState } from '@openedu/contracts';
 import { useMyOnThiAssignments } from '@openedu/data';
 import { Button, Confetti, Icon, MascotBubble, ProgressBar, sfx } from '@openedu/ui';
-import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { MissingWork } from '../../components/Gone';
 import { useMe } from '../../lib/util';
 import { StyleArt } from './Art';
 import { STYLE_PATH, fmtScore, styleTitle } from './shared';
@@ -36,14 +37,7 @@ export default function OnThiAssignedPage() {
   if (q.isPending) return <LoadingScreen label="Đang mở bài được giao" />;
   if (q.isError) return <ErrorState message={(q.error as Error)?.message} onRetry={() => void q.refetch()} />;
   const a = (q.data ?? []).find((x) => x.assignment.id === id);
-  if (!a) {
-    return (
-      <div className="ln-page ln-ot">
-        <TopBack title="Bài được giao" to="/on-thi" />
-        <EmptyState title="Không thấy bài này" text="Bài có thể đã hết hạn lâu hoặc thầy/cô đã xoá. Em quay lại trang Ôn thi nhé." />
-      </div>
-    );
-  }
+  if (!a) return <MissingWork id={id} />;
   return <Body a={a} />;
 }
 

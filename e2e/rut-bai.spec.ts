@@ -68,6 +68,8 @@ test('gói câu hỏi đã rút: trang kết quả vẫn đủ điểm, không c
   await expect(row).toContainText('bấm Rút lại');
   await row.getByRole('button', { name: 'Hủy' }).click();
   await row.getByTestId('given-open').click();
+  // chờ trang kết quả mở xong, kẻo bấm trúng nút Rút lại còn nằm ở danh sách
+  await expect(page.getByTestId('qp-progress')).toBeVisible();
   await page.getByTestId('assign-withdraw').click();
   await expect(page.getByTestId('assign-pulled')).toContainText('Đã rút');
   await expect(page.getByTestId('qp-withdrawn')).toBeVisible();
@@ -92,7 +94,7 @@ test('học sinh: bài đã rút không còn ở trang chủ, mở bằng link c
   await expect(page.getByText('Ôn tập: Vần ang, anh').first()).toBeVisible();
   await expect(title).toHaveCount(0);
   await page.goto(`${LEARNER}/bai/l-toan2-cong-co-nho?giao=as-2a-toan`);
-  await expect(page.getByText('Thầy/cô đã rút bài này lại.')).toBeVisible();
+  await expect(page.getByTestId('gone-state')).toContainText('Giáo viên đã thu hồi đề');
   w.expectClean();
 });
 

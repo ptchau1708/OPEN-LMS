@@ -97,7 +97,7 @@ function Flow({ set, items, companion }: { set: RemediationSet; items: Item[]; c
 
   const check = () => {
     if (!ready || submit.isPending || result) return;
-    submit.mutate({ userId: me.id, item, response: value as AnyResponse, context: { source: 'practice' }, attempt }, {
+    submit.mutate({ userId: me.id, item, response: value as AnyResponse, context: { source: 'practice', origin: 'on-lai' }, attempt }, {
       onSuccess: (res) => {
         setResult(res.result);
         if (res.award?.newlyUnlocked.length) queueUnlocks(res.award.newlyUnlocked);

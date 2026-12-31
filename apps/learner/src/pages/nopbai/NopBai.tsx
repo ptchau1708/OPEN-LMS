@@ -6,6 +6,7 @@ import { prepareDropFile, recordedDropFile, useDropFile, useMyDrops, useRemoveMy
 import { fmtDuration, recordProblem, useAudioRecorder } from '@openedu/activity-engine/reading/recorder.ts';
 import { Button, Icon, sfx, SpeakButton } from '@openedu/ui';
 import { EmptyState, ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import GoneRows, { MissingWork } from '../../components/Gone';
 import { useMe } from '../../lib/util';
 import '../../styles/nop-bai.css';
 
@@ -21,6 +22,7 @@ export function whenText(iso: string, now = new Date()): string {
 }
 const stateLine = (b: MyDropBox) => b.state === 'mo' ? (b.closesAt ? `Đóng lúc ${whenText(b.closesAt)}` : 'Đang mở') : b.state === 'sap-mo' ? `Mở lúc ${whenText(b.opensAt!)}` : 'Đã đóng';
 
+const DROP = ['drop'] as const;
 export function NopBaiHome() {
   const nav = useNavigate();
   const q = useMyDrops();
@@ -41,6 +43,7 @@ export function NopBaiHome() {
   return (
     <div className="ln-page ln-nb">
       <TopBack title="Nộp bài" />
+      <GoneRows kinds={DROP} all />
       {q.isPending ? <LoadingScreen /> : q.isError ? <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
         : !boxes.length ? <EmptyState title="Chưa có hộp nộp bài" text="Khi thầy/cô mở hộp, em gửi ảnh, PDF hoặc ghi âm ở đây nhé." /> : <>
           <div className="ln-nb-list">{live.length ? live.map(card) : <p className="ln-nb-none">Bây giờ chưa có hộp nào mở.</p>}</div>
@@ -71,7 +74,7 @@ export default function NopBaiPage() {
   const [done, setDone] = useState(false);
   if (q.isPending) return <LoadingScreen />;
   if (q.isError) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />;
-  if (!box) return <ErrorState title="Không thấy hộp nộp bài này" message="Có thể thầy/cô đã rút hộp lại, hoặc hộp này của lớp khác." extra={<Button size="lg" onClick={() => nav('/nop-bai')}>Xem các hộp</Button>} />;
+  if (!box) return <MissingWork id={id}><ErrorState title="Không thấy hộp nộp bài này" message="Có thể giáo viên đã thu hồi hộp, hoặc hộp này của lớp khác." extra={<Button size="lg" onClick={() => nav('/nop-bai')}>Xem các hộp</Button>} /></MissingWork>;
   const key = `${me.id}:${box.id}`;
   const can = q.data.ready && dropCanSend(box);
   // Hộp đóng đúng lúc em đang gửi: máy chủ vẫn nhận nốt lần gửi đã bắt đầu, nên ô gửi phải ở lại.

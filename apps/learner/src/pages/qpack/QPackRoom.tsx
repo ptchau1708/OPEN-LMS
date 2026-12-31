@@ -16,6 +16,7 @@ import { assistFromSetup, blockLabel, PassageBar, PassageSheet, PassageView, Rea
 import { Button, Icon, Mascot, sfx } from '@openedu/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingScreen } from '../../components/Common';
+import { MissingWork, useGoneCheck } from '../../components/Gone';
 import { errText, resolveSettings, useMe } from '../../lib/util';
 import { useAutoSubmit } from '../../lib/autoSubmit';
 import { fmtClock, typeLabel } from '../onthi/shared';
@@ -38,6 +39,7 @@ export default function QPackRoom() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const svc = useQPackService();
+  const isGone = useGoneCheck(id);
   const back = `/goi-cau-hoi/${encodeURIComponent(id)}`;
 
   const [phase, setPhase] = useState<'loading' | 'taking' | 'error'>('loading');
@@ -162,8 +164,9 @@ export default function QPackRoom() {
       setSaveState('saved');
     } catch {
       setSaveState('offline');
+      if (await isGone()) setPhase('error');
     }
-  }, [s, svc, resp]);
+  }, [s, svc, resp, isGone]);
   const flushRef = useRef(flush);
   flushRef.current = flush;
   useEffect(() => {
@@ -234,6 +237,7 @@ export default function QPackRoom() {
       nav(`${back}/ket-qua/${r.attemptId}`, { replace: true });
       return true;
     } catch (e) {
+      if (await isGone()) { setPhase('error'); return false; }
       setConfirm(false);
       setNudge(errText(e, 'Chưa nộp được bài. Em bấm Nộp bài lần nữa nhé.'));
       return false;
@@ -251,7 +255,7 @@ export default function QPackRoom() {
 
   /* ---------- giao diện ---------- */
   if (phase === 'loading' || guardQ.pending || (phase === 'taking' && ids.length > 0 && (psq.isPending || (planQ.isPending && !!psq.data?.length)))) return <LoadingScreen label="Đang mở bài" />;
-  if (phase === 'error') return <ErrorState message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
+  if (phase === 'error') return <MissingWork id={id} message={err}><ErrorState title="Chưa mở được bài này" message={err} extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} /></MissingWork>;
   if (!s || !cur) return <ErrorState message="Bài chưa có câu hỏi." extra={<Button size="lg" onClick={() => nav(back)} icon={<Icon name="back" size={24} />}>Quay lại</Button>} />;
 
   const doneCount = items.filter((it) => answered(it, resp[it.id])).length;

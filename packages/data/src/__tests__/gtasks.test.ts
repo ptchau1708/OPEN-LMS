@@ -7,6 +7,11 @@ import {
 import { DemoDataSource } from '../demo/DemoDataSource';
 import { MemoryStorage } from '../storage';
 import { getGTasks, GTasksError } from '../googletasks';
+import { getSupabaseClient } from '../supabase/client';
+import type { DataSource } from '@openedu/contracts';
+
+vi.mock('../supabase/client', () => ({ getSupabaseClient: vi.fn() }));
+vi.mock('../export/gis', async (orig) => ({ ...(await orig<typeof import('../export/gis')>()), googleClientId: () => 'cid.apps.googleusercontent.com' }));
 
 const CLIENT = { clientId: 'cid.apps.googleusercontent.com', clientSecret: 'bi-mat' };
 
@@ -162,6 +167,30 @@ describe('xếp việc theo hạn', () => {
     expect(dueText('2026-12-26', today)).toBe('Thứ Bảy 26/12');
     expect(dueText('2027-01-15', today)).toBe('15/1/2027');
     expect(dueGroup(undefined, today)).toBe('none');
+  });
+});
+
+describe('máy chủ báo lỗi khi hỏi trạng thái', () => {
+  const invoke = vi.fn();
+  const fail = (status: number, body: unknown) => invoke.mockResolvedValueOnce({ data: null, error: { name: 'FunctionsHttpError', message: 'non-2xx', context: { status, json: async () => body } } });
+  const source = () => getGTasks({ mode: 'supabase' } as unknown as DataSource);
+  beforeEach(() => {
+    vi.mocked(getSupabaseClient).mockResolvedValue({ functions: { invoke } } as never);
+  });
+  afterEach(() => { invoke.mockReset(); });
+
+  it('CSDL chưa cấp quyền cho hàm → nói rõ cần chạy SQL 61', async () => {
+    fail(403, { error: 'permission denied for table google_emails', code: 'forbidden' });
+    await expect(source().status()).rejects.toMatchObject({ code: 'need_sql', message: expect.stringContaining('SQL 61') });
+    expect(invoke).toHaveBeenCalledWith('google-tasks', { body: { action: 'status' } });
+  });
+  it('hàm chưa triển khai → coi như chưa bật; câu tiếng Việt của máy chủ giữ nguyên; câu tiếng Anh thì thay', async () => {
+    fail(404, {});
+    expect(await source().status()).toMatchObject({ configured: false });
+    fail(403, { error: 'Tài khoản này đang bị khoá. Hãy liên hệ quản trị trường.', code: 'locked' });
+    await expect(source().status()).rejects.toMatchObject({ code: 'locked', message: expect.stringContaining('bị khoá') });
+    fail(500, { error: 'boom' });
+    await expect(source().status()).rejects.toMatchObject({ message: expect.stringContaining('Chưa lấy được việc') });
   });
 });
 

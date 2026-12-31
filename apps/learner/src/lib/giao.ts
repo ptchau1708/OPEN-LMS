@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { openAssignmentFor, useDataSource } from '@openedu/data';
+import type { GoneHow } from '@openedu/contracts';
+import { findGone, getGone, openAssignmentFor, useDataSource } from '@openedu/data';
 import { errText, useMe } from './util';
 
-export type GiaoGate = 'wait' | 'ok' | { error: string };
+/** gone: giáo viên đã thu hồi hoặc xóa lần giao này. */
+export type GiaoGate = 'wait' | 'ok' | { error: string } | { gone: GoneHow };
 
 /**
  * Lần giao mà kết quả của em sẽ được ghi vào: `?giao=` trên địa chỉ; mở bài từ trang Học, link thầy/cô gửi hay thông báo
@@ -35,8 +37,10 @@ export function useGiao(targetType: 'lesson' | 'package', targetId: string): { a
       } catch (e) {
         const m = errText(e, '');
         // Tự tìm ra lần giao mà không mở được thì vẫn cho em học.
-        if (asked && /hết hạn|đã rút/.test(m)) gate = { error: m };
-        else if (!asked) { if (live) setSt({ gate: 'ok' }); return; }
+        if (!asked) { if (live) setSt({ gate: 'ok' }); return; }
+        if (/hết hạn/.test(m)) gate = { error: m };
+        else if (/đã rút/.test(m)) gate = { gone: 'rut' };
+        else if (/Không tìm thấy/.test(m)) { const g = findGone(await getGone(ds).catch(() => []), asked); if (g) gate = { gone: g.how }; }
       }
       if (live) setSt({ assignmentId: id, gate });
     })();

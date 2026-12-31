@@ -39,8 +39,8 @@
 .ex-matrix .ex-sub span { width: 30%; margin-right: 3%; text-align: center; }
 .ex-matrix .ex-sub span:last-child { width: 34%; margin-right: 0; }
 .ex-nowrap { white-space: nowrap; }
-.ex-rowname { min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
-.ex-rowname .tc-input { width: 100%; }
+.ex-rowname { min-width: 200px; }
+.ex-rowname .tc-input { width: 100%; margin-bottom: 4px; }
 .ex-cell { min-width: 180px; }
 .ex-cell label { display: inline-flex; flex-direction: column; align-items: center; width: 30%; margin-right: 3%; }
 .ex-cell label:last-child { width: 34%; margin-right: 0; }
@@ -116,7 +116,7 @@
 .ex-part h3 { font-size: 1em; margin: 10px 0 4px; }
 .ex-part h3 span { font-weight: 400; font-style: italic; }
 .ex-q { margin: 6px 0 8px; break-inside: avoid; }
-.ex-q__stem { margin: 0; }
+.ex-q__stem { margin: 0; white-space: pre-line; }
 .ex-q__img { display: block; max-width: 70mm; max-height: 45mm; margin: 4px 0; }
 .ex-opts { list-style: none; margin: 2px 0 0 14px; padding: 0; }
 .ex-opts--grid { display: grid; gap: 0 16px; }
@@ -216,3 +216,84 @@
 .ex-psg__stanza { margin: 0 0 6px; }
 .ex-psg__author { margin: 2px 0 0; text-align: right; }
 .ex-psg__gloss { margin: 4px 0 0; font-size: 0.92em; }
+
+/* tải ma trận, bản đặc tả, đề từ tệp (docs/DE_TU_TEP.md) */
+.df { display: flex; flex-direction: column; gap: 10px; }
+.df-drop { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1.5px dashed var(--p-line-strong, var(--p-line)); border-radius: 10px; background: var(--tc-surface-2); }
+.df-drop.is-over { border-color: var(--p-accent); background: var(--tc-info-soft); }
+.df-drop p { margin: 0; }
+.df-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.df-list li { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+.df-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.df-step { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.df-paste summary { cursor: pointer; font-size: 13px; color: var(--p-accent); }
+.df-paste .tc-input { width: 100%; margin: 8px 0; }
+.mu-tpl { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.mu-res { display: flex; flex-direction: column; gap: 10px; }
+.mu-res > p { margin: 0; }
+.mu-form { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+.mu-notes { margin: 0; }
+.mu-table td { vertical-align: top; }
+.ex-cell label.ex-tlpts { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; width: 100%; flex-direction: row; justify-content: flex-end; font-size: 11px; color: var(--p-muted); white-space: nowrap; }
+.ex-cell label.ex-tlpts .tc-input { flex: none; width: 34%; min-width: 52px; }
+@media (max-width: 700px) { .mu-form { grid-template-columns: 1fr; } }
+.ex-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ex-way { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; text-align: left; padding: 14px 16px; border: 1px solid var(--p-line); border-radius: 12px; background: var(--p-surface); color: inherit; font: inherit; cursor: pointer; }
+.ex-way:hover, .ex-way:focus-visible { border-color: var(--p-accent); }
+.ex-way svg { grid-row: 1 / 3; color: var(--p-accent); }
+.ex-way b { font-size: 15px; }
+.ex-way span { font-size: 13px; color: var(--p-muted); }
+@media (max-width: 800px) { .ex-ways { grid-template-columns: 1fr; } }
+/* tạo đề từ tệp */
+.ef-meta { display: grid; grid-template-columns: 2fr repeat(3, minmax(120px, 1fr)); gap: 12px; align-items: end; }
+.ef-notes .tc-bullets { margin: 0; }
+.ef-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ef-q { display: flex; flex-direction: column; gap: 10px; }
+.ef-q.is-bad { border-color: var(--tc-warn); }
+.ef-q__head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.ef-q__act { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+.ef-no { font-size: 15px; min-width: 52px; }
+.ef-why { margin: 0; }
+.ef-opts { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.ef-opts legend { color: var(--p-muted); margin-bottom: 4px; }
+.ef-opt { display: flex; align-items: center; gap: 8px; }
+.ef-opt label { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
+.ef-opt .tc-input { flex: 1; min-width: 0; }
+.ef-opt.is-right .tc-input { border-color: var(--tc-ok); background: var(--tc-ok-soft); }
+.ef-opts > .tc-switch { grid-column: 1 / -1; }
+.ef-short { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.ef-tf { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ef-tf li { display: flex; align-items: center; gap: 12px; }
+.ef-tf li > .tc-input:first-child, .ef-tf li > span:first-child { flex: 1; min-width: 0; }
+.ef-tf label { display: inline-flex; align-items: center; gap: 4px; }
+.ef-tf label.is-right { font-weight: 700; }
+.ef-pic { display: block; max-width: 280px; max-height: 180px; border-radius: 8px; }
+.ef-pic--s { max-width: 90px; max-height: 60px; }
+.ef-passage { display: flex; flex-direction: column; gap: 10px; }
+.ef-bar { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--p-line); border-radius: 12px; background: var(--p-surface); box-shadow: var(--tc-shadow-pop); z-index: 5; }
+@media (max-width: 1000px) { .ef-meta { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .ef-bar { padding: 8px 12px; gap: 10px; }
+  .tc-app--bottombar .ef-bar { bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .ef-bar__more { display: none; }
+  .ex-slots li { flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; }
+  .ex-slot__body { flex: 1 1 calc(100% - 40px); }
+  .ex-slot__act { margin-left: auto; }
+}
+@media (max-width: 600px) { .ef-meta, .ef-short, .ef-opts { grid-template-columns: 1fr; } .ef-q__act { margin-left: 0; } }
+/* ô chữ tự cao theo nội dung (trình duyệt cũ dùng số dòng đã ước lượng) */
+.ef-q textarea, .ex-essays textarea { field-sizing: content; max-height: 60vh; }
+/* đề không theo ma trận */
+.fp-list li { padding: 8px 6px; }
+.fp-list li.is-on { background: var(--tc-info-soft); }
+.fp-row { display: flex; gap: 10px; align-items: flex-start; flex: 1; min-width: 0; cursor: pointer; }
+.fp-row > span { min-width: 0; }
+.fp-row input { margin-top: 4px; }
+.fp-q { display: block; margin-top: 4px; }
+.fp-skill { max-width: 280px; }
+.fp-topics { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: start; }
+.fp-topics label { align-items: flex-start; }
+.fp-topics input { flex: none; margin-top: 2px; }
+.fp-quick th { text-transform: none; }
+.fp-quick th::first-letter { text-transform: uppercase; }
+.fp-topics legend { color: var(--p-muted); margin-bottom: 4px; }

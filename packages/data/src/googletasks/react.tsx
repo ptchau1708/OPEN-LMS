@@ -10,7 +10,7 @@ import { GTasksError, getGTasks } from './source';
 /** Việc trên điện thoại có thể đổi bất cứ lúc nào: tự lấy lại mỗi 2 phút khi trang đang mở, và khi quay lại tab. */
 export const GTASKS_REFRESH_MS = 120_000;
 /** Lỗi phải kết nối lại / quản trị phải làm — thử lại vô ích. */
-const FINAL = new Set(['revoked', 'not_connected', 'no_email', 'not_configured', 'wrong_email', 'scope', 'config', 'api_disabled', 'redirect_mismatch', 'forbidden']);
+const FINAL = new Set(['revoked', 'not_connected', 'no_email', 'not_configured', 'wrong_email', 'scope', 'config', 'api_disabled', 'redirect_mismatch', 'forbidden', 'need_sql']);
 
 export function useGTasksSource() {
   return getGTasks(useDataSource());
@@ -24,7 +24,7 @@ function useStaff() {
 export function useGTasksStatus(enabled = true) {
   const src = useGTasksSource();
   const staff = useStaff();
-  return useQuery({ queryKey: ['gtasks', 'status'], queryFn: () => src.status(), enabled: enabled && staff, staleTime: 60_000, retry: 1 });
+  return useQuery({ queryKey: ['gtasks', 'status'], queryFn: () => src.status(), enabled: enabled && staff, staleTime: 60_000, retry: (n, e) => n < 1 && !(e instanceof GTasksError && FINAL.has(e.code)) });
 }
 
 export function useGTasks(enabled = true) {

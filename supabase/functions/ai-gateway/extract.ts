@@ -107,7 +107,8 @@ function normalizeLenient(raw: unknown, grade: 1 | 2 | 3 | 4 | 5, subject: Subje
   return item;
 }
 
-export async function handleExtract(input: JsonObject, deps: ExtractDeps, opts: { grade: 1 | 2 | 3 | 4 | 5 | null; subject: SubjectId | null }): Promise<{ text: string; items: Item[]; provider: string }> {
+/** Tệp trong yêu cầu (base64) đã kiểm loại, cỡ và chữ kí đầu tệp. Dùng chung cho extract_items và read_text. */
+export function fileFromInput(input: JsonObject): LlmFile {
   const mimeType = typeof input.mimeType === 'string' ? input.mimeType.trim().toLowerCase() : '';
   if (!(EXTRACT_MIME as readonly string[]).includes(mimeType)) {
     throw new HttpError(400, 'Chỉ nhận ảnh JPG, PNG, WEBP hoặc tệp PDF.', 'bad_request');
@@ -121,6 +122,11 @@ export async function handleExtract(input: JsonObject, deps: ExtractDeps, opts: 
   }
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length % 4 !== 0) throw new HttpError(400, 'Tệp gửi lên không đọc được.', 'bad_request');
   if (sniff(data) !== mimeType) throw new HttpError(400, 'Nội dung tệp không khớp định dạng (JPG, PNG, WEBP, PDF).', 'bad_request');
+  return { mimeType, data };
+}
+
+export async function handleExtract(input: JsonObject, deps: ExtractDeps, opts: { grade: 1 | 2 | 3 | 4 | 5 | null; subject: SubjectId | null }): Promise<{ text: string; items: Item[]; provider: string }> {
+  const file = fileFromInput(input);
 
   if (!(await deps.takeQuota())) throw new HttpError(429, deps.quotaMessage, 'quota');
 
@@ -130,7 +136,7 @@ export async function handleExtract(input: JsonObject, deps: ExtractDeps, opts: 
     json: true,
     temperature: 0.1,
     maxTokens: 8000,
-    file: { mimeType, data },
+    file,
     timeoutMs: 60_000,
   });
   const parsed = deps.parseLooseJson(r.text);

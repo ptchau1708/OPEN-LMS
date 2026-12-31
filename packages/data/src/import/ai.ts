@@ -2,12 +2,14 @@
  * Gọi AI cho ngân hàng câu hỏi (Edge Function `ai-gateway`):
  *  - generate_items: AI soạn câu hỏi từ nội dung SGK hoặc từ chủ đề / kĩ năng.
  *  - extract_items:  AI chép lại câu hỏi từ ảnh chụp / PDF.
+ *  - read_text:      AI chép lại chữ và bảng từ ảnh / bản quét (ma trận, bản đặc tả, đề) — docs/DE_TU_TEP.md.
  * Chế độ demo không có máy chủ AI → trả BẢN MẪU (đánh dấu `demo: true`) để GV thử luồng soát – lưu.
  */
 import { isExtraSubject, SKILL_BY_CODE, SUBJECTS, type DataSource, type Grade, type Item, type ItemBase, type ItemType, type SubjectId } from '@openedu/contracts';
 import { unzlibSync } from 'fflate';
 import { getSupabaseClient } from '../supabase/client';
 import { compressWorkImage } from '../workImage';
+import { docFromText, type FileDoc } from './docBlocks';
 import { makeMcq, makeShort, newRowId, type DraftItem, type ImportDefaults } from './types';
 
 export type AiErrorCode = 'ai_unavailable' | 'quota' | 'too_large' | 'ai_bad_output' | 'forbidden' | 'bad_request' | 'network' | 'error';
@@ -77,7 +79,7 @@ function toDrafts(items: Item[], d: ImportDefaults, demo: boolean): DraftItem[] 
   }));
 }
 
-async function invoke(task: string, input: Record<string, unknown>): Promise<{ items?: Item[]; provider?: string }> {
+async function invoke(task: string, input: Record<string, unknown>): Promise<{ items?: Item[]; text?: string; provider?: string }> {
   let sb: Awaited<ReturnType<typeof getSupabaseClient>>;
   try {
     sb = await getSupabaseClient();
@@ -100,7 +102,7 @@ async function invoke(task: string, input: Record<string, unknown>): Promise<{ i
     if (code === 'bad_task') throw new AiError('Máy chủ chưa cập nhật chức năng này (cần triển khai lại Edge Function ai-gateway).', 'ai_unavailable');
     throw new AiError(msg || 'AI chưa trả lời được, thầy/cô thử lại sau nhé.', (known as string[]).includes(code) ? (code as AiErrorCode) : ctx ? 'error' : 'network');
   }
-  return (data ?? {}) as { items?: Item[]; provider?: string };
+  return (data ?? {}) as { items?: Item[]; text?: string; provider?: string };
 }
 
 export async function aiGenerateItems(ds: DataSource, input: AiGenerateInput): Promise<AiItemsResult> {
@@ -137,6 +139,16 @@ export async function aiExtractItems(ds: DataSource, input: AiExtractInput): Pro
   });
   if (!Array.isArray(res.items) || !res.items.length) throw new AiError('AI không đọc được câu hỏi nào trong tệp này.', 'ai_bad_output');
   return { drafts: toDrafts(res.items, d, false), demo: false, ...(res.provider ? { provider: res.provider } : {}) };
+}
+
+/** AI chép chữ trong một ảnh / PDF quét. Bản demo trả bản mẫu (`demo: true`). */
+export async function aiReadDoc(ds: DataSource, file: { fileBase64: string; mimeType: string }, about: 'ma-tran' | 'de'): Promise<FileDoc> {
+  if (!AI_FILE_TYPES.includes(file.mimeType)) throw new AiError('Chỉ nhận ảnh JPG, PNG, WEBP hoặc tệp PDF.', 'bad_request');
+  if (base64Bytes(file.fileBase64) > AI_FILE_MAX_BYTES) throw new AiError('Tệp quá lớn (tối đa 4 MB). Thầy/cô chụp từng trang nhé.', 'too_large');
+  if (ds.mode !== 'supabase') return docFromText(about === 'ma-tran' ? DEMO_READ_MATRIX : DEMO_READ_EXAM, 'ai', { demo: true });
+  const res = await invoke('read_text', { ...file, about });
+  if (!res.text?.trim()) throw new AiError('AI không đọc được chữ nào trong tệp này. Thầy/cô thử ảnh rõ hơn nhé.', 'ai_bad_output');
+  return docFromText(res.text, 'ai');
 }
 
 /* ---------------- chuẩn bị tệp ---------------- */
@@ -299,6 +311,34 @@ export function demoGenerate(input: AiGenerateInput): Item[] {
   }
   return out;
 }
+
+const DEMO_READ_MATRIX = `MA TRẬN ĐỀ KIỂM TRA CUỐI HỌC KÌ I
+Môn: Toán lớp 5. Thời gian: 40 phút
+| Mạch kiến thức | Mức 1 | Mức 1 | Mức 2 | Mức 2 | Mức 3 | Mức 3 |
+| Mạch kiến thức | TN | TL | TN | TL | TN | TL |
+| Số và phép tính | 4 | 0 | 2 | 1 | 0 | 1 |
+| Hình học và đo lường | 2 | 0 | 0 | 1 | 0 | 0 |`;
+
+const DEMO_READ_EXAM = `ĐỀ KIỂM TRA CUỐI HỌC KÌ I – MÔN TOÁN LỚP 5
+Thời gian: 40 phút
+I. TRẮC NGHIỆM (4 điểm)
+Câu 1. (1 điểm) Chữ số 5 trong số 12,45 có giá trị là:
+A. 5    B. 5/10    C. 5/100    D. 50
+Câu 2. (1 điểm) 3/4 viết dưới dạng số thập phân là:
+A. 0,34    B. 0,75    C. 3,4    D. 7,5
+Câu 3. (1 điểm) Diện tích hình tam giác có đáy 6 cm, chiều cao 4 cm là:
+A. 24 cm²    B. 10 cm²    C. 12 cm²    D. 20 cm²
+Câu 4. (1 điểm) Viết số thích hợp vào chỗ chấm: 3 km² 5 ha = ........ km²
+II. TỰ LUẬN (6 điểm)
+Câu 5. (2 điểm) Đặt tính rồi tính:
+a) 24,6 + 5,38    b) 12,5 × 2,4
+Câu 6. (4 điểm) Một mảnh đất hình chữ nhật có chiều dài 25 m, chiều rộng bằng 3/5 chiều dài. Tính diện tích mảnh đất đó.
+ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM
+| Câu | 1 | 2 | 3 | 4 |
+| Đáp án | C | B | C | 3,05 |
+Câu 5. a) 24,6 + 5,38 = 29,98    b) 12,5 × 2,4 = 30
+Câu 6. Chiều rộng mảnh đất là: 25 × 3/5 = 15 (m) (2 điểm)
+Diện tích mảnh đất là: 25 × 15 = 375 (m²) (2 điểm)`;
 
 /** Demo: 3 câu mẫu thay cho kết quả AI đọc ảnh / PDF. */
 export function demoExtract(d: ImportDefaults): Item[] {

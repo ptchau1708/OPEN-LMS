@@ -1,0 +1,35 @@
+/* Thống kê bông hoa (docs/BONG_HOA.md). Thanh cùng một màu: chỉ so nhiều hay ít. */
+:root { --hoa: #cf3f80; }
+@media (prefers-color-scheme: dark) { :root { --hoa: #d95b92; } }
+.hoa-now { display: flex; align-items: center; gap: 6px; }
+.hoa-h { margin: 0; font-size: 15px; }
+.hoa-src { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.hoa-src__row { display: grid; grid-template-columns: minmax(150px, 260px) minmax(80px, 1fr) 118px; align-items: center; gap: 14px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; }
+button.hoa-src__row { cursor: pointer; }
+.hoa-src__row:hover { background: var(--tc-hover); }
+.hoa-src__row[aria-pressed='true'] { background: var(--p-accent-soft); box-shadow: inset 0 0 0 1px var(--p-accent); }
+.hoa-src__name { display: grid; line-height: 1.3; }
+.hoa-src__name small { color: var(--p-muted); font-size: 13px; }
+.hoa-src__track { display: block; height: 12px; }
+.hoa-src__track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--hoa); }
+.hoa-src__num { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.hoa-src__num b { min-width: 34px; font-size: 16px; text-align: right; }
+.hoa-src__num small { color: var(--p-muted); font-size: 13px; white-space: nowrap; }
+.hoa-help { margin-top: 10px; font-size: 14px; }
+.hoa-help summary { cursor: pointer; color: var(--p-accent); width: fit-content; }
+.hoa-help ul { margin: 6px 0; padding-left: 20px; }
+.hoa-help p { margin: 6px 0 0; }
+.gb-table.hoa-table { min-width: 100%; font-variant-numeric: tabular-nums; }
+.gb-table.hoa-table thead th:not(.gb-table__name) { min-width: 70px; max-width: 96px; vertical-align: middle; line-height: 1.25; }
+.hoa-name { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: var(--p-ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.hoa-name:hover { color: var(--p-accent); text-decoration: underline; }
+.hoa-note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 16px; }
+.gb-tablehead.hoa-loghead { padding: 0 0 6px; }
+.hoa-log { width: 100%; }
+.hoa-log__d { white-space: nowrap; }
+.tc-table .hoa-log__n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  .hoa-src__row { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .hoa-src__track { grid-column: 1 / -1; grid-row: 2; height: 10px; }
+  .hoa-name .tc-avatar { display: none; }
+}

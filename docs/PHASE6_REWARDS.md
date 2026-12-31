@@ -3,6 +3,8 @@
 Mọi hình vẽ (24 huy hiệu, 20 món đồ, 6 loại cây × 5 giai đoạn) đều vẽ mới bằng SVG — không dựa trên nhân vật có bản quyền.
 Không dùng tiền. Từ SQL 56, "xu" trong app đổi thành **bông hoa**: em học được, dùng để đổi đồ cho linh vật. Tên cột, tên hàm (`coins`, `buy_item`) giữ nguyên.
 
+Xem em nào có bao nhiêu hoa, từ việc nào: [BONG_HOA.md](BONG_HOA.md) (SQL 62).
+
 ## Mã nguồn
 | Phần | Tệp |
 |---|---|

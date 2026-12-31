@@ -4,7 +4,7 @@ export type IconName = 'home' | 'book' | 'play' | 'gift' | 'user' | 'speaker' | 
   | 'lock' | 'tv' | 'pencil' | 'mic' | 'stop' | 'clock' | 'trophy' | 'map' | 'passport' | 'team' | 'plus' | 'trash' | 'eye'
   | 'settings' | 'upload' | 'download' | 'image' | 'video' | 'puzzle' | 'wheel' | 'hint' | 'flame' | 'tower' | 'qr' | 'parent' | 'menu' | 'drag' | 'camera' | 'print'
   | 'bell' | 'chat' | 'send' | 'sprout' | 'search' | 'chevron' | 'bolt' | 'scroll'
-  | 'board' | 'clip' | 'chart' | 'shield' | 'grid' | 'layers' | 'target' | 'page' | 'list' | 'inbox' | 'folder' | 'file' | 'calendar' | 'side';
+  | 'board' | 'clip' | 'chart' | 'shield' | 'grid' | 'layers' | 'target' | 'page' | 'list' | 'inbox' | 'folder' | 'file' | 'calendar' | 'side' | 'flower';
 
 export interface IconProps {
   name: IconName;
@@ -49,6 +49,7 @@ const ICONS: Record<IconName, Def> = {
   bolt: 'M13.5 3 5 13.5h6L10 21l9-11h-6.2z',
   scroll: 'M7 4h11a2 2 0 0 1 2 2v1.5h-4M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.5M7 4a2 2 0 0 1 2 2v.5M9 10h6M9 13.5h6M9 17h4',
   sprout: 'M12 21v-8.5M12 12.5c0-4.2 3-7 7.5-7 0 4.2-3 7-7.5 7zM12 15c0-3.2-2.5-5.5-6-5.5 0 3.2 2.5 5.5 6 5.5zM7.5 21h9',
+  flower: C(12, 12, 2.4) + C(12, 6.8, 3) + C(17, 10.4, 3) + C(15.1, 16.2, 3) + C(8.9, 16.2, 3) + C(7, 10.4, 3),
   close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
   back: 'M19 12H5.5M11 6l-6 6 6 6',
   next: 'M5 12h13.5M13 6l6 6-6 6',

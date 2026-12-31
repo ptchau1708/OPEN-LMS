@@ -32,7 +32,7 @@ export interface ParseTextResult {
 export const MARK = '✓';
 const MARK_CHARS = '✓✔☑';
 
-interface Opt { text: string; marked: boolean; /** chữ gốc trước khi bỏ dấu đánh đáp án (cho Đúng–Sai) */ raw: string }
+export interface Opt { text: string; marked: boolean; /** chữ gốc trước khi bỏ dấu đánh đáp án (cho Đúng–Sai) */ raw: string }
 interface Block { num: number | null; lines: string[] }
 
 const DOTS = /[.…_]{4,}|(?:\. ){3,}\.?/g;
@@ -117,7 +117,7 @@ function extractAnswerTable(lines: string[], isQuestionStart: (l: string) => boo
 /* ------------------------------------------------------------------ */
 const Q_WORD = /^(?:câu hỏi|câu|bài|question)\s*(\d{1,3})(?![\dA-Za-zÀ-ỹ])\s*((?:\([^)]{0,40}\))?)\s*[.:)\-–]?\s*(.*)$/i;
 const Q_NUM = /^(\d{1,3})\s*(?:[.)]\s+|\/\s+(?=\D))(\S.*)$/;
-const SECTION = /^(?:(?:phần|part)\s+(?:[IVX]+|\d+|[A-C])\b.*|[IVX]{1,4}\s*[.:/)]\s*\S.*|[A-C]\s*[.:]\s*(?:PHẦN|TRẮC NGHIỆM|TỰ LUẬN|ĐỌC|KIỂM TRA).*|(?:PHẦN\s+)?(?:TRẮC NGHIỆM|TỰ LUẬN)(?:\s+KHÁCH QUAN)?\s*(?:\([^)]*\))?\s*:?)$/;
+export const SECTION = /^(?:(?:phần|part)\s+(?:[IVX]+|\d+|[A-C])\b.*|[IVX]{1,4}\s*[.:/)]\s*\S.*|[A-C]\s*[.:]\s*(?:PHẦN|TRẮC NGHIỆM|TỰ LUẬN|ĐỌC|KIỂM TRA).*|(?:PHẦN\s+)?(?:TRẮC NGHIỆM|TỰ LUẬN)(?:\s+KHÁCH QUAN)?\s*(?:\([^)]*\))?\s*:?)$/;
 
 function splitBlocks(lines: string[]): { blocks: Block[]; preamble: string[]; numbered: boolean } {
   const wordStyle = lines.some((l) => Q_WORD.test(l));
@@ -172,7 +172,7 @@ function splitBlocks(lines: string[]): { blocks: Block[]; preamble: string[]; nu
 const LEAD_OPT = new RegExp(`^([*${MARK_CHARS}]\\s*)?\\(?([A-Ha-h])\\s*([.)/])(.*)$`);
 
 /** Dòng bắt đầu bằng kí hiệu lựa chọn đúng thứ tự → { mark, rest } */
-function leadOption(line: string, expected: string): { marked: boolean; rest: string } | null {
+export function leadOption(line: string, expected: string): { marked: boolean; rest: string } | null {
   const m = line.match(LEAD_OPT);
   if (!m || m[2] !== expected) return null;
   const rest = m[4];
@@ -181,7 +181,7 @@ function leadOption(line: string, expected: string): { marked: boolean; rest: st
 }
 
 /** Tìm kí hiệu lựa chọn `letter` nằm GIỮA dòng (sau khoảng trắng). */
-function findInline(text: string, letter: string, from = 0): { index: number; end: number; marked: boolean } | null {
+export function findInline(text: string, letter: string, from = 0): { index: number; end: number; marked: boolean } | null {
   const lower = letter === letter.toLowerCase();
   const re = new RegExp(`(\\s+)([*${MARK_CHARS}]\\s*)?\\(?${letter}\\s*([.)]|/(?=\\s))`, 'g');
   re.lastIndex = from;
@@ -194,7 +194,7 @@ function findInline(text: string, letter: string, from = 0): { index: number; en
   return null;
 }
 
-const nextLetter = (first: string, i: number): string => String.fromCharCode(first.charCodeAt(0) + i);
+export const nextLetter = (first: string, i: number): string => String.fromCharCode(first.charCodeAt(0) + i);
 
 const TRAIL_MARK = new RegExp(`\\s*(?:\\((?:đúng|đ|x)\\)|\\[x\\]|[${MARK_CHARS}]|\\*)\\s*$`, 'i');
 const ANY_MARK = new RegExp(`[${MARK_CHARS}]`, 'g');
@@ -219,7 +219,7 @@ function finishOption(text: string, marked: boolean): Opt {
 }
 
 /** Tách phần chữ sau kí hiệu lựa chọn thành các lựa chọn liên tiếp trên cùng dòng. */
-function splitRun(rest: string, marked: boolean, first: string, startIdx: number): Opt[] {
+export function splitRun(rest: string, marked: boolean, first: string, startIdx: number): Opt[] {
   const out: Opt[] = [];
   let text = rest;
   let mark = marked;
@@ -241,7 +241,7 @@ function splitRun(rest: string, marked: boolean, first: string, startIdx: number
 /* ------------------------------------------------------------------ */
 /* Đáp án                                                              */
 /* ------------------------------------------------------------------ */
-const ANSWER_LINE = /^(?:đáp\s*án(?:\s+đúng)?(?:\s+là)?|đ\.?\s*a|đ\/a|trả lời|kết quả|đáp\s*số|đ\.?\s*s|answer|key)\s*[:\-–=]\s*(.*)$/i;
+export const ANSWER_LINE = /^(?:đáp\s*án(?:\s+đúng)?(?:\s+là)?|đ\.?\s*a|đ\/a|trả lời|kết quả|đáp\s*số|đ\.?\s*s|answer|key)\s*[:\-–=]\s*(.*)$/i;
 const CHOOSE_LINE = /^(?:chọn|khoanh(?:\s+vào)?|đáp án(?:\s+đúng)?(?:\s+là)?)\s*:?\s*(\(?[A-Ha-h]\)?(?:\s*(?:[,;&+]|và)?\s*\(?[A-Ha-h]\)?)*)\s*\.?$/i;
 const HINT_LINE = /^(?:gợi ý(?:\s+cách\s+làm)?|hướng dẫn(?:\s+cách\s+làm)?|cách làm)\s*[:\-–]\s*(.*)$/i;
 const EXPL_LINE = /^(?:giải thích|lời giải chi tiết|lời giải|bài giải|hướng dẫn giải|đáp án chi tiết|giải|vì)\s*[:\-–]\s*(.*)$/i;
@@ -293,9 +293,9 @@ const splitAnswers = (v: string): string[] => v.split(/\s+hoặc\s+|\s*[;|]\s*/i
 /* ------------------------------------------------------------------ */
 /* Một khối → câu hỏi                                                  */
 /* ------------------------------------------------------------------ */
-const TF_STEM = /đúng\s+ghi\s*đ|ghi\s*đ[\s,;].*s(?![a-zà-ỹ])|(?:^|[\s(])đ\s*(?:hoặc|hay|\/)\s*s(?![a-zà-ỹ])|đúng\s*(?:hay|hoặc|\/|,|–|-)\s*sai/i;
+export const TF_STEM = /đúng\s+ghi\s*đ|ghi\s*đ[\s,;].*s(?![a-zà-ỹ])|(?:^|[\s(])đ\s*(?:hoặc|hay|\/)\s*s(?![a-zà-ỹ])|đúng\s*(?:hay|hoặc|\/|,|–|-)\s*sai/i;
 const TF_TAILS = [/\s*[[(]\s*(Đúng|Sai|Đ|S)\s*[\])]\.?$/i, /(?:\s+|[.…_]{2,}\s*)(Đ|S)\.?$/, /(?:[.…_]{2,}|[:\-–→])\s*(Đúng|Sai)\.?$/i];
-function tfTail(t: string): { value: boolean | null; text: string } | null {
+export function tfTail(t: string): { value: boolean | null; text: string } | null {
   for (const re of TF_TAILS) {
     const m = t.match(re);
     if (m) return { value: truth(m[1]), text: t.slice(0, m.index).trim() };

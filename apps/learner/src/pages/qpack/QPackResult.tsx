@@ -14,6 +14,7 @@ import { AnswerDesk } from '../../components/AnswerDesk';
 import { assistFromSetup, EvidenceView, PassageView } from '@openedu/activity-engine/reading';
 import { Button, Confetti, Icon, MascotBubble, sfx } from '@openedu/ui';
 import { ErrorState, LoadingScreen, TopBack } from '../../components/Common';
+import { MissingWork } from '../../components/Gone';
 import { resolveSettings, useMe } from '../../lib/util';
 import { fmtTime, typeLabel } from '../onthi/shared';
 import { revealLine } from './QPackPage';
@@ -25,7 +26,7 @@ export default function QPackResultPage() {
   const q = useQPackResult(attemptId);
   const st = useQPackState(id);
   if (q.isPending) return <LoadingScreen label="Đang chấm bài" />;
-  if (q.isError || !q.data) return <ErrorState message={(q.error as Error | null)?.message ?? 'Chưa tải được kết quả.'} onRetry={() => void q.refetch()} />;
+  if (q.isError || !q.data) return <MissingWork id={id} message={(q.error as Error | null)?.message}><ErrorState message={(q.error as Error | null)?.message ?? 'Chưa tải được kết quả.'} onRetry={() => void q.refetch()} /></MissingWork>;
   return <Body r={q.data} s={st.data} />;
 }
 

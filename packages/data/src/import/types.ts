@@ -259,11 +259,12 @@ export function makeMcq(prompt: string, options: string[], correct: number[], d:
 }
 
 const UNITS = ['mm', 'cm', 'dm', 'm', 'km', 'g', 'kg', 'tạ', 'tấn', 'yến', 'ml', 'l', 'lít', 'giờ', 'phút', 'giây', 'ngày', 'tuần', 'tháng', 'năm', 'đồng', 'cm2', 'dm2', 'm2', 'km2', 'cm²', 'dm²', 'm²', 'km²', 'cm3', 'dm3', 'm3', 'cm³', 'dm³', 'm³', '%', '°', '°C', 'độ'];
-const NUM = /^-?\d+(?:[.,]\d+)?$/;
+/** Số nguyên có thể cách nhóm nghìn: 5 400 000. */
+const NUM = /^-?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?$/;
 
 /** "25 cm" → { value: '25', unit: 'cm' }; không phải số + đơn vị quen thuộc → null. */
 export function splitUnit(answer: string): { value: string; unit: string } | null {
-  const m = answer.trim().match(/^(-?\d+(?:[.,]\d+)?(?:\/\d+)?)\s*([^\d\s].*)$/);
+  const m = answer.trim().match(/^(-?(?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d+)?(?:\/\d+)?)\s*([^\d\s].*)$/);
   if (!m) return null;
   const unit = m[2].trim().replace(/\.$/, '');
   return UNITS.some((u) => u.toLowerCase() === unit.toLowerCase()) ? { value: m[1], unit } : null;

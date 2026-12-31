@@ -111,7 +111,7 @@ Dùng một trong ba cách sau, nhớ đăng nhập bằng **đúng tài khoản
 | 1 | Google Cloud Console | Bật **Google Tasks API**, cài màn hình đồng ý, tạo **OAuth client** loại *Web application* |
 | 2 | Vercel (dự án **app giáo viên**) | Biến `VITE_GOOGLE_CLIENT_ID` → **Redeploy** |
 | 3 | Supabase → Edge Functions → **Secrets** | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| 4 | Supabase → **SQL Editor** | Chạy tệp **SQL 38** (`supabase/migrations/20261221000001_v2_google_tasks.sql`) |
+| 4 | Supabase → **SQL Editor** | Chạy tệp **SQL 38** (`supabase/migrations/20261221000001_v2_google_tasks.sql`) rồi **SQL 61** (`supabase/migrations/20270108000001_v2_google_tasks_quyen.sql`) |
 | 5 | Máy tính có mã nguồn | Chạy `trien-khai-ham.bat`, có thêm hàm `google-tasks` |
 | 6 | App giáo viên → **Quản trị → Tài khoản → Giáo viên** | Đăng kí **Email Google** cho từng GV |
 | 7 | App giáo viên → **Tổng quan** | Tự kết nối thử bằng tài khoản của mình |
@@ -152,7 +152,7 @@ chỉ làm thêm các bước 2, 3 (thêm phạm vi Tasks) và 5.
 
    `CORS_ORIGINS` (đã có) phải chứa địa chỉ app giáo viên.
 3. **Supabase → SQL Editor**: mở tệp `supabase/migrations/20261221000001_v2_google_tasks.sql`, dán toàn bộ, bấm **Run**.
-   Chạy lại nhiều lần không sao. Kiểm tra: `select v2.google_email_list();` chạy không báo lỗi “does not exist”.
+   Làm tương tự với `supabase/migrations/20270108000001_v2_google_tasks_quyen.sql` (SQL 61). Chạy lại nhiều lần không sao, hiện **Success** là xong.
 4. Triển khai hàm: chạy `trien-khai-ham.bat` (nay là 8 hàm, có `google-tasks`). Hoặc chạy lệnh:
    ```powershell
    npx supabase@latest functions deploy google-tasks --project-ref <mã dự án> --use-api
@@ -192,6 +192,7 @@ Giáo viên **không tự đổi** được email này.
 | Lỗi | Nguyên nhân thường gặp |
 |---|---|
 | “Trường chưa bật kết nối Google Tasks (máy chủ thiếu …)” | Thiếu Secrets ở bước B3.2 |
+| “Máy chủ chưa mở quyền cho Google Tasks” | Chưa chạy SQL 61 (B3 bước 3) |
 | “Dự án Google Cloud của trường chưa bật Google Tasks API” | Chưa làm B2 bước 2 (bật xong đợi vài phút) |
 | “Địa chỉ app giáo viên chưa được khai báo trong Google Cloud” | Thiếu địa chỉ ở *Authorized JavaScript origins* hoặc *redirect URIs* (B2 bước 4) |
 | “Cấu hình Google của trường chưa đúng” | Client ID / Client secret trong Secrets không khớp nhau hoặc đã bị xoá |

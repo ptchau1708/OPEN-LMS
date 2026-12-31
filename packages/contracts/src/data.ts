@@ -3,6 +3,7 @@ import type { ContentPackage, Course, Lesson, LessonInfo, LessonProgress } from 
 import type { LiveChannel, LiveGame, LiveGameMode, LiveResponse, LiveRole, LiveSessionInfo } from './live';
 import type { MascotId } from './mascots';
 import type { SubjectId } from './subjects';
+import type { FlowerOrigin } from './flowers';
 import type { ClassHeatmap, GapGroup, RemediationAnswer, RemediationOutcome, RemediationSet, SkillMastery } from './mastery';
 import type { ParentSummary, StudentProfile } from './profile';
 import type { GradeReview, Rubric, RubricFilter, StudentWorkEntry, SubmissionDetail, SubmissionFilter, SubmitWorkInput, WorkTask, WorkTaskFilter } from './assess';
@@ -89,7 +90,8 @@ export interface SubmitAnswerInput {
   userId: string;
   item: Item;
   response: AnyResponse;
-  context: { lessonId?: string; slideId?: string; assignmentId?: string; source?: 'lesson' | 'practice' | 'arena' };
+  /** `origin`: mục em đang tự luyện, để thống kê bông hoa ghi rõ nguồn (docs/BONG_HOA.md). */
+  context: { lessonId?: string; slideId?: string; assignmentId?: string; source?: 'lesson' | 'practice' | 'arena'; origin?: FlowerOrigin };
   /** Số lần thử của HS với câu này (để thống kê). */
   attempt?: number;
   /** Khóa chống ghi trùng khi gửi lại từ hàng đợi offline (server bỏ qua lần thứ hai). */

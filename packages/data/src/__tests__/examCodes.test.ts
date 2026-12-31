@@ -20,6 +20,7 @@ import {
   defaultPrintSetup,
   generatePaper,
   itemKeyShort,
+  itemKeyText,
   orderPaper,
 } from '../exam';
 import { buildExamDocx } from '../exam/word';
@@ -117,6 +118,20 @@ describe('trang in + Word', () => {
     expect(xml).toContain('ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM');
     expect(strFromU8(z['word/styles.xml']!)).toContain('Times New Roman');
     expect(Object.keys(z).some((k) => k.startsWith('word/footer'))).toBe(true);
+  });
+  it('đáp án câu điền chỗ trống: không in mã chỗ trống của máy, đúng thứ tự trong câu', () => {
+    const fill = (passage: string, blanks: Record<string, string[]>) => ({ ...BANK[0]!, type: 'FILL_IN_PASSAGE', payload: { passage }, key: { blanks } }) as unknown as Item;
+    expect(itemKeyText(fill('1/2 + 1/4 = {{b1}}', { b1: ['3/4', '0,75'] }))).toBe('3/4 hoặc 0,75');
+    expect(itemKeyText(fill('{{b2}} m = {{b1}} cm', { b1: ['250'], b2: ['2,5'] }))).toBe('chỗ 1: 2,5; chỗ 2: 250');
+  });
+  it('câu tự luận có ý a, b, c: mỗi ý một đoạn trong Word, không dồn vào một dòng', async () => {
+    const many: Exam = { ...exam, essays: [{ ...exam.essays![0]!, prompt: 'Đặt tính rồi tính:\na) 24,5 + 3,75\nb) 12,5 × 4' }] };
+    const doc = buildPaperDoc(many, paper.A, items, setup, '', '');
+    const xml = strFromU8(unzipSync(await buildExamDocx({ setup, papers: [doc], keys: [], title: many.title }))['word/document.xml']!);
+    const lines = [...xml.matchAll(/<w:p[ >].*?<\/w:p>/gs)].map((m) => [...m[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''));
+    expect(lines.some((l) => l.endsWith('Đặt tính rồi tính:'))).toBe(true);
+    expect(lines).toContain('a) 24,5 + 3,75');
+    expect(lines).toContain('b) 12,5 × 4');
   });
 });
 

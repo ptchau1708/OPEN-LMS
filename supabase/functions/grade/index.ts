@@ -1,7 +1,8 @@
 /**
  * Edge Function `grade` — chấm câu trả lời ở server (máy HS không có đáp án).
  *
- * Vào:  { itemId, response, context?: { lessonId?, assignmentId?, liveSessionId?, slideIndex?, durationMs?, duelId?, duelQ? } }
+ * Vào:  { itemId, response, context?: { lessonId?, assignmentId?, liveSessionId?, slideIndex?, durationMs?, duelId?, duelQ?, origin? } }
+ *       origin: mục em tự luyện ('leo-thap' | 'on-lai' | 'luyen-dang'), ghi vào sổ hoa để thống kê (SQL 62, docs/BONG_HOA.md).
  *       assignmentId của lần giao khóa bài khi quá hạn (late_policy 'lock') → 403 past_due.
  *       Có duelId (Đấu 1–1): ghi v2.duel_record_answer (điểm = đúng + thưởng tốc độ), learning_events 'arena', không cộng sao;
  *       ra thêm { points, ms }.
@@ -52,6 +53,14 @@ import {
 } from '../_shared/mastery/index.ts';
 
 type Admin = ReturnType<typeof adminClient>;
+
+/** Mục em tự luyện, ghi kèm lượt hoa. App cũ còn mở chỉ gửi source 'arena' (chỉ Leo tháp dùng). */
+const ORIGINS = new Set(['leo-thap', 'on-lai', 'luyen-dang']);
+function flowerOrigin(ctx: Record<string, unknown>): string | null {
+  if (ctx.lessonId || ctx.assignmentId || ctx.liveSessionId) return null;
+  if (typeof ctx.origin === 'string' && ORIGINS.has(ctx.origin)) return ctx.origin;
+  return ctx.source === 'arena' ? 'leo-thap' : null;
+}
 
 /** refreshMastery: _shared/mastery-store.ts (dùng chung với ai-grade; tính cả bài làm 'work'). */
 
@@ -260,7 +269,7 @@ serveJson(async (req) => {
     return { correct, score: result.score, graded: result.graded, points: out.points ?? 0, ms: out.ms ?? durationMs ?? 20_000, starsAwarded: 0, skills, mastery };
   }
 
-  const { data, error } = await admin.rpc('record_grade', {
+  const args = {
     p_user: caller.id,
     p_item_id: itemId,
     p_response: response,
@@ -274,7 +283,11 @@ serveJson(async (req) => {
     p_duration_ms: durationMs,
     p_client_event_id: clientEventId ?? null,
     p_answered_at: answeredAt,
-  });
+  };
+  const origin = flowerOrigin(ctx);
+  let { data, error } = origin ? await admin.rpc('record_grade_from', { p_origin: origin, ...args }) : await admin.rpc('record_grade', args);
+  // CSDL chưa chạy SQL 62: chấm và cộng hoa như cũ, chỉ không ghi mục.
+  if (origin && (error?.code === 'PGRST202' || error?.code === '42883')) ({ data, error } = await admin.rpc('record_grade', args));
   if (error) throw fromPgError(error);
   const rec = data as RecordGradeResult;
   if (rec.duplicate) {

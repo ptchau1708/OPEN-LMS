@@ -146,6 +146,8 @@ export class SupabaseExamService implements ExamService {
     return out;
   }
 
+  recentUse(): Promise<Record<string, number>> { return this.recent(); }
+
   async listMatrices(): Promise<ExamMatrix[]> {
     const sb = await this.db();
     const { data, error } = await sb.from('exam_matrices').select('*').order('updated_at', { ascending: false });

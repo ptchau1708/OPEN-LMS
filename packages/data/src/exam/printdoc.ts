@@ -98,6 +98,12 @@ export function itemBlocks(item: Item): PrintBlock[] {
 }
 
 /** Đáp án dạng chữ cho phiếu đáp án. */
+/** Đáp án các chỗ trống theo thứ tự trong câu: một chỗ thì ghi thẳng, nhiều chỗ thì "chỗ 1: …; chỗ 2: …" (mã "b1" là của máy, không in ra). */
+function blankKeys(text: string, keys: [string, string][]): string {
+  const at = (id: string) => { const i = text.indexOf(`{{${id}}}`); return i < 0 ? text.length : i; };
+  const list = [...keys].sort((a, b) => at(a[0]) - at(b[0]));
+  return list.length === 1 ? list[0]![1] : list.map(([, v], i) => `chỗ ${i + 1}: ${v}`).join('; ');
+}
 export function itemKeyText(item: Item): string {
   const k = item.key as unknown;
   if (!k) return '(chưa có đáp án)';
@@ -126,9 +132,9 @@ export function itemKeyText(item: Item): string {
     case 'MATCHING':
       return Object.entries(item.key?.pairs ?? {}).map(([l, r]) => `${item.payload.left.findIndex((c) => c.id === l) + 1}–${PRINT_LETTERS[item.payload.right.findIndex((c) => c.id === r)]?.toLowerCase()}`).join(', ');
     case 'FILL_IN_PASSAGE':
-      return Object.entries(item.key?.blanks ?? {}).map(([b, v]) => `${b}: ${v.join(' / ')}`).join('; ');
+      return blankKeys(item.payload.passage, Object.entries(item.key?.blanks ?? {}).map(([b, v]) => [b, v.join(' hoặc ')]));
     case 'INLINE_DROPDOWN':
-      return Object.entries(item.key?.blanks ?? {}).map(([b, v]) => `${b}: ${ct((item.payload.dropdowns[b] ?? []).find((c) => c.id === v)) || v}`).join('; ');
+      return blankKeys(item.payload.passage, Object.entries(item.key?.blanks ?? {}).map(([b, v]) => [b, ct((item.payload.dropdowns[b] ?? []).find((c) => c.id === v)) || v]));
     case 'HOTSPOT':
       return (item.key?.correct ?? []).map((id) => item.payload.regions.find((r) => r.id === id)?.label ?? id).join(', ');
     case 'MATH_MANIPULATIVE':
@@ -177,17 +183,18 @@ const EXAM_NAME: Record<Tt27TermId, string> = {
   CN: 'BÀI KIỂM TRA CUỐI NĂM HỌC',
 };
 
-export function examNameFor(termId?: Tt27TermId): string {
-  return termId ? EXAM_NAME[termId] : 'BÀI KIỂM TRA';
+/** Bài không gắn kì (15 phút, đề tự chọn câu) thì in tên thầy/cô đã đặt. */
+export function examNameFor(termId?: Tt27TermId, title?: string): string {
+  return termId ? EXAM_NAME[termId] : title?.trim().toLocaleUpperCase('vi') || 'BÀI KIỂM TRA';
 }
 
 /** Cài đặt trang mặc định từ thông tin trường + đề. */
-export function defaultPrintSetup(exam: Pick<Exam, 'termId' | 'openAt'>, school?: Partial<SchoolSettings> | null): ExamPrintSetup {
+export function defaultPrintSetup(exam: Pick<Exam, 'termId' | 'openAt'> & { title?: string }, school?: Partial<SchoolSettings> | null): ExamPrintSetup {
   const y = schoolYearOf(new Date(exam.openAt)).replace('-', ' – ');
   return {
     authority: '',
     school: (school?.schoolName?.trim() || 'Trường Tiểu học ……………').toUpperCase(),
-    examName: examNameFor(exam.termId),
+    examName: examNameFor(exam.termId, exam.title),
     schoolYear: `Năm học ${y}`,
     fontFamily: 'Times New Roman',
     fontSize: 13,
@@ -202,7 +209,7 @@ export function defaultPrintSetup(exam: Pick<Exam, 'termId' | 'openAt'>, school?
   };
 }
 
-export function cleanPrintSetup(p: Partial<ExamPrintSetup> | undefined, exam: Pick<Exam, 'termId' | 'openAt'>, school?: Partial<SchoolSettings> | null): ExamPrintSetup {
+export function cleanPrintSetup(p: Partial<ExamPrintSetup> | undefined, exam: Pick<Exam, 'termId' | 'openAt'> & { title?: string }, school?: Partial<SchoolSettings> | null): ExamPrintSetup {
   const d = defaultPrintSetup(exam, school);
   const s = (v: unknown, n: number, def: string) => (typeof v === 'string' ? v.slice(0, n) : def);
   const b = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);

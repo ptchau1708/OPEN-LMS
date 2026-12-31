@@ -11,6 +11,7 @@ import { SelfPacedPlayer, setEmbedOrigins } from '@openedu/lesson-player';
 import { Button, Confetti, Icon, Mascot, StarCount, sfx } from '@openedu/ui';
 import { AnswerDesk } from '../components/AnswerDesk';
 import { ErrorState, LoadingScreen } from '../components/Common';
+import { GoneState, MissingWork } from '../components/Gone';
 import { WorkGuard, type WorkGuardHandle } from '../components/guard/WorkGuard';
 import { useUi } from '../lib/store';
 import { useGiao } from '../lib/giao';
@@ -76,12 +77,13 @@ export default function LessonPage() {
     return m;
   }, [pkgQ.data]);
 
+  if (typeof gate === 'object' && 'gone' in gate) return <GoneState how={gate.gone} />;
   if (typeof gate === 'object') return <ErrorState title="Bài đã hết hạn nộp" message={gate.error} extra={<Button size="lg" variant="secondary" onClick={() => nav('/')}>Về trang Hôm nay</Button>} home={false} />;
   if (gate === 'wait' || guardQ.pending) return <LoadingScreen label="Đang mở bài học" mascot={companion} />;
   if (lessonQ.isError) return <ErrorState message="Chưa mở được bài học." onRetry={() => void lessonQ.refetch()} />;
   if (lessonQ.isPending || (ids.length > 0 && itemsQ.isPending) || progressQ.isPending || (needsPkg && pkgQ.isPending))
     return <LoadingScreen label="Đang mở bài học" mascot={companion} />;
-  if (!lesson) return <ErrorState title="Không tìm thấy bài này" message="Có thể thầy/cô đã cất bài đi rồi." extra={<Button size="lg" variant="secondary" onClick={() => nav('/')}>Về trang Hôm nay</Button>} home={false} />;
+  if (!lesson) return <MissingWork id={assignmentId} target={lessonId}><ErrorState title="Không thấy bài này" message="Có thể thầy/cô đã cất bài đi rồi." /></MissingWork>;
   if (itemsQ.isError) return <ErrorState message="Chưa tải được câu hỏi của bài." onRetry={() => void itemsQ.refetch()} />;
 
   const onAnswer = (e: AnswerEvent) => {

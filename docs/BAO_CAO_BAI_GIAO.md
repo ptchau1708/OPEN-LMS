@@ -71,6 +71,24 @@ dòng `completed`). Nhờ vậy các nơi sau tính đủ: thẻ *Bài đã giao
 - Lớp còn lượt khác của cùng nội dung thì học sinh thấy lượt đó; dòng báo sau khi rút nhắc thầy/cô.
 - Bài giảng nằm trong một khóa học thì học sinh vẫn mở được ở trang **Học**, dù bài giao đã rút.
 
+## Học sinh thấy gì khi bài bị rút, bị xóa (SQL 63)
+Em chỉ thấy **Giáo viên đã thu hồi đề** hoặc **Giáo viên đã xóa đề**, kèm loại bài, **không có tên bài**, không còn màn hình “trục trặc”.
+
+| Nơi | Em thấy |
+|---|---|
+| Trang Hôm nay | Một dòng nhạt cho mỗi loại bài, trong 7 ngày. Bấm **Đã hiểu** thì ẩn (nhớ trên máy đó) |
+| Trang Ôn thi, Nộp bài | Dòng báo của riêng loại đó |
+| Mở link cũ, mở bài từ trang chưa tải lại | Cả trang là câu báo, có nút **Về trang Hôm nay** |
+| Trang Thông báo | “Bài mới: …” của bài đó đổi thành câu báo, bấm vào không mở bài |
+
+- Bảng `v2.given_gone` ghi loại bài, mã, rút hay xóa, lúc nào, giao cho ai. Không ghi tên bài. Trigger `bao_rut`, `bao_xoa`, `bao_co_lai` trên 5 bảng bài giao nên rút, xóa từ đâu cũng được ghi.
+  App học sinh đọc qua `v2.given_gone_mine()`: mỗi em chỉ thấy bài từng giao cho mình; phụ huynh, thầy/cô nhận danh sách rỗng.
+- **Hiện lại cho HS** thì dòng báo mất. Rút rồi mới xóa thì đổi thành “đã xóa đề”. Bài hẹn giờ chưa mở, đề còn nháp, hộp chưa mở đợt nào: em chưa từng thấy nên không báo.
+- Dòng quá 120 ngày tự dọn. Xóa cả lớp thì không ghi.
+- Đề kiểm tra, gói câu hỏi, ôn thi: em đang làm dở lúc bị **rút** vẫn nộp được lần đó như trước. Đề kiểm tra, gói câu hỏi bị **xóa** thì bài làm mất theo, nên lần lưu hoặc nộp kế tiếp em thấy ngay *Giáo viên đã xóa đề*.
+- Mã: `packages/data/src/gone` (câu chữ ở `rules.ts`), `apps/learner/src/components/Gone.tsx`. Trang mới có bài giao thì bọc chỗ báo lỗi bằng `MissingWork`.
+- Chưa chạy SQL 63: bài đã rút vẫn báo “đã thu hồi đề” khi em mở lại nếu máy chủ nói rõ; bài đã xóa chỉ hiện “Không thấy bài này”; trang Hôm nay không có dòng báo.
+
 ## Báo bài mới (SQL 54)
 - Em làm xong bài giảng có câu hỏi, gói câu hỏi, bài đọc, gói HTML5, mọi vòng ôn thi, đề kiểm tra: báo `gv-lam-xong`. Em gửi vào hộp: báo `gv-hop-nop`. Bài viết vẫn báo *bài mới cần chấm* như trước.
 - Báo cho **người giao**; người giao không còn dạy lớp thì báo giáo viên của lớp và người giao. Mỗi em một lần cho mỗi bài (đề kiểm tra: mỗi lần nộp). Cùng bài, cùng lớp trong 12 giờ thì gộp.
@@ -92,6 +110,7 @@ dòng `completed`). Nhờ vậy các nơi sau tính đủ: thẻ *Bài đã giao
    Gói câu hỏi, ôn thi vào Tổng quan / Kiến thức, xem lại bài vẽ và ghi âm, nhắc hạn đủ loại bài: **SQL 53** `supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql`
    (ghi bù cả các lần làm từ trước; chạy lại nhiều lần được). Bài vẽ, ghi âm chỉ giữ từ lúc chạy SQL 53 trở đi.
    Báo bài mới, rút lại ôn thi, đề kiểm tra, bài viết: **SQL 54** `supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql` (chạy lại nhiều lần được).
+   Học sinh thấy “Giáo viên đã thu hồi đề”, “đã xóa đề”: **SQL 63** `supabase/migrations/20270110000001_v2_bao_thu_hoi_de.sql` (chạy lại nhiều lần được).
    Cột *Rời bài* ở trang kết quả (bài bật chế độ phòng thi): **SQL 60**, [PHONG_THI.md](PHONG_THI.md).
 2. Triển khai lại `grade`: `npx supabase@latest functions deploy grade --project-ref <ref> --use-api`.
 

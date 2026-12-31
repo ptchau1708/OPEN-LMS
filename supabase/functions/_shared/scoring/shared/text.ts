@@ -73,6 +73,35 @@ function numbersEqual(a: number[], b: number[]): boolean {
   return a.some((x) => b.some((y) => Math.abs(x - y) < 1e-9));
 }
 
+const SUP: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const VULGAR: Record<string, string> = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+/**
+ * Cách viết toán khác nhau mà cùng một nội dung: "13 / 100" = "13/100", "m2" = "m²", "3 x 4" = "3 × 4", "7.04 m" = "7,04m".
+ * KHÔNG tính giá trị: 2/4 khác 1/2, "5 6/1000" (hỗn số) khác "56/1000". Không có chữ số → rỗng.
+ */
+export function mathKeys(input: string): string[] {
+  const s = (input ?? '').normalize('NFC')
+    .replace(/(\d)?\s*([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_m, d: string | undefined, v: string) => (d ? `${d} ` : '') + VULGAR[v]!)
+    .replace(/[⁰¹²³⁴-⁹]/g, (c) => SUP[c]!)
+    .replace(/\^\s*(?=\d)/g, '')
+    .replace(/[⁄∕]/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/÷/g, ':')
+    .replace(/[\s ]+/g, ' ')
+    .trim()
+    .toLowerCase();
+  if (!/\d/.test(s)) return [];
+  const t = s
+    .replace(/([\d)])\s*[x×*·]\s*(?=[\d(])/g, '$1×')
+    .replace(/(^|[^\d,./ ]|[^\d] )(\d{1,3}(?: \d{3})+)(?![\d/]| \d)/g, (_m, p: string, n: string) => p + n.replace(/ /g, ''))
+    // chỉ giữ khoảng trắng đứng giữa hai chữ số ("5 6/1000") hoặc giữa hai chữ cái
+    // (không dùng lookbehind: iPad đời cũ không chạy được)
+    .replace(/ /g, (_m, at: number, all: string) => { const [a, b] = [all[at - 1] ?? '', all[at + 1] ?? '']; return (/\d/.test(a) && /\d/.test(b)) || (/\p{L}/u.test(a) && /\p{L}/u.test(b)) ? ' ' : ''; });
+  const plain = t.replace(/(\d)\.(?=\d)/g, '$1,');
+  const grouped = t.replace(/(^|[^\d.,])(\d{1,3}(?:\.\d{3})+)(?![\d.])/g, (_m, p: string, n: string) => p + n.replace(/\./g, '')).replace(/(\d)\.(?=\d)/g, '$1,');
+  return plain === grouped ? [plain] : [plain, grouped];
+}
+
 /** Bỏ dấu câu cuối mà trẻ hay gõ thêm ("con mèo." → "con mèo"). */
 function stripTrailingPunct(s: string): string {
   return s.replace(/[\s.!?;:,…]+$/u, '');
@@ -82,12 +111,14 @@ function stripTrailingPunct(s: string): string {
  * Câu trả lời có khớp một trong các đáp án chấp nhận không.
  * - So chữ sau normalizeText (và bỏ dấu câu cuối).
  * - Nếu cả hai đều là số: so theo giá trị ("2,5" == "2.5", "07" == "7", "1 000" == "1000").
+ * - Có chữ số: bỏ qua khác biệt về cách gõ phân số, đơn vị, dấu phép tính (mathKeys).
  */
 export function answersMatch(given: string, accepted: readonly string[], caseSensitive = false): boolean {
   const g = normalizeText(given ?? '', caseSensitive);
   if (!g) return false;
   const gLoose = stripTrailingPunct(g);
   const gNum = parseNumberCandidates(gLoose);
+  const gMath = mathKeys(gLoose);
   for (const a of accepted ?? []) {
     const n = normalizeText(a ?? '', caseSensitive);
     if (!n) continue;
@@ -96,6 +127,7 @@ export function answersMatch(given: string, accepted: readonly string[], caseSen
       const aNum = parseNumberCandidates(stripTrailingPunct(n));
       if (aNum.length && numbersEqual(gNum, aNum)) return true;
     }
+    if (gMath.length && mathKeys(stripTrailingPunct(n)).some((k) => gMath.includes(k))) return true;
   }
   return false;
 }

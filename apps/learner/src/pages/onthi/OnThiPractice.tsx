@@ -67,7 +67,7 @@ function Practice({ style, type }: { style: OnThiStyle; type: ItemType }) {
     if (!canCheck || submit.isPending) return;
     setErr('');
     try {
-      const r = await submit.mutateAsync({ userId: me.id, item: it, response: value as AnyResponse, context: { source: 'practice' }, attempt: 1 });
+      const r = await submit.mutateAsync({ userId: me.id, item: it, response: value as AnyResponse, context: { source: 'practice', origin: 'luyen-dang' }, attempt: 1 });
       setChecked(r.result);
       if (r.result.correct) { setRight((x) => x + 1); sfx.correct(); } else sfx.tryAgain();
     } catch (e) {

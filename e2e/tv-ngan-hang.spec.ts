@@ -65,6 +65,9 @@ test('Lớp trực tiếp: link TV kèm mã lớp, QR phóng to (máy GV + TV), 
 test('Ngân hàng câu hỏi: nút Sửa / Xoá từng câu, xoá nhiều câu đã chọn', async ({ page }) => {
   const w = watchErrors(page);
   await teacherLogin(page, 'cothu');
+  // bản dùng thử nạp thêm câu mẫu khi có trang cần tới đề kiểm tra: mở trang đó trước để ngân hàng đủ câu
+  await spaGo(page, '/de-kiem-tra');
+  await expect(page.getByText('Kiểm tra cuối học kì I – Toán 4').first()).toBeVisible();
   await spaGo(page, '/ngan-hang');
   const rows = page.locator('.tc-qbrow');
   await expect(rows.first()).toBeVisible();

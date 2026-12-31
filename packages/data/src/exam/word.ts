@@ -239,7 +239,10 @@ function paperSection(c: Ctx, p: PaperDoc, pageBase: number): ISectionOptions {
     for (const q of part.questions) {
       if (q.kind === 'item' && q.passage) ch.push(...passageParas(c, q.passage));
       const pts = c.setup.showPoints ? [run(` (${fmt(q.points)} điểm)`, { italics: true })] : [];
-      ch.push(para([run(`Câu ${q.no}.`, { bold: true }), ...pts, run(` ${q.stem}`)], { before: 80, align: 'both', keepNext: true }));
+      // đề nhiều dòng (a, b, c mỗi ý một dòng): mỗi dòng một đoạn
+      const [first = '', ...more] = q.stem.split('\n').map((l) => l.trim()).filter(Boolean);
+      ch.push(para([run(`Câu ${q.no}.`, { bold: true }), ...pts, run(` ${first}`)], { before: 80, align: 'both', keepNext: true }));
+      for (const l of more) ch.push(para([run(l)], { align: 'both', indent: 240, keepNext: true }));
       const img = imageRun(c, q.image, Math.min(380, Math.round((c.width / 1440) * 96 * 0.8)), 260);
       if (img) ch.push(para([img], { align: 'center' }));
       if (q.kind === 'item') ch.push(...blocks(c, q.blocks));

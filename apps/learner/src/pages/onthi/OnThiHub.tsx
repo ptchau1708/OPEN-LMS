@@ -6,8 +6,11 @@ import { Icon, sfx } from '@openedu/ui';
 import { TopBack } from '../../components/Common';
 import { StyleArt } from './Art';
 import { STYLE_BLURB, STYLE_PATH, styleTitle } from './shared';
+import GoneRows from '../../components/Gone';
 import AssignedCards from './AssignedCards';
 import './onthi.css';
+
+const ONTHI = ['onthi'] as const;
 
 export default function OnThiHub() {
   return (
@@ -19,6 +22,7 @@ export default function OnThiHub() {
         <StyleCard style="vio" />
       </div>
       <AssignedCards />
+      <GoneRows kinds={ONTHI} all />
     </div>
   );
 }
