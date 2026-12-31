@@ -1,8 +1,8 @@
--- pgTAP: SQL 55 — ảnh bài làm sang Google Drive: ghi sổ đủ năm loại bài, chép rồi mới xoá, ai mở được tệp nào, dọn tệp thừa.
+-- pgTAP: SQL 55, 57 — ảnh bài làm sang Google Drive: nộp xong là đi ngay, ghi sổ đủ năm loại bài, chép rồi mới xoá, ai mở được tệp nào, dọn tệp thừa.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(49);
+select plan(60);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('0000f501-0000-0000-0000-000000000001', 'dr-a@test.local', '{"role":"teacher","name":"Cô An"}'),
@@ -105,11 +105,11 @@ select is((select x - 'at' from dr, jsonb_array_elements(j) x where k = 'me1' an
   '{"bucket":"doc-to","path":"hs/0000f502-0000-0000-0000-000000000001/goi.jpg","state":"cho","tries":1,"driveId":null,"size":null,"student":"Nguyễn Ánh Đào","classId":"dr-5a","className":"5A","folder":"goi:dr-a1","title":"Câu tự luận - Ôn tập tuần 18","part":"câu 2","pos":1}'::jsonb,
   'đủ thông tin để đặt tên và chọn thư mục trên Drive');
 select is(v2.work_files_take(50), '[]'::jsonb, 'lượt chạy khác không nhận trùng tệp đang chép');
-update v2.work_files set busy_until = null, tries = 6 where path like '%/goi.jpg';
+update v2.work_files set busy_until = now() - interval '1 hour', tries = 6 where path like '%/goi.jpg';
 update v2.work_files set busy_until = null, state = 'da-chep', drive_id = 'drv-a', size = 300000, mime = 'image/jpeg', copied_at = now() - interval '2 hours' where path like '%/a.jpg' and bucket = 'submissions';
 update v2.work_files set busy_until = null, state = 'da-chep', drive_id = 'drv-b', size = 200000, mime = 'image/jpeg', copied_at = now() - interval '25 hours' where path like '%/b.jpg' and bucket = 'submissions';
 insert into dr select 'me2', v2.work_files_take(50);
-select is((select jsonb_agg(x ->> 'driveId') from dr, jsonb_array_elements(j) x where k = 'me2'), '["drv-b"]'::jsonb, 'đủ một ngày mới xoá bản trong kho; tệp hỏng sáu lần thì thôi, chờ người xem');
+select is((select jsonb_agg(x ->> 'driveId') from dr, jsonb_array_elements(j) x where k = 'me2'), '["drv-b"]'::jsonb, 'đủ một ngày mới xoá bản trong kho; tệp hỏng sáu lần thì hôm sau mới thử lại');
 select is((select tries from v2.work_files where drive_id = 'drv-b'), 1::smallint, 'lượt xoá không tính vào số lần chép hỏng');
 
 -- ---------- 4. Ai mở được tệp nào ----------
@@ -191,7 +191,44 @@ insert into v2.submissions (id, task_id, student_id, class_id, kind, images) val
 delete from v2.profiles where id = '0000f502-0000-0000-0000-000000000002';
 select is((select count(*)::int from v2.work_files where path like '%/c.jpg' and left_at is not null and student_id is null), 1, 'xoá tài khoản học sinh thì tệp của em cũng chờ dọn');
 
--- ---------- 7. Chưa nối Drive ----------
+-- ---------- 7. Nộp xong là đi ngay, không ai phải bấm (SQL 57) ----------
+create schema net;
+create temporary table goi_mang (url text, headers jsonb) on commit drop;
+create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into goi_mang values (url, headers); select 1::bigint $$;
+grant usage on schema net to public;
+grant all on goi_mang to public;
+insert into v2.push_config (id, url, hook_token) values (1, 'https://truong.example/functions/v1/push', 'khoa-thu') on conflict (id) do update set url = excluded.url, hook_token = excluded.hook_token;
+insert into v2.drive_link (email, refresh_token) values ('kho@truong.example', 'x') on conflict (id) do update set broken = false;
+delete from v2.drop_trash;
+update v2.work_files set state = 'xong', left_at = null, busy_until = null;
+create function pg_temp.goi() returns int language plpgsql as $$ declare n int; begin select count(*) into n from goi_mang; delete from goi_mang; perform set_config('openedu.drive_kick', '', true); return n; end $$;
+select v2_private.drive_kick();
+select is(pg_temp.goi(), 0, 'không có việc thì không gọi máy chủ');
+insert into v2.submissions (id, task_id, student_id, class_id, kind, images) values ('0000f5aa-0000-0000-0000-000000000003', 'dr-t1', '0000f502-0000-0000-0000-000000000001', 'dr-5a', 'photo',
+  '[{"path":"dr-t1/0000f502-0000-0000-0000-000000000001/x.jpg"},{"path":"dr-t1/0000f502-0000-0000-0000-000000000001/y.jpg"}]');
+select is((select array_agg(url || ' ' || (headers ->> 'x-openedu-push')) from goi_mang), array['https://truong.example/functions/v1/kho-anh khoa-thu'], 'nộp hai ảnh: gọi hàm kho-anh đúng một lần, ngay lúc nộp');
+select pg_temp.goi();
+select is(jsonb_array_length(v2.work_files_take(50)), 2, 'máy chủ nhận đủ hai ảnh');
+update v2.submissions set images = images || '[{"path":"dr-t1/0000f502-0000-0000-0000-000000000001/z.jpg"}]' where id = '0000f5aa-0000-0000-0000-000000000003';
+select is(pg_temp.goi(), 0, 'đang có lượt chép thì không gọi chồng');
+select is(jsonb_array_length(v2.work_files_take(50)), 1, '… lượt đang chép nhận luôn ảnh mới');
+update v2.work_files set error = 'Google từ chối', tries = 6, busy_until = now() + interval '90 minutes' where path like '%/x.jpg' or path like '%/y.jpg' or path like '%/z.jpg';
+update v2.submissions set images = images || '[{"path":"dr-t1/0000f502-0000-0000-0000-000000000001/t.jpg"}]' where id = '0000f5aa-0000-0000-0000-000000000003';
+select is(pg_temp.goi(), 1, 'tệp hỏng đang nghỉ không cản ảnh mới');
+update v2.work_files set state = 'xong' where path like '%/t.jpg';
+update v2.work_files set busy_until = now() - interval '23 hours' where path like '%/x.jpg';
+select v2_private.drive_kick();
+select is(pg_temp.goi(), 0, 'tệp hỏng sáu lần: chưa đủ một ngày thì chưa thử lại');
+update v2.work_files set busy_until = now() - interval '25 hours' where path like '%/x.jpg';
+select v2_private.drive_kick();
+select is(pg_temp.goi(), 1, 'đủ một ngày thì tự thử lại');
+select is((select jsonb_agg(x ->> 'path') from jsonb_array_elements(v2.work_files_take(50)) x), '["dr-t1/0000f502-0000-0000-0000-000000000001/x.jpg"]'::jsonb, '… đúng tệp đã nghỉ đủ một ngày');
+create or replace function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language plpgsql as $$ begin raise exception 'mạng hỏng'; end $$;
+update v2.work_files set state = 'xong', busy_until = null;
+select lives_ok($$ update v2.submissions set images = images || '[{"path":"dr-t1/0000f502-0000-0000-0000-000000000001/u.jpg"}]' where id = '0000f5aa-0000-0000-0000-000000000003' $$, 'gọi máy chủ không được thì em vẫn nộp được');
+select is((select state from v2.work_files where path like '%/u.jpg'), 'cho', '… ảnh vẫn vào sổ, lịch 5 phút sẽ làm');
+
+-- ---------- 8. Chưa nối Drive ----------
 delete from v2.drive_link;
 select lives_ok('select v2_private.drive_kick()', 'chưa nối Drive thì việc nền đứng yên, không báo lỗi');
 

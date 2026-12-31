@@ -13,7 +13,7 @@ import { sendDrop } from './send';
 interface SBox extends DropBoxInput { id: string; createdBy: string; createdAt: string }
 interface SRound { id: string; boxId: string; no: number; name: string; studentIds: string[]; opensAt: string; closesAt: string | null }
 interface SItem { id: string; boxId: string; roundId: string | null; classId: string; studentId: string; turn: number; note: string; sentAt: string | null; files: DropFile[] }
-interface Store { v: 1; drive: { email: string; at: string; on: boolean; /** Ảnh bài làm mẫu còn chờ chuyển. */ wait?: number }; boxes: SBox[]; rounds: SRound[]; items: SItem[] }
+interface Store { v: 1; drive: { email: string; at: string; on: boolean }; boxes: SBox[]; rounds: SRound[]; items: SItem[] }
 interface DemoKv { schoolKv(): Promise<{ storage: KVStorage; now: () => Date }> }
 
 const KEY = 'nopbai';
@@ -302,11 +302,9 @@ export class DemoDropSource implements DropSource {
     const { s } = await this.admin();
     const files = s.items.filter((i) => i.sentAt).flatMap((i) => i.files);
     const bytes = files.reduce((n, f) => n + f.size, 0);
-    const wait = s.drive.wait ?? 3;
     return { configured: true, connected: s.drive.on, email: s.drive.email, connectedAt: s.drive.at, files: files.length, bytes, trash: 0, ...(s.drive.on ? { usage: 3.2 * 1024 ** 3 + bytes, limit: 15 * 1024 ** 3 } : {}),
-      work: { files: 129 - wait, bytes: (129 - wait) * 320 * 1024, waiting: wait, failed: 0 } };
+      work: { files: 129, bytes: 129 * 320 * 1024, waiting: 0, failed: 0 } };
   }
-  async carryDrive() { const { s, save } = await this.admin(); const copied = s.drive.wait ?? 3; s.drive.wait = 0; save(); return { copied, failed: 0 }; }
   async connectDrive(): Promise<DriveInfo> { const { s, now, save } = await this.admin(); s.drive = { ...s.drive, on: true, at: new Date(now).toISOString() }; save(); return this.drive(); }
   async disconnectDrive(): Promise<DriveInfo> { const { s, save } = await this.admin(); s.drive.on = false; save(); return this.drive(); }
   async testDrive(): Promise<boolean> { await this.admin(); return true; }

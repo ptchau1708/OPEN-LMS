@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { V2Client } from '../supabase/client';
 import { _resetWorkFiles, fileUrls } from '../workFiles';
-import { SupabaseDropSource } from '../nopbai/supabase';
 import { carryBatch, workMime, type CarryDeps, type CarryJob, type CarryPatch } from '../gdrive/carry';
 import { DriveError } from '../gdrive/drive';
 import { workFileName, workPath } from '../gdrive/folders';
@@ -173,12 +172,5 @@ describe('app lấy địa chỉ xem', () => {
     vi.advanceTimersByTime(5 * 60_000 + 1);
     await fileUrls(w.sb, 'doc-to', ['b']);
     expect(w.invoke).toHaveBeenCalledTimes(2);
-  });
-  it('quản trị bấm Chuyển ngay: gọi đúng hàm, chưa triển khai thì nói rõ hàm nào', async () => {
-    const calls: unknown[] = [];
-    const src = (r: unknown) => new SupabaseDropSource({ functions: { invoke: async (n: string, o: unknown) => { calls.push([n, o]); return r; } } } as unknown as V2Client);
-    expect(await src({ data: { copied: 2, failed: 0 }, error: null }).carryDrive()).toEqual({ copied: 2, failed: 0 });
-    expect(calls[0]).toEqual(['kho-anh', { body: { action: 'run', retry: true } }]);
-    await expect(src({ error: { name: 'FunctionsHttpError', context: new Response('x', { status: 404 }) } }).carryDrive()).rejects.toThrow('kho-anh');
   });
 });

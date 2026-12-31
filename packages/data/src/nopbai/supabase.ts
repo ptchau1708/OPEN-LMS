@@ -20,7 +20,7 @@ function fail(e: PgError, vi: string): never {
   throw new DropError(e.message && VI.test(e.message) ? e.message : vi, e.code ?? 'error');
 }
 
-async function fnError(error: unknown, vi: string, fn = 'nop-bai'): Promise<DropError> {
+async function fnError(error: unknown, vi: string): Promise<DropError> {
   const e = error as { name?: string; context?: Response } | null;
   if (e?.name === 'FunctionsFetchError') {
     return new DropError(typeof navigator !== 'undefined' && navigator.onLine === false ? 'Máy đang mất mạng. Có mạng lại thì bấm Gửi lại nhé.' : 'Chưa kết nối được máy chủ. Thử lại sau ít phút nhé.', 'network');
@@ -28,7 +28,7 @@ async function fnError(error: unknown, vi: string, fn = 'nop-bai'): Promise<Drop
   type Body = { error?: unknown; code?: unknown } | null | undefined;
   const body = await e?.context?.clone().json().catch(() => null) as Body;
   const status = e?.context?.status ?? 0;
-  if (status === 404 && typeof body?.error !== 'string') return new DropError('Máy chủ nhận bài chưa được bật. Báo quản trị trường triển khai hàm ' + fn + '.', 'not_deployed');
+  if (status === 404 && typeof body?.error !== 'string') return new DropError('Máy chủ nhận bài chưa được bật. Báo quản trị trường triển khai hàm nop-bai.', 'not_deployed');
   return new DropError(typeof body?.error === 'string' && VI.test(body.error) ? body.error : vi, typeof body?.code === 'string' ? body.code : 'error');
 }
 
@@ -156,10 +156,5 @@ export class SupabaseDropSource implements DropSource {
     const t = await this.fn<{ id: string; url: string }>({ action: 'test' }, 'Chưa gửi thử được lên Google Drive.');
     await putDirect(t.url, { kind: 'pdf', name: '', mime: 'text/plain', blob: new Blob(['OPEN-EDU chay thu.'], { type: 'text/plain' }) }, () => undefined).catch(() => undefined);
     return (await this.fn<{ direct: boolean }>({ action: 'testDone', id: t.id }, 'Chưa kiểm được tệp thử trên Google Drive.')).direct;
-  }
-  async carryDrive() {
-    const { data, error } = await (await this.clientP).functions.invoke('kho-anh', { body: { action: 'run', retry: true } });
-    if (error) throw await fnError(error, 'Chưa chuyển được ảnh sang Google Drive.', 'kho-anh');
-    return data as { copied: number; failed: number; stopped?: string };
   }
 }
