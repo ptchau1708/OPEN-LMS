@@ -69,7 +69,8 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
                       <td>{x.questions}</td>
                       <td>
                         <span className={cx('tc-chip', st.tone === 'ok' && 'tc-chip--ok', st.tone === 'warn' && 'tc-chip--warn')}>{st.text}</span>
-                        {x.pending ? <span className="tc-chip tc-chip--warn tc-res-chip">✍ Chờ chấm {x.pending} câu</span> : null}
+                        {x.pending ? <span className="tc-chip tc-chip--warn tc-res-chip">✍ Chờ chấm {x.pending} câu</span>
+                          : x.gradedNo ? <span className="tc-chip tc-chip--ok tc-res-chip">Đã chấm{x.attempts > 1 ? ` lần ${x.gradedNo}` : ''}</span> : null}
                       </td>
                       <td>{x.best !== undefined ? <b className={x.best >= 5 ? 'tc-res-ok' : 'tc-res-no'}>{sc(x.best)}</b> : '—'}</td>
                       <td className="tc-small">{x.last !== undefined ? <>{sc(x.last)}{x.lastAt ? <span className="tc-muted"> · {fmtDate(x.lastAt)}</span> : null}</> : '—'}</td>
@@ -98,7 +99,7 @@ export function StudentResultsCard({ studentId }: { studentId: string }) {
                     </td>
                     <td>{x.score10 !== undefined ? <b className={x.score10 >= 5 ? 'tc-res-ok' : 'tc-res-no'}>{x.score10}</b> : x.score !== undefined ? <span className="tc-small">{sc(x.score)}/{sc(x.maxScore)}</span> : '—'}</td>
                     <td className="tc-small">{x.submittedAt ? fmtDateTime(x.submittedAt) : '—'}</td>
-                    <td className="tc-noprint"><Link to={`/de-kiem-tra/${encodeURIComponent(x.examId)}/ket-qua`} state={{ from: `/hoc-sinh/${studentId}` }}>{x.essayPending ? 'Chấm tự luận' : 'Kết quả'}</Link></td>
+                    <td className="tc-noprint">{x.status === 'chua-lam' ? <span className="tc-muted">—</span> : <Link to={`/de-kiem-tra/${encodeURIComponent(x.examId)}/ket-qua?hs=${encodeURIComponent(studentId)}`} state={{ from: `/hoc-sinh/${studentId}` }}>{x.essayPending ? 'Xem và chấm' : 'Xem bài làm'}</Link>}</td>
                   </tr>
                 ))}
               </tbody>

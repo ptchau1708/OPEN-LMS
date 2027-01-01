@@ -114,3 +114,22 @@ chưa công bố, `setup.copyOf` = đề gốc), giữ hoặc đặt giờ mới
 - Câu "Trả lời viết" (`OPEN_RESPONSE`) không vào ô ma trận (`EXAM_EXCLUDED_TYPES`); nút **Lấy từ ngân hàng** ở Phần tự luận
   chép câu đó thành câu tự luận dài (`essayFromItem`: đề bài + "(Dựa vào bài đọc …)", hướng dẫn chấm = đáp án mẫu + ý cần có).
 
+
+## 12. Bài làm của từng em
+Trang Kết quả → bấm tên em hoặc **Xem bài** (`/de-kiem-tra/<id>/ket-qua?hs=<mã em>`, mở thẳng từ Hồ sơ học sinh và Thống kê kiểm tra).
+- `examWork(exam, attempt)` (`packages/data/src/exam/review.ts`, thuần) ghép đề, câu trả lời, kết quả đã lưu lúc nộp, điểm tự luận thành từng dòng. **Không chấm lại**.
+  Đề đổi câu sau khi em nộp thì hiện câu em đã làm (theo `results[].itemId`).
+- Trạng thái câu: Đúng, Đúng một phần, Sai, Bỏ trống, Đã trả lời (em chưa nộp). `workAnswerText`, `workKeyText` viết câu trả lời và đáp án cùng một cách để so.
+- Mở một câu: hiện bằng `ActivityView` với thứ tự lựa chọn như trên máy em (`shuffleOptions` theo seed), lời giải, số câu em thấy (`seenNumbers`).
+- Câu riêng của thầy/cô khác thì không đọc được nội dung, chỉ còn điểm và câu trả lời thô (quyền xem câu hỏi giữ nguyên).
+- `ExamReport.others`: em có bài làm nhưng không còn trong danh sách lớp. `ExamReportStudent.tries`: mọi lần làm khi em làm từ 2 lần.
+- `getReport` đọc câu trả lời theo trang 1000 dòng (`readRows`): lớp đông, đề dài không bị thiếu câu.
+- Giao diện: `apps/teacher/src/pages/exam/PupilWork.tsx`.
+
+## 13. Em làm nhiều lần: chấm tự luận một lần là xong — SQL 65
+Lần được tính điểm là lần **mới nhất**, trừ khi lần đó chờ chấm tự luận mà thầy/cô đã chấm xong một lần khác: khi đó lấy lần đã chấm (mới nhất trong các lần đã chấm).
+- Thầy/cô bấm **Cho làm lại** sau khi đã chấm: lần làm lại (số thứ tự lớn hơn `max_attempts`) vẫn là lần tính điểm và chờ chấm.
+  Nếu sau đó thầy/cô quay lại chấm lần cũ (giờ chấm sau giờ em nộp lần mới) thì lấy lần cũ.
+- Luật: `settledElsewhere`, `countedAttempts` (`packages/data/src/exam/report.ts`) = `v2._exam_skip`, `v2._exam_counted`. Dùng ở báo cáo đề, kết quả của em, sổ điểm TT27, thống kê, hồ sơ.
+  Việc mở bài, cho làm lại vẫn theo lần mới nhất (`latestAttempts`, `v2._exam_latest`).
+- Chưa chạy SQL 65: trang Kết quả của đề đã đúng; hồ sơ, thống kê, sổ điểm và kết quả em xem còn theo lần mới nhất.

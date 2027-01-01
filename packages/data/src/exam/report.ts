@@ -12,6 +12,7 @@ import {
   type ExamReportQuestion,
   type ExamReportStudent,
   type ExamStudentCard,
+  type IntegritySummary,
   type Profile,
 } from '@openedu/contracts';
 import { toCsv, type Cell } from '../school/csv';
@@ -32,23 +33,61 @@ export function examAppliesTo(exam: Pick<Exam, 'studentIds'>, studentId: string)
   return !exam.studentIds?.length || exam.studentIds.includes(studentId);
 }
 
-export function buildExamReport(exam: Exam, students: Profile[], attempts: ExamAttempt[], now: Date = new Date()): ExamReport {
+/**
+ * Lần này chờ chấm nhưng thầy/cô đã chấm xong một lần khác của em: không bắt chấm thêm, điểm theo lần đã chấm.
+ * Lần làm lại (ngoài số lần của đề, do thầy/cô bấm Cho làm lại) thì vẫn chờ, trừ khi lần kia được chấm SAU lúc em nộp lần này. Bản SQL: v2._exam_skip (SQL 65).
+ */
+export function settledElsewhere(exam: Pick<Exam, 'maxAttempts'>, a: ExamAttempt, mine: ExamAttempt[]): boolean {
+  if (a.status !== 'submitted' || !a.essayPending) return false;
+  return mine.some((g) => {
+    const marks = Object.values(g.essayGrades ?? {});
+    if (g.id === a.id || g.status !== 'submitted' || g.essayPending || !marks.length) return false;
+    return a.attemptNo <= exam.maxAttempts || marks.some((m) => Date.parse(m.gradedAt ?? '') > Date.parse(a.submittedAt ?? ''));
+  });
+}
+
+/** Lần được tính điểm của mỗi HS: lần mới nhất, trừ khi lần đó chờ chấm mà thầy/cô đã chấm xong lần khác. */
+export function countedAttempts(exam: Pick<Exam, 'maxAttempts'>, attempts: ExamAttempt[]): Map<string, ExamAttempt> {
+  const by = new Map<string, ExamAttempt[]>();
+  for (const a of attempts) by.set(a.studentId, [...(by.get(a.studentId) ?? []), a]);
+  return new Map([...by].map(([id, mine]) => [id, [...mine].sort((x, y) => Number(settledElsewhere(exam, x, mine)) - Number(settledElsewhere(exam, y, mine)) || y.attemptNo - x.attemptNo)[0]!]));
+}
+
+/** Em có bài làm nhưng không có trong danh sách lớp được đưa vào. */
+export function strayStudentIds(students: Pick<Profile, 'id'>[], attempts: Pick<ExamAttempt, 'studentId'>[]): string[] {
+  const here = new Set(students.map((s) => s.id));
+  return [...new Set(attempts.map((a) => a.studentId))].filter((id) => !here.has(id));
+}
+
+/** Ghi chú trung tính của một lần làm (rời màn hình, trả lời quá nhanh…). */
+export function attemptIntegrity(exam: Pick<Exam, 'durationMin'>, a: ExamAttempt): IntegritySummary {
+  const ratio = a.results?.length ? a.results.filter((r) => r.correct).length / a.results.length : undefined;
+  return summarizeIntegrity({ events: a.integrity, answers: a.answers, startedAt: a.startedAt, submittedAt: a.submittedAt, durationMin: exam.durationMin, correctRatio: ratio });
+}
+
+/** `names`: tên các em đã rời lớp (strayStudentIds), thiếu thì ghi chung. */
+export function buildExamReport(exam: Exam, students: Profile[], attempts: ExamAttempt[], now: Date = new Date(), names: Record<string, string> = {}): ExamReport {
   const roster = students.filter((s) => s.role === 'student' && examAppliesTo(exam, s.id));
-  const latest = latestAttempts(attempts.filter((a) => a.examId === exam.id));
-  const rows: ExamReportStudent[] = roster.map((student) => {
-    const attempt = latest.get(student.id) ?? null;
+  const mine = attempts.filter((a) => a.examId === exam.id);
+  const counted = countedAttempts(exam, mine);
+  const toRow = (student: Profile): ExamReportStudent => {
+    const attempt = counted.get(student.id) ?? null;
+    const tries = mine.filter((a) => a.studentId === student.id).sort((x, y) => y.attemptNo - x.attemptNo);
     const done = attempt?.status === 'submitted';
-    const ratio = attempt?.results?.length ? attempt.results.filter((r) => r.correct).length / attempt.results.length : undefined;
     return {
       student,
       attempt,
+      ...(tries.length > 1 ? { tries } : {}),
       ...(done && typeof attempt?.score10 === 'number' ? { level: levelFromScore10(attempt.score10) } : {}),
-      integrity: attempt
-        ? summarizeIntegrity({ events: attempt.integrity, answers: attempt.answers, startedAt: attempt.startedAt, submittedAt: attempt.submittedAt, durationMin: exam.durationMin, correctRatio: ratio })
-        : null,
+      integrity: attempt ? attemptIntegrity(exam, attempt) : null,
       overdue: !!attempt && attempt.status === 'in-progress' && Date.parse(attempt.deadlineAt) < now.getTime(),
     };
-  });
+  };
+  const rows = roster.map(toRow);
+  const inRoster = new Set(roster.map((s) => s.id));
+  const known = new Map(students.map((s) => [s.id, s]));
+  const others = [...counted.keys()].filter((id) => !inRoster.has(id))
+    .map((id) => toRow(known.get(id) ?? { id, role: 'student', name: names[id] ?? 'Học sinh đã rời lớp', avatarMascot: 'nghe', avatarColor: '#94a3b8' }));
   const submittedRows = rows.filter((r) => r.attempt?.status === 'submitted');
   const distribution = Array.from({ length: 11 }, () => 0);
   const scored = submittedRows.filter((r) => typeof r.attempt?.score10 === 'number');
@@ -89,6 +128,7 @@ export function buildExamReport(exam: Exam, students: Profile[], attempts: ExamA
   return {
     exam,
     students: rows,
+    ...(others.length ? { others } : {}),
     submitted: submittedRows.length,
     inProgress: rows.filter((r) => r.attempt?.status === 'in-progress').length,
     notStarted: rows.filter((r) => !r.attempt).length,

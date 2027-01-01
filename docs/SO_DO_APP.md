@@ -241,6 +241,8 @@ flowchart LR
   t113["Ứng dụng học"]:::hs
   t21["Đấu trường"]:::gv
   t90["Chơi"]:::hs
+  t91["Leo tháp"]:::hs
+  t19["Hồ sơ một học sinh"]:::gv
   t43["Vườn lớp & huy hiệu"]:::gv
   t124["Vườn lớp trên TV"]:::tv
   t98["Vườn lớp"]:::hs
@@ -255,6 +257,8 @@ flowchart LR
   t27 -- "mở phòng" --> t116
   t62 -- "trang của lớp" --> t113
   t21 -- "mở giải, đặt giờ chơi" --> t90
+  t91 -- "lượt leo, trận đấu (tab Thống kê)" --> t21
+  t21 -- "thống kê từng em" --> t19
   t43 -- "chiếu vườn" --> t124
   t43 -- "mục tiêu, huy hiệu" --> t98
   t97 -- "hoa đã nhận, đã đổi" --> t44
@@ -540,7 +544,7 @@ flowchart LR
 | **Ra đề mới** | `/de-kiem-tra/ra-de` | Lấy câu theo ma trận hoặc tự chọn câu, chọn lớp, giờ làm | [ExamBuilder.tsx](../apps/teacher/src/pages/exam/ExamBuilder.tsx) | Đề kiểm tra, Sửa đề, In đề, Thống kê bài kiểm tra, Kết quả đề |
 | **Sửa đề** | `/de-kiem-tra/:examId/sua` | Đổi câu, điểm, thời gian | [ExamBuilder.tsx](../apps/teacher/src/pages/exam/ExamBuilder.tsx) | Đề kiểm tra, In đề, Thống kê bài kiểm tra, Kết quả đề |
 | **In đề** | `/de-kiem-tra/:examId/in` | Đề giấy, mã đề, đáp án | [ExamPrint.tsx](../apps/teacher/src/pages/exam/ExamPrint.tsx) | Đề kiểm tra, Thống kê bài kiểm tra, Sửa đề, Kết quả đề |
-| **Kết quả đề** | `/de-kiem-tra/:examId/ket-qua` | Điểm, câu sai nhiều, chấm tự luận | [ExamResults.tsx](../apps/teacher/src/pages/exam/ExamResults.tsx) | Đề kiểm tra, Thống kê bài kiểm tra, Sửa đề, In đề |
+| **Kết quả đề** | `/de-kiem-tra/:examId/ket-qua` | Điểm, bài làm từng em, câu sai nhiều, chấm tự luận | [ExamResults.tsx](../apps/teacher/src/pages/exam/ExamResults.tsx) | Đề kiểm tra, Thống kê bài kiểm tra, Sửa đề, In đề |
 
 #### Giáo viên: Lớp và học sinh
 
@@ -586,7 +590,7 @@ flowchart LR
 | **Sơ đồ chỗ ngồi** | `/lop/:classId/so-do` | Xếp chỗ, in, chiếu | [SoDoLop.tsx](../apps/teacher/src/pages/lop/SoDoLop.tsx) | Lớp học, Hồ sơ một học sinh |
 | **Bản đồ kiến thức của lớp** | `/lop/:classId/ban-do-kien-thuc` | Từng em, từng kĩ năng | [Heatmap.tsx](../apps/teacher/src/pages/Heatmap.tsx) | Hồ sơ một học sinh, Giao bài & kết quả, Điều khiển lớp trực tiếp |
 | **Hồ sơ học sinh** | `/hoc-sinh` | Kết quả và tiến bộ của từng em | [Students.tsx](../apps/teacher/src/pages/Students.tsx) | Quản lí lớp, Lớp học, Hồ sơ một học sinh |
-| **Hồ sơ một học sinh** | `/hoc-sinh/:studentId` | Kết quả, lỗ hổng, ghi chép, sao | [StudentProfile.tsx](../apps/teacher/src/pages/StudentProfile.tsx) | Hồ sơ học sinh, Xuất / nhập dữ liệu, Thống kê bông hoa, Bản đồ kiến thức của lớp, Chấm bài, Chấm một bài, Nhận xét TT27, Kết quả một gói câu hỏi đã giao, Kết quả đề, Theo dõi bài ôn thi đã giao, Đề ôn thi, Giao bài mới, Điều khiển lớp trực tiếp |
+| **Hồ sơ một học sinh** | `/hoc-sinh/:studentId` | Kết quả, lỗ hổng, ghi chép, sao | [StudentProfile.tsx](../apps/teacher/src/pages/StudentProfile.tsx) | Hồ sơ học sinh, Xuất / nhập dữ liệu, Thống kê bông hoa, Bản đồ kiến thức của lớp, Chấm bài, Chấm một bài, Nhận xét TT27, Kết quả một gói câu hỏi đã giao, Kết quả đề, Theo dõi bài ôn thi đã giao, Đề ôn thi, Giao bài mới, Điều khiển lớp trực tiếp, Một giải đấu |
 | **Nhận xét TT27** | `/tt27` | Viết nhận xét theo Thông tư 27 | [Tt27.tsx](../apps/teacher/src/pages/assess/Tt27.tsx) | – |
 | **Điểm danh** | `/diem-danh` | Chấm hằng ngày, thống kê, Excel | [Attendance.tsx](../apps/teacher/src/pages/assess/Attendance.tsx) | Hồ sơ một học sinh |
 | **Phân quyền** | `/phan-quyen` | Mở, tắt chức năng cho học sinh | [PhanQuyen.tsx](../apps/teacher/src/pages/PhanQuyen.tsx) | – |
@@ -604,9 +608,12 @@ flowchart LR
   t43["Vườn lớp & huy hiệu"]
   t44["Thống kê bông hoa"]
   t60["Thống kê thi đua"]
-  t6["Ngân hàng câu hỏi"]:::ngoai
   t19["Hồ sơ một học sinh"]:::ngoai
+  t10["Giao bài mới"]:::ngoai
+  t6["Ngân hàng câu hỏi"]:::ngoai
   t22 --> t2
+  t21 -.-> t19
+  t21 -.-> t10
   t21 -.-> t6
   t21 --> t22
   t22 -.-> t23
@@ -621,7 +628,7 @@ flowchart LR
 | Trang | Địa chỉ | Để làm gì | Tệp mã | Mở sang |
 |---|---|---|---|---|
 | **Giải đấu trên TV** | `/dau-truong/giai/:id/tv` | Chiếu nhánh đấu | [CupTv.tsx](../apps/teacher/src/pages/arena/CupTv.tsx) | – |
-| **Đấu trường** | `/dau-truong` | Giải đấu giữa các em, các lớp | [ArenaHome.tsx](../apps/teacher/src/pages/arena/ArenaHome.tsx) | Một giải đấu, Giấy khen, Ngân hàng câu hỏi |
+| **Đấu trường** | `/dau-truong` | Giải đấu, xếp hạng, thống kê leo tháp | [ArenaHome.tsx](../apps/teacher/src/pages/arena/ArenaHome.tsx) | Một giải đấu, Giấy khen, Hồ sơ một học sinh, Giao bài mới, Ngân hàng câu hỏi |
 | **Một giải đấu** | `/dau-truong/giai/:id` | Nhánh đấu, lịch, kết quả | [CupDetail.tsx](../apps/teacher/src/pages/arena/CupDetail.tsx) | Đấu trường, Giải đấu trên TV, Giấy khen |
 | **Giấy khen** | `/dau-truong/giay-khen` | In giấy khen cho các em | [Certificates.tsx](../apps/teacher/src/pages/arena/Certificates.tsx) | Một giải đấu, Đấu trường |
 | **Thi đua** | `/thi-dua` | Khen, nhắc nhở, điểm từng tổ | [Behavior.tsx](../apps/teacher/src/pages/assess/Behavior.tsx) | Thống kê thi đua |
@@ -996,7 +1003,7 @@ Sửa một tính năng thì xem đủ các cột: trang, mã dùng chung, SQL, 
 | **Điểm danh**<br/>Chuyên cần hằng ngày, thống kê tuần và tháng, xuất nhập Excel, báo phụ huynh khi vắng. | *Giáo viên:* [Điểm danh](../apps/teacher/src/pages/assess/Attendance.tsx) | [data/attendance.ts](../packages/data/src/attendance.ts), [data/export/attendanceXlsx.ts](../packages/data/src/export/attendanceXlsx.ts), [contracts/assess.ts](../packages/contracts/src/assess.ts) | [assess](../supabase/migrations/20261111000002_v2_assess.sql) | – | [DIEM_DANH](DIEM_DANH.md), [PHASE4_API](PHASE4_API.md), [PHU_HUYNH_THONG_BAO](PHU_HUYNH_THONG_BAO.md) | [diem-danh](../e2e/diem-danh.spec.ts), [gv-tien-ich](../e2e/gv-tien-ich.spec.ts) |
 | **Nhận xét TT27**<br/>Đánh giá phẩm chất, năng lực, môn học; ngân hàng câu nhận xét. | *Giáo viên:* [Nhận xét TT27](../apps/teacher/src/pages/assess/Tt27.tsx) | [data/notes](../packages/data/src/notes), [contracts/assess.ts](../packages/contracts/src/assess.ts) | [tt32_notes_bank](../supabase/migrations/20261125000001_v2_tt32_notes_bank.sql) | – | [TT27_HO_SO](TT27_HO_SO.md) | [tt27-ho-so](../e2e/tt27-ho-so.spec.ts) |
 | **Thi đua**<br/>Khen, nhắc nhở, điểm tổ, bảng vinh danh. | *Giáo viên:* [Thi đua](../apps/teacher/src/pages/assess/Behavior.tsx), [Thống kê thi đua](../apps/teacher/src/pages/assess/BehaviorStats.tsx)<br/>*Học sinh:* [Xem việc học của con](../apps/learner/src/pages/Parent.tsx) | [data/behaviors.ts](../packages/data/src/behaviors.ts), [data/behaviorStats.ts](../packages/data/src/behaviorStats.ts), [data/engagement.ts](../packages/data/src/engagement.ts) | [assess](../supabase/migrations/20261111000002_v2_assess.sql), [mo_them_cai_dat](../supabase/migrations/20261230000001_v2_mo_them_cai_dat.sql) | – | [THI_DUA](THI_DUA.md), [QUAN_TRI](QUAN_TRI.md) | [thi-dua-thong-ke](../e2e/thi-dua-thong-ke.spec.ts), [cai-dat-them](../e2e/cai-dat-them.spec.ts) |
-| **Đấu trường**<br/>Leo tháp, đấu 1–1, giải đấu, bảng xếp hạng, giấy khen. | *Giáo viên:* [Đấu trường](../apps/teacher/src/pages/arena/ArenaHome.tsx), [Một giải đấu](../apps/teacher/src/pages/arena/CupDetail.tsx), [Giải đấu trên TV](../apps/teacher/src/pages/arena/CupTv.tsx), [Giấy khen](../apps/teacher/src/pages/arena/Certificates.tsx)<br/>*Học sinh:* [Chơi](../apps/learner/src/pages/Play.tsx), [Leo tháp](../apps/learner/src/pages/Tower.tsx), [Đấu 1–1](../apps/learner/src/pages/duel/DuelPage.tsx), [Giải đấu](../apps/learner/src/pages/arena/CupPage.tsx) | [data/arena](../packages/data/src/arena), [data/duel](../packages/data/src/duel), [contracts/arena.ts](../packages/contracts/src/arena.ts), [contracts/duel.ts](../packages/contracts/src/duel.ts) | [duels](../supabase/migrations/20261113000001_v2_duels.sql), [arena_cup](../supabase/migrations/20261126000002_v2_arena_cup.sql) | – | [DAU_TRUONG](DAU_TRUONG.md) | [dau-truong](../e2e/dau-truong.spec.ts) |
+| **Đấu trường**<br/>Leo tháp, đấu 1–1, giải đấu, bảng xếp hạng, giấy khen, thống kê. | *Giáo viên:* [Đấu trường](../apps/teacher/src/pages/arena/ArenaHome.tsx), [Một giải đấu](../apps/teacher/src/pages/arena/CupDetail.tsx), [Giải đấu trên TV](../apps/teacher/src/pages/arena/CupTv.tsx), [Giấy khen](../apps/teacher/src/pages/arena/Certificates.tsx)<br/>*Học sinh:* [Chơi](../apps/learner/src/pages/Play.tsx), [Leo tháp](../apps/learner/src/pages/Tower.tsx), [Đấu 1–1](../apps/learner/src/pages/duel/DuelPage.tsx), [Giải đấu](../apps/learner/src/pages/arena/CupPage.tsx) | [data/arena](../packages/data/src/arena), [data/duel](../packages/data/src/duel), [contracts/arena.ts](../packages/contracts/src/arena.ts), [contracts/duel.ts](../packages/contracts/src/duel.ts) | [duels](../supabase/migrations/20261113000001_v2_duels.sql), [arena_cup](../supabase/migrations/20261126000002_v2_arena_cup.sql), [thong_ke_dau_truong](../supabase/migrations/20270113000001_v2_thong_ke_dau_truong.sql) | – | [DAU_TRUONG](DAU_TRUONG.md) | [dau-truong](../e2e/dau-truong.spec.ts), [thong-ke-dau-truong](../e2e/thong-ke-dau-truong.spec.ts) |
 | **Sao, huy hiệu, linh vật, vườn lớp**<br/>Em học được sao và bông hoa, đổi linh vật, đổi đồ; cả lớp cùng nuôi cây. | *Giáo viên:* [Vườn lớp & huy hiệu](../apps/teacher/src/pages/rewards/ClassGarden.tsx), [Thống kê bông hoa](../apps/teacher/src/pages/rewards/BongHoa.tsx), [Tủ đồ, huy hiệu](../apps/teacher/src/pages/admin/quantri/DanhMuc.tsx)<br/>*Học sinh:* [Quà (hộ chiếu)](../apps/learner/src/pages/Passport.tsx), [Linh vật và tủ đồ](../apps/learner/src/pages/rewards/Shop.tsx), [Vườn lớp](../apps/learner/src/pages/garden/ClassGardenPage.tsx), [Tôi](../apps/learner/src/pages/Me.tsx)<br/>*TV:* [Vườn lớp trên TV](../apps/present/src/garden/GardenTv.tsx) | [data/rewards.ts](../packages/data/src/rewards.ts), [data/badges](../packages/data/src/badges), [data/flowers](../packages/data/src/flowers), [contracts/mascots.ts](../packages/contracts/src/mascots.ts), [contracts/linhvat.ts](../packages/contracts/src/linhvat.ts), [contracts/badges.ts](../packages/contracts/src/badges.ts), [ui/mascots](../packages/ui/src/mascots), [ui/outfits](../packages/ui/src/outfits), [ui/badges](../packages/ui/src/badges), [ui/garden](../packages/ui/src/garden) | [rewards](../supabase/migrations/20261113000009_v2_rewards.sql), [linh_vat_moi](../supabase/migrations/20261128000002_v2_linh_vat_moi.sql), [linh_vat_cua_em](../supabase/migrations/20261228000001_v2_linh_vat_cua_em.sql), [garden_tv](../supabase/migrations/20261122000002_v2_garden_tv.sql), [thong_ke_bong_hoa](../supabase/migrations/20270109000001_v2_thong_ke_bong_hoa.sql) | – | [PHASE6_REWARDS](PHASE6_REWARDS.md), [LINH_VAT](LINH_VAT.md), [BONG_HOA](BONG_HOA.md) | [linh-vat](../e2e/linh-vat.spec.ts), [vuon-lop-tv](../e2e/vuon-lop-tv.spec.ts), [bong-hoa](../e2e/bong-hoa.spec.ts) |
 | **Báo cáo của trường**<br/>Kết quả theo lớp, khối, cả trường; tải Excel. | *Giáo viên:* [Báo cáo](../apps/teacher/src/pages/admin/Reports.tsx), [Bản đồ kiến thức của khối](../apps/teacher/src/pages/admin/GradeMap.tsx) | [data/school/reports.ts](../packages/data/src/school/reports.ts) | [school](../supabase/migrations/20261113000002_v2_school.sql), [tong_quan_nhanh](../supabase/migrations/20261223000001_v2_tong_quan_nhanh.sql) | – | [PHASE5_API](PHASE5_API.md) | [teacher](../e2e/teacher.spec.ts) |
 | **Xuất, nhập dữ liệu**<br/>Excel, VnEdu, Google Classroom, tệp mẫu. | *Giáo viên:* [Xuất / nhập dữ liệu](../apps/teacher/src/pages/bridge/BridgePage.tsx) | [data/export](../packages/data/src/export), [data/school/accounts.ts](../packages/data/src/school/accounts.ts) | [external_ids](../supabase/migrations/20261117000003_v2_external_ids.sql) | – | [CAU_NOI_VNEDU_CLASSROOM](CAU_NOI_VNEDU_CLASSROOM.md) | [nhap-xuat](../e2e/nhap-xuat.spec.ts), [bridge-lti](../e2e/bridge-lti.spec.ts) |

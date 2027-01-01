@@ -14,7 +14,7 @@ import { ActivityView, withSpelling } from '@openedu/activity-engine';
 import { PassageView } from '@openedu/activity-engine/reading';
 import {
   bridge, fmtDuration, fmtScore10, guardLines, guardSettingsText, slugId, useAssignments, useClasses, useGradeQPackItems, useGrantQPack, useGuardReport, useItemsByIds, usePassagesForItems, useQPackReport, useQPackResult,
-  useQPackStudentAttempts, useStudents,
+  useQPackStudentAttempts, useStudents, writtenMark,
 } from '@openedu/data';
 import { KidShell } from '@openedu/ui';
 import { Btn, Dialog, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
@@ -145,7 +145,8 @@ export default function AssignTrack({ user }: { user: Profile }) {
                       <td>{s.last !== undefined ? <>{fmtScore10(s.last)} <span className="tc-muted tc-small">{s.lastAt ? fmtDateTime(s.lastAt) : ''}</span></> : <span className="tc-muted">—</span>}</td>
                       <td>
                         <span className={cx('tc-chip', st.tone === 'ok' && 'tc-chip--ok', st.tone === 'warn' && 'tc-chip--warn')}>{st.text}</span>
-                        {s.pending ? <span className="tc-chip tc-chip--warn qp-pend" data-testid="qp-pending">✍ Chờ chấm {s.pending} câu</span> : null}
+                        {s.pending ? <span className="tc-chip tc-chip--warn qp-pend" data-testid="qp-pending">✍ Chờ chấm {s.pending} câu</span>
+                          : s.gradedNo ? <span className="tc-chip tc-chip--ok qp-pend" data-testid="qp-graded" title={s.attempts > s.gradedNo ? 'Em có làm thêm sau lần đã chấm. Thầy/cô mở bài để xem, không bắt buộc chấm thêm.' : undefined}>Đã chấm{s.attempts > 1 ? ` lần ${s.gradedNo}` : ''}</span> : null}
                       </td>
                       {guarded ? <td><GuardCell name={s.name} events={guardLog.data?.[s.studentId]} breakMs={breakMs} part="Lần" /></td> : null}
                       <td className="ot-right">
@@ -290,8 +291,10 @@ function ReadingSkills({ r, byId }: { r: QPackReport; byId: Record<string, Item>
 function StudentWork({ r, row, onClose }: { r: QPackReport; row: QPackReportRow; onClose: () => void }) {
   const q = useQPackStudentAttempts(r.assignmentId, row.studentId);
   const [pick, setPick] = useState<string | null>(null);
-  // Mặc định mở lần còn câu chờ chấm (mới nhất), không có thì lần mới nhất.
-  const cur = pick ?? q.data?.find((x) => (x.pending ?? 0) > 0)?.attemptId ?? q.data?.[0]?.attemptId ?? null;
+  // Mặc định mở lần đã chấm xong; chưa chấm lần nào thì lần còn câu chờ chấm (mới nhất), không có thì lần mới nhất.
+  const mark = writtenMark(q.data ?? []);
+  const cur = pick ?? q.data?.find((x) => x.attemptNo === mark.gradedNo)?.attemptId ?? q.data?.find((x) => (x.pending ?? 0) > 0)?.attemptId ?? q.data?.[0]?.attemptId ?? null;
+  const many = (q.data?.filter((x) => x.pending || x.graded).length ?? 0) > 1;
   return (
     <Dialog open onClose={onClose} wide title={`Bài làm của ${row.name}`}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorNote error={q.error} /> : !q.data?.length ? <Empty icon="book" title="Em chưa nộp lần nào" /> : (
@@ -302,12 +305,15 @@ function StudentWork({ r, row, onClose }: { r: QPackReport; row: QPackReportRow;
                 <button type="button" className={x.attemptId === cur ? 'is-on' : ''} onClick={() => setPick(x.attemptId)} aria-pressed={x.attemptId === cur}>
                   <b>Lần {x.attemptNo}</b> · {fmtScore10(x.score)} điểm
                   <small>{fmtDateTime(x.submittedAt)} · {fmtDuration(x.durationMs)} · đúng {x.correct}, sai {x.wrong}, bỏ {x.skipped}</small>
-                  {x.pending ? <small className="qp-pend-t">✍ Chờ chấm {x.pending} câu</small> : null}
+                  {x.pending ? (mark.gradedNo ? <small>Không cần chấm lần này</small> : <small className="qp-pend-t">✍ Chờ chấm {x.pending} câu</small>) : x.graded ? <small className="ot-ok">Đã chấm</small> : null}
                 </button>
               </li>
             ))}
           </ul>
-          {cur ? <AttemptReview key={cur} attemptId={cur} assignmentId={r.assignmentId} /> : null}
+          <div className="tc-stack">
+            {many ? <p className="tc-small tc-muted qp-onetry" data-testid="qp-onetry">{mark.gradedNo ? `Thầy/cô đã chấm lần ${mark.gradedNo}, bài của em tính là đã chấm. Muốn chấm thêm lần khác vẫn được.` : 'Em làm nhiều lần. Thầy/cô chỉ cần chọn một lần để chấm câu viết, chấm xong lần đó là bài đã chấm.'}</p> : null}
+            {cur ? <AttemptReview key={cur} attemptId={cur} assignmentId={r.assignmentId} /> : null}
+          </div>
         </div>
       )}
     </Dialog>
@@ -346,7 +352,7 @@ function AttemptReview({ attemptId, assignmentId }: { attemptId: string; assignm
     <div className="qp-rvwrap">
       <p className="qp-rvsum" data-testid="qp-review-sum">
         <b>{fmtScore10(res.score)} điểm</b> · đúng {res.correct}, sai {res.wrong}, bỏ {res.skipped}
-        {res.pending ? <span className="tc-chip tc-chip--warn">✍ Còn {res.pending} câu chờ chấm</span> : null}
+        {res.pending ? (res.gradedNo ? <span className="tc-chip">{res.pending} câu viết chưa chấm ở lần này</span> : <span className="tc-chip tc-chip--warn">✍ Còn {res.pending} câu chờ chấm</span>) : null}
         <span className="tc-muted tc-small"> — bấm vào câu để xem bài làm; thầy/cô có thể chấm lại bất kì câu nào.</span>
       </p>
       <ol className="ot-review" data-testid="qp-review">

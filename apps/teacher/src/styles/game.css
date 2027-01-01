@@ -49,27 +49,37 @@
 .tc-scan__tag { position: absolute; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: 8px; background: rgba(31, 138, 76, .92); color: #fff; font-size: .85rem; white-space: nowrap; pointer-events: none; }
 .tc-scan__wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; }
 
-/* in thẻ: 2 thẻ / trang A4 dọc */
-.tc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.tc-pcard { position: relative; aspect-ratio: 1; border: 1px dashed #9aa3b2; border-radius: 12px; background: #fff; color: #000; break-inside: avoid; page-break-inside: avoid; }
-.tc-pcard__qr { position: absolute; inset: 16%; display: flex; align-items: center; justify-content: center; }
-.tc-pcard__qr svg { width: 100%; height: 100%; }
-.tc-pcard__l { position: absolute; font: 800 2.4rem/1 system-ui, sans-serif; }
-.tc-pcard__l.is-a { top: 3%; left: 50%; transform: translateX(-50%); }
-.tc-pcard__l.is-b { right: 3%; top: 50%; transform: translateY(-50%) rotate(90deg); }
-.tc-pcard__l.is-c { bottom: 3%; left: 50%; transform: translateX(-50%) rotate(180deg); }
-.tc-pcard__l.is-d { left: 3%; top: 50%; transform: translateY(-50%) rotate(-90deg); }
-.tc-pcard__who { position: absolute; left: 4%; top: 4%; font-size: .8rem; max-width: 30%; line-height: 1.2; }
-.tc-pcard__who b { display: block; font-size: 1.4rem; }
+/*
+ * In thẻ giấy. Số đo tính theo mm trên tờ A4 dọc (--u = 1 mm khi in, thu nhỏ khi xem trên màn hình nên bản xem trước đúng như bản in).
+ * Tờ 210 × 297: cắt ngang chính giữa (148,5), cắt dọc ở 30,75 và 179,25 → mỗi tờ hai hình vuông 148,5 bằng nhau, hai dải bỏ đi cũng bằng nhau.
+ */
+.tc-cards { --u: 1.8px; display: flex; flex-wrap: wrap; gap: 20px; }
+.tc-psheet { position: relative; flex: none; width: calc(var(--u) * 210); height: calc(var(--u) * 297); background: #fff; color: #000; box-shadow: 0 1px 6px rgba(20, 30, 60, .22); }
+.tc-psheet__cut { position: absolute; border: 0 dashed #8b93a1; }
+.tc-psheet__cut.is-mid { left: 0; right: 0; top: calc(var(--u) * 148.5); border-top-width: 1px; }
+.tc-psheet__cut.is-left { top: 0; bottom: 0; left: calc(var(--u) * 30.75); border-left-width: 1px; }
+.tc-psheet__cut.is-right { top: 0; bottom: 0; left: calc(var(--u) * 179.25); border-left-width: 1px; }
+.tc-psheet__note { position: absolute; left: calc(var(--u) * 13); top: calc(var(--u) * 12); writing-mode: vertical-rl; font-size: calc(var(--u) * 4); line-height: 1; color: #555; white-space: nowrap; }
+.tc-pcard { position: absolute; left: calc(var(--u) * 30.75); top: 0; width: calc(var(--u) * 148.5); height: calc(var(--u) * 148.5); }
+.tc-pcard:nth-child(2) { top: calc(var(--u) * 148.5); }
+.tc-pcard__qr { position: absolute; left: calc(var(--u) * 23.25); top: calc(var(--u) * 23.25); width: calc(var(--u) * 102); height: calc(var(--u) * 102); }
+.tc-pcard__qr svg { display: block; width: 100%; height: 100%; }
+.tc-pcard__l { position: absolute; display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 14); height: calc(var(--u) * 14); font: 800 calc(var(--u) * 15)/1 system-ui, sans-serif; }
+.tc-pcard__l.is-a { top: calc(var(--u) * 8); left: calc(var(--u) * 67.25); }
+.tc-pcard__l.is-b { right: calc(var(--u) * 8); top: calc(var(--u) * 67.25); transform: rotate(90deg); }
+.tc-pcard__l.is-c { bottom: calc(var(--u) * 8); left: calc(var(--u) * 67.25); transform: rotate(180deg); }
+.tc-pcard__l.is-d { left: calc(var(--u) * 8); top: calc(var(--u) * 67.25); transform: rotate(-90deg); }
+.tc-pcard__who { position: absolute; z-index: 1; left: calc(var(--u) * 8); top: calc(var(--u) * 8); max-width: calc(var(--u) * 54); font-size: calc(var(--u) * 4.6); line-height: 1.15; }
+.tc-pcard__who b { display: block; font-size: calc(var(--u) * 8.5); line-height: 1; margin-bottom: calc(var(--u) * 1); }
+.tc-pcard__who span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 480px) { .tc-cards { --u: 1.5px; } }
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
   .tc-noprint, .tc-nav, .tc-side, header.tc-top, .tc-layout__side, .tc-layout__top { display: none !important; }
-  .tc-papercards { padding: 0 !important; }
-  .tc-cards { display: block; }
-  .tc-pcard { width: 130mm; height: 130mm; margin: 0 auto 8mm; aspect-ratio: auto; border-color: #bbb; }
-  .tc-pcard:nth-child(2n) { page-break-after: always; break-after: page; }
-  .tc-pcard__l { font-size: 34pt; }
-  .tc-pcard__who { font-size: 9pt; }
-  .tc-pcard__who b { font-size: 16pt; }
+  .tc-papercards { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
+  .tc-cards { --u: 1mm; display: block; }
+  /* 296: thấp hơn tờ giấy 1 mm để không sinh tờ trắng; đường cắt giữa vẫn đúng 148,5. */
+  .tc-psheet { height: 296mm; margin: 0; box-shadow: none; overflow: hidden; break-after: page; page-break-after: always; }
+  .tc-psheet:last-child { break-after: auto; page-break-after: auto; }
 }
 .tc-pcard__qr svg, .tc-pcard__qr path { color: #000; fill: #000; }

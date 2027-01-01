@@ -4,7 +4,7 @@
  * Bộ lọc nằm trên địa chỉ (?lop, dot, ngay, mon, ky, xem, de) nên tải lại hay quay lại vẫn đúng chỗ. Mọi đề của lớp tải một lần, đổi đợt không phải chờ.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { EXAM_LEVELS, EXAM_LEVEL_HINT, EXAM_LEVEL_LABEL, sortByVnName, subjectLabelFor, TT27_LEVEL_LABEL, type Grade, type Profile, type SubjectId, type Tt27TermId } from '@openedu/contracts';
 import {
   buildExamStats, discriminationText, examSpan, examTermName, examTimeline, EXAM_PERIOD_LABEL, isRealDay, itemLine, NO_TOPIC, pctText, useClassExamStats, useDataSource, useItemsByIds, useSchoolSettings,
@@ -213,6 +213,8 @@ function Exams({ s, grade }: { s: ExamClassStats; grade: Grade }) {
 const TREND_TEXT = { tang: 'Tăng', giam: 'Giảm', deu: 'Giữ đều' } as const;
 function Pupils({ s, classId, grade, oneSubject }: { s: ExamClassStats; classId: string; grade: Grade; oneSubject: boolean }) {
   const [sort, setSort] = useState<'ten' | 'ho' | 'can' | 'thieu'>('ten');
+  const { pathname, search } = useLocation();
+  const here = pathname + search;
   const rows = useMemo(() => {
     const names = sortByVnName(s.pupils, sort === 'ho' ? 'ho' : 'ten');
     if (sort === 'can') return names.sort((a, b) => NEED_ORDER[a.need] - NEED_ORDER[b.need] || (a.mean ?? 11) - (b.mean ?? 11));
@@ -230,7 +232,7 @@ function Pupils({ s, classId, grade, oneSubject }: { s: ExamClassStats; classId:
           <tr key={p.id}>
             <td><Link to={`/hoc-sinh/${encodeURIComponent(p.id)}#kiem-tra`}>{p.name}</Link>{p.left ? <small> đã chuyển lớp</small> : null}</td>
             <td className="tk-n">{p.done}/{p.assigned}{p.missing ? <small> bỏ {p.missing}</small> : null}</td><td className="tk-n"><b>{n1(p.mean)}</b></td>
-            <td className="tk-n">{p.scores.length ? n1(p.scores.at(-1)!.score10) : p.pending ? <small>chờ chấm</small> : '—'}</td>
+            <td className="tk-n">{p.scores.length ? <Link to={`/de-kiem-tra/${encodeURIComponent(p.scores.at(-1)!.examId)}/ket-qua?hs=${encodeURIComponent(p.id)}`} title={`Xem bài làm: ${p.scores.at(-1)!.title}`} state={{ from: here }}>{n1(p.scores.at(-1)!.score10)}</Link> : p.pending ? <small>chờ chấm</small> : '—'}</td>
             <td className="tk-n">{p.trend ? <>{TREND_TEXT[p.trend]}{p.trend !== 'deu' ? ` ${n1(Math.abs(p.delta!))}` : ''}</> : <small>chưa đủ bài</small>}</td>
             <td>{p.weak ? <>{p.weak.label} <small>{oneSubject ? '' : `${subjectLabelFor(p.weak.subject, grade)}, `}{pctText(p.weak.p)}</small></> : ''}</td>
             <td><NeedTag need={p.need} /></td>

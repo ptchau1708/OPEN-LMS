@@ -151,8 +151,10 @@ export interface StudentPackResult {
   best?: number;
   last?: number;
   lastAt?: string;
-  /** Số câu viết đang chờ thầy/cô chấm (mọi lần nộp). */
+  /** Số câu viết đang chờ thầy/cô chấm (chấm đủ một lần là hết chờ). */
   pending?: number;
+  /** Lần đã chấm đủ câu viết (mới nhất). */
+  gradedNo?: number;
   inProgress?: boolean;
 }
 

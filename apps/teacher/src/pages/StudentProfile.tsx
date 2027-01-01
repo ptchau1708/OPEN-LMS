@@ -9,14 +9,14 @@ import { Avatar, BackLink, Btn, Empty, ErrorNote, Loading, Seg } from '../compon
 import { cx, fmtDate, fmtDateTime, relTime } from '../lib/format';
 import { LevelBar, LevelLegend, LevelSwatch, pct } from '../lib/mastery';
 import { useRemediate } from '../lib/remediate';
-import { DuelStatsBlock } from '../components/DuelStats';
+import { StudentArenaCard } from '../components/StudentArena';
 import { ExternalActivitiesCard } from '../components/ExternalActivities';
 import { StudentNotesCard } from '../components/StudentNotes';
 import { StudentExamsCard } from '../components/StudentExams';
 import { ReadingSupportCard, StudentResultsCard } from '../components/StudentResults';
 import { ProfileDash } from './ProfileDash';
 
-const KIND_LABEL: Record<TimelineKind, string> = { lesson: 'Bài giảng', practice: 'Luyện tập', arena: 'Leo tháp', live: 'Lớp trực tiếp', reward: 'Phần thưởng', remediation: 'Ôn tập', work: 'Bài làm', behavior: 'Thi đua' };
+const KIND_LABEL: Record<TimelineKind, string> = { lesson: 'Bài giảng', practice: 'Luyện tập', arena: 'Đấu trường', live: 'Lớp trực tiếp', reward: 'Phần thưởng', remediation: 'Ôn tập', work: 'Bài làm', behavior: 'Thi đua' };
 const KIND_ICON: Record<TimelineKind, 'book' | 'pencil' | 'tower' | 'tv' | 'gift' | 'retry'> = { lesson: 'book', practice: 'pencil', arena: 'tower', live: 'tv', reward: 'gift', remediation: 'retry', work: 'pencil', behavior: 'gift' };
 const STATUS_LABEL = { 'chua-bat-dau': 'Chưa bắt đầu', 'dang-hoc': 'Đang học', 'hoan-thanh': 'Hoàn thành' } as const;
 
@@ -68,6 +68,7 @@ export default function StudentProfile({ user }: { user: Profile }) {
 
       {!parent ? <ProfileDash p={p} /> : null}
       <StudentExamsCard key={`kt-${s.id}`} student={s} user={user} cls={p.class ?? undefined} />
+      <StudentArenaCard key={`dt-${s.id}`} student={s} user={user} cls={p.class ?? undefined} parentView={parent} />
 
       {parent ? (
         <section className="tc-card tc-parentview" aria-live="polite">
@@ -115,7 +116,6 @@ export default function StudentProfile({ user }: { user: Profile }) {
             <div><strong>{p.live.answered ? pct(p.live.correct / p.live.answered) : '—'}</strong><span>trả lời đúng</span></div>
           </div>
           {p.live.lastAt ? <p className="tc-muted tc-small">Lần gần nhất: {relTime(p.live.lastAt)}</p> : null}
-          <DuelStatsBlock studentId={studentId} />
         </section>
       </div>
 

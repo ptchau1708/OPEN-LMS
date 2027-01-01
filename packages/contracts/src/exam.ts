@@ -382,12 +382,17 @@ export interface ExamStudentResult {
   autoMax?: number;
   /** Câu tự luận: điểm + nhận xét (khi đã chấm). */
   essays?: { id: string; no: number; points: number; earned?: number; comment?: string }[];
+  /** Kết quả này của lần làm thứ mấy, em đã làm mấy lần. */
+  attemptNo?: number;
+  attempts?: number;
 }
 
 /* ================= báo cáo GV ================= */
 export interface ExamReportStudent {
   student: Profile;
   attempt: ExamAttempt | null;
+  /** Mọi lần làm, mới trước (chỉ có khi em làm từ 2 lần). `attempt` là lần được tính điểm. */
+  tries?: ExamAttempt[];
   /** Gợi ý mức (T ≥ 9 · H ≥ 5 · C) — GV quyết định. */
   level?: 'T' | 'H' | 'C';
   integrity: IntegritySummary | null;
@@ -420,6 +425,8 @@ export interface ExamReportCell {
 export interface ExamReport {
   exam: Exam;
   students: ExamReportStudent[];
+  /** Em có bài làm nhưng không còn trong danh sách (chuyển lớp, bỏ khỏi đề): xem được bài, không tính vào số liệu của lớp. */
+  others?: ExamReportStudent[];
   submitted: number;
   inProgress: number;
   notStarted: number;

@@ -82,7 +82,7 @@ export const NAV: NavItem[] = [
   { group: 'lop', to: '/tt27', feature: 'tt27', label: 'Nhận xét TT27', desc: 'Viết nhận xét theo Thông tư 27', icon: 'passport', color: C.green, keywords: 'thong tu 27 danh gia nhan xet hoc ba' },
   { group: 'lop', to: '/kien-thuc', label: 'Kiến thức', desc: 'Lớp vững phần nào, hổng phần nào', icon: 'map', color: C.teal, match: /^\/(kien-thuc|lop\/[^/]+\/ban-do-kien-thuc)/, keywords: 'ban do kien thuc thanh thao lo hong' },
   { group: 'vui', to: '/thi-dua', feature: 'thi-dua', label: 'Thi đua', desc: 'Khen, nhắc nhở, điểm từng tổ', icon: 'trophy', color: C.amber, match: /^\/thi-dua/, keywords: 'khen nhac nho diem thi dua' },
-  { group: 'vui', to: '/dau-truong', feature: 'dau-truong', label: 'Đấu trường', desc: 'Giải đấu giữa các em, các lớp', icon: 'bolt', color: C.orange, match: /^\/dau-truong/, keywords: 'giai dau leo thap doi khang' },
+  { group: 'vui', to: '/dau-truong', feature: 'dau-truong', label: 'Đấu trường', desc: 'Giải đấu, xếp hạng, thống kê leo tháp', icon: 'bolt', color: C.orange, match: /^\/dau-truong/, keywords: 'giai dau leo thap doi khang dau 1 1 mot mot thong ke dau truong' },
   { group: 'vui', to: '/vuon-lop', feature: 'vuon-lop', label: 'Vườn lớp & huy hiệu', desc: 'Cây của lớp lớn theo số sao', icon: 'sprout', color: C.lime, keywords: 'huy hieu sao vuon' },
   { group: 'vui', to: '/bong-hoa', label: 'Thống kê bông hoa', desc: 'Em nào có bao nhiêu hoa, từ việc nào', icon: 'flower', color: C.pink, keywords: 'bong hoa xu thong ke phan thuong nguon hoa doi do so hoa' },
   { group: 'bao-cao', to: '/bao-cao', feature: 'bao-cao', label: 'Báo cáo', desc: 'Kết quả theo lớp, khối, cả trường', icon: 'chart', color: C.sky, match: /^\/bao-cao(?!-bai-giao)/, keywords: 'bao cao truong khoi' },

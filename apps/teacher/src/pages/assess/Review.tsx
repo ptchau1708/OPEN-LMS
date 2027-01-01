@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { GRADE_FLAG_LABEL, MISCONCEPTIONS, SKILL_BY_CODE, TT27_LEVEL_LABEL, isNoScore, type GradeFinal, type Profile, type Rubric, type SubmissionDetail, type Tt27Level } from '@openedu/contracts';
 import { Icon } from '@openedu/ui';
-import { clamp, fmtScore, isLegacyGrade, isLegacyWork, isTeacherGrade, levelFor, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
+import { clamp, fmtScore, isLegacyGrade, isLegacyWork, isTeacherGrade, levelFor, settledWork, suggestTotal, TEACHER_GRADER_LABEL, totalFromCriteria, useRequestAiGrade, useReviewGrade, useRubrics, useSubmission, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Avatar, Btn, DraftNote, Empty, ErrorNote, Field, Loading, PageHead } from '../../components/common';
 import { ClassPicker, LegacyBadge, LevelBadge, MockBadge, QUEUE_TABS, StatusChip, useClassPick, useHotkeys, useRoster } from '../../lib/assess';
 import { BankChips, CommentBankDialog, useCommentBank } from '../../lib/commentBank';
@@ -13,11 +13,14 @@ import { useDraftState } from '../../lib/useDraftState';
 function useQueue(classId: string, tabId: string, taskId: string) {
   const subs = useSubmissions(classId ? { classId } : undefined);
   const all = (subs.data ?? []).filter((s) => !taskId || s.taskId === taskId);
-  const counts = Object.fromEntries(QUEUE_TABS.map((t) => [t.id, all.filter((s) => t.status.includes(s.status)).length]));
+  // Em có bản khác của cùng bài đã duyệt thì bản còn lại không phải chấm nữa: xếp vào Đã duyệt.
+  const settled = settledWork(all);
+  const inTab = (t: (typeof QUEUE_TABS)[number], s: SubmissionDetail) => (settled.has(s.id) ? t.id === 'da-duyet' : t.status.includes(s.status));
+  const counts = Object.fromEntries(QUEUE_TABS.map((t) => [t.id, all.filter((s) => inTab(t, s)).length]));
   // Chưa chọn mục: mở mục đầu tiên còn việc (lớp không dùng AI thì bài nằm ở Chờ chấm, không phải Cần xem lại).
   const tab = QUEUE_TABS.find((t) => t.id === tabId) ?? ['can-xem', 'cho-cham', 'da-cham'].map((id) => QUEUE_TABS.find((t) => t.id === id && counts[id])).find((t) => !!t) ?? QUEUE_TABS[0];
-  const list = all.filter((s) => tab.status.includes(s.status));
-  return { subs, tab, list, counts };
+  const list = all.filter((s) => inTab(tab, s));
+  return { subs, tab, list, counts, settled };
 }
 
 const pctConf = (c: number) => `${Math.round(c * 100)}%`;
@@ -33,7 +36,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
   const { state } = useLocation(); // mở từ Bài đã giao: giữ nút quay lại suốt lúc chấm
   const taskId = sp.get('bai') ?? '';
   const tasks = useWorkTasks(classId ? { classId } : undefined);
-  const { subs, tab, list, counts } = useQueue(classId, tabId, taskId);
+  const { subs, tab, list, counts, settled } = useQueue(classId, tabId, taskId);
   const { roster } = useRoster(cls);
   const rubrics = useRubrics();
   const noScoreTask = useMemo(() => new Set((tasks.data ?? []).filter((t) => isNoScore(rubrics.data?.find((r) => r.id === t.rubricId))).map((t) => t.id)), [tasks.data, rubrics.data]);
@@ -100,7 +103,7 @@ export default function ReviewQueue({ user }: { user: Profile }) {
                     {s.grade?.mock ? <MockBadge /> : null}
                     {isTeacherGrade(s.grade) ? <span className="tc-chip tc-chip--ok">{TEACHER_GRADER_LABEL}</span> : null}
                     {s.status === 'error' && s.error ? <span className="tc-small tc-warn">{s.error}</span> : null}
-                    <StatusChip status={s.status} />
+                    {settled.has(s.id) ? <span className="tc-chip" data-testid="work-settled">Đã duyệt bài khác của em</span> : <StatusChip status={s.status} />}
                   </span>
                   <span className="tc-queue__score">{g ? noScoreTask.has(s.taskId) ? <><LevelBadge level={g.level} /><small className="tc-muted">{TT27_LEVEL_LABEL[g.level]}</small></> : <><LevelBadge level={g.level} /><b>{fmtScore(g.total)}</b><small className="tc-muted">/{g.max}</small></> : <LevelBadge />}</span>
                 </Link>

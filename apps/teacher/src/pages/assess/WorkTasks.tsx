@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { SUBJECTS, type ClassInfo, type Profile, type Rubric, type SubmissionStatus, type WorkTask } from '@openedu/contracts';
-import { compressWorkImage, isLegacyTaskId, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
+import { compressWorkImage, isLegacyTaskId, settledWork, useRubrics, useSaveWorkTask, useSubmissions, useWorkTasks } from '@openedu/data';
 import { Btn, DateInput, Dialog, DraftNote, Empty, ErrorNote, Field, Loading, PageHead, SubjectDot } from '../../components/common';
 import { ClassPicker, LegacyBadge, QUEUE_TABS, useClassPick, useRoster } from '../../lib/assess';
 import { fmtDateTime, shorten, toLocalInput } from '../../lib/format';
@@ -129,9 +129,10 @@ export default function WorkTasks({ user }: { user: Profile }) {
   const [sp, setSp] = useSearchParams();
   const counts = useMemo(() => {
     const m: Record<string, Partial<Record<SubmissionStatus, number>> & { students: Set<string> }> = {};
+    const settled = settledWork(subs.data ?? []);
     for (const s of subs.data ?? []) {
       const c = (m[s.taskId] ??= { students: new Set() });
-      c[s.status] = (c[s.status] ?? 0) + 1;
+      if (!settled.has(s.id)) c[s.status] = (c[s.status] ?? 0) + 1;
       c.students.add(s.studentId);
     }
     return m;
@@ -141,7 +142,7 @@ export default function WorkTasks({ user }: { user: Profile }) {
   const blank = (): WorkTask => ({ id: '', title: '', prompt: { text: '' }, subject: 'toan', grade: cls?.grade ?? focus, rubricId: '', classId, studentIds: [], allowPhoto: true, allowText: true, createdBy: user.id, dueAt: new Date(Date.now() + 3 * 86400_000).toISOString() });
   // Bấm từ Giao bài mới (?moi=1): mở luôn hộp tạo.
   useEffect(() => { if (sp.get('moi') && cls) { setEdit(blank()); setSp((p) => { const n = new URLSearchParams(p); n.delete('moi'); return n; }, { replace: true }); } }, [sp, cls?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pending = (subs.data ?? []).filter((s) => s.status === 'needs-review' || s.status === 'graded').length;
+  const pending = Object.values(counts).reduce((n, c) => n + (c['needs-review'] ?? 0) + (c.graded ?? 0), 0);
 
   return (
     <div className="tc-page">

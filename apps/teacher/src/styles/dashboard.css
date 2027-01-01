@@ -201,3 +201,11 @@ a.db-tile:hover { background: var(--tc-hover); }
 .gt-account { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--p-line); border-radius: 10px; background: var(--p-surface); color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
 @media (hover: hover) { .gt-account:hover { background: var(--tc-hover); } }
 .gt-account__dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #1a73e8; color: #fff; font-weight: 600; }
+
+/* Câu truyền động lực dưới lời chào (lib/quotes.ts) */
+.db-quote { margin: 12px 0 0; max-width: 68ch; }
+.db-quote blockquote { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; color: #1f3a63; text-wrap: pretty; }
+.db-quote figcaption { margin-top: 2px; font-size: 13.5px; color: #3e5175; }
+.db-quote figcaption::before { content: '— '; }
+@media (prefers-color-scheme: dark) { .theme-pro .db-quote blockquote { color: #e6edfb; } .theme-pro .db-quote figcaption { color: #b7c4de; } }
+@media print { .db-quote { display: none; } }

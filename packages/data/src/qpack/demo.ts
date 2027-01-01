@@ -42,7 +42,7 @@ import { readJson, writeJson, type KVStorage } from '../storage';
 import { assignmentAppliesTo } from '../tasks';
 import { answerAnnotations } from '../mastery/observe';
 import { practiceKey, practiceLog } from '../practiceLog';
-import { applyItemGrades, qpackGrade } from './scoring';
+import { applyItemGrades, qpackGrade, writtenCount, writtenMark } from './scoring';
 import { getDocHieuService } from '../dochieu/service';
 import { QK, type QAttempt, qpackTaskInfoFrom } from './store';
 
@@ -51,7 +51,8 @@ const GRACE_MS = 30_000;
 const UNGRADED = new Set(['DRAW', 'RECORD_READ', 'POLL']);
 /** Dạng thầy/cô chấm (tính điểm, chờ chấm). */
 const MANUAL = new Set(['OPEN_RESPONSE']);
-const pendingOf = (items: QPackItemResult[] | undefined) => (items ?? []).filter((r) => r.pending).length;
+const pendingOf = (items: QPackItemResult[] | undefined) => writtenCount(items).pending;
+const markOf = (tries: Pick<QAttempt, 'attemptNo' | 'items'>[]) => writtenMark(tries.map((x) => ({ attemptNo: x.attemptNo, ...writtenCount(x.items) })));
 
 type Engine = { score: (i: Item, r: AnyResponse | undefined) => ScoreResult; isComplete: (i: Item, r: AnyResponse | undefined) => boolean; withSpelling: (i: Item, m: SpellingMode | undefined) => Item };
 let engineP: Promise<Engine> | null = null;
@@ -200,6 +201,7 @@ export class DemoQPackService implements QPackService {
     return {
       attemptId: a.id, attemptNo: a.attemptNo, score: a.score ?? 0, correct: a.correct ?? 0, wrong: a.wrong ?? 0, skipped: a.skipped ?? 0,
       durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '', ...(pendingOf(a.items) ? { pending: pendingOf(a.items) } : {}),
+      ...(writtenCount(a.items).graded ? { graded: writtenCount(a.items).graded } : {}),
     };
   }
 
@@ -296,13 +298,12 @@ export class DemoQPackService implements QPackService {
       const at = mine.filter((x) => x.assignmentId === a.id);
       const done = at.filter((x) => x.status === 'submitted').sort((x, y) => (x.submittedAt ?? '').localeCompare(y.submittedAt ?? ''));
       const last = done.at(-1);
-      const pending = done.reduce((t, x) => t + pendingOf(x.items), 0);
       return [{
         assignmentId: a.id, title: a.title || p.title, subject: p.subject, ...(p.itemIds.some((id) => reading.has(id)) ? { reading: true } : {}),
         questions: p.itemIds.length, openAt: a.openAt, ...(a.dueAt ? { dueAt: a.dueAt } : {}), attempts: done.length,
         ...(done.length ? { best: Math.max(...done.map((x) => x.score ?? 0)) } : {}),
         ...(last ? { last: last.score ?? 0, lastAt: last.submittedAt ?? undefined } : {}),
-        ...(pending ? { pending } : {}), ...(at.some((x) => x.status === 'in-progress') ? { inProgress: true } : {}),
+        ...markOf(done), ...(at.some((x) => x.status === 'in-progress') ? { inProgress: true } : {}),
         at: last?.submittedAt ?? a.openAt,
       }];
     });
@@ -367,7 +368,7 @@ export class DemoQPackService implements QPackService {
         studentId: u.id, name: u.name, attempts: done.length, attemptsLeft: allowed === null ? null : Math.max(0, allowed - done.length), extra,
         ...(best ? { best: best.score ?? 0 } : {}), ...(last ? { last: last.score ?? 0, lastAt: last.submittedAt ?? '' } : {}),
         inProgress: mine.some((x) => x.status === 'in-progress'),
-        ...(done.reduce((t, x) => t + pendingOf(x.items), 0) ? { pending: done.reduce((t, x) => t + pendingOf(x.items), 0) } : {}),
+        ...markOf(done),
         ...(best?.items?.some((r) => !r.pending) ? { bestItems: Object.fromEntries(best.items.filter((r) => !r.pending).map((r) => [r.itemId, Math.max(0, Math.min(1, r.fraction ?? (r.correct ? 1 : 0)))])) } : {}),
       };
     });
@@ -486,6 +487,7 @@ export class DemoQPackService implements QPackService {
       attemptId: a.id, assignmentId: a.assignmentId, title: asg.title, attemptNo: a.attemptNo, score: a.score ?? 0, correct: a.correct ?? 0,
       wrong: a.wrong ?? 0, skipped: a.skipped ?? 0, durationMs: a.durationMs ?? 0, submittedAt: a.submittedAt ?? '', items: clone(a.items ?? []),
       ...(pendingOf(a.items) ? { pending: pendingOf(a.items) } : {}),
+      ...(markOf(mine).gradedNo ? { gradedNo: markOf(mine).gradedNo } : {}),
       responses: Object.fromEntries(Object.entries(a.answers).map(([k, v]) => [k, v.response])),
       ...(reveal ? { keys, explanations } : {}), ...(Object.keys(evidence).length ? { evidence } : {}),
       canReveal: reveal, best: Math.max(...mine.map((x) => x.score ?? 0), 0),

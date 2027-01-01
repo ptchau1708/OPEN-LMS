@@ -72,7 +72,7 @@ export function StudentExamsCard({ student, user, cls }: { student: Pick<Profile
           {s.advice.length ? (
             <div className="tc-stack">
               <h3>Hướng hỗ trợ</h3>
-              <ul className="tk-todo" data-testid="px-advice">{s.advice.map((a) => <Advice key={a.id} a={a} student={student} user={user} cls={cls} grade={grade} used={q.data!.exams.flatMap((e) => (e.questions ?? []).map((x) => x.itemId))} />)}</ul>
+              <ul className="tk-todo" data-testid="px-advice">{s.advice.map((a) => <AdviceRow key={a.id} a={a} student={student} user={user} cls={cls} grade={grade} used={q.data!.exams.flatMap((e) => (e.questions ?? []).map((x) => x.itemId))} />)}</ul>
             </div>
           ) : null}
           <div className="tk-two">
@@ -90,13 +90,14 @@ export function StudentExamsCard({ student, user, cls }: { student: Pick<Profile
           <div>
             <h3>Các bài kiểm tra</h3>
             <div className="tc-tablewrap"><table className="tc-table tc-table--compact tk-table" data-testid="px-exams">
-              <thead><tr><th>Bài</th><th className="tk-n">Ngày</th><th className="tk-n">Điểm</th><th className="tk-n">Lớp</th><th className="tk-n">Câu đã trả lời</th><th className="tk-n">Thời gian làm</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>Bài</th><th className="tk-n">Ngày</th><th className="tk-n">Điểm</th><th className="tk-n">Lớp</th><th className="tk-n">Câu đã trả lời</th><th className="tk-n">Thời gian làm</th><th>Trạng thái</th><th /></tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.exam.id}>
                   <td><Link to={`/de-kiem-tra/${encodeURIComponent(r.exam.id)}/ket-qua`} state={{ from: `/hoc-sinh/${student.id}` }}>{r.exam.title}</Link> <small>{subjectLabelFor(r.exam.subject, grade)} · {examTermName(r.exam.termId)}{r.exam.className && r.exam.className !== cls?.name ? ` · lớp ${r.exam.className}` : ''}</small></td>
                   <td className="tk-n">{fmtDate(r.exam.openAt)}</td><td className="tk-n"><b>{n1(r.score10)}</b></td><td className="tk-n">{n1(r.classMean)}</td>
                   <td className="tk-n">{r.answered === undefined ? '' : `${r.answered}/${r.questions}`}</td><td className="tk-n">{r.minutes === undefined ? '' : `${r.minutes}/${r.exam.durationMin} phút`}</td>
                   <td><span className={cx('tc-chip', r.state === 'da-nop' && 'tc-chip--ok', (r.state === 'thieu' || r.state === 'cho-cham') && 'tc-chip--warn')}>{PUPIL_EXAM_STATE_LABEL[r.state]}</span></td>
+                  <td className="tc-noprint">{r.state === 'da-nop' || r.state === 'cho-cham' ? <Link data-testid="px-work" to={`/de-kiem-tra/${encodeURIComponent(r.exam.id)}/ket-qua?hs=${encodeURIComponent(student.id)}`} state={{ from: `/hoc-sinh/${student.id}` }}>Xem bài làm</Link> : null}</td>
                 </tr>
               ))}</tbody>
             </table></div>
@@ -109,7 +110,7 @@ export function StudentExamsCard({ student, user, cls }: { student: Pick<Profile
 }
 
 /** Một việc nên làm. Phần yếu thì có nút giao ngay bộ ôn 8 câu lấy từ ngân hàng, hoặc chọn gói có sẵn. */
-function Advice({ a, student, user, cls, grade, used }: { a: ExamAdvice; student: Pick<Profile, 'id' | 'name'>; user: Profile; cls?: Pick<ClassInfo, 'id'>; grade: Grade; used: string[] }) {
+export function AdviceRow({ a, student, user, cls, grade, used }: { a: ExamAdvice; student: Pick<Profile, 'id' | 'name'>; user: Profile; cls?: Pick<ClassInfo, 'id'>; grade: Grade; used: string[] }) {
   const ds = useDataSource();
   const reading = useDocHieuService();
   const r = useRemediate(user);

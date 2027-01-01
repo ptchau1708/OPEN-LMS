@@ -10,6 +10,7 @@
    - **Chấm bằng AI** (cần `OPENROUTER_API_KEY` hoặc `GEMINI_API_KEY`): AI chấm → GV Duyệt / Sửa & duyệt / Tự chấm / Chấm lại / Trả lại.
 4. Duyệt → HS thấy điểm, mức, nhận xét (trang Phản hồi + mục "Bài viết của em"), cộng 1–3 sao (một lần), cập nhật thành thạo kĩ năng;
    phụ huynh thấy bài đã duyệt. Trả lại → HS thấy lời dặn và làm lại.
+   Một em có nhiều bản nộp của cùng bài: duyệt một bản là các bản còn chờ thôi báo chờ (`settledWork`, `packages/data/src/workWaiting.ts`; `v2.today_work` ở SQL 65).
 5. HS/phụ huynh **không** đọc được điểm trước khi GV duyệt (RLS `can_see_grade`, `can_see_review`).
 
 Mã: `packages/data/src/assess/rules.ts` (`teacherGrade`), `supabase/functions/ai-grade/index.ts` (`manual: true`),

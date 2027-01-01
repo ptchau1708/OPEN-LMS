@@ -39,7 +39,7 @@ import { noteGone } from '../gone/demo';
 import { readJson, writeJson, type KVStorage } from '../storage';
 import { sanitizeIntegrity } from './integrity';
 import { generatePaper, slotCandidates } from './matrix';
-import { attemptDeadline, buildExamReport, examAppliesTo, latestAttempts, studentCard } from './report';
+import { attemptDeadline, buildExamReport, countedAttempts, examAppliesTo, latestAttempts, strayStudentIds, studentCard } from './report';
 import { combineEssays, rescoreAttempt, scoreAttempt, studentResultView, type ExamScoreFn } from './scoring';
 import { cleanEssayAnswer, cleanEssayPoints, essayErrors, essayFileKind, publicEssays } from './essay';
 import { arrangeForStudent, arrangeIds, attemptSeed, rng } from './shuffle';
@@ -285,7 +285,10 @@ export class DemoExamService implements ExamService {
     const exam = this.exams(s).find((e) => e.id === examId);
     if (!exam) throw friendly('Không tìm thấy đề này.');
     await this.finalizeOverdue(s, exam, now);
-    return buildExamReport(exam, await this.ds.listStudents(exam.classId), this.attempts(s), now);
+    const [here, all] = [await this.ds.listStudents(exam.classId), this.attempts(s)];
+    const gone = strayStudentIds(here, all.filter((a) => a.examId === examId));
+    const names = gone.length ? Object.fromEntries((await this.ds.listDemoUsers()).map((u) => [u.id, u.name])) : {};
+    return buildExamReport(exam, here, all, now, names);
   }
   async releaseResults(examId: string): Promise<Exam> {
     await this.staff();
@@ -470,8 +473,9 @@ export class DemoExamService implements ExamService {
     const exam = this.exams(s).find((e) => e.id === examId);
     if (!exam || exam.withdrawnAt) return null;
     await this.finalizeOverdue(s, exam, now);
-    const a = latestAttempts(this.attempts(s).filter((x) => x.examId === examId && x.studentId === me.id)).get(me.id);
-    return a && a.status === 'submitted' ? this.resultFor(exam, a) : null;
+    const mine = this.attempts(s).filter((x) => x.examId === examId && x.studentId === me.id);
+    const a = countedAttempts(exam, mine).get(me.id);
+    return a && a.status === 'submitted' ? { ...(await this.resultFor(exam, a)), attemptNo: a.attemptNo, attempts: mine.length } : null;
   }
 
   /* ---------------- thống kê (SQL 64) ---------------- */
@@ -489,7 +493,7 @@ export class DemoExamService implements ExamService {
           return { variant, slotId: q.id, no: q.no, itemId: q.itemId!, rowId: q.rowId, level: q.level, qtype: q.qtype, points: q.points, ...(skills?.length ? { skills } : {}) };
         })),
       })),
-      attempts: exams.flatMap((e) => [...latestAttempts(attempts.filter((a) => a.examId === e.id)).values()]).map((a) => ({
+      attempts: exams.flatMap((e) => [...countedAttempts(e, attempts.filter((a) => a.examId === e.id)).values()]).map((a) => ({
         id: a.id, examId: a.examId, studentId: a.studentId, attemptNo: a.attemptNo, variant: a.variant, status: a.status, startedAt: a.startedAt, deadlineAt: a.deadlineAt,
         ...(a.submittedAt ? { submittedAt: a.submittedAt } : {}), ...(a.score !== undefined ? { score: a.score } : {}), ...(a.maxScore !== undefined ? { maxScore: a.maxScore } : {}),
         ...(typeof a.score10 === 'number' ? { score10: a.score10 } : {}), ...(a.essayPending ? { essayPending: true } : {}),
@@ -530,7 +534,7 @@ export class DemoExamService implements ExamService {
     const raw = await this.statsRaw(s, list, all.filter((a) => a.studentId === studentId));
     return {
       exams: raw.exams.map((e) => {
-        const xs = [...latestAttempts(all.filter((a) => a.examId === e.id)).values()].filter((a) => a.status === 'submitted' && typeof a.score10 === 'number').map((a) => a.score10!);
+        const xs = [...countedAttempts(list.find((x) => x.id === e.id)!, all.filter((a) => a.examId === e.id)).values()].filter((a) => a.status === 'submitted' && typeof a.score10 === 'number').map((a) => a.score10!);
         return { ...e, ...(xs.length ? { classMean: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 } : {}), classDone: xs.length };
       }),
       attempts: raw.attempts, students: [{ id: who.id, name: who.name }],
@@ -547,7 +551,7 @@ export class DemoExamService implements ExamService {
     for (const e of this.exams(s)) {
       if (!canSee(e)) continue;
       await this.finalizeOverdue(s, e, now);
-      const at = this.attempts(s).filter((a) => a.examId === e.id && a.studentId === studentId).sort((a, b) => b.attemptNo - a.attemptNo)[0];
+      const at = countedAttempts(e, this.attempts(s).filter((a) => a.examId === e.id && a.studentId === studentId)).get(studentId);
       if (!at && !(e.status === 'published' && !e.withdrawnAt && mineClasses.has(e.classId) && examAppliesTo(e, studentId))) continue;
       out.push({
         examId: e.id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}),
@@ -568,15 +572,10 @@ export class DemoExamService implements ExamService {
     const staff = role === 'teacher' || role === 'admin';
     const exams = new Map(this.exams(s).map((e) => [e.id, e]));
     const out: ExamScoreEntry[] = [];
-    const byExam = new Map<string, ExamAttempt>();
-    for (const a of this.attempts(s)) {
-      if (a.studentId !== studentId || a.status !== 'submitted' || a.score10 === undefined || a.score10 === null) continue;
-      const cur = byExam.get(a.examId);
-      if (!cur || a.attemptNo > cur.attemptNo) byExam.set(a.examId, a);
-    }
-    for (const [id, a] of byExam) {
-      const e = exams.get(id);
-      if (!e || !(e.resultsPolicy === 'immediate' || e.releasedAt) || (e.withdrawnAt && !staff)) continue;
+    const mine = this.attempts(s).filter((a) => a.studentId === studentId && a.status === 'submitted');
+    for (const [id, e] of exams) {
+      const a = countedAttempts(e, mine.filter((x) => x.examId === id)).get(studentId);
+      if (!a || a.score10 === undefined || a.score10 === null || !(e.resultsPolicy === 'immediate' || e.releasedAt) || (e.withdrawnAt && !staff)) continue;
       out.push({ examId: id, title: e.title, subject: e.subject, ...(e.termId ? { termId: e.termId } : {}), score10: a.score10 as number, at: a.submittedAt ?? a.startedAt });
     }
     return out.sort((x, y) => y.at.localeCompare(x.at));

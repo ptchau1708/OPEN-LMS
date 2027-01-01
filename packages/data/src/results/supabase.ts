@@ -18,7 +18,7 @@ function pack(r: Row): StudentPackResult {
     ...(str(r.openAt) ? { openAt: str(r.openAt) } : {}), ...(str(r.dueAt) ? { dueAt: str(r.dueAt) } : {}),
     attempts: num(r.attempts) ?? 0,
     ...(num(r.best) !== undefined ? { best: num(r.best) } : {}), ...(num(r.last) !== undefined ? { last: num(r.last) } : {}),
-    ...(str(r.lastAt) ? { lastAt: str(r.lastAt) } : {}), ...(num(r.pending) ? { pending: num(r.pending) } : {}),
+    ...(str(r.lastAt) ? { lastAt: str(r.lastAt) } : {}), ...(num(r.pending) ? { pending: num(r.pending) } : {}), ...(num(r.gradedNo) ? { gradedNo: num(r.gradedNo) } : {}),
     ...(r.inProgress ? { inProgress: true } : {}),
   };
 }

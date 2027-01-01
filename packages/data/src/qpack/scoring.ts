@@ -5,10 +5,27 @@
  * Câu thầy/cô chấm (Trả lời viết, `manual`): có tính điểm; đã viết → "chờ chấm" (0 điểm tới khi chấm), chưa viết → bỏ trống.
  * Thầy/cô chấm / sửa từng câu: `applyItemGrades` (bản SQL: v2._qpack_rescore).
  */
-import type { AnyResponse, Item, QPackItemGrade, QPackItemResult, ScoreResult } from '@openedu/contracts';
+import { TEACHER_GRADED_TYPES, type AnyResponse, type Item, type QPackItemGrade, type QPackItemResult, type ScoreResult } from '@openedu/contracts';
 
 export const r1 = (x: number) => Math.round(x * 10) / 10;
 const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Câu viết trong một lần làm: mấy câu chờ, mấy câu thầy/cô đã chấm (không tính câu máy chấm mà thầy/cô sửa lại). */
+export function writtenCount(items: QPackItemResult[] | undefined): { pending: number; graded: number } {
+  const list = items ?? [];
+  return { pending: list.filter((r) => r.pending).length, graded: list.filter((r) => r.manual && TEACHER_GRADED_TYPES.includes(r.type)).length };
+}
+
+/**
+ * Em làm nhiều lần: thầy/cô chấm đủ câu viết của MỘT lần là cả bài đã chấm, các lần khác thôi chờ.
+ * Chưa lần nào chấm đủ thì số câu chờ là của lần ít câu chờ nhất (chấm xong lần đó là xong). Bản SQL: v2._qpack_mark (SQL 65).
+ */
+export function writtenMark(tries: { attemptNo: number; pending?: number; graded?: number }[]): { pending?: number; gradedNo?: number } {
+  const ok = tries.filter((t) => t.graded && !t.pending).map((t) => t.attemptNo);
+  if (ok.length) return { gradedNo: Math.max(...ok) };
+  const wait = tries.map((t) => t.pending ?? 0).filter((n) => n > 0);
+  return wait.length ? { pending: Math.min(...wait) } : {};
+}
 
 export interface QPackGraded {
   score: number;

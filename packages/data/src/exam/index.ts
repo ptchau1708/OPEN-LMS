@@ -4,6 +4,7 @@ export * from './shuffle';
 export * from './scoring';
 export * from './integrity';
 export * from './report';
+export * from './review';
 export * from './essay';
 export * from './arrange';
 export * from './freeExam';

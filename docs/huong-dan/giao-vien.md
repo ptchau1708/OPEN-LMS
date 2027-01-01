@@ -38,6 +38,7 @@
 ## 2. Tổng quan, tìm nhanh, cài đặt
 ![Tổng quan](img/gv-01-tong-quan.png)
 
+- Dưới **lời chào** có một câu nói truyền động lực kèm tên tác giả. Mỗi lần mở trang là một câu khác, hết cả danh sách mới lặp lại.
 - **Việc hôm nay** (ngay dưới lời chào) gom việc của mọi lớp: bài chờ chấm/duyệt, lớp chưa điểm danh, tin nhắn phụ huynh
   chưa đọc, mục chờ duyệt gửi phụ huynh, bài giao sắp hết hạn. Bấm ô nào là tới đúng chỗ cần làm. Việc đã xong gom thành
   dòng *Đã ổn*.
@@ -96,7 +97,7 @@
 | Thi đua, đấu trường | Thi đua | Khen, nhắc nhở, vinh danh | [24](#24-thi-đua) |
 |  | Vườn lớp & huy hiệu | Cây lớp, huy hiệu tặng riêng | [25](#25-vườn-lớp--huy-hiệu) |
 |  | Thống kê bông hoa | Em nào có bao nhiêu hoa, từ việc nào | [25](#thống-kê-bông-hoa) |
-|  | Đấu trường | Giải đấu, bảng xếp hạng | [13](#13-đấu-trường) |
+|  | Đấu trường | Giải đấu, bảng xếp hạng, thống kê leo tháp và các trận đấu | [13](#13-đấu-trường) |
 | Báo cáo, dữ liệu | Báo cáo · Xuất / nhập dữ liệu | Báo cáo lớp, VnEdu, Classroom | [28](#28-báo-cáo-lớp), [29](#29-xuất--nhập-dữ-liệu-vnedu-google-classroom) |
 | Quản trị | (chỉ tài khoản quản trị) | Duyệt tài khoản, lớp, tài khoản, lưu trữ, năm học | [quan-tri.md](quan-tri.md) |
 
@@ -208,6 +209,9 @@ Gói = một bộ câu theo chủ đề / bài (1–3 mạch kiến thức) đ�
 từng câu (tỉ lệ đúng); **Xuất Excel**. Câu **Trả lời viết** (HS gõ, **nói để máy viết**, hoặc **chụp ảnh** bài viết tay, tối đa 3 ảnh) thầy/cô chấm ở đây:
 0 · ¼ · ½ · ¾ · trọn điểm + nhận xét; câu máy chấm cũng sửa được. Em có dùng giọng nói thì bài ghi *Có đoạn nói thay gõ*: máy viết hộ nên
 đừng tính lỗi chính tả đoạn đó. Không muốn cho nói thì tắt **Nói thay gõ** ở *Phân quyền*.
+
+**Em làm nhiều lần thì chỉ cần chấm một lần.** Bấm **Chấm bài**, chọn lần muốn chấm ở cột bên trái. Chấm đủ các câu viết của lần đó là bài ghi *Đã chấm lần n*
+và hết báo chờ chấm; các lần khác ghi *Không cần chấm lần này*, muốn chấm thêm vẫn được. Em mở lần chưa chấm cũng biết thầy/cô đã chấm ở lần nào.
 
 ## 7. Đọc hiểu
 Bài đọc và câu hỏi đọc hiểu Tiếng Việt, để riêng, không lẫn trong ngân hàng các môn. HS **phải đọc hết bài** rồi mới làm câu hỏi.
@@ -326,6 +330,11 @@ Trò chơi cả lớp kiểu Kahoot / Quizizz / thẻ giấy.
 | **Tự làm theo nhịp** | Mỗi em tự làm lần lượt trên máy; bảng xếp hạng chạy trên TV |
 | **Thẻ giấy** | HS không cần máy. **In thẻ giấy cho HS** (trang Trực tiếp, in một lần dùng mãi); HS xoay chữ đáp án lên trên, giơ thẻ; thầy/cô quét bằng camera điện thoại |
 
+**In và cắt thẻ giấy**: in A4 dọc, tỉ lệ **100%** (không chọn *vừa trang giấy*). Mỗi tờ hai thẻ, cắt theo **ba đường nét đứt**: một đường ngang chính giữa tờ,
+hai đường dọc hai bên. Thẻ nào cũng là hình vuông 14,85 cm, mã nằm chính giữa. Tờ nào cũng giống nhau nên xếp chồng nhiều tờ cắt một lần được.
+
+<img src="img/gv-56-the-giay.png" alt="Một tờ A4 có hai thẻ giấy bằng nhau và ba đường cắt" width="300">
+
 Điểm: đúng 500–1000 theo tốc độ + thưởng chuỗi đúng. Có chia tổ thì có bảng điểm tổ. Kết thúc: bục 3 bạn dẫn đầu,
 **Thưởng sao top 3**, **Xuất Excel**.
 
@@ -344,6 +353,19 @@ Trò chơi cả lớp kiểu Kahoot / Quizizz / thẻ giấy.
 câu hỏi, **giờ mở cửa** (mẫu *Trong giờ học*, *Buổi tối*, *Cuối tuần*).
 **Bảng xếp hạng theo mùa**: HS chỉ thấy top 10 và vị trí của mình. **Kết thúc mùa** → thưởng top 3, lưu top 10 để in giấy khen.
 **Giấy khen**: A4 ngang, sửa được tên trường, ngày, người kí; bỏ tích em không in.
+
+### Thống kê leo tháp, đấu 1–1, giải đấu
+**Đấu trường → Thống kê**. Chọn **Tuần · Tháng · Học kì · Tất cả**, bấm mũi tên để xem đợt trước, đợt sau.
+
+![Thống kê đấu trường của lớp](img/gv-57-thong-ke-dau-truong.png)
+
+- Dòng trên cùng: bao nhiêu em đã chơi, số lượt từng phần, tỉ lệ trả lời đúng.
+- **Việc nên làm**: phần cả lớp hay sai (bấm **Giao bài ôn**), em chưa chơi lần nào, em trả lời vội, em chưa thắng bạn trận nào.
+- **Từng em**: tầng cao nhất, số lượt leo, thắng, hoà, thua, số giải, thành tích. Chọn ở ô **Xếp** để đổi thứ tự. **Bấm tên em** để xem từng lượt leo, từng trận.
+- **Phần kiến thức các em gặp khi chơi**: phần sai nhiều đứng trước.
+- **Xuất Excel**: đúng đợt đang xem, gồm từng em, theo thời gian, theo môn, phần kiến thức, em chưa chơi.
+
+Học sinh không thấy trang này. Lượt leo tháp được lưu từ khi trường chạy **SQL 66**, những lượt trước đó không có số liệu; đấu 1–1 và giải đấu thì có đủ từ đầu.
 
 ## 14. Thảo luận
 ![Thảo luận](img/gv-27-thao-luan.png)
@@ -536,6 +558,25 @@ Cách bật từng loại máy: `docs/PHONG_THI.md`. App báo *cần chạy SQL 
 
 **Nhân bản / giao lớp khác**: mỗi lớp một bản, kết quả tách riêng. Điểm đề cuối kì (lớp 4–5) được gợi ý vào TT27.
 
+### Xem bài làm của từng em
+![Bài làm của một em trong đề kiểm tra](img/gv-54-xem-bai-lam.png)
+
+Mở đề → **Kết quả** → bấm **tên em** hoặc **Xem bài**. Từ *Hồ sơ học sinh*, *Thống kê kiểm tra* cũng có nút vào thẳng bài của em.
+- Mỗi câu ghi em trả lời gì, đáp án, điểm, làm bao lâu. Bấm vào câu để thấy câu đúng như em nhìn trên máy, kèm lời giải.
+- **Cần xem lại**: chỉ hiện câu sai, bỏ trống, đúng một phần và câu tự luận chưa trọn điểm. **Mở hết các câu** để xem liền một mạch.
+- **Em trước, Em sau** để lần lượt xem cả lớp. Câu tự luận hiện bài viết, ảnh, điểm và nhận xét; bấm **Chấm tự luận** để chấm ngay.
+- *Ghi chú khi làm bài*: em rời màn hình mấy lần, câu nào trả lời rất nhanh. Chỉ để thầy/cô tham khảo.
+- Em đang làm dở cũng xem được. Em đã chuyển lớp thì nằm cuối danh sách, bài vẫn còn.
+
+**Em làm nhiều lần** (đề cho làm 2 lần trở lên, hoặc thầy/cô bấm *Cho làm lại*): chọn **Lần 1, Lần 2…** ở đầu màn hình.
+
+![Chọn một lần để chấm tự luận](img/gv-55-cham-mot-lan.png)
+
+- Câu tự luận chỉ cần **chấm một lần** là bài của em đã chấm, điểm lấy theo lần đã chấm. Chấm nhiều lần thì lấy lần mới nhất.
+- Chấm xong rồi mới bấm **Cho làm lại** thì bài làm lại vẫn chờ thầy/cô chấm.
+- Em mở kết quả thấy ghi rõ *Đây là kết quả lần n của em*.
+- Hồ sơ, bảng điểm vẫn ghi *Chờ chấm* dù đã chấm một lần: nhờ quản trị chạy tệp **SQL 65**.
+
 ### Thống kê bài kiểm tra
 ![Thống kê bài kiểm tra](img/gv-51-thong-ke-kiem-tra.png)
 
@@ -546,7 +587,7 @@ Cách bật từng loại máy: `docs/PHONG_THI.md`. App báo *cần chạy SQL 
 4. **Câu hỏi**: câu sai nhiều đứng trước. Từ 10 bài trở lên, máy cho biết câu nào phân loại được học sinh, câu nào nên xem lại.
 5. **Xuất Excel**: tải đúng đợt, môn đang chọn, có tám trang gồm bảng điểm từng bài của cả lớp.
 
-- Mỗi em tính **lần làm mới nhất**. Bài còn chờ chấm tự luận thì chưa vào trung bình.
+- Mỗi em tính **lần làm mới nhất** (em làm nhiều lần mà thầy/cô chỉ chấm một lần thì tính lần đã chấm). Bài còn chờ chấm tự luận thì chưa vào trung bình.
 - Số liệu giữ qua các năm học. Đề **Rút lại** vẫn còn điểm trong thống kê; đề **Xoá** thì mất, nên bài cũ chỉ cần rút lại.
 - Muốn phần kiến thức chính xác thì gắn kĩ năng cho câu (mục 5). Chưa rõ số nào thì bấm *Các số này tính thế nào?* cuối trang.
 - App báo *cần chạy tệp SQL 64* thì nhờ quản trị. Chi tiết: `docs/THONG_KE_KIEM_TRA.md`.
@@ -575,6 +616,8 @@ Kết quả AI **chưa** đến tay HS/phụ huynh cho tới khi thầy/cô duy�
 
 Câu **Trả lời viết** trong gói câu hỏi, bài đọc và phần tự luận của đề kiểm tra chấm ngay ở **trang kết quả của bài đó**.
 Muốn thấy mọi bài đang chờ chấm, thuộc loại nào cũng vậy: **Giao bài & kết quả** → mục **Chờ chấm**. *Hộp nộp bài* chỉ để nhận và xem tệp, không có điểm.
+
+Một em có hai bản nộp của cùng một bài (em nộp, thầy/cô nộp hộ thêm): **duyệt một bản là xong**, bản kia chuyển sang mục *Đã duyệt*, ghi *Đã duyệt bài khác của em*.
 
 1. **Chấm bài** → hàng chờ (bài AI gắn cờ *Cần thầy/cô xem* nằm trên cùng). Trang tự mở mục còn bài phải chấm. Mở từ **Bài đã giao** thì có nút quay lại đó.
 2. Mở bài: bên trái ảnh bài làm + chữ AI đọc được; bên phải điểm và nhận xét từng tiêu chí.
@@ -699,6 +742,8 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi t
   tiến độ, kĩ năng, bài làm & kết quả (cả **Kĩ năng đọc**, **Đọc to**), bài viết, thi đua, điểm danh, TT27.
 - **Kiểm tra và hướng hỗ trợ**: điểm từng bài kiểm tra so với trung bình lớp, phần mạnh, phần yếu, xu hướng; xem học kì này, năm học này hoặc từ trước tới nay.
   App gợi ý việc nên làm, vd ôn lại mạch nào, từ mức nào. Bấm **Giao bộ ôn** là em có ngay bài ôn tới 8 câu đúng phần đó (hạn 3 ngày), hoặc **Chọn gói có sẵn**. Tải Excel để trao đổi với phụ huynh.
+- **Đấu trường và leo tháp**: tầng cao nhất, từng lượt leo, từng trận đấu 1–1 (đấu với ai, mỗi bạn đúng mấy câu), giải đã vào và thành tích, phần kiến thức em hay sai khi chơi.
+  Có nhận xét và hướng hỗ trợ: bấm **Giao bộ ôn** để em ôn đúng phần đó. Xem học kì này, năm học này hoặc từ trước tới nay; tải Excel được.
 - **Thông tin bổ sung** (quan sát, sức khoẻ, năng khiếu, khen thưởng…): nhập tay, từ Word, hoặc **Nhập thông tin từ Excel**
   cả lớp. Chỉ ghi chép tích **Cho phụ huynh xem** mới hiện cho phụ huynh; HS không xem.
 - **Hỗ trợ đọc** cho từng em: *Hỗ trợ nghe*, *Dễ đọc*, *Đọc bản dễ trước*, *Cách đọc mặc định của em* (mục 7).
@@ -711,6 +756,7 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi t
 ![Bản đồ kiến thức](img/gv-12-ban-do-kien-thuc.png)
 ![Hồ sơ học sinh](img/gv-13-ho-so-hs.png)
 ![Kiểm tra và hướng hỗ trợ trong hồ sơ](img/gv-52-ho-so-kiem-tra.png)
+![Đấu trường và leo tháp trong hồ sơ](img/gv-58-ho-so-dau-truong.png)
 
 ## 23. Vá lỗ hổng
 - Dưới bản đồ, mục **Nhóm cần ôn** gom các em có **chung gốc lỗ hổng** (vd *Quy đồng mẫu số*). Dạy lại theo nhóm nhỏ 10 phút.

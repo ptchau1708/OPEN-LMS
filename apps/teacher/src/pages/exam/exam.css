@@ -142,7 +142,6 @@
   .ex-form { grid-template-columns: 1fr 1fr; }
 }
 @media print {
-  @page { size: A4; margin: 0; }
   .tc-side, .tc-topbar, .tc-mobilebar, .ex-noprint { display: none !important; }
   .tc-app, .tc-main, .tc-page, .ex-printpage { padding: 0 !important; margin: 0 !important; max-width: none !important; background: #fff !important; display: block !important; }
   .ex-sheets { display: block; }
@@ -297,3 +296,38 @@
 .fp-quick th { text-transform: none; }
 .fp-quick th::first-letter { text-transform: uppercase; }
 .fp-topics legend { color: var(--p-muted); margin-bottom: 4px; }
+
+/* Bài làm của từng em (§12) */
+.ex-tries { max-width: 100%; overflow-x: auto; }
+.ex-work { display: grid; gap: 12px; }
+.ex-worksum { display: flex; flex-wrap: wrap; margin: 0; border: 1px solid var(--p-line); border-radius: 12px; overflow: hidden; }
+.ex-worksum > div { flex: 1 1 130px; padding: 10px 16px; box-shadow: 1px 0 0 var(--p-line), 0 1px 0 var(--p-line); }
+.ex-worksum dt { font-size: 13px; color: var(--p-muted); }
+.ex-worksum dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; line-height: 1.25; }
+.ex-worksum dd small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--p-muted); }
+.ex-workline { margin: 0; }
+.ex-worknote { padding: 8px 12px; border-radius: 10px; background: var(--tc-surface-2); font-size: 14px; }
+.ex-worknote > summary { cursor: pointer; font-weight: 600; }
+.ex-worknote > summary span { font-weight: 400; }
+.ex-worknote[open] > :nth-child(2) { margin-top: 8px; }
+.ex-workbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.ot-review.ex-workq { max-height: none; overflow: visible; }
+.ex-workhead { width: 100%; display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--p-ink); font: inherit; text-align: left; cursor: pointer; }
+.ex-workhead:hover { background: var(--tc-hover); }
+.ex-workhead__no { font-weight: 700; }
+.ex-workhead__q { white-space: pre-line; overflow-wrap: anywhere; }
+.ex-workhead__v { text-align: right; white-space: nowrap; }
+.ex-workhead__v small { display: block; font-weight: 400; color: var(--p-muted); }
+.ex-workhead__v.is-ok { color: var(--tc-ok); } .ex-workhead__v.is-no { color: var(--tc-warn); }
+.ex-workhead__a { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; overflow-wrap: anywhere; }
+.ex-workwarn { margin: 0 12px 10px; }
+.ex-seen { margin: 8px 0 0; }
+.ex-essaypt { margin: 0; font-size: 18px; } .ex-essaypt b { font-size: 24px; }
+.ex-namebtn { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ex-namebtn:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  .ex-worksum > div { flex-basis: 40%; }
+  .ex-workhead { grid-template-columns: 52px minmax(0, 1fr); }
+  .ex-workhead__v { grid-column: 2; grid-row: 3; text-align: left; } .ex-workhead__v small { display: inline; margin-left: 6px; }
+  .ex-workhead__a { flex-direction: column; }
+}

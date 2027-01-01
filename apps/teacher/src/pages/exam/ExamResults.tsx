@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { EXAM_LEVEL_LABEL, EXAM_LEVELS, type ExamReportStudent, type Profile } from '@openedu/contracts';
-import { csvFileName, downloadText, examReportCsv, formatDuration, guardLines, guardSettingsText, useAllowRetake, useExamReport, useGuardReport, useItemsByIds, useReleaseResults } from '@openedu/data';
-import { Avatar, Btn, Dialog, ErrorNote, Loading, PageHead } from '../../components/common';
-import { GuardTimeline } from '../../components/Guard';
+import { csvFileName, downloadText, examReportCsv, guardLines, guardSettingsText, useAllowRetake, useExamReport, useGuardReport, useItemsByIds, useReleaseResults } from '@openedu/data';
+import { Avatar, Btn, ErrorNote, Loading, PageHead } from '../../components/common';
 import { LevelBadge } from '../../lib/assess';
 import { fmtDateTime, shorten } from '../../lib/format';
 import { useFresh } from '../../lib/news';
 import { ExamTabs, LevelTag, fmtPoints } from './shared';
 import { EssayGrader } from './EssayGrader';
+import { PupilWork } from './PupilWork';
 import { NoticeBar, useRutXoa, type GivenNotice, type PullTarget } from '../assign/RutXoa';
 
 const pTone = (p: number | null) => (p === null ? 'none' : p >= 0.8 ? 'hi' : p >= 0.5 ? 'mid' : 'lo');
-const KIND_LABEL: Record<string, string> = { hidden: 'Rời màn hình (đổi tab / ẩn ứng dụng)', blur: 'Rời cửa sổ bài làm', 'fullscreen-exit': 'Thoát toàn màn hình', 'paste-blocked': 'Thử dán chữ (đã chặn)', 'duplicate-session': 'Bài mở ở máy/tab khác', resume: 'Mở lại bài' };
 
 export default function ExamResults({ user }: { user: Profile }) {
   const { examId } = useParams();
@@ -21,19 +20,23 @@ export default function ExamResults({ user }: { user: Profile }) {
   const rq = useExamReport(examId);
   const release = useReleaseResults();
   const retake = useAllowRetake();
-  const [detail, setDetail] = useState<ExamReportStudent | null>(null);
+  // Bài làm đang mở nằm trong địa chỉ (?hs=): mở thẳng được từ hồ sơ học sinh, tải lại trang vẫn còn.
+  const here = useLocation();
+  const [sp, setSp] = useSearchParams();
+  const work = sp.get('hs');
+  const setWork = (hs: string | null) => setSp((p) => { const n = new URLSearchParams(p); if (hs) n.set('hs', hs); else n.delete('hs'); return n; }, { replace: true, state: here.state });
   const [msg, setMsg] = useState<string | null>(null);
-  const [grading, setGrading] = useState<string | null>(null);
+  const [grading, setGrading] = useState<{ hs: string; lan?: string } | null>(null);
   const fresh = useFresh('gv-lam-xong', examId);
   // Đề bật chế độ phòng thi: thêm số lần rời bài của lần làm đang xem vào ghi chú từng em.
   const guardLog = useGuardReport(rq.data?.exam.guard ? { work: 'exam', id: rq.data.exam.id } : null, { live: !!rq.data?.inProgress });
-  const leavesOf = (s: ExamReportStudent) => (guardLog.data?.[s.student.id] ?? []).filter((x) => x.attemptId === s.attempt?.id);
   const r = useMemo(() => {
     if (!rq.data || !guardLog.data) return rq.data;
-    return { ...rq.data, students: rq.data.students.map((s) => {
+    const noted = (s: ExamReportStudent): ExamReportStudent => {
       const lines = guardLines((guardLog.data[s.student.id] ?? []).filter((x) => x.attemptId === s.attempt?.id));
       return lines.length && s.integrity ? { ...s, integrity: { ...s.integrity, lines: [...lines, ...s.integrity.lines] } } : s;
-    }) };
+    };
+    return { ...rq.data, students: rq.data.students.map(noted), ...(rq.data.others ? { others: rq.data.others.map(noted) } : {}) };
   }, [rq.data, guardLog.data]);
   const ids = useMemo(() => r?.questions.map((q) => q.itemId) ?? [], [r]);
   const items = useItemsByIds(ids);
@@ -48,6 +51,8 @@ export default function ExamResults({ user }: { user: Profile }) {
   const needsRelease = e.resultsPolicy === 'after-release' && !e.releasedAt;
   const variants = e.onlineVariants === 'AB' ? (['A', 'B'] as const) : (['A'] as const);
   const hasEssays = (e.essays?.length ?? 0) > 0;
+  const rows = [...r.students, ...(r.others ?? [])];
+  const inClass = r.students.length;
   const pendingList = r.students.filter((s) => s.attempt?.status === 'submitted' && s.attempt.essayPending);
 
   return (
@@ -76,7 +81,7 @@ export default function ExamResults({ user }: { user: Profile }) {
       {hasEssays && pendingList.length ? (
         <div className="tc-alert tc-alert--warn ex-row-between" role="status">
           <span>Còn {pendingList.length} bài chưa chấm phần tự luận — các em này chưa có điểm (điểm = máy chấm + tự luận, làm tròn theo TT27).</span>
-          <Btn kind="primary" icon="pencil" onClick={() => setGrading(pendingList[0]!.student.id)} data-testid="essay-grade-start">Chấm tự luận</Btn>
+          <Btn kind="primary" icon="pencil" onClick={() => setGrading({ hs: pendingList[0]!.student.id })} data-testid="essay-grade-start">Chấm tự luận</Btn>
         </div>
       ) : null}
       <div className="tc-grid2">
@@ -108,27 +113,28 @@ export default function ExamResults({ user }: { user: Profile }) {
         </section>
       </div>
       <section className="tc-card tc-card--flush">
-        <div className="ex-pad"><h2 className="ex-h2">Học sinh</h2><p className="tc-small tc-muted">Ghi chú chỉ để thầy/cô tham khảo và trò chuyện với em — hệ thống không trừ điểm.</p></div>
+        <div className="ex-pad"><h2 className="ex-h2">Học sinh</h2><p className="tc-small tc-muted">Bấm tên hoặc “Xem bài” để xem em trả lời từng câu. Ghi chú chỉ để thầy/cô tham khảo và trò chuyện với em — hệ thống không trừ điểm.</p></div>
         <div className="tc-tablewrap">
           <table className="tc-table">
             <thead><tr><th>Học sinh</th><th>Đề</th><th>Trạng thái</th><th className="ex-c">Điểm</th><th className="ex-c">Gợi ý mức</th><th>Ghi chú</th><th /></tr></thead>
             <tbody>
-              {r.students.map((s) => {
+              {rows.map((s, i) => {
                 const a = s.attempt;
+                const last = s.tries?.[0] ?? a; // lần mới nhất (lần được tính điểm có thể là lần trước đó)
                 return (
                   <tr key={s.student.id}>
-                    <td><span className="tc-row"><Avatar mascot={s.student.avatarMascot} color={s.student.avatarColor} size={28} />{s.student.name}{fresh(a?.submittedAt) ? <em className="tc-fresh">mới</em> : null}</span></td>
-                    <td>{a?.variant ?? ''}{a && a.attemptNo > 1 ? <span className="tc-muted tc-small"> · lần {a.attemptNo}</span> : null}</td>
-                    <td className="tc-small">{!a ? <span className="tc-muted">Chưa làm</span> : a.status === 'submitted' ? `${a.autoSubmitted ? 'Hết giờ, tự nộp' : 'Đã nộp'} ${fmtDateTime(a.submittedAt ?? undefined)}` : s.overdue ? 'Quá giờ' : 'Đang làm'}{a?.retakeAllowed ? <span className="tc-chip ex-ml">Được làm lại</span> : null}</td>
+                    <td><span className="tc-row"><Avatar mascot={s.student.avatarMascot} color={s.student.avatarColor} size={28} />{a ? <button type="button" className="ex-namebtn" onClick={() => setWork(s.student.id)}>{s.student.name}</button> : s.student.name}{i >= inClass ? <small className="tc-muted">không còn trong danh sách</small> : null}{fresh(a?.submittedAt) ? <em className="tc-fresh">mới</em> : null}</span></td>
+                    <td>{a?.variant ?? ''}{a && s.tries ? <span className="tc-muted tc-small"> · lần {a.attemptNo}{last !== a ? ` trên ${s.tries.length} lần` : ''}</span> : null}</td>
+                    <td className="tc-small">{!a ? <span className="tc-muted">Chưa làm</span> : a.status === 'submitted' ? `${a.autoSubmitted ? 'Hết giờ, tự nộp' : 'Đã nộp'} ${fmtDateTime(a.submittedAt ?? undefined)}` : s.overdue ? 'Quá giờ' : 'Đang làm'}{last?.retakeAllowed ? <span className="tc-chip ex-ml">Được làm lại</span> : null}</td>
                     <td className="ex-c">{a?.status === 'submitted' ? (typeof a.score10 === 'number'
                       ? <><b className="ex-score">{a.score10}</b><span className="tc-muted tc-small"> ({fmtPoints(a.score ?? 0)}/{fmtPoints(a.maxScore ?? 0)})</span></>
                       : <span className="tc-chip tc-chip--warn" title="Điểm phần máy chấm — chờ thầy/cô chấm tự luận">Chờ chấm TL · {fmtPoints(a.score ?? 0)}/{fmtPoints(a.maxScore ?? 0)}</span>) : '–'}</td>
                     <td className="ex-c"><LevelBadge level={s.level ?? null} /></td>
                     <td className="ex-flags">{s.integrity?.lines.length ? s.integrity.lines.map((l) => <span key={l} className="ex-flag">{l}</span>) : a ? <span className="tc-muted tc-small">Không có</span> : null}</td>
                     <td className="ex-right"><span className="tc-row ex-endrow">
-                      {hasEssays && a?.status === 'submitted' ? <Btn size="sm" kind={a.essayPending ? 'primary' : 'default'} icon="pencil" onClick={() => setGrading(s.student.id)}>{a.essayPending ? 'Chấm TL' : 'Sửa điểm TL'}</Btn> : null}
-                      {a ? <Btn size="sm" onClick={() => setDetail(s)}>Chi tiết</Btn> : null}
-                      {a?.status === 'submitted' && !a.retakeAllowed ? <Btn size="sm" disabled={retake.isPending} onClick={() => retake.mutate({ examId: e.id, studentId: s.student.id }, { onSuccess: () => setMsg(`Đã cho ${s.student.name} làm lại. Em sẽ thấy bài trên trang Hôm nay.`), onError: (x) => setMsg((x as Error).message) })}>Cho làm lại</Btn> : null}
+                      {a ? <Btn size="sm" icon="eye" onClick={() => setWork(s.student.id)} data-testid="view-work">Xem bài</Btn> : null}
+                      {hasEssays && a?.status === 'submitted' ? <Btn size="sm" kind={a.essayPending ? 'primary' : 'default'} icon="pencil" onClick={() => setGrading({ hs: s.student.id })}>{a.essayPending ? 'Chấm TL' : 'Sửa điểm TL'}</Btn> : null}
+                      {last?.status === 'submitted' && !last.retakeAllowed && i < inClass ? <Btn size="sm" disabled={retake.isPending} onClick={() => retake.mutate({ examId: e.id, studentId: s.student.id }, { onSuccess: () => setMsg(`Đã cho ${s.student.name} làm lại. Em sẽ thấy bài trên trang Hôm nay.`), onError: (x) => setMsg((x as Error).message) })}>Cho làm lại</Btn> : null}
                     </span></td>
                   </tr>
                 );
@@ -156,23 +162,8 @@ export default function ExamResults({ user }: { user: Profile }) {
           </table>
         </div>
       </section>
-      {hasEssays ? <EssayGrader exam={e} students={r.students} startId={grading} onClose={() => setGrading(null)} onSaved={setMsg} /> : null}
-      <Dialog open={!!detail} onClose={() => setDetail(null)} title={detail ? `${detail.student.name} — chi tiết bài làm` : ''} wide>
-        {detail?.attempt ? (
-          <div className="ex-detail">
-            <p>Bắt đầu {fmtDateTime(detail.attempt.startedAt)}{detail.attempt.submittedAt ? ` · nộp ${fmtDateTime(detail.attempt.submittedAt)} (${formatDuration(Date.parse(detail.attempt.submittedAt) - Date.parse(detail.attempt.startedAt))})` : ''} · đề {detail.attempt.variant}</p>
-            {detail.integrity?.lines.length ? <ul>{detail.integrity.lines.map((l) => <li key={l}>{l}</li>)}</ul> : <p className="tc-muted">Không có ghi chú nào.</p>}
-            {leavesOf(detail).length ? <GuardTimeline events={leavesOf(detail)} bare /> : null}
-            {detail.integrity?.timeline.length ? (
-              <>
-                <h3 className="tc-h3">Mốc thời gian</h3>
-                <ul className="ex-timeline">{detail.integrity.timeline.map((x, i) => <li key={i}><span className="tc-muted">{new Date(x.at).toLocaleTimeString('vi-VN')}</span> {KIND_LABEL[x.kind] ?? x.kind}{x.awayMs ? ` — ${formatDuration(x.awayMs)}` : ''}</li>)}</ul>
-              </>
-            ) : null}
-            {detail.attempt.results ? <p className="tc-small">Đúng {detail.attempt.results.filter((x) => x.correct).length}/{detail.attempt.results.length} câu.</p> : null}
-          </div>
-        ) : null}
-      </Dialog>
+      <PupilWork exam={e} students={rows} id={work} leaves={guardLog.data ?? undefined} onPick={setWork} onClose={() => setWork(null)} onGrade={(hs, lan) => setGrading({ hs, ...(lan ? { lan } : {}) })} />
+      {hasEssays ? <EssayGrader exam={e} students={rows} startId={grading?.hs ?? null} {...(grading?.lan ? { startTry: grading.lan } : {})} onClose={() => setGrading(null)} onSaved={setMsg} /> : null}
     </div>
   );
 }

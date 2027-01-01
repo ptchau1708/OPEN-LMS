@@ -369,6 +369,7 @@ export default function ExamPage() {
               {typeof r.score10 === 'number' ? <div className="ln-ex-score" aria-label={`Điểm ${r.score10}`}><b>{r.score10}</b><span>điểm</span></div> : (
                 <p className="ln-ex-wait" data-testid="exam-essay-pending"><Icon name="pencil" size={22} /> Thầy/cô đang chấm phần tự luận. Có điểm, em sẽ thấy ở đây nhé!</p>
               )}
+              {(r.attempts ?? 1) > 1 ? <p className="ln-ex-meta"><span>Đây là kết quả lần {r.attemptNo} của em.</span></p> : null}
               <p className="ln-ex-meta"><span>Phần trắc nghiệm: em làm đúng {r.correct}/{r.total} câu.</span></p>
               <div className="ln-ex-pq" aria-label="Từng câu">{r.perQuestion?.map((q) => <span key={q.no} className={q.correct ? 'is-ok' : 'is-try'}>{q.no}{q.correct ? <Icon name="check" size={14} /> : null}</span>)}</div>
               {r.essays?.length ? (

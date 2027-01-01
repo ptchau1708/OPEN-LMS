@@ -113,6 +113,15 @@ Mã: `packages/data/src/qpack/scoring.ts › qpackGrade` (demo) = `supabase/func
 - HS: trang kết quả có *Chờ thầy/cô chấm N*, câu chờ chấm ghi "Thầy/cô sẽ đọc và chấm câu này", câu có nhận xét hiện ô
   *Thầy/cô nhận xét*.
 
+### Em làm nhiều lần: chấm một lần là xong — SQL 65
+Chạy `supabase/migrations/20270112000001_v2_cham_mot_luot.sql` (chạy lại nhiều lần không sao). Chưa chạy thì app vẫn dùng được, nhưng số câu chờ chấm còn cộng dồn mọi lần.
+- **Lần đã chấm** = có ít nhất một câu viết thầy/cô chấm và không còn câu nào chờ. Có một lần như vậy thì cả bài hết chờ, ghi `gradedNo` (lần mới nhất đã chấm).
+- Chưa lần nào chấm đủ: `pending` = số câu của lần **ít câu chờ nhất** (chấm xong lần đó là xong).
+- Câu máy chấm mà thầy/cô sửa lại không tính là đã chấm câu viết. Lần em bỏ trống câu viết cũng không tính là đã chấm.
+- Điểm của bài vẫn là lần cao nhất như cũ, không đổi điểm đã lưu.
+- Luật: `writtenCount`, `writtenMark` (`packages/data/src/qpack/scoring.ts`) = `v2._qpack_written_graded`, `v2._qpack_mark`. Sửa thì sửa cả hai.
+  Kiểm thử: `__tests__/nhieuLuot.test.ts`, `supabase/tests/database/cham_mot_luot.test.sql`, `e2e/xem-bai-lam.spec.ts`.
+
 ## Kĩ thuật
 - Kiểu dữ liệu: `packages/contracts/src/qpack.ts` (`QPack`, `QPackSettings`, `qpackCanReveal`, `qpackAllowed`, `hintLeak`…).
 - Dịch vụ: `packages/data/src/qpack/` — `DemoQPackService` (localStorage, khóa `qpack.*`) và `SupabaseQPackService` (RPC `qpack_*`).

@@ -825,7 +825,9 @@ export class DemoDataSource implements DataSource {
 
   async submitAnswer(input: SubmitAnswerInput): Promise<SubmitAnswerResult> {
     await this.ready();
-    const { userId, item, response, context } = input;
+    const { userId, response, context } = input;
+    // App học sinh nhận câu hỏi đã bỏ đáp án (useItems) → chấm theo câu trong ngân hàng, như máy chủ thật.
+    const item = input.item.key != null ? input.item : this.itemsMap()[input.item.id] ?? input.item;
     const score = await this.scorer();
     const result = score(item, response);
     const ungraded = UNGRADED_TYPES.includes(item.type);
@@ -838,6 +840,7 @@ export class DemoDataSource implements DataSource {
       ...(context.assignmentId ? { assignmentId: context.assignmentId } : {}),
       result: { ...(ungraded ? { graded: false } : { correct: result.correct, score: result.score }), response: response as unknown, ...answerAnnotations(item, response, result.graded && result.correct) },
     });
+    if (context.origin === 'leo-thap' && result.graded) (await import('../arena/statsDemo')).demoTowerLog(this.storage, userId, item.id, result.correct, this.now());
 
     let starsAwarded = 0;
     let award: AwardResult | undefined;

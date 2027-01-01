@@ -1,11 +1,12 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ATTENDANCE_LABEL, MASTERY_LEVEL_LABEL, SUBJECTS, type AttendanceStatus, type ClassInfo, type MascotId, type MasteryLevel, type NewsItem, type Profile, type SubmissionStatus } from '@openedu/contracts';
 import { Icon, Mascot, type IconName } from '@openedu/ui';
-import { useAssignments, useAttendance, useClassActivity, useClassGarden, useClassHeatmap, useClassLeaderboard, useExams, useLessons, useMyAccess, useStudents, useSubmissions } from '@openedu/data';
+import { settledWork, useAssignments, useAttendance, useClassActivity, useClassGarden, useClassHeatmap, useClassLeaderboard, useExams, useLessons, useMyAccess, useStudents, useSubmissions } from '@openedu/data';
 import { useClasses } from '../lib/focusGrade';
 import { Avatar, Btn, Empty, ErrorNote, Loading, Seg, SubjectDot } from '../components/common';
 import { cx, fmtDate, relTime } from '../lib/format';
+import { openQuote } from '../lib/quotes';
 import { useTodayWork, type ClassWork } from '../lib/todayWork';
 import { GoogleTasksCard } from '../components/GoogleTasksCard';
 import { C, pathOpen, tint } from '../lib/nav';
@@ -22,6 +23,26 @@ const LEVELS: MasteryLevel[] = ['vung', 'dang-hoc', 'can-on', 'chua-hoc'];
 const LV_CLASS: Record<MasteryLevel, string> = { vung: 'vung', 'dang-hoc': 'dang', 'can-on': 'canon', 'chua-hoc': 'chua' };
 const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+/** Câu truyền động lực: mỗi lần mở trang một câu; để trang mở qua ngày khác thì quay lại cũng có câu mới. */
+function DayQuote() {
+  const [q, setQ] = useState(openQuote);
+  useEffect(() => {
+    let day = new Date().toDateString();
+    const back = () => {
+      const now = new Date().toDateString();
+      if (document.visibilityState === 'visible' && now !== day) { day = now; setQ(openQuote()); }
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
+  return (
+    <figure className="db-quote" data-testid="day-quote">
+      <blockquote>“{q.text}”</blockquote>
+      <figcaption title={q.src}>{q.by}</figcaption>
+    </figure>
+  );
+}
+
 function greet(): string {
   const h = new Date().getHours();
   return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
@@ -202,8 +223,10 @@ function ClassBoard({ cls }: { cls: ClassInfo }) {
 
   /* --- chấm bài --- */
   const subStat = useMemo(() => {
-    const by = SUB_GROUPS.map((g) => ({ ...g, n: (subs.data ?? []).filter((s) => g.statuses.includes(s.status)).length }));
-    return { by, max: Math.max(1, ...by.map((b) => b.n)), review: by[0]!.n, total: (subs.data ?? []).length };
+    const settled = settledWork(subs.data ?? []); // em đã có bản khác được duyệt
+    const list = (subs.data ?? []).filter((s) => !settled.has(s.id));
+    const by = SUB_GROUPS.map((g) => ({ ...g, n: list.filter((s) => g.statuses.includes(s.status)).length }));
+    return { by, max: Math.max(1, ...by.map((b) => b.n)), review: by[0]!.n, total: list.length };
   }, [subs.data]);
 
   /* --- chuyên cần --- */
@@ -489,6 +512,7 @@ export function Dashboard({ user }: { user: Profile }) {
         <div>
           <h1>{greet()}, {user.name}!</h1>
           <p className="tc-muted">{new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+          <DayQuote />
         </div>
         <Mascot id={user.avatarMascot} mood="wave" size={72} />
       </header>

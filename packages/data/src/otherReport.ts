@@ -3,6 +3,7 @@
  * Mỗi loại vẫn có trang kết quả riêng, xem kĩ ở đó (`other.link`). docs/BAO_CAO_BAI_GIAO.md
  */
 import type { Assignment, DropBox, DropItem, DropRound, Exam, ExamReport, OnThiAssignment, OnThiAssignReport, SubmissionDetail, WorkTask } from '@openedu/contracts';
+import { settledWork } from './workWaiting';
 import { summarizeResults, type AssignmentReport, type StudentResult, type StudentStatus } from './assignReport';
 
 export type OtherKind = 'exam' | 'onthi' | 'work' | 'drop';
@@ -86,7 +87,9 @@ export function workOtherReport(t: WorkTask, subs: SubmissionDetail[], roster: R
   const mine = subs.filter((s) => s.taskId === t.id).sort((x, y) => x.createdAt.localeCompare(y.createdAt));
   return make(workGiven(t, now), who.map((s) => {
     const list = mine.filter((x) => x.studentId === s.id);
-    const last = list[list.length - 1];
+    const newest = list[list.length - 1];
+    // Bản mới nhất còn chờ mà thầy/cô đã duyệt bản khác của em thì tính theo bản đã duyệt.
+    const last = newest && settledWork(list).has(newest.id) ? [...list].reverse().find((x) => x.status === 'approved') : newest;
     const back = last?.status === 'returned';
     const ok = last?.status === 'approved' && last.final;
     return row({

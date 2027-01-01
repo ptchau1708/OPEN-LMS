@@ -10,6 +10,7 @@ import type { Profile } from '@openedu/contracts';
 import { useArenaBoard, useArenaSeasons, useCup, useSchoolSettings } from '@openedu/data';
 import { useClasses } from '../../lib/focusGrade';
 import { Btn, Empty, Field, Loading } from '../../components/common';
+import { PrintPage } from '../../components/PrintPage';
 import '../../styles/arena.css';
 
 interface Recipient { userId: string; name: string; className?: string; honor: string; detail: string }
@@ -60,6 +61,7 @@ export default function Certificates({ user }: { user: Profile }) {
   const shown = list.filter((r) => !skip.has(r.userId));
   return (
     <div className="tc-page tc-certpage">
+      <PrintPage landscape margin={6} />
       <div className="tc-noprint tc-stack">
         <div className="tc-row tc-wrap">
           <h1 className="tc-h2">In giấy khen Đấu trường</h1>

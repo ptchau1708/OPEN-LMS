@@ -67,7 +67,7 @@ function fromRow(r: Row): QPackAttemptRow {
   return {
     attemptId: String(r.attemptId), attemptNo: num(r.attemptNo), score: num(r.score), correct: num(r.correct), wrong: num(r.wrong),
     skipped: num(r.skipped), durationMs: num(r.durationMs), submittedAt: String(r.submittedAt ?? ''),
-    ...(num(r.pending) ? { pending: num(r.pending) } : {}),
+    ...(num(r.pending) ? { pending: num(r.pending) } : {}), ...(num(r.graded) ? { graded: num(r.graded) } : {}),
   };
 }
 
@@ -101,9 +101,9 @@ export function fromResultJson(r: Row): QPackResult {
       fraction: num(x.fraction), earned: num(x.earned), points: num(x.points),
       ...(x.pending ? { pending: true } : {}), ...(x.manual ? { manual: true } : {}),
       ...(x.autoFraction !== undefined && x.autoFraction !== null ? { autoFraction: num(x.autoFraction) } : {}),
-      ...(x.comment ? { comment: String(x.comment) } : {}),
+      ...(x.comment ? { comment: String(x.comment) } : {}), ...(x.spelling ? { spelling: x.spelling as QPackItemResult['spelling'] } : {}),
     })),
-    ...(num(r.pending) ? { pending: num(r.pending) } : {}),
+    ...(num(r.pending) ? { pending: num(r.pending) } : {}), ...(num(r.gradedNo) ? { gradedNo: num(r.gradedNo) } : {}),
     responses: (r.responses ?? {}) as Record<string, AnyResponse>,
     ...(r.keys ? { keys: r.keys as Record<string, unknown> } : {}),
     ...(r.explanations ? { explanations: r.explanations as Record<string, string> } : {}),
@@ -160,7 +160,7 @@ export class SupabaseQPackService implements QPackService {
       students: ((j.students ?? []) as Row[]).map((r) => ({
         studentId: String(r.studentId), name: String(r.name ?? ''), attempts: num(r.attempts), attemptsLeft: left(r.attemptsLeft), extra: num(r.extra),
         ...(r.best !== undefined && r.best !== null ? { best: num(r.best) } : {}), ...(r.last !== undefined && r.last !== null ? { last: num(r.last), lastAt: String(r.lastAt ?? '') } : {}),
-        inProgress: !!r.inProgress, ...(num(r.pending) ? { pending: num(r.pending) } : {}),
+        inProgress: !!r.inProgress, ...(num(r.pending) ? { pending: num(r.pending) } : {}), ...(num(r.gradedNo) ? { gradedNo: num(r.gradedNo) } : {}),
         ...(bestItemsJson(r.bestItems) ? { bestItems: bestItemsJson(r.bestItems) } : {}),
       })),
       itemStats: ((j.itemStats ?? []) as Row[]).map((x) => ({ itemId: String(x.itemId), type: x.type as QPackItemResult['type'], done: num(x.done), correct: num(x.correct) })),

@@ -123,7 +123,7 @@ Bảng `duels` (id, code 4 số, class_id, players, item_ids, status, scores, wi
 | `v2.duel_create(p_subject, p_invitee?)` / `v2.duel_join(p_code)` | Thách một bạn cụ thể / vào phòng bằng mã 4 số |
 | `v2.duel_create_bot(p_subject)` | Đấu với bạn Robo |
 | `v2.duel_get`, `v2.duel_skip`, `v2.duel_cancel`, `v2.duel_finish(p_id, p_claim_forfeit)` | Trạng thái, hết giờ một câu, hủy, kết thúc (thắng do bạn rời trận sau 20 giây) |
-| `v2.duel_stats(p_user)` | Số trận, số thắng, tỉ lệ thắng (hồ sơ HS trong app GV) |
+| `v2.duel_stats(p_user)` | Số trận, số thắng, tỉ lệ thắng (hồ sơ HS nay dùng `v2.arena_stats_student`, xem `docs/DAU_TRUONG.md` mục 6) |
 Câu trả lời chấm qua Edge Function `grade` với `context.duelId`; sao: 1 khi tham gia, +2 khi thắng, tối đa 5 sao/ngày. Kênh Realtime riêng tư `duel:{id}` (chính sách `v2.can_access_duel_topic`).
 
 ## Phase 6 — huy hiệu, cửa hàng trang phục, Vườn lớp

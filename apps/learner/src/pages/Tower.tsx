@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { AnyResponse, Item, ItemType, MascotId, ScoreResult } from '@openedu/contracts';
-import { usePassport, useItems, useSubmitAnswer } from '@openedu/data';
+import { TOWER_HEARTS as HEARTS, TOWER_PER_FLOOR as PER_FLOOR, type AnyResponse, type Item, type ItemType, type MascotId, type ScoreResult } from '@openedu/contracts';
+import { getArenaStatsService, usePassport, useItems, useDataSource, useSubmitAnswer } from '@openedu/data';
 import { ActivityView, isComplete } from '@openedu/activity-engine';
 import { Button, Icon, Mascot, MascotBubble, StarBurst, StarCount, sfx } from '@openedu/ui';
 import { EmptyState, ErrorState, Heart, LoadingScreen, TopBack } from '../components/Common';
@@ -12,8 +12,6 @@ import { useArenaGate } from './arena/ArenaWidgets';
 import '../styles/tower.css';
 
 const FAST: ItemType[] = ['MCQ', 'LISTEN_CHOOSE', 'MCQ_MULTIPLE', 'SHORT_ANSWER', 'MATH_MANIPULATIVE', 'ORDERING', 'MATCHING'];
-const PER_FLOOR = 3;
-const HEARTS = 3;
 type Phase = 'intro' | 'play' | 'climb' | 'over';
 
 export default function Tower() {
@@ -49,6 +47,13 @@ function TowerGame({ pool, companion, bigText }: { pool: Item[]; companion: Masc
   const [earned, setEarned] = useState(0);
   const [best, setBest] = useState(() => Number(safeGet(bestFloorKey(me.id)) ?? 0) || 0);
   const [newBest, setNewBest] = useState(false);
+  const ds = useDataSource();
+  // Máy chủ giữ các lượt leo (SQL 66): khép lượt đang dở, lấy kỉ lục em lập ở máy khác. Chưa kết nối được thì dùng kỉ lục trong máy này.
+  const sync = useCallback(() => { getArenaStatsService(ds).then((s) => s.towerOpen()).then((r) => {
+    const b = r?.best ?? 0;
+    if (b > (Number(safeGet(bestFloorKey(me.id))) || 0)) { safeSet(bestFloorKey(me.id), String(b)); setBest((x) => Math.max(x, b)); }
+  }).catch(() => undefined); }, [ds, me.id]);
+  useEffect(sync, [sync]);
 
   const draw = () => {
     if (!deck.current.length) deck.current = shuffle(pool);
@@ -77,6 +82,7 @@ function TowerGame({ pool, companion, bigText }: { pool: Item[]; companion: Masc
 
   const finish = (reached: number) => {
     if (reached > best) { setBest(reached); setNewBest(true); safeSet(bestFloorKey(me.id), String(reached)); }
+    if (hearts > 0) sync(); // em tự dừng: khép lượt này để lần leo sau tính riêng
     setPhase('over');
   };
 

@@ -567,6 +567,15 @@ export function describeResponse(item: Item, response: unknown): string {
   }
 }
 
+/** Đáp án thành chữ, cùng cách viết với describeResponse để đặt cạnh nhau (chỉ dùng ở màn của thầy/cô). */
+export function describeKey(item: Item): string {
+  try {
+    return item.key ? clip(answerText(item, item.key).replace(/\s+/g, ' ').trim(), 300) : '';
+  } catch {
+    return '';
+  }
+}
+
 const LEVEL_RULES: Record<HintLevel, string> = {
   1: 'MỨC 1 (nhẹ nhất): chỉ cho em biết nên ĐỌC LẠI hoặc ĐỂ Ý điều gì trong đề (một từ, một con số, một chi tiết). Chưa nói cách làm.',
   2: 'MỨC 2: nêu BƯỚC ĐẦU TIÊN cần làm, hoặc chỉ ra chỗ em có thể đã nhầm (dùng "lỗi thường gặp" nếu có). Không làm hộ các bước sau.',

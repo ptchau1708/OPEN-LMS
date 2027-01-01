@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Exam, ExamFilter, ExamMatrix, ExamService } from '@openedu/contracts';
+import type { Exam, ExamFilter, ExamMatrix, ExamReport, ExamService } from '@openedu/contracts';
 import { useDataSource } from '../react';
 import { getExamService } from './service';
 
@@ -51,7 +51,9 @@ export function useSaveExam() {
 
 export function useExamReport(id?: string) {
   const s = useExamService();
-  return useQuery({ queryKey: examKeys.report(id), queryFn: () => s.getReport(id as string), enabled: !!id, refetchInterval: 20_000 });
+  // Đề đã đóng và không còn em nào đang làm thì thôi hỏi lại máy chủ.
+  const live = (r?: ExamReport) => !r || r.inProgress > 0 || Date.parse(r.exam.closeAt) > Date.now();
+  return useQuery({ queryKey: examKeys.report(id), queryFn: () => s.getReport(id as string), enabled: !!id, refetchInterval: (q) => (live(q.state.data) ? 20_000 : false) });
 }
 
 /** Thống kê dài hạn: tải mọi đề của lớp (của em) một lần, đổi đợt hay môn không phải tải lại. */

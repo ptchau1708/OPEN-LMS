@@ -24,7 +24,7 @@ Không có bảng mới, không thêm dung lượng: thống kê đọc từ đ�
 - **Đợt** theo *ngày mở đề*, giờ Việt Nam. Tuần từ thứ Hai. Học kì theo ngày quản trị đặt; năm học là hai học kì liền nhau.
 - **Được giao:** em đang trong lớp (hoặc trong nhóm được chọn) và vào lớp trước khi đề đóng, cộng mọi em có bài làm. **Bỏ:** đề đã đóng mà em chưa nộp.
 - **Đề đã rút lại** chỉ tính các em đã làm; chưa em nào làm thì bỏ khỏi thống kê. **Đề đã xoá** thì mất cả điểm.
-- **Điểm** thang 10 của lần làm mới nhất. Còn câu tự luận chờ chấm thì chưa vào trung bình.
+- **Điểm** thang 10 của lần làm mới nhất; lần đó chờ chấm tự luận mà thầy/cô đã chấm lần khác thì lấy lần đã chấm (SQL 65, `docs/PHASE6_EXAM.md` mục 13). Còn câu tự luận chờ chấm thì chưa vào trung bình.
 - **Trung bình, trung vị, độ lệch chuẩn** (cả nhóm, chia cho n). Mức TT27: 9–10, 5–8, dưới 5.
 - **Nội dung:** mạch của kĩ năng đầu tiên gắn với câu; chưa gắn thì lấy tên hàng ma trận; không có nữa thì để *Câu chưa gắn kĩ năng*. Câu tự luận dài (chấm tay) tính vào điểm và phần tự luận, không tính vào mạch.
 - **Em yếu ở một mạch:** có từ 2 câu và đạt dưới 50% điểm phần đó.

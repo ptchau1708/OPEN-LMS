@@ -1,4 +1,4 @@
-# Đấu trường: giải đấu loại trực tiếp, cài đặt lớp, bảng xếp hạng theo mùa (SQL 22)
+# Đấu trường: giải đấu loại trực tiếp, cài đặt lớp, bảng xếp hạng theo mùa (SQL 22), thống kê (SQL 66)
 
 Migration `20261126000002_v2_arena_cup.sql`. Tệp dán vào Supabase SQL Editor: `22_dau-truong-giai-dau.sql`.
 - Chạy sau SQL 21.
@@ -120,3 +120,48 @@ Các bảng giải đấu bật RLS nhưng không có policy; đọc và ghi đ�
 - pgTAP `arena_cup.test.sql` (44 phép thử).
 - Vitest `arena.test.ts`.
 - e2e `dau-truong.spec.ts`.
+
+## 6. Thống kê leo tháp, đấu 1–1, giải đấu (SQL 66)
+
+Chạy `supabase/migrations/20270113000001_v2_thong_ke_dau_truong.sql` trong SQL Editor.
+- Cần SQL 1–64. Chạy trước hay sau SQL 65 đều được, chạy lại nhiều lần không sao.
+- Không phải triển khai lại hàm Edge.
+- Chưa chạy: trang Thống kê và hồ sơ học sinh báo cần SQL 66, mọi phần khác của Đấu trường vẫn dùng bình thường.
+
+### Xem ở đâu
+| Chỗ | Có gì |
+|---|---|
+| **Đấu trường → Thống kê** (`/dau-truong?the=thong-ke`) | Cả lớp theo tuần, tháng, học kì hoặc từ trước tới nay: số em đã chơi, số lượt, câu đúng, biểu đồ, việc nên làm, bảng từng em, phần kiến thức hay sai. Xuất Excel 5 trang |
+| **Hồ sơ học sinh → Đấu trường và leo tháp** (`#dau-truong`) | Một em: tầng cao nhất, thắng thua, giải đã vào, từng lượt leo, từng trận, phần kiến thức, nhận xét và hướng hỗ trợ. Xuất Excel 5 trang |
+
+Đợt đang xem nằm trong địa chỉ (`dot`, `ngay`) nên tải lại trang hoặc gửi đường dẫn vẫn đúng đợt.
+
+Chỉ thầy/cô dạy lớp, dạy em đó và quản trị xem được. Học sinh vẫn chỉ thấy 10 bạn dẫn đầu và hạng của mình (mục 3).
+
+### Cách tính
+- **Một lượt** là một em chơi một lần. Trận giữa hai bạn cùng lớp là hai lượt.
+- **Leo tháp:** mỗi tầng 3 câu, sai câu thứ ba thì hết lượt. Tầng đang leo dở không tính.
+  - Máy chủ tự ghi từng câu khi chấm, số tầng không do máy của em gửi lên.
+  - Em bấm *Dừng*, mở lại trang, hoặc nghỉ quá 30 phút thì câu tiếp theo mở lượt mới.
+  - **Lượt leo trước khi chạy SQL 66 không có số liệu**: khi đó kỉ lục chỉ nằm trong máy của em.
+- **Đấu 1–1:** trận với bạn Robo được đếm riêng. Trận bị huỷ không tính.
+- **Giải đấu:** không tính lượt miễn đấu và trận cả hai bạn đều vắng. Thành tích chỉ có khi giải đã kết thúc trong đợt đang xem.
+- **Câu đúng** gộp cả ba phần, chia theo môn và mạch nội dung của kĩ năng gắn với câu.
+
+### Gợi ý
+| Gợi ý | Khi nào |
+|---|---|
+| Ôn lại một mạch (cả lớp) | Lớp trả lời từ 15 câu, đúng dưới 60% |
+| Ôn lại một mạch (từng em) | Em trả lời từ 6 câu, đúng dưới 50%. Bấm **Giao bộ ôn** là em có bài ôn |
+| Em trả lời vội | Từ 14 câu khi đấu, trung bình dưới 5 giây một câu và đúng chưa tới một nửa |
+| Em chưa thắng bạn trận nào | Từ 5 trận với bạn (không kể Robo), chưa thắng và chưa hoà |
+| Em leo tháp cao dần | Ba lượt gần đây hơn các lượt trước từ 1 tầng |
+| Em làm tốt một phần | Từ 8 câu, đúng 85% trở lên |
+
+### Kĩ thuật
+- Bảng `v2.tower_runs`, `v2.tower_answers`: bật RLS, không có policy, đọc và ghi đều qua hàm.
+- Ghi lượt leo: `_tower_log`, gọi từ `record_grade_from` khi câu có `origin = 'leo-thap'`. Ghi lỗi thì bỏ qua, không làm hỏng việc chấm câu.
+- `v2.tower_open()`: em mở trang Leo tháp hoặc bấm *Dừng*; đóng lượt dở, trả về tầng cao nhất để máy nào cũng thấy cùng kỉ lục.
+- `v2.arena_stats(p_class, p_from, p_to)`, `v2.arena_stats_student(p_student, p_from, p_to)`: số liệu của lớp, của một em.
+- App: `packages/contracts/src/arenaStats.ts`, `packages/data/src/arena/{stats,statsDemo,statsSupabase,statsReact}.ts`, `packages/data/src/export/arenaXlsx.ts`, `apps/teacher/src/pages/arena/ArenaStats.tsx`, `apps/teacher/src/components/StudentArena.tsx`.
+- Kiểm thử: pgTAP `thong_ke_dau_truong.test.sql`, Vitest `thongKeDauTruong.test.ts`, e2e `thong-ke-dau-truong.spec.ts`.

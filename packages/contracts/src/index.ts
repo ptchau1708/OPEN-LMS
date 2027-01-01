@@ -32,6 +32,7 @@ export * from './bank';
 export * from './guard';
 export * from './flowers';
 export * from './gone';
+export * from './arenaStats';
 
 /** Tạo id ngắn, đủ duy nhất cho client (demo). */
 export function uid(prefix = ''): string {

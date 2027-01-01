@@ -32,8 +32,9 @@ import { withdrawnAt } from '../supabase/assessMapping';
 import { getSupabaseClient, type V2Client } from '../supabase/client';
 import { callWithdraw } from '../withdraw';
 import { fromItem } from '../supabase/mapping';
+import { readRows } from '../supabase/pages';
 import { generatePaper, slotCandidates } from './matrix';
-import { buildExamReport } from './report';
+import { buildExamReport, strayStudentIds } from './report';
 import { studentResultView } from './scoring';
 import { arrangeForStudent, arrangeIds } from './shuffle';
 import { getDocHieuService } from '../dochieu/service';
@@ -113,7 +114,7 @@ const fromExamRow = (r: Row): Exam => ({
 /** Kết quả (exam_my_result / grade exam-finalize) → ExamStudentResult. */
 export function fromResultJson(j: Row | null, passages: Passage[] = []): ExamStudentResult | null {
   if (!j) return null;
-  const base = { examId: String(j.examId), title: String(j.title ?? ''), submittedAt: (j.submittedAt as string | null) ?? null };
+  const base = { examId: String(j.examId), title: String(j.title ?? ''), submittedAt: (j.submittedAt as string | null) ?? null, ...(j.attempts ? { attemptNo: Number(j.attemptNo), attempts: Number(j.attempts) } : {}) };
   if (!j.released) return { ...base, released: false };
   const results = ((j.results ?? []) as { itemId: string; correct: boolean }[]).map((r) => ({ itemId: r.itemId, slotId: '', correct: !!r.correct, score: r.correct ? 1 : 0, earned: 0, points: 0 }));
   // Câu cùng bài đọc đứng liền nhau (như lúc em làm bài).
@@ -253,9 +254,14 @@ export class SupabaseExamService implements ExamService {
     if (at.error) throw err(at.error, 'Không tải được bài làm.');
     const rows = (at.data ?? []) as Row[];
     const ids = rows.map((r) => String(r.id));
+    // Lớp 35 em × 30 câu đã quá 1000 dòng: đọc nối từng trang, không thì có em bị hiện thiếu câu trả lời.
     const [ans, ev] = ids.length
-      ? await Promise.all([sb.from('exam_answers').select('*').in('attempt_id', ids), sb.from('integrity_events').select('*').in('attempt_id', ids).order('at')])
-      : [{ data: [] as Row[] }, { data: [] as Row[] }];
+      ? await Promise.all([
+        readRows(20_000, (x, y) => sb.from('exam_answers').select('*').in('attempt_id', ids).order('attempt_id').order('item_id').range(x, y)),
+        readRows(20_000, (x, y) => sb.from('integrity_events').select('*').in('attempt_id', ids).order('at').order('id').range(x, y)),
+      ])
+      : [{ data: [] as Row[], error: null }, { data: [] as Row[], error: null }];
+    if (ans.error || ev.error) throw err(ans.error ?? ev.error, 'Không tải được bài làm.');
     const attempts: ExamAttempt[] = rows.map((r) => ({
       id: String(r.id), examId, studentId: String(r.student_id), attemptNo: Number(r.attempt_no), variant: r.variant as ExamAttempt['variant'], seed: Number(r.seed),
       startedAt: String(r.started_at), deadlineAt: String(r.deadline_at), submittedAt: (r.submitted_at as string | null) ?? null, autoSubmitted: !!r.auto_submitted,
@@ -270,7 +276,13 @@ export class SupabaseExamService implements ExamService {
       integrity: ((ev.data ?? []) as Row[]).filter((x) => x.attempt_id === r.id).map((x) => ({ kind: x.kind as IntegrityEvent['kind'], at: String(x.at), ...(x.away_ms !== null ? { awayMs: Number(x.away_ms) } : {}), ...(x.item_id ? { itemId: String(x.item_id) } : {}) })),
     }));
     const signed = await Promise.all(attempts.map(async (a) => (a.essayAnswers ? { ...a, essayAnswers: await signAnswers(sb, a.essayAnswers) } : a)));
-    return buildExamReport(exam, students, signed);
+    return buildExamReport(exam, students, signed, new Date(), strayStudentIds(students, attempts).length ? await this.oldNames(exam.classId) : {});
+  }
+  /** Tên các em đã chuyển lớp mà còn bài làm (SQL 64). Chưa có thì trang ghi chung "Học sinh đã rời lớp". */
+  private async oldNames(classId: string): Promise<Record<string, string>> {
+    const sb = await this.db();
+    const { data } = await sb.rpc('exam_stats', { p_class: classId });
+    return Object.fromEntries(((data as Partial<ExamStatsRaw> | null)?.students ?? []).map((s) => [s.id, s.name]));
   }
   async releaseResults(examId: string): Promise<Exam> {
     const sb = await this.db();

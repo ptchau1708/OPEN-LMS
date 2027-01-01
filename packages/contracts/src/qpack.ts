@@ -129,6 +129,8 @@ export interface QPackAttemptRow {
   submittedAt: string;
   /** Số câu viết chờ thầy/cô chấm. */
   pending?: number;
+  /** Số câu viết thầy/cô đã chấm (SQL 65). */
+  graded?: number;
 }
 
 /** Trạng thái một bài giao gói câu hỏi của em. */
@@ -216,6 +218,8 @@ export interface QPackResult {
   items: QPackItemResult[];
   /** Số câu viết chờ thầy/cô chấm. */
   pending?: number;
+  /** Lần thầy/cô đã chấm đủ câu viết: em làm nhiều lần thì chấm một lần là xong (SQL 65). */
+  gradedNo?: number;
   responses: Record<string, AnyResponse>;
   /** Có khi được xem đáp án (HS theo cài đặt; thầy/cô luôn có). */
   keys?: Record<string, unknown>;
@@ -238,8 +242,10 @@ export interface QPackReportRow {
   last?: number;
   lastAt?: string;
   inProgress: boolean;
-  /** Số câu viết chờ chấm (mọi lần đã nộp của em). */
+  /** Số câu viết còn chờ chấm. Làm nhiều lần thì chấm đủ một lần là hết chờ (SQL 65). */
   pending?: number;
+  /** Lần đã chấm đủ câu viết (mới nhất). */
+  gradedNo?: number;
   /** Kết quả từng câu ở lần làm tốt nhất (id câu → 0..1); câu chờ chấm không có. SQL 34. */
   bestItems?: Record<string, number>;
 }

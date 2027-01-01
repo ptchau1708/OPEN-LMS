@@ -45,8 +45,10 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
   const [open, setOpen] = useState<string | null>(null);
   const [onlyWrong, setOnlyWrong] = useState(!r.canReveal);
   const good = r.score >= 8;
-  const pend = r.pending ?? 0;
-  const msg = pend ? `Em đã nộp bài! Còn ${pend} câu viết thầy/cô sẽ chấm sau, điểm có thể tăng thêm.`
+  // Em làm nhiều lần: thầy/cô đã chấm lần khác thì câu viết của lần này không còn chờ nữa.
+  const other = r.pending && r.gradedNo ? r.gradedNo : 0;
+  const pend = other ? 0 : r.pending ?? 0;
+  const msg = other ? `Em đã nộp bài! Câu viết thầy/cô đã chấm ở lần ${other} của em.` : pend ? `Em đã nộp bài! Còn ${pend} câu viết thầy/cô sẽ chấm sau, điểm có thể tăng thêm.`
     : r.score >= 10 ? 'Tuyệt vời! Em làm đúng hết rồi!'
     : good ? 'Em làm tốt lắm! Xem lại câu chưa đúng nhé.'
       : r.score >= 5 ? 'Em đã cố gắng! Xem lại các câu chưa đúng rồi làm lại nhé.'
@@ -98,7 +100,7 @@ function Body({ r, s }: { r: QPackResult; s?: QPackState }) {
           const pgHead = pg && passageOf.get(list[li - 1]?.itemId ?? '')?.id !== pg.id;
           const it = itemsQ.data?.[x.itemId];
           const isOpen = open === x.itemId;
-          const state = x.pending ? 'Chờ thầy/cô chấm' : x.correct ? 'Đúng' : !x.answered && !x.manual ? 'Bỏ trống' : x.spelling?.only && !x.manual ? 'Sai chính tả' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
+          const state = x.pending ? (other ? `Đã chấm ở lần ${other}` : 'Chờ thầy/cô chấm') : x.correct ? 'Đúng' : !x.answered && !x.manual ? 'Bỏ trống' : x.spelling?.only && !x.manual ? 'Sai chính tả' : x.fraction > 0 ? 'Đúng một phần' : 'Chưa đúng';
           return (
             <Fragment key={x.itemId}>
             {pgHead && pg ? (
@@ -172,7 +174,7 @@ function ReviewItem({ item, r, showHint, res, passage }: { item: Item; r: QPackR
     <div className="ln-ot-review__body">
       <AnswerDesk readOnly><ActivityView item={shown} value={r.responses[item.id] ?? undefined} onChange={() => undefined} disabled reveal={key !== undefined && key !== null} bigText={settings.bigText} /></AnswerDesk>
       {shown.key ? null : <SpellingNote words={res.spelling?.words} />}
-      {res.pending ? <p className="ln-qp-pend"><Icon name="clock" size={18} /> Thầy/cô sẽ đọc và chấm câu này.</p> : null}
+      {res.pending ? <p className="ln-qp-pend"><Icon name="clock" size={18} /> {r.gradedNo ? `Thầy/cô đã chấm câu viết ở lần ${r.gradedNo}.` : 'Thầy/cô sẽ đọc và chấm câu này.'}</p> : null}
       {res.comment ? <div className="ln-qp-cmt" data-testid="qp-comment"><b>Thầy/cô nhận xét</b><p>{res.comment}</p></div> : null}
       {hint ? <p className="ln-qp-hint"><Icon name="hint" size={18} /> <span><b>Gợi ý cách làm:</b> {hint}</span></p> : null}
       {passage && ev && (ev.blocks.length || ev.quote) ? <EvidenceView passage={passage} evidence={ev} /> : null}

@@ -1,5 +1,5 @@
 /**
- * Đấu trường (GV): giải đấu loại trực tiếp, bảng xếp hạng theo mùa, cài đặt chơi tự do của lớp.
+ * Đấu trường (GV): giải đấu loại trực tiếp, bảng xếp hạng theo mùa, thống kê, cài đặt chơi tự do của lớp.
  */
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -8,16 +8,17 @@ import { useArenaBoard, useArenaSeasons, useCups, useEndSeason } from '@openedu/
 import { Avatar, Btn, ConfirmBar, Empty, ErrorNote, Loading, PageHead, Seg } from '../../components/common';
 import { ClassPicker, useClassPick } from '../../lib/assess';
 import { ArenaSettingsPanel } from './ArenaSettingsPanel';
+import { ArenaStats } from './ArenaStats';
 import { CupDialog } from './CupDialog';
 import { cupInfoLine, CupStatusChip, fmtTime, playerMap } from './shared';
 import '../../styles/arena.css';
 
-type Tab = 'giai' | 'xep-hang' | 'cai-dat';
+type Tab = 'giai' | 'xep-hang' | 'thong-ke' | 'cai-dat';
 
 export default function ArenaHome({ user }: { user: Profile }) {
   const { list, cls, classId, setClassId, classes } = useClassPick(user);
   const [sp, setSp] = useSearchParams();
-  const tab = (['giai', 'xep-hang', 'cai-dat'].includes(sp.get('the') ?? '') ? sp.get('the') : 'giai') as Tab;
+  const tab = (['giai', 'xep-hang', 'thong-ke', 'cai-dat'].includes(sp.get('the') ?? '') ? sp.get('the') : 'giai') as Tab;
   const setTab = (t: Tab) => setSp((p) => { const n = new URLSearchParams(p); n.set('the', t); return n; }, { replace: true });
   const [creating, setCreating] = useState(false);
   if (classes.isLoading) return <Loading />;
@@ -30,11 +31,12 @@ export default function ArenaHome({ user }: { user: Profile }) {
       <div className="tc-row tc-wrap tc-arena__bar">
         <ClassPicker list={list} value={classId} onChange={setClassId} />
         <Seg label="Mục" value={tab} onChange={setTab} options={[
-          { value: 'giai', label: 'Giải đấu' }, { value: 'xep-hang', label: 'Bảng xếp hạng' }, { value: 'cai-dat', label: 'Cài đặt' },
+          { value: 'giai', label: 'Giải đấu' }, { value: 'xep-hang', label: 'Bảng xếp hạng' }, { value: 'thong-ke', label: 'Thống kê' }, { value: 'cai-dat', label: 'Cài đặt' },
         ]} />
       </div>
       {tab === 'giai' ? <CupList cls={cls} onNew={() => setCreating(true)} /> : null}
       {tab === 'xep-hang' ? <BoardPanel cls={cls} /> : null}
+      {tab === 'thong-ke' ? <ArenaStats key={cls.id} cls={cls} /> : null}
       {tab === 'cai-dat' ? <ArenaSettingsPanel key={cls.id} cls={cls} /> : null}
       {creating ? <CupDialog classes={list} classId={classId} onClose={() => setCreating(false)} /> : null}
     </div>

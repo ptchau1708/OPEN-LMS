@@ -652,7 +652,7 @@ textarea.tc-input { resize: vertical; line-height: 1.5; }
 }
 @media print {
   .tc-side, .tc-topbar, .tc-noprint, .tc-btn, .tc-seg, .tc-side-scrim { display: none !important; }
-  .tc-main { margin: 0 !important; }
+  .tc-main { margin: 0 !important; transition: none !important; }
   .tc-app, .tc-card { background: #fff !important; color: #000 !important; box-shadow: none !important; }
   .tc-page { max-width: none; padding: 0; gap: 10px; }
   .tc-card { break-inside: avoid; border-color: #bbb !important; }

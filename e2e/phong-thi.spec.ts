@@ -383,6 +383,8 @@ test('thầy/cô xem lần rời bài ở gói câu hỏi, ôn thi; sửa bài �
   await teacherLogin(page, 'thayquang');
   await spaGo(page, '/on-thi');
   await expect(page.getByRole('heading', { name: 'Ôn thi', exact: true })).toBeVisible();
+  // Dữ liệu mẫu của ôn thi chỉ được ghi khi danh sách bài nạp xong, sau tiêu đề trang một nhịp.
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('openedu:v1:onthi.assignments'))).toBe(true);
   const ot = await page.evaluate((g) => {
     const get = <T,>(k: string) => JSON.parse(localStorage.getItem(`openedu:v1:${k}`)!) as T;
     const put = (k: string, v: unknown) => localStorage.setItem(`openedu:v1:${k}`, JSON.stringify(v));

@@ -15,6 +15,7 @@ export { buildTodayTasks, assignmentAppliesTo, openAssignmentFor, lessonProgress
 export * from './mastery';
 export { buildStudentProfile, buildParentSummary, buildTimeline, lessonSummaries, masteryBySubject, workTimeline, PENDING_MODULES, type ProfileInput, type ParentInput, type LessonLite } from './profile';
 export * from './assess';
+export * from './workWaiting';
 export * from './hint';
 export * from './engagement';
 export { useAnswerPhotos } from './answerPhotos';

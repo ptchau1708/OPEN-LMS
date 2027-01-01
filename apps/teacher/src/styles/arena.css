@@ -99,9 +99,17 @@
 .tc-cert__sign p { margin: 0; }
 .tc-cert__space { height: 18mm; }
 @media print {
-  @page { size: A4 landscape; margin: 6mm; }
   .tc-certpage { padding: 0 !important; }
   .tc-certs { gap: 0; }
   .tc-cert { width: 285mm; height: 198mm; aspect-ratio: auto; break-after: page; page-break-after: always; }
   .tc-cert:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* Thống kê (docs/DAU_TRUONG.md mục 6) */
+.tc-arstat__table { min-width: 100%; font-variant-numeric: tabular-nums; }
+.tc-arstat__table thead th { line-height: 1.25; }
+.tc-arstat__table thead tr + tr th { top: 29px; font-size: 13px; }
+.tc-arstat__table thead tr:first-child th { height: 29px; box-sizing: border-box; }
+.tc-arstat__table .is-g { border-left: 1px solid var(--p-line); }
+.tc-arstat__table td { white-space: nowrap; }
+.tc-arstat__table tr.is-idle td, .tc-arstat__table tr.is-idle .gb-table__name a { color: var(--p-muted); }

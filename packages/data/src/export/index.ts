@@ -17,3 +17,4 @@ export * from './assignReportXlsx';
 export * from './attendanceXlsx';
 export * from './examStatsXlsx';
 export * from './flowerXlsx';
+export * from './arenaXlsx';

@@ -47,7 +47,11 @@
 ## 3. Thẻ giấy (chế độ quét mã giấy)
 
 Trang in: **Lớp học trực tiếp → In thẻ giấy cho HS** (`/truc-tiep/the-giay`).
-- Chọn lớp, rồi bấm **In** (A4 dọc, tỉ lệ 100%).
+- Chọn lớp, rồi bấm **In** (A4 dọc, tỉ lệ 100%, không chọn "vừa trang giấy").
+- Mỗi tờ hai thẻ. Cắt theo ba đường nét đứt: một đường ngang chính giữa tờ, hai đường dọc. Mọi thẻ cắt ra là hình vuông bằng nhau
+  (148,5 mm), mã và bốn chữ cách đều các mép. Tờ nào cũng giống nhau nên xếp chồng cắt một lần được.
+- Số đo nằm ở đầu phần "In thẻ giấy" trong `apps/teacher/src/styles/game.css`. Khổ giấy đặt trong trang bằng `PrintPage`
+  (`components/PrintPage.tsx`), đừng viết `@page` vào tệp CSS: tệp còn nạp khi sang trang khác và làm lệch bản in của trang đó.
 - Mỗi em một thẻ theo số thứ tự trong danh sách lớp. In một lần, dùng mãi.
 
 Lối vào khác:

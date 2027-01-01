@@ -339,7 +339,13 @@ export class DemoDuelService implements DuelService {
         verb: 'completed',
         objectType: 'arena',
         objectId: sourceId,
-        result: { correct: outcome === 'win', score: scores[meId] ?? 0, correctCount: correct[meId] ?? 0, total: duel.itemIds.length || DUEL_QUESTIONS, response: { outcome, opponent: opp?.name ?? '', bot: !!opp?.isBot, subject: duel.subject } },
+        result: { correct: outcome === 'win', score: scores[meId] ?? 0, correctCount: correct[meId] ?? 0, total: duel.itemIds.length || DUEL_QUESTIONS, response: {
+          outcome, opponent: opp?.name ?? '', bot: !!opp?.isBot, subject: duel.subject,
+          // Cho trang thống kê của thầy/cô (arena/statsDemo.ts).
+          points: scores[meId] ?? 0, opponentPoints: scores[opp?.userId ?? ''] ?? 0, opponentCorrect: correct[opp?.userId ?? ''] ?? 0,
+          ...(local.forfeitBy ? { left: local.forfeitBy === meId ? 'em' : 'ban' } : {}),
+          answers: (local.answers[meId] ?? []).filter(Boolean).map((x) => ({ itemId: duel.itemIds[x.q] ?? '', correct: x.correct, ms: x.ms })),
+        } },
       });
     }
     return { duelId: duel.id, scores, correct, winner, outcome, ...(local.forfeitBy ? { forfeitBy: local.forfeitBy } : {}), starsAwarded: stars, capped, ...(award ? { award } : {}) };

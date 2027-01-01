@@ -99,7 +99,7 @@ export function itemBlocks(item: Item): PrintBlock[] {
 
 /** Đáp án dạng chữ cho phiếu đáp án. */
 /** Đáp án các chỗ trống theo thứ tự trong câu: một chỗ thì ghi thẳng, nhiều chỗ thì "chỗ 1: …; chỗ 2: …" (mã "b1" là của máy, không in ra). */
-function blankKeys(text: string, keys: [string, string][]): string {
+export function blankKeys(text: string, keys: [string, string][]): string {
   const at = (id: string) => { const i = text.indexOf(`{{${id}}}`); return i < 0 ? text.length : i; };
   const list = [...keys].sort((a, b) => at(a[0]) - at(b[0]));
   return list.length === 1 ? list[0]![1] : list.map(([, v], i) => `chỗ ${i + 1}: ${v}`).join('; ');

@@ -1,7 +1,7 @@
 /* Thống kê bài kiểm tra (docs/THONG_KE_KIEM_TRA.md): trang của lớp và phần kiểm tra trong hồ sơ. Một màu cho mọi biểu đồ, chữ dùng màu chữ. */
 .tk { --tk: var(--tc-lv-vung); --tk-track: var(--tc-lv-chua); }
 .tk h3 { margin: 0; font-size: 15px; }
-#kiem-tra { scroll-margin-top: 70px; }
+#kiem-tra, #dau-truong { scroll-margin-top: 70px; }
 .tk .tc-card__head select.tc-input { width: auto; max-width: 220px; }
 .tk-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .tk-two > * { min-width: 0; }

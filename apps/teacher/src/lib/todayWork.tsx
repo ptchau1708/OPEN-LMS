@@ -6,8 +6,8 @@
  * "đầu dò" (component ẩn) tải dữ liệu rồi tự đếm.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ClassInfo, NewsItem, Profile, SubmissionStatus } from '@openedu/contracts';
-import { useAssignments, useAttendance, useMyAccess, useNews, useParentQueue, useParentThreads, useSubmissions, useTodayCounts } from '@openedu/data';
+import type { ClassInfo, NewsItem, Profile, Submission, SubmissionStatus } from '@openedu/contracts';
+import { settledWork, useAssignments, useAttendance, useMyAccess, useNews, useParentQueue, useParentThreads, useSubmissions, useTodayCounts } from '@openedu/data';
 import { useClasses } from './focusGrade';
 import type { NavBadge } from './nav';
 import { sumNews } from './news';
@@ -42,6 +42,11 @@ export interface TodayWork {
 }
 
 const REVIEW: SubmissionStatus[] = ['needs-review', 'graded', 'submitted', 'error'];
+/** Bài viết chờ thầy/cô: bỏ bản mà em đã có bản khác được duyệt. */
+function waitingCount(subs: Submission[]): number {
+  const settled = settledWork(subs);
+  return subs.filter((s) => REVIEW.indexOf(s.status) >= 0 && !settled.has(s.id)).length;
+}
 const EMPTY: TodayWork = { classes: [], total: { review: 0, parentUnread: 0, parentQueue: 0, attendanceTodo: 0, dueSoon: 0, drop: 0, done: 0 }, news: { drop: [], done: [] }, loading: false, failed: false, retry: () => undefined };
 const Ctx = createContext<TodayWork>(EMPTY);
 
@@ -60,7 +65,7 @@ function Probe({ cls, report, retryKey }: { cls: ClassInfo; report: (w: ClassWor
     return {
       classId: cls.id,
       className: cls.name,
-      review: (subs.data ?? []).filter((s) => REVIEW.indexOf(s.status) >= 0).length,
+      review: waitingCount(subs.data ?? []),
       parentUnread: (threads.data ?? []).reduce((n, t) => n + (t.unread || 0), 0),
       parentQueue: queue.data?.length ?? 0,
       attendanceTodo: isSchoolDay() && !att.isLoading && !att.isError && !(att.data ?? []).some((r) => r.date === day),
