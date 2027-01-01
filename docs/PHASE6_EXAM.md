@@ -6,6 +6,8 @@ nguồn: `demo.ts`, `supabase.ts`; `service.ts` (`getExamService(ds)`, tải đ�
 Tách khỏi `DataSource` (không đổi interface). Supabase: migration `20261115000001_v2_exam.sql`, Edge Function `grade` action `exam-finalize`
 (`supabase/functions/grade/exam.ts`). Kiểm thử: `src/__tests__/exam.test.ts`, `supabase/tests/database/rls_exam.test.sql` (34 test).
 
+Thống kê nhiều đề theo tuần, tháng, học kì và hướng hỗ trợ từng em: [THONG_KE_KIEM_TRA.md](THONG_KE_KIEM_TRA.md) (SQL 64).
+
 ## 1. Ma trận (kiểu TT27)
 - Hàng = mạch kiến thức (`MatrixRow { id, label, skills[] }`; mặc định `defaultRows(subject, grade)` gom kĩ năng theo nội dung; môn có kĩ năng tạm → mỗi kĩ năng 1 hàng).
 - Cột = Mức 1 (nhận biết) · Mức 2 (kết nối) · Mức 3 (vận dụng). Ô `cells["<rowId>:<mức>"] = { tn, tl, points }` (points = điểm mỗi câu, bội 0,25).

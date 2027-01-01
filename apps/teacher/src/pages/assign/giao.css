@@ -41,6 +41,8 @@
 .gb-more svg { transform: rotate(90deg); transition: transform 0.15s; }
 .gb-more[aria-expanded="true"] svg { transform: rotate(-90deg); }
 .gb-row__more { display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px 66px; }
+.gb-tabs { align-items: center; flex-wrap: wrap; }
+.gb-tablink { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 8px 10px; font-weight: 600; text-decoration: none; }
 .gb-acts { display: flex; flex-direction: column; gap: 8px; }
 
 /* ---------- số tổng ---------- */
@@ -104,6 +106,29 @@
 .gb-pick label.is-on { background: var(--p-accent-soft); }
 .gb-pick label > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .gb-pick input { flex: none; width: 18px; height: 18px; accent-color: var(--p-accent); }
+.gb-picker { gap: 8px; }
+.gb-picker .gb-pick { max-height: min(480px, 60vh); }
+.gb-pickfind { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gb-pickfind > .tc-input { flex: 1 1 240px; width: auto; }
+.gb-pickfind label { white-space: nowrap; }
+.gb-facets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gb-facets .tc-input { width: auto; max-width: 240px; min-height: 36px; padding-block: 4px; }
+.gb-facets .is-on { border-color: var(--p-accent); background: var(--p-accent-soft); font-weight: 600; }
+.gb-facets--more { flex-basis: 100%; }
+.gb-facetmore { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--p-line); border-radius: 999px; background: var(--p-surface); color: var(--p-ink); font: inherit; cursor: pointer; }
+.gb-facetmore:hover { border-color: var(--p-accent); }
+.gb-facetmore svg { transform: rotate(90deg); }
+.gb-facetmore[aria-expanded="true"] svg { transform: rotate(-90deg); }
+.gb-count { display: flex; align-items: center; gap: 10px; margin: 0; }
+.gb-clear { padding: 2px 0; border: 0; background: none; color: var(--p-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.gb-clear:hover { text-decoration: underline; }
+.gb-pick label .gb-why { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px 6px; margin-top: 3px; }
+.gb-why i { padding: 0 8px; border-radius: 999px; background: var(--tc-info-soft); color: var(--p-ink); font-size: 12.5px; font-style: normal; line-height: 1.6; }
+.gb-why .is-weak { background: var(--tc-warn-soft); color: var(--tc-warn); font-weight: 600; }
+.gb-why .is-given { background: var(--tc-surface-2); color: var(--p-muted); }
+.gb-peek summary { width: fit-content; color: var(--p-accent); cursor: pointer; }
+.gb-peek ol { max-height: 260px; margin: 6px 0 0; padding-left: 28px; overflow: auto; font-size: 14px; }
+.gb-peek li { padding: 3px 0; }
 .gb-due { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .gb-due button:disabled { opacity: 0.5; cursor: default; }
 
@@ -135,5 +160,6 @@
   .gb-kindgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .gb-kind { align-items: flex-start; }
   .gb-pick { max-height: 300px; }
+  .gb-facets .tc-input { flex: 1 1 140px; max-width: none; min-height: 40px; }
   .gb-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -10,6 +10,7 @@ export * from './freeExam';
 export * from './codes';
 export * from './printdoc';
 export * from './library';
+export * from './stats';
 export { EXAM_EXTRA_ITEMS, MATRIX_TOAN4_CK1, MATRIX_TOAN5_GK1, SEED_MATRICES } from './seed';
 export { DemoExamService, DEMO_EXAM_ID } from './demo';
 export { SupabaseExamService } from './supabase';

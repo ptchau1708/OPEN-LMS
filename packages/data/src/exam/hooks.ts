@@ -54,6 +54,18 @@ export function useExamReport(id?: string) {
   return useQuery({ queryKey: examKeys.report(id), queryFn: () => s.getReport(id as string), enabled: !!id, refetchInterval: 20_000 });
 }
 
+/** Thống kê dài hạn: tải mọi đề của lớp (của em) một lần, đổi đợt hay môn không phải tải lại. */
+const needSql = (e: unknown) => (e as { code?: string } | null)?.code === 'need_sql';
+const statsOpts = { staleTime: 60_000, retry: (n: number, e: unknown) => n < 1 && !needSql(e) };
+export function useClassExamStats(classId?: string, enabled = true) {
+  const s = useExamService();
+  return useQuery({ queryKey: ['exam', 'stats', 'lop', classId], queryFn: () => s.classStats(classId as string), enabled: !!classId && enabled, ...statsOpts });
+}
+export function usePupilExamStats(studentId?: string) {
+  const s = useExamService();
+  return useQuery({ queryKey: ['exam', 'stats', 'em', studentId], queryFn: () => s.pupilStats(studentId as string), enabled: !!studentId, ...statsOpts });
+}
+
 export function useReleaseResults() {
   const s = useExamService();
   const qc = useQueryClient();

@@ -54,6 +54,7 @@ export * as bridge from './export';
 export * from './pages';
 export * from './assignReport';
 export * from './otherReport';
+export * from './assignPick';
 export * from './givenList';
 export * from './behaviorStats';
 export * from './attendance';

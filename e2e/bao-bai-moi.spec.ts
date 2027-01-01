@@ -43,7 +43,8 @@ test('Bài đã giao: mục Mới làm xong gom mọi loại; đánh dấu đã 
   await page.getByTestId('news-seen').click();
   await expect(rows).toHaveCount(0);
   await expect(page.getByTestId('news-bar')).toHaveCount(0);
-  await expect(page.locator('.tc-nav__badge').filter({ hasText: /^1$/ })).toHaveCount(0);
+  // Chỉ xem hai mục của bài giao: trước 8 giờ sáng, Điểm danh có số báo riêng vì lớp chưa điểm danh.
+  for (const name of ['Giao bài & kết quả', 'Hộp nộp bài']) await expect(nav(page, name).locator('.tc-nav__badge')).toHaveCount(0);
   w.expectClean();
 });
 

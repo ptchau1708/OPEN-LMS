@@ -16,6 +16,7 @@ import type {
   ExamReport,
   ExamScoreEntry,
   ExamService,
+  ExamStatsRaw,
   ExamSession,
   ExamSlot,
   ExamStudentCard,
@@ -51,6 +52,13 @@ function err(e: unknown, fallback: string): Error {
   const code = (e as { code?: string } | null)?.code;
   if (code === 'PGRST202' || code === 'PGRST204' || /could not find the (function|.*column)|schema cache/i.test(m ?? '')) return Object.assign(new Error(NEED_SQL31), { friendly: true });
   return Object.assign(new Error(m && /[à-ỹ]/i.test(m) ? m : fallback), { friendly: true });
+}
+
+/** Chưa chạy SQL 64 thì nói rõ, mã 'need_sql' để trang không thử lại mãi. */
+export function statsError(e: { message?: string; code?: string }): Error {
+  const m = e.message ?? '';
+  const need = e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(m);
+  return Object.assign(new Error(need ? 'Cần chạy tệp SQL 64 trên Supabase để xem thống kê bài kiểm tra. Thầy/cô nhờ quản trị trường chạy giúp.' : /[à-ỹ]/i.test(m) ? m : 'Chưa tải được thống kê bài kiểm tra. Thầy/cô thử lại nhé.'), { friendly: true, ...(need ? { code: 'need_sql' } : {}) });
 }
 
 const fileOf = (f: Row): ExamEssayFile => ({ ...(f.path ? { path: String(f.path) } : {}), url: String(f.url ?? ''), name: String(f.name ?? 'tep'), kind: f.kind === 'pdf' ? 'pdf' : 'image', bytes: Number(f.bytes) || 0 });
@@ -122,6 +130,29 @@ export function fromResultJson(j: Row | null, passages: Passage[] = []): ExamStu
 
 export class SupabaseExamService implements ExamService {
   constructor(private ds: DataSource) {}
+  /* ---------------- thống kê (SQL 64) ---------------- */
+  /** Bài quá giờ chưa nộp thì nhờ máy chủ chấm, nộp hộ rồi đọc lại (như trang kết quả của đề). */
+  private async stats(fn: 'exam_stats' | 'exam_stats_student', args: Row): Promise<ExamStatsRaw> {
+    const sb = await this.db();
+    const read = async (): Promise<ExamStatsRaw> => {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error) throw statsError(error);
+      const x = (data ?? {}) as Partial<ExamStatsRaw>;
+      return { exams: x.exams ?? [], attempts: x.attempts ?? [], students: x.students ?? [] };
+    };
+    const raw = await read();
+    const late = raw.attempts.filter((a) => a.status === 'in-progress' && Date.parse(a.deadlineAt) + 30_000 < Date.now()).slice(0, 60);
+    if (!late.length) return raw;
+    for (let i = 0; i < late.length; i += 6) await Promise.all(late.slice(i, i + 6).map((a) => sb.functions.invoke('grade', { body: { action: 'exam-finalize', attemptId: a.id } }).catch(() => null)));
+    return read();
+  }
+  classStats(classId: string): Promise<ExamStatsRaw> {
+    return this.stats('exam_stats', { p_class: classId });
+  }
+  pupilStats(studentId: string): Promise<ExamStatsRaw> {
+    return this.stats('exam_stats_student', { p_student: studentId });
+  }
+
   async studentHistory(studentId: string) {
     return (await fetchStudentResults(studentId)).exams;
   }

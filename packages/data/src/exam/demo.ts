@@ -18,6 +18,7 @@ import {
   type ExamService,
   type ExamSession,
   type ExamSlot,
+  type ExamStatsRaw,
   type ExamStudentCard,
   type ExamStudentResult,
   type GenerateResult,
@@ -471,6 +472,69 @@ export class DemoExamService implements ExamService {
     await this.finalizeOverdue(s, exam, now);
     const a = latestAttempts(this.attempts(s).filter((x) => x.examId === examId && x.studentId === me.id)).get(me.id);
     return a && a.status === 'submitted' ? this.resultFor(exam, a) : null;
+  }
+
+  /* ---------------- thống kê (SQL 64) ---------------- */
+  /** Đề và lần làm mới nhất, gọn như exam_stats trên máy chủ. */
+  private async statsRaw(s: KVStorage, exams: Exam[], attempts: ExamAttempt[]): Promise<Pick<ExamStatsRaw, 'exams' | 'attempts'>> {
+    const items = new Map((await this.ds.listItems()).map((i) => [i.id, i]));
+    const classes = new Map((await this.ds.listClasses()).map((c) => [c.id, c.name]));
+    return {
+      exams: exams.map((e) => ({
+        id: e.id, title: e.title, subject: e.subject, grade: e.grade, ...(e.termId ? { termId: e.termId } : {}), classId: e.classId, ...(classes.has(e.classId) ? { className: classes.get(e.classId)! } : {}),
+        openAt: e.openAt, closeAt: e.closeAt, durationMin: e.durationMin, ...(e.studentIds?.length ? { studentIds: e.studentIds } : {}), ...(e.withdrawnAt ? { withdrawn: true } : {}), rows: e.rows,
+        ...(e.essays?.length ? { essays: e.essays.map((x) => ({ id: x.id, points: x.points, text: x.prompt.slice(0, 160) })) } : {}),
+        questions: (e.onlineVariants === 'AB' ? (['A', 'B'] as const) : (['A'] as const)).flatMap((variant) => e.paper[variant].filter((q) => q.itemId).map((q) => {
+          const skills = items.get(q.itemId!)?.skills;
+          return { variant, slotId: q.id, no: q.no, itemId: q.itemId!, rowId: q.rowId, level: q.level, qtype: q.qtype, points: q.points, ...(skills?.length ? { skills } : {}) };
+        })),
+      })),
+      attempts: exams.flatMap((e) => [...latestAttempts(attempts.filter((a) => a.examId === e.id)).values()]).map((a) => ({
+        id: a.id, examId: a.examId, studentId: a.studentId, attemptNo: a.attemptNo, variant: a.variant, status: a.status, startedAt: a.startedAt, deadlineAt: a.deadlineAt,
+        ...(a.submittedAt ? { submittedAt: a.submittedAt } : {}), ...(a.score !== undefined ? { score: a.score } : {}), ...(a.maxScore !== undefined ? { maxScore: a.maxScore } : {}),
+        ...(typeof a.score10 === 'number' ? { score10: a.score10 } : {}), ...(a.essayPending ? { essayPending: true } : {}),
+        ...(a.status === 'submitted' ? { answered: Object.values(a.answers).filter((x) => x.response !== undefined && x.response !== null).length } : {}),
+        ...(a.results ? { results: Object.fromEntries(a.results.map((r) => [r.slotId, r.score])) } : {}),
+        ...(a.essayGrades && Object.keys(a.essayGrades).length ? { essays: Object.fromEntries(Object.entries(a.essayGrades).map(([k, g]) => [k, g.points])) } : {}),
+      })),
+    };
+  }
+
+  async classStats(classId: string): Promise<ExamStatsRaw> {
+    const me = await this.staff();
+    const cls = await this.ds.getClass(classId);
+    if (!cls || !(me.role === 'admin' || teachesClass(cls, me.id))) throw friendly('Chỉ thầy/cô của lớp mới xem được thống kê bài kiểm tra.');
+    const { s, now } = await this.kv();
+    const list = this.exams(s).filter((e) => e.classId === classId && e.status === 'published' && Date.parse(e.openAt) <= now.getTime());
+    for (const e of list) await this.finalizeOverdue(s, e, now);
+    const raw = await this.statsRaw(s, list, this.attempts(s));
+    const here = await this.ds.listStudents(classId);
+    const ids = new Set(here.map((x) => x.id));
+    const gone = [...new Set(raw.attempts.map((a) => a.studentId))].filter((id) => !ids.has(id));
+    const old = gone.length ? (await this.ds.listDemoUsers()).filter((x) => gone.includes(x.id)) : [];
+    return { ...raw, students: [...here.map((x) => ({ id: x.id, name: x.name })), ...old.map((x) => ({ id: x.id, name: x.name, left: true }))] };
+  }
+
+  async pupilStats(studentId: string): Promise<ExamStatsRaw> {
+    const me = await this.staff();
+    const [classes, users] = await Promise.all([this.ds.listClasses(), this.ds.listDemoUsers()]);
+    const who = users.find((u) => u.id === studentId);
+    const own = classes.filter((c) => c.studentIds.includes(studentId));
+    if (!who || !(me.role === 'admin' || own.some((c) => teachesClass(c, me.id)))) throw friendly('Không có quyền xem hồ sơ học sinh này.');
+    const { s, now } = await this.kv();
+    const mine = new Set(own.map((c) => c.id));
+    const did = new Set(this.attempts(s).filter((a) => a.studentId === studentId).map((a) => a.examId));
+    const list = this.exams(s).filter((e) => e.status === 'published' && Date.parse(e.openAt) <= now.getTime() && (did.has(e.id) || (!e.withdrawnAt && mine.has(e.classId) && examAppliesTo(e, studentId))));
+    for (const e of list) await this.finalizeOverdue(s, e, now);
+    const all = this.attempts(s);
+    const raw = await this.statsRaw(s, list, all.filter((a) => a.studentId === studentId));
+    return {
+      exams: raw.exams.map((e) => {
+        const xs = [...latestAttempts(all.filter((a) => a.examId === e.id)).values()].filter((a) => a.status === 'submitted' && typeof a.score10 === 'number').map((a) => a.score10!);
+        return { ...e, ...(xs.length ? { classMean: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 100) / 100 } : {}), classDone: xs.length };
+      }),
+      attempts: raw.attempts, students: [{ id: who.id, name: who.name }],
+    };
   }
 
   async studentHistory(studentId: string): Promise<StudentExamResult[]> {

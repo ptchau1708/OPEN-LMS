@@ -19,7 +19,7 @@ flowchart LR
   end
   subgraph AP["Ba app trên Vercel"]
     L["Góc học tập<br/>apps/learner · 46 trang"]
-    T["Bàn làm việc giáo viên<br/>apps/teacher · 76 trang"]
+    T["Bàn làm việc giáo viên<br/>apps/teacher · 77 trang"]
     P["Màn hình lớp<br/>apps/present · 2 trang"]
   end
   subgraph CH["Mã dùng chung (packages)"]
@@ -182,38 +182,42 @@ Mũi tên đi từ chỗ làm tới chỗ hiện ra. Sửa một đầu thì xem
 ```mermaid
 flowchart LR
   t10["Giao bài mới"]:::gv
-  t85["Nhà (Hôm nay)"]:::hs
-  t87["Học một bài"]:::hs
-  t103["Gói câu hỏi được giao"]:::hs
+  t86["Nhà (Hôm nay)"]:::hs
+  t88["Học một bài"]:::hs
+  t104["Gói câu hỏi được giao"]:::hs
   t24["Ôn thi"]:::gv
-  t102["Ôn thi được giao"]:::hs
+  t103["Ôn thi được giao"]:::hs
   t46["Đề kiểm tra"]:::gv
-  t100["Làm bài kiểm tra"]:::hs
+  t101["Làm bài kiểm tra"]:::hs
   t35["Bài viết"]:::gv
-  t99["Bài viết"]:::hs
+  t100["Bài viết"]:::hs
   t37["Chấm bài"]:::gv
-  t52["Kết quả đề"]:::gv
-  t104["Làm gói câu hỏi"]:::hs
+  t53["Kết quả đề"]:::gv
+  t47["Thống kê bài kiểm tra"]:::gv
+  t19["Hồ sơ một học sinh"]:::gv
+  t105["Làm gói câu hỏi"]:::hs
   t12["Kết quả một gói câu hỏi đã giao"]:::gv
-  t107["Phòng ôn thi"]:::hs
+  t108["Phòng ôn thi"]:::hs
   t25["Theo dõi bài ôn thi đã giao"]:::gv
   t11["Kết quả một bài giảng đã giao"]:::gv
   t9["Giao bài & kết quả"]:::gv
   t17["Bản đồ kiến thức của lớp"]:::gv
-  t98["Ôn lại chỗ hổng"]:::hs
-  t10 -- "bài hiện ở Nhà" --> t85
-  t10 -- "giao bài giảng" --> t87
-  t10 -- "giao gói, bài đọc" --> t103
-  t24 -- "giao vòng ôn" --> t102
-  t46 -- "mở đề cho lớp" --> t100
-  t35 -- "giao đề viết" --> t99
-  t99 -- "em nộp bài" --> t37
-  t100 -- "em nộp bài" --> t52
-  t104 -- "em làm xong" --> t12
-  t107 -- "em làm xong" --> t25
-  t87 -- "em học xong" --> t11
-  t104 -- "điểm, đã nộp" --> t9
-  t17 -- "gửi bài ôn" --> t98
+  t99["Ôn lại chỗ hổng"]:::hs
+  t10 -- "bài hiện ở Nhà" --> t86
+  t10 -- "giao bài giảng" --> t88
+  t10 -- "giao gói, bài đọc" --> t104
+  t24 -- "giao vòng ôn" --> t103
+  t46 -- "mở đề cho lớp" --> t101
+  t35 -- "giao đề viết" --> t100
+  t100 -- "em nộp bài" --> t37
+  t101 -- "em nộp bài" --> t53
+  t101 -- "điểm qua các đợt" --> t47
+  t101 -- "phân tích, hướng hỗ trợ" --> t19
+  t105 -- "em làm xong" --> t12
+  t108 -- "em làm xong" --> t25
+  t88 -- "em học xong" --> t11
+  t105 -- "điểm, đã nộp" --> t9
+  t17 -- "gửi bài ôn" --> t99
   classDef gv fill:#e2efff,stroke:#2d7ff9,color:#15294a
   classDef hs fill:#fff1e0,stroke:#e0701a,color:#3a1c00
   classDef tv fill:#e9ecf2,stroke:#52627f,color:#15294a
@@ -224,36 +228,36 @@ flowchart LR
 ```mermaid
 flowchart LR
   t29["Hộp nộp bài"]:::gv
-  t113["Nộp bài"]:::hs
-  t114["Nộp vào một hộp"]:::hs
+  t114["Nộp bài"]:::hs
+  t115["Nộp vào một hộp"]:::hs
   t30["Một hộp nộp bài"]:::gv
   t34["Điều khiển lớp trực tiếp"]:::gv
-  t122["Màn hình lớp trực tiếp"]:::tv
-  t111["Phòng học trực tiếp"]:::hs
-  t110["Vào lớp trực tiếp"]:::hs
+  t123["Màn hình lớp trực tiếp"]:::tv
+  t112["Phòng học trực tiếp"]:::hs
+  t111["Vào lớp trực tiếp"]:::hs
   t27["Thảo luận"]:::gv
-  t115["Thảo luận"]:::hs
-  t61["Trang học"]:::gv
-  t112["Ứng dụng học"]:::hs
+  t116["Thảo luận"]:::hs
+  t62["Trang học"]:::gv
+  t113["Ứng dụng học"]:::hs
   t21["Đấu trường"]:::gv
-  t89["Chơi"]:::hs
+  t90["Chơi"]:::hs
   t43["Vườn lớp & huy hiệu"]:::gv
-  t123["Vườn lớp trên TV"]:::tv
-  t97["Vườn lớp"]:::hs
-  t96["Linh vật và tủ đồ"]:::hs
+  t124["Vườn lớp trên TV"]:::tv
+  t98["Vườn lớp"]:::hs
+  t97["Linh vật và tủ đồ"]:::hs
   t44["Thống kê bông hoa"]:::gv
-  t29 -- "mở hộp" --> t113
-  t114 -- "em gửi tệp" --> t30
-  t34 -- "chiếu câu hỏi" --> t122
-  t34 -- "câu hỏi về máy em" --> t111
-  t122 -- "mã 6 số" --> t110
-  t111 -- "câu trả lời" --> t34
-  t27 -- "mở phòng" --> t115
-  t61 -- "trang của lớp" --> t112
-  t21 -- "mở giải, đặt giờ chơi" --> t89
-  t43 -- "chiếu vườn" --> t123
-  t43 -- "mục tiêu, huy hiệu" --> t97
-  t96 -- "hoa đã nhận, đã đổi" --> t44
+  t29 -- "mở hộp" --> t114
+  t115 -- "em gửi tệp" --> t30
+  t34 -- "chiếu câu hỏi" --> t123
+  t34 -- "câu hỏi về máy em" --> t112
+  t123 -- "mã 6 số" --> t111
+  t112 -- "câu trả lời" --> t34
+  t27 -- "mở phòng" --> t116
+  t62 -- "trang của lớp" --> t113
+  t21 -- "mở giải, đặt giờ chơi" --> t90
+  t43 -- "chiếu vườn" --> t124
+  t43 -- "mục tiêu, huy hiệu" --> t98
+  t97 -- "hoa đã nhận, đã đổi" --> t44
   classDef gv fill:#e2efff,stroke:#2d7ff9,color:#15294a
   classDef hs fill:#fff1e0,stroke:#e0701a,color:#3a1c00
   classDef tv fill:#e9ecf2,stroke:#52627f,color:#15294a
@@ -263,31 +267,31 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t56["Phụ huynh"]:::gv
-  t119["Xem việc học của con"]:::hs
-  t121["Nhắn tin thầy/cô"]:::hs
+  t57["Phụ huynh"]:::gv
+  t120["Xem việc học của con"]:::hs
+  t122["Nhắn tin thầy/cô"]:::hs
   t45["Điểm danh"]:::gv
   t42["Thi đua"]:::gv
   t41["Nhận xét TT27"]:::gv
-  t55["Phân quyền"]:::gv
-  t85["Nhà (Hôm nay)"]:::hs
-  t66["Giao diện"]:::gv
-  t67["Tủ đồ, huy hiệu"]:::gv
-  t96["Linh vật và tủ đồ"]:::hs
-  t78["Đăng kí"]:::hs
-  t72["Duyệt tài khoản"]:::gv
-  t76["Đăng nhập"]:::hs
+  t56["Phân quyền"]:::gv
+  t86["Nhà (Hôm nay)"]:::hs
+  t67["Giao diện"]:::gv
+  t68["Tủ đồ, huy hiệu"]:::gv
+  t97["Linh vật và tủ đồ"]:::hs
+  t79["Đăng kí"]:::hs
+  t73["Duyệt tài khoản"]:::gv
+  t77["Đăng nhập"]:::hs
   t3["Tổng quan"]:::gv
-  t56 -- "thông báo, tin nhắn" --> t119
-  t121 -- "phụ huynh trả lời" --> t56
-  t45 -- "báo vắng" --> t119
-  t42 -- "lời khen, nề nếp" --> t119
-  t41 -- "kết quả TT27" --> t119
-  t55 -- "ẩn, hiện chức năng" --> t85
-  t66 -- "tên, màu, thực đơn, tin" --> t85
-  t67 -- "giá đồ, mốc huy hiệu" --> t96
-  t78 -- "người mới chờ duyệt" --> t72
-  t76 -- "thầy/cô tự chuyển sang" --> t3
+  t57 -- "thông báo, tin nhắn" --> t120
+  t122 -- "phụ huynh trả lời" --> t57
+  t45 -- "báo vắng" --> t120
+  t42 -- "lời khen, nề nếp" --> t120
+  t41 -- "kết quả TT27" --> t120
+  t56 -- "ẩn, hiện chức năng" --> t86
+  t67 -- "tên, màu, thực đơn, tin" --> t86
+  t68 -- "giá đồ, mốc huy hiệu" --> t97
+  t79 -- "người mới chờ duyệt" --> t73
+  t77 -- "thầy/cô tự chuyển sang" --> t3
   classDef gv fill:#e2efff,stroke:#2d7ff9,color:#15294a
   classDef hs fill:#fff1e0,stroke:#e0701a,color:#3a1c00
   classDef tv fill:#e9ecf2,stroke:#52627f,color:#15294a
@@ -307,11 +311,11 @@ Giáo viên, quản trị. Mã ở [apps/teacher](../apps/teacher).
 ```mermaid
 flowchart LR
   t3["Tổng quan"]
-  t57["Cài đặt thông báo"]
-  t58["Cài đặt cá nhân"]
-  t60["Đổi mật khẩu"]
-  t58 --> t57
-  t58 --> t60
+  t58["Cài đặt thông báo"]
+  t59["Cài đặt cá nhân"]
+  t61["Đổi mật khẩu"]
+  t59 --> t58
+  t59 --> t61
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -344,15 +348,15 @@ flowchart LR
   t32["Kết quả một buổi đã dạy"]
   t33["Thẻ giấy"]
   t34["Điều khiển lớp trực tiếp"]
-  t61["Trang học"]
-  t62["Ứng dụng của tôi"]
+  t62["Trang học"]
+  t63["Ứng dụng của tôi"]
   t10["Giao bài mới"]:::ngoai
   t21["Đấu trường"]:::ngoai
   t22["Một giải đấu"]:::ngoai
   t14["Kiến thức"]:::ngoai
-  t55["Phân quyền"]:::ngoai
-  t75["Ứng dụng kết nối"]:::ngoai
-  t61 --> t0
+  t56["Phân quyền"]:::ngoai
+  t76["Ứng dụng kết nối"]:::ngoai
+  t62 --> t0
   t28 --> t1
   t4 --> t5
   t5 -.-> t34
@@ -381,11 +385,11 @@ flowchart LR
   t20 --> t33
   t20 --> t34
   t34 -.-> t6
-  t61 -.-> t55
-  t61 -.-> t75
-  t61 -.-> t62
-  t62 -.-> t61
-  t62 -.-> t55
+  t62 -.-> t56
+  t62 -.-> t76
+  t62 -.-> t63
+  t63 -.-> t62
+  t63 -.-> t56
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -429,36 +433,38 @@ flowchart LR
   t39["Bài nộp & lưu trữ"]
   t40["Tiêu chí chấm"]
   t46["Đề kiểm tra"]
-  t47["Ma trận đề"]
-  t48["Tạo đề từ tệp"]
-  t49["Ra đề mới"]
-  t50["Sửa đề"]
-  t51["In đề"]
-  t52["Kết quả đề"]
+  t47["Thống kê bài kiểm tra"]
+  t48["Ma trận đề"]
+  t49["Tạo đề từ tệp"]
+  t50["Ra đề mới"]
+  t51["Sửa đề"]
+  t52["In đề"]
+  t53["Kết quả đề"]
   t19["Hồ sơ một học sinh"]:::ngoai
-  t73["Lưu trữ"]:::ngoai
+  t74["Lưu trữ"]:::ngoai
+  t6["Ngân hàng câu hỏi"]:::ngoai
   t9 -.-> t19
   t9 -.-> t37
-  t9 -.-> t50
+  t9 -.-> t51
   t9 -.-> t35
   t9 --> t10
   t9 --> t11
   t11 -.-> t37
   t11 -.-> t19
-  t11 -.-> t50
+  t11 -.-> t51
   t11 -.-> t35
   t11 -.-> t12
   t11 -.-> t10
   t9 --> t12
   t12 -.-> t37
   t12 -.-> t19
-  t12 -.-> t50
+  t12 -.-> t51
   t12 -.-> t35
   t12 -.-> t11
   t12 -.-> t10
-  t29 -.-> t73
+  t29 -.-> t74
   t29 --> t30
-  t30 -.-> t73
+  t30 -.-> t74
   t35 -.-> t37
   t35 -.-> t39
   t35 --> t36
@@ -475,27 +481,41 @@ flowchart LR
   t39 -.-> t35
   t39 -.-> t38
   t46 --> t47
-  t47 -.-> t49
   t47 -.-> t50
+  t47 -.-> t19
+  t47 -.-> t6
+  t47 -.-> t53
   t47 -.-> t51
   t47 -.-> t52
+  t47 -.-> t10
   t46 --> t48
   t48 -.-> t50
+  t48 -.-> t47
   t48 -.-> t51
   t48 -.-> t52
+  t48 -.-> t53
   t46 --> t49
-  t49 -.-> t50
   t49 -.-> t51
+  t49 -.-> t47
   t49 -.-> t52
+  t49 -.-> t53
   t46 --> t50
   t50 -.-> t51
   t50 -.-> t52
+  t50 -.-> t47
+  t50 -.-> t53
   t46 --> t51
-  t51 -.-> t50
   t51 -.-> t52
+  t51 -.-> t47
+  t51 -.-> t53
   t46 --> t52
-  t52 -.-> t50
+  t52 -.-> t47
   t52 -.-> t51
+  t52 -.-> t53
+  t46 --> t53
+  t53 -.-> t47
+  t53 -.-> t51
+  t53 -.-> t52
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -513,13 +533,14 @@ flowchart LR
 | **Chấm một bài** | `/cham-bai/:submissionId` | Ảnh bài làm, AI gợi ý, tiêu chí, nhận xét | [Review.tsx](../apps/teacher/src/pages/assess/Review.tsx) | Bài nộp & lưu trữ, Giao bài & kết quả, Bài viết, Chấm bài |
 | **Bài nộp & lưu trữ** | `/bai-nop` | Tải về, dọn bài làm cũ | [Submissions.tsx](../apps/teacher/src/pages/assess/Submissions.tsx) | Chấm bài, Bài viết, Chấm một bài |
 | **Tiêu chí chấm** | `/rubric` | Thang điểm để chấm bài viết | [Rubrics.tsx](../apps/teacher/src/pages/assess/Rubrics.tsx) | – |
-| **Đề kiểm tra** | `/de-kiem-tra` | Ra đề từ tệp, ma trận, ngân hàng; in; làm trên máy | [ExamHome.tsx](../apps/teacher/src/pages/exam/ExamHome.tsx) | In đề, Sửa đề, Kết quả đề, Tạo đề từ tệp, Ra đề mới, Ma trận đề |
-| **Ma trận đề** | `/de-kiem-tra/ma-tran/:id` | Số câu theo mạch kiến thức và mức; tải lên từ tệp, bản đặc tả | [MatrixEditor.tsx](../apps/teacher/src/pages/exam/MatrixEditor.tsx) | Ra đề mới, Đề kiểm tra, Sửa đề, In đề, Kết quả đề |
-| **Tạo đề từ tệp** | `/de-kiem-tra/tu-tep` | Đọc đề Word, PDF, ảnh; soát từng câu rồi tạo đề | [ExamFromFile.tsx](../apps/teacher/src/pages/exam/ExamFromFile.tsx) | Sửa đề, Đề kiểm tra, In đề, Kết quả đề |
-| **Ra đề mới** | `/de-kiem-tra/ra-de` | Lấy câu theo ma trận hoặc tự chọn câu, chọn lớp, giờ làm | [ExamBuilder.tsx](../apps/teacher/src/pages/exam/ExamBuilder.tsx) | Đề kiểm tra, Sửa đề, In đề, Kết quả đề |
-| **Sửa đề** | `/de-kiem-tra/:examId/sua` | Đổi câu, điểm, thời gian | [ExamBuilder.tsx](../apps/teacher/src/pages/exam/ExamBuilder.tsx) | Đề kiểm tra, In đề, Kết quả đề |
-| **In đề** | `/de-kiem-tra/:examId/in` | Đề giấy, mã đề, đáp án | [ExamPrint.tsx](../apps/teacher/src/pages/exam/ExamPrint.tsx) | Đề kiểm tra, Sửa đề, Kết quả đề |
-| **Kết quả đề** | `/de-kiem-tra/:examId/ket-qua` | Điểm, câu sai nhiều, chấm tự luận | [ExamResults.tsx](../apps/teacher/src/pages/exam/ExamResults.tsx) | Đề kiểm tra, Sửa đề, In đề |
+| **Đề kiểm tra** | `/de-kiem-tra` | Ra đề từ tệp, ma trận, ngân hàng; in; làm trên máy | [ExamHome.tsx](../apps/teacher/src/pages/exam/ExamHome.tsx) | In đề, Sửa đề, Kết quả đề, Tạo đề từ tệp, Ra đề mới, Ma trận đề, Thống kê bài kiểm tra |
+| **Thống kê bài kiểm tra** | `/de-kiem-tra/thong-ke` | Theo tuần, tháng, học kì, năm học; từng bài, từng em, từng câu; tải Excel | [ExamStats.tsx](../apps/teacher/src/pages/exam/ExamStats.tsx) | Ra đề mới, Hồ sơ một học sinh, Ngân hàng câu hỏi, Kết quả đề, Đề kiểm tra, Sửa đề, In đề, Giao bài mới |
+| **Ma trận đề** | `/de-kiem-tra/ma-tran/:id` | Số câu theo mạch kiến thức và mức; tải lên từ tệp, bản đặc tả | [MatrixEditor.tsx](../apps/teacher/src/pages/exam/MatrixEditor.tsx) | Ra đề mới, Đề kiểm tra, Thống kê bài kiểm tra, Sửa đề, In đề, Kết quả đề |
+| **Tạo đề từ tệp** | `/de-kiem-tra/tu-tep` | Đọc đề Word, PDF, ảnh; soát từng câu rồi tạo đề | [ExamFromFile.tsx](../apps/teacher/src/pages/exam/ExamFromFile.tsx) | Sửa đề, Đề kiểm tra, Thống kê bài kiểm tra, In đề, Kết quả đề |
+| **Ra đề mới** | `/de-kiem-tra/ra-de` | Lấy câu theo ma trận hoặc tự chọn câu, chọn lớp, giờ làm | [ExamBuilder.tsx](../apps/teacher/src/pages/exam/ExamBuilder.tsx) | Đề kiểm tra, Sửa đề, In đề, Thống kê bài kiểm tra, Kết quả đề |
+| **Sửa đề** | `/de-kiem-tra/:examId/sua` | Đổi câu, điểm, thời gian | [ExamBuilder.tsx](../apps/teacher/src/pages/exam/ExamBuilder.tsx) | Đề kiểm tra, In đề, Thống kê bài kiểm tra, Kết quả đề |
+| **In đề** | `/de-kiem-tra/:examId/in` | Đề giấy, mã đề, đáp án | [ExamPrint.tsx](../apps/teacher/src/pages/exam/ExamPrint.tsx) | Đề kiểm tra, Thống kê bài kiểm tra, Sửa đề, Kết quả đề |
+| **Kết quả đề** | `/de-kiem-tra/:examId/ket-qua` | Điểm, câu sai nhiều, chấm tự luận | [ExamResults.tsx](../apps/teacher/src/pages/exam/ExamResults.tsx) | Đề kiểm tra, Thống kê bài kiểm tra, Sửa đề, In đề |
 
 #### Giáo viên: Lớp và học sinh
 
@@ -533,15 +554,15 @@ flowchart LR
   t19["Hồ sơ một học sinh"]
   t41["Nhận xét TT27"]
   t45["Điểm danh"]
-  t55["Phân quyền"]
-  t56["Phụ huynh"]
-  t63["Xuất / nhập dữ liệu"]:::ngoai
+  t56["Phân quyền"]
+  t57["Phụ huynh"]
+  t64["Xuất / nhập dữ liệu"]:::ngoai
   t9["Giao bài & kết quả"]:::ngoai
   t34["Điều khiển lớp trực tiếp"]:::ngoai
-  t70["Quản lí lớp"]:::ngoai
+  t71["Quản lí lớp"]:::ngoai
   t13 -.-> t17
   t13 -.-> t19
-  t13 -.-> t63
+  t13 -.-> t64
   t14 -.-> t19
   t14 -.-> t9
   t14 -.-> t34
@@ -551,7 +572,7 @@ flowchart LR
   t17 -.-> t19
   t17 -.-> t9
   t17 -.-> t34
-  t18 -.-> t70
+  t18 -.-> t71
   t18 -.-> t13
   t18 --> t19
   t45 -.-> t19
@@ -565,7 +586,7 @@ flowchart LR
 | **Sơ đồ chỗ ngồi** | `/lop/:classId/so-do` | Xếp chỗ, in, chiếu | [SoDoLop.tsx](../apps/teacher/src/pages/lop/SoDoLop.tsx) | Lớp học, Hồ sơ một học sinh |
 | **Bản đồ kiến thức của lớp** | `/lop/:classId/ban-do-kien-thuc` | Từng em, từng kĩ năng | [Heatmap.tsx](../apps/teacher/src/pages/Heatmap.tsx) | Hồ sơ một học sinh, Giao bài & kết quả, Điều khiển lớp trực tiếp |
 | **Hồ sơ học sinh** | `/hoc-sinh` | Kết quả và tiến bộ của từng em | [Students.tsx](../apps/teacher/src/pages/Students.tsx) | Quản lí lớp, Lớp học, Hồ sơ một học sinh |
-| **Hồ sơ một học sinh** | `/hoc-sinh/:studentId` | Kết quả, lỗ hổng, ghi chép, sao | [StudentProfile.tsx](../apps/teacher/src/pages/StudentProfile.tsx) | Hồ sơ học sinh, Xuất / nhập dữ liệu, Thống kê bông hoa, Bản đồ kiến thức của lớp, Chấm bài, Chấm một bài, Nhận xét TT27, Kết quả một gói câu hỏi đã giao, Kết quả đề, Theo dõi bài ôn thi đã giao, Đề ôn thi, Điều khiển lớp trực tiếp |
+| **Hồ sơ một học sinh** | `/hoc-sinh/:studentId` | Kết quả, lỗ hổng, ghi chép, sao | [StudentProfile.tsx](../apps/teacher/src/pages/StudentProfile.tsx) | Hồ sơ học sinh, Xuất / nhập dữ liệu, Thống kê bông hoa, Bản đồ kiến thức của lớp, Chấm bài, Chấm một bài, Nhận xét TT27, Kết quả một gói câu hỏi đã giao, Kết quả đề, Theo dõi bài ôn thi đã giao, Đề ôn thi, Giao bài mới, Điều khiển lớp trực tiếp |
 | **Nhận xét TT27** | `/tt27` | Viết nhận xét theo Thông tư 27 | [Tt27.tsx](../apps/teacher/src/pages/assess/Tt27.tsx) | – |
 | **Điểm danh** | `/diem-danh` | Chấm hằng ngày, thống kê, Excel | [Attendance.tsx](../apps/teacher/src/pages/assess/Attendance.tsx) | Hồ sơ một học sinh |
 | **Phân quyền** | `/phan-quyen` | Mở, tắt chức năng cho học sinh | [PhanQuyen.tsx](../apps/teacher/src/pages/PhanQuyen.tsx) | – |
@@ -582,7 +603,7 @@ flowchart LR
   t42["Thi đua"]
   t43["Vườn lớp & huy hiệu"]
   t44["Thống kê bông hoa"]
-  t59["Thống kê thi đua"]
+  t60["Thống kê thi đua"]
   t6["Ngân hàng câu hỏi"]:::ngoai
   t19["Hồ sơ một học sinh"]:::ngoai
   t22 --> t2
@@ -593,7 +614,7 @@ flowchart LR
   t23 -.-> t22
   t43 -.-> t44
   t44 -.-> t19
-  t42 --> t59
+  t42 --> t60
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -612,15 +633,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t53["Báo cáo"]
-  t54["Bản đồ kiến thức của khối"]
-  t63["Xuất / nhập dữ liệu"]
+  t54["Báo cáo"]
+  t55["Bản đồ kiến thức của khối"]
+  t64["Xuất / nhập dữ liệu"]
   t17["Bản đồ kiến thức của lớp"]:::ngoai
   t19["Hồ sơ một học sinh"]:::ngoai
-  t53 -.-> t17
-  t53 --> t54
   t54 -.-> t17
-  t63 -.-> t19
+  t54 --> t55
+  t55 -.-> t17
+  t64 -.-> t19
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -634,24 +655,24 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t64["Bảng quản trị"]
-  t65["Nội dung toàn trường"]
-  t66["Giao diện"]
-  t67["Tủ đồ, huy hiệu"]
-  t68["Mẫu dùng chung"]
-  t69["Nhật ký, thùng rác"]
-  t70["Quản lí lớp"]
-  t71["Tài khoản"]
-  t72["Duyệt tài khoản"]
-  t73["Lưu trữ"]
-  t74["Cài đặt trường"]
-  t75["Ứng dụng kết nối"]
+  t65["Bảng quản trị"]
+  t66["Nội dung toàn trường"]
+  t67["Giao diện"]
+  t68["Tủ đồ, huy hiệu"]
+  t69["Mẫu dùng chung"]
+  t70["Nhật ký, thùng rác"]
+  t71["Quản lí lớp"]
+  t72["Tài khoản"]
+  t73["Duyệt tài khoản"]
+  t74["Lưu trữ"]
+  t75["Cài đặt trường"]
+  t76["Ứng dụng kết nối"]
   t41["Nhận xét TT27"]:::ngoai
-  t61["Trang học"]:::ngoai
-  t55["Phân quyền"]:::ngoai
-  t68 -.-> t41
-  t75 -.-> t61
-  t75 -.-> t55
+  t62["Trang học"]:::ngoai
+  t56["Phân quyền"]:::ngoai
+  t69 -.-> t41
+  t76 -.-> t62
+  t76 -.-> t56
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -678,34 +699,34 @@ Học sinh, phụ huynh. Mã ở [apps/learner](../apps/learner).
 
 ```mermaid
 flowchart LR
-  t76["Đăng nhập"]
-  t77["Vào bằng thẻ QR"]
-  t78["Đăng kí"]
-  t80["Quên mật khẩu"]
-  t81["Đặt lại mật khẩu"]
-  t82["Đổi mật khẩu"]
-  t83["Cho phép ứng dụng ngoài"]
-  t84["Cửa vào ứng dụng ngoài"]
-  t119["Xem việc học của con"]:::ngoai
-  t79["Liên kết với con"]:::ngoai
-  t94["Tôi"]:::ngoai
-  t76 -.-> t119
-  t76 -.-> t79
-  t76 --> t77
-  t76 --> t78
-  t78 -.-> t79
-  t76 --> t80
-  t80 -.-> t119
-  t80 -.-> t94
-  t80 --> t81
-  t81 -.-> t119
-  t81 -.-> t76
-  t81 -.-> t94
-  t82 -.-> t119
-  t82 -.-> t76
-  t82 -.-> t80
-  t83 -.-> t76
-  t84 -.-> t76
+  t77["Đăng nhập"]
+  t78["Vào bằng thẻ QR"]
+  t79["Đăng kí"]
+  t81["Quên mật khẩu"]
+  t82["Đặt lại mật khẩu"]
+  t83["Đổi mật khẩu"]
+  t84["Cho phép ứng dụng ngoài"]
+  t85["Cửa vào ứng dụng ngoài"]
+  t120["Xem việc học của con"]:::ngoai
+  t80["Liên kết với con"]:::ngoai
+  t95["Tôi"]:::ngoai
+  t77 -.-> t120
+  t77 -.-> t80
+  t77 --> t78
+  t77 --> t79
+  t79 -.-> t80
+  t77 --> t81
+  t81 -.-> t120
+  t81 -.-> t95
+  t81 --> t82
+  t82 -.-> t120
+  t82 -.-> t77
+  t82 -.-> t95
+  t83 -.-> t120
+  t83 -.-> t77
+  t83 -.-> t81
+  t84 -.-> t77
+  t85 -.-> t77
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -724,22 +745,22 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t85["Nhà (Hôm nay)"]
-  t98["Ôn lại chỗ hổng"]
-  t99["Bài viết"]
-  t100["Làm bài kiểm tra"]
-  t103["Gói câu hỏi được giao"]
-  t104["Làm gói câu hỏi"]
-  t105["Kết quả gói câu hỏi"]
-  t85 --> t98
-  t85 --> t99
-  t99 -.-> t98
-  t85 --> t100
-  t85 --> t103
-  t103 --> t104
-  t104 -.-> t105
-  t103 --> t105
-  t105 -.-> t104
+  t86["Nhà (Hôm nay)"]
+  t99["Ôn lại chỗ hổng"]
+  t100["Bài viết"]
+  t101["Làm bài kiểm tra"]
+  t104["Gói câu hỏi được giao"]
+  t105["Làm gói câu hỏi"]
+  t106["Kết quả gói câu hỏi"]
+  t86 --> t99
+  t86 --> t100
+  t100 -.-> t99
+  t86 --> t101
+  t86 --> t104
+  t104 --> t105
+  t105 -.-> t106
+  t104 --> t106
+  t106 -.-> t105
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -757,33 +778,33 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t86["Học"]
-  t87["Học một bài"]
-  t88["Gói bài học HTML5"]
-  t101["Ôn thi"]
-  t102["Ôn thi được giao"]
-  t106["Ôn thi theo kiểu"]
-  t107["Phòng ôn thi"]
-  t108["Kết quả ôn thi"]
-  t109["Luyện một dạng câu"]
-  t86 --> t87
-  t86 --> t88
-  t101 --> t102
-  t102 -.-> t106
-  t102 -.-> t107
-  t102 -.-> t108
-  t101 --> t106
-  t106 -.-> t102
-  t106 --> t107
-  t107 -.-> t101
-  t107 -.-> t102
-  t107 -.-> t108
-  t106 --> t108
-  t108 -.-> t101
+  t87["Học"]
+  t88["Học một bài"]
+  t89["Gói bài học HTML5"]
+  t102["Ôn thi"]
+  t103["Ôn thi được giao"]
+  t107["Ôn thi theo kiểu"]
+  t108["Phòng ôn thi"]
+  t109["Kết quả ôn thi"]
+  t110["Luyện một dạng câu"]
+  t87 --> t88
+  t87 --> t89
+  t102 --> t103
+  t103 -.-> t107
+  t103 -.-> t108
+  t103 -.-> t109
+  t102 --> t107
+  t107 -.-> t103
+  t107 --> t108
   t108 -.-> t102
-  t108 -.-> t107
-  t106 --> t109
-  t109 -.-> t101
+  t108 -.-> t103
+  t108 -.-> t109
+  t107 --> t109
+  t109 -.-> t102
+  t109 -.-> t103
+  t109 -.-> t108
+  t107 --> t110
+  t110 -.-> t102
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -803,15 +824,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t89["Chơi"]
-  t90["Leo tháp"]
-  t91["Đấu 1–1"]
-  t92["Giải đấu"]
-  t89 --> t90
-  t90 -.-> t92
-  t89 --> t91
-  t91 -.-> t92
-  t89 --> t92
+  t90["Chơi"]
+  t91["Leo tháp"]
+  t92["Đấu 1–1"]
+  t93["Giải đấu"]
+  t90 --> t91
+  t91 -.-> t93
+  t90 --> t92
+  t92 -.-> t93
+  t90 --> t93
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -826,13 +847,13 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t93["Quà (hộ chiếu)"]
-  t96["Linh vật và tủ đồ"]
-  t97["Vườn lớp"]
-  t94["Tôi"]:::ngoai
-  t93 -.-> t94
-  t93 --> t96
-  t93 --> t97
+  t94["Quà (hộ chiếu)"]
+  t97["Linh vật và tủ đồ"]
+  t98["Vườn lớp"]
+  t95["Tôi"]:::ngoai
+  t94 -.-> t95
+  t94 --> t97
+  t94 --> t98
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -846,23 +867,23 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t94["Tôi"]
-  t95["Học khi mất mạng"]
-  t96["Linh vật và tủ đồ"]:::ngoai
-  t119["Xem việc học của con"]:::ngoai
-  t76["Đăng nhập"]:::ngoai
-  t98["Ôn lại chỗ hổng"]:::ngoai
-  t99["Bài viết"]:::ngoai
-  t86["Học"]:::ngoai
-  t87["Học một bài"]:::ngoai
-  t94 -.-> t96
-  t94 -.-> t119
-  t94 -.-> t76
-  t94 -.-> t98
-  t94 -.-> t99
-  t94 --> t95
-  t95 -.-> t86
-  t95 -.-> t87
+  t95["Tôi"]
+  t96["Học khi mất mạng"]
+  t97["Linh vật và tủ đồ"]:::ngoai
+  t120["Xem việc học của con"]:::ngoai
+  t77["Đăng nhập"]:::ngoai
+  t99["Ôn lại chỗ hổng"]:::ngoai
+  t100["Bài viết"]:::ngoai
+  t87["Học"]:::ngoai
+  t88["Học một bài"]:::ngoai
+  t95 -.-> t97
+  t95 -.-> t120
+  t95 -.-> t77
+  t95 -.-> t99
+  t95 -.-> t100
+  t95 --> t96
+  t96 -.-> t87
+  t96 -.-> t88
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -875,23 +896,23 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t110["Vào lớp trực tiếp"]
-  t111["Phòng học trực tiếp"]
-  t112["Ứng dụng học"]
-  t113["Nộp bài"]
-  t114["Nộp vào một hộp"]
-  t115["Thảo luận"]
-  t116["Phòng thảo luận"]
-  t117["Mở một ứng dụng"]
-  t118["Mở một trang học"]
-  t110 --> t111
-  t113 --> t114
-  t115 --> t116
-  t112 --> t117
-  t117 -.-> t116
-  t117 -.-> t118
-  t112 --> t118
-  t118 -.-> t116
+  t111["Vào lớp trực tiếp"]
+  t112["Phòng học trực tiếp"]
+  t113["Ứng dụng học"]
+  t114["Nộp bài"]
+  t115["Nộp vào một hộp"]
+  t116["Thảo luận"]
+  t117["Phòng thảo luận"]
+  t118["Mở một ứng dụng"]
+  t119["Mở một trang học"]
+  t111 --> t112
+  t114 --> t115
+  t116 --> t117
+  t113 --> t118
+  t118 -.-> t117
+  t118 -.-> t119
+  t113 --> t119
+  t119 -.-> t117
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -911,20 +932,20 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  t79["Liên kết với con"]
-  t119["Xem việc học của con"]
-  t120["Thông báo"]
-  t121["Nhắn tin thầy/cô"]
-  t76["Đăng nhập"]:::ngoai
-  t94["Tôi"]:::ngoai
-  t82["Đổi mật khẩu"]:::ngoai
-  t119 --> t79
-  t79 -.-> t76
-  t119 -.-> t94
-  t119 -.-> t82
-  t119 -.-> t76
-  t119 --> t120
-  t119 --> t121
+  t80["Liên kết với con"]
+  t120["Xem việc học của con"]
+  t121["Thông báo"]
+  t122["Nhắn tin thầy/cô"]
+  t77["Đăng nhập"]:::ngoai
+  t95["Tôi"]:::ngoai
+  t83["Đổi mật khẩu"]:::ngoai
+  t120 --> t80
+  t80 -.-> t77
+  t120 -.-> t95
+  t120 -.-> t83
+  t120 -.-> t77
+  t120 --> t121
+  t120 --> t122
   classDef ngoai stroke-dasharray:4 3
 ```
 
@@ -963,8 +984,8 @@ Sửa một tính năng thì xem đủ các cột: trang, mã dùng chung, SQL, 
 | **Trang học, ứng dụng ngoài**<br/>Nhúng trang web, nối app khác theo LTI 1.3 hoặc "Đăng nhập bằng OPEN-EDU". | *Giáo viên:* [Trang học](../apps/teacher/src/pages/pages/ClassPages.tsx), [Ứng dụng của tôi](../apps/teacher/src/pages/admin/ConnectApps.tsx), [Ứng dụng kết nối](../apps/teacher/src/pages/admin/ConnectApps.tsx), [Cửa vào ứng dụng ngoài](../apps/teacher/src/pages/pages/LtiAuth.tsx)<br/>*Học sinh:* [Ứng dụng học](../apps/learner/src/pages/connect/LtiApps.tsx), [Mở một ứng dụng](../apps/learner/src/pages/connect/PageView.tsx), [Mở một trang học](../apps/learner/src/pages/connect/PageView.tsx), [Cửa vào ứng dụng ngoài](../apps/learner/src/pages/connect/LtiAuth.tsx), [Cho phép ứng dụng ngoài](../apps/learner/src/pages/connect/KetNoi.tsx) | [data/pages](../packages/data/src/pages), [data/lti](../packages/data/src/lti), [data/connect](../packages/data/src/connect) | [connect](../supabase/migrations/20261117000002_v2_connect.sql), [lti](../supabase/migrations/20261120000001_v2_lti.sql), [embed_pages_xapi](../supabase/migrations/20261121000001_v2_embed_pages_xapi.sql), [page_tree](../supabase/migrations/20261123000002_v2_page_tree.sql), [ung_dung_rieng](../supabase/migrations/20261222000002_v2_ung_dung_rieng.sql) | [lti](../supabase/functions/lti) | [TRANG_HOC](TRANG_HOC.md), [UNG_DUNG_RIENG](UNG_DUNG_RIENG.md), [KET_NOI_LTI](KET_NOI_LTI.md), [LTI13_HUONG_DAN_KET_NOI](LTI13_HUONG_DAN_KET_NOI.md), [KET_NOI_APP_NGOAI](KET_NOI_APP_NGOAI.md) | [bridge-lti](../e2e/bridge-lti.spec.ts), [trang-con](../e2e/trang-con.spec.ts) |
 | **Thảo luận**<br/>Bảng ý kiến và trò chuyện nhóm của lớp, chiếu được lên TV. | *Giáo viên:* [Thảo luận](../apps/teacher/src/pages/discuss/DiscussList.tsx), [Phòng thảo luận](../apps/teacher/src/pages/discuss/DiscussBoard.tsx), [Thảo luận trên TV](../apps/teacher/src/pages/discuss/DiscussTv.tsx)<br/>*Học sinh:* [Thảo luận](../apps/learner/src/pages/discuss/Discuss.tsx), [Phòng thảo luận](../apps/learner/src/pages/discuss/Discuss.tsx) | [data/discuss](../packages/data/src/discuss) | [discussions](../supabase/migrations/20261124000001_v2_discussions.sql), [discussion_chat](../supabase/migrations/20261124000002_v2_discussion_chat.sql) | – | [THAO_LUAN](THAO_LUAN.md) | [thao-luan](../e2e/thao-luan.spec.ts) |
 | **Kĩ năng, bản đồ kiến thức**<br/>Yêu cầu cần đạt từng môn; em vững phần nào, hổng phần nào; bài ôn lại. | *Giáo viên:* [Danh mục kĩ năng](../apps/teacher/src/pages/SkillCatalog.tsx), [Kiến thức](../apps/teacher/src/pages/Heatmap.tsx), [Bản đồ kiến thức của lớp](../apps/teacher/src/pages/Heatmap.tsx)<br/>*Học sinh:* [Ôn lại chỗ hổng](../apps/learner/src/pages/Remediation.tsx) | [data/mastery](../packages/data/src/mastery), [data/catalog](../packages/data/src/catalog), [contracts/skills.ts](../packages/contracts/src/skills.ts), [contracts/skills-ct2018.ts](../packages/contracts/src/skills-ct2018.ts), [contracts/skills-toan.ts](../packages/contracts/src/skills-toan.ts) | [skills](../supabase/migrations/20261111000001_v2_skills.sql), [open_catalog](../supabase/migrations/20261124000005_v2_open_catalog.sql), [subjects_gdpt2018](../supabase/migrations/20261124000003_v2_subjects_gdpt2018.sql) | [grade](../supabase/functions/grade) | [STUDENT_PROFILE_API](STUDENT_PROFILE_API.md), [MO_NOI_DUNG](MO_NOI_DUNG.md) | [ban-do-mon](../e2e/ban-do-mon.spec.ts), [mo-noi-dung](../e2e/mo-noi-dung.spec.ts) |
-| **Giao bài và kết quả**<br/>Mọi bài đã giao ở một nơi: tìm, xem kết quả, bảng điểm; giao mới, giao lại, rút lại, gửi link. | *Giáo viên:* [Giao bài & kết quả](../apps/teacher/src/pages/assign/GivenHome.tsx), [Giao bài mới](../apps/teacher/src/pages/assign/NewAssign.tsx), [Kết quả một bài giảng đã giao](../apps/teacher/src/pages/assign/Result.tsx)<br/>*Học sinh:* [Nhà (Hôm nay)](../apps/learner/src/pages/Home.tsx) | [data/tasks.ts](../packages/data/src/tasks.ts), [data/assignReport.ts](../packages/data/src/assignReport.ts), [data/otherReport.ts](../packages/data/src/otherReport.ts), [data/givenList.ts](../packages/data/src/givenList.ts), [teacher/pages/assign](../apps/teacher/src/pages/assign), [data/practiceLog.ts](../packages/data/src/practiceLog.ts), [data/lessonWorks.ts](../packages/data/src/lessonWorks.ts), [data/gone](../packages/data/src/gone), [learner/components/Gone.tsx](../apps/learner/src/components/Gone.tsx), [teacher/components/ShareLink.tsx](../apps/teacher/src/components/ShareLink.tsx) | [assign_rounds](../supabase/migrations/20261123000001_v2_assign_rounds.sql), [rut_bai_da_giao](../supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql), [chinh_ta_thong_ke](../supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql), [bao_bai_moi_rut_bai](../supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql), [bao_thu_hoi_de](../supabase/migrations/20270110000001_v2_bao_thu_hoi_de.sql) | – | [BAO_CAO_BAI_GIAO](BAO_CAO_BAI_GIAO.md), [CHIA_SE_LINK](CHIA_SE_LINK.md) | [bao-cao-bai-giao](../e2e/bao-cao-bai-giao.spec.ts), [chinh-ta-ket-qua](../e2e/chinh-ta-ket-qua.spec.ts), [rut-bai](../e2e/rut-bai.spec.ts), [bao-thu-hoi](../e2e/bao-thu-hoi.spec.ts), [chia-se-link](../e2e/chia-se-link.spec.ts), [bao-bai-moi](../e2e/bao-bai-moi.spec.ts) |
-| **Đề kiểm tra**<br/>Ra đề từ tệp, từ ma trận, bản đặc tả hoặc tự chọn câu; in, làm trên máy, chấm tự luận. | *Giáo viên:* [Đề kiểm tra](../apps/teacher/src/pages/exam/ExamHome.tsx), [Tạo đề từ tệp](../apps/teacher/src/pages/exam/ExamFromFile.tsx), [Ma trận đề](../apps/teacher/src/pages/exam/MatrixEditor.tsx), [Ra đề mới](../apps/teacher/src/pages/exam/ExamBuilder.tsx), [Sửa đề](../apps/teacher/src/pages/exam/ExamBuilder.tsx), [In đề](../apps/teacher/src/pages/exam/ExamPrint.tsx), [Kết quả đề](../apps/teacher/src/pages/exam/ExamResults.tsx)<br/>*Học sinh:* [Làm bài kiểm tra](../apps/learner/src/pages/exam/ExamPage.tsx) | [data/exam](../packages/data/src/exam), [data/import](../packages/data/src/import), [contracts/exam.ts](../packages/contracts/src/exam.ts), [teacher/components/DocFiles.tsx](../apps/teacher/src/components/DocFiles.tsx) | [exam](../supabase/migrations/20261115000001_v2_exam.sql), [exam_essay](../supabase/migrations/20261206000001_v2_exam_essay.sql) | [grade](../supabase/functions/grade), [ai-gateway](../supabase/functions/ai-gateway) | [PHASE6_EXAM](PHASE6_EXAM.md), [DE_TU_TEP](DE_TU_TEP.md) | [de-kiem-tra](../e2e/de-kiem-tra.spec.ts), [de-tu-tep](../e2e/de-tu-tep.spec.ts) |
+| **Giao bài và kết quả**<br/>Mọi bài đã giao ở một nơi: tìm, xem kết quả, bảng điểm; giao mới, giao lại, rút lại, gửi link. | *Giáo viên:* [Giao bài & kết quả](../apps/teacher/src/pages/assign/GivenHome.tsx), [Giao bài mới](../apps/teacher/src/pages/assign/NewAssign.tsx), [Kết quả một bài giảng đã giao](../apps/teacher/src/pages/assign/Result.tsx)<br/>*Học sinh:* [Nhà (Hôm nay)](../apps/learner/src/pages/Home.tsx) | [data/tasks.ts](../packages/data/src/tasks.ts), [data/assignReport.ts](../packages/data/src/assignReport.ts), [data/otherReport.ts](../packages/data/src/otherReport.ts), [data/givenList.ts](../packages/data/src/givenList.ts), [data/assignPick.ts](../packages/data/src/assignPick.ts), [teacher/pages/assign](../apps/teacher/src/pages/assign), [data/practiceLog.ts](../packages/data/src/practiceLog.ts), [data/lessonWorks.ts](../packages/data/src/lessonWorks.ts), [data/gone](../packages/data/src/gone), [learner/components/Gone.tsx](../apps/learner/src/components/Gone.tsx), [teacher/components/ShareLink.tsx](../apps/teacher/src/components/ShareLink.tsx) | [assign_rounds](../supabase/migrations/20261123000001_v2_assign_rounds.sql), [rut_bai_da_giao](../supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql), [chinh_ta_thong_ke](../supabase/migrations/20261231000001_v2_chinh_ta_thong_ke.sql), [bao_bai_moi_rut_bai](../supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql), [bao_thu_hoi_de](../supabase/migrations/20270110000001_v2_bao_thu_hoi_de.sql) | – | [BAO_CAO_BAI_GIAO](BAO_CAO_BAI_GIAO.md), [CHIA_SE_LINK](CHIA_SE_LINK.md) | [bao-cao-bai-giao](../e2e/bao-cao-bai-giao.spec.ts), [chinh-ta-ket-qua](../e2e/chinh-ta-ket-qua.spec.ts), [rut-bai](../e2e/rut-bai.spec.ts), [bao-thu-hoi](../e2e/bao-thu-hoi.spec.ts), [chia-se-link](../e2e/chia-se-link.spec.ts), [bao-bai-moi](../e2e/bao-bai-moi.spec.ts) |
+| **Đề kiểm tra**<br/>Ra đề từ tệp, từ ma trận, bản đặc tả hoặc tự chọn câu; in, làm trên máy, chấm tự luận. | *Giáo viên:* [Đề kiểm tra](../apps/teacher/src/pages/exam/ExamHome.tsx), [Tạo đề từ tệp](../apps/teacher/src/pages/exam/ExamFromFile.tsx), [Ma trận đề](../apps/teacher/src/pages/exam/MatrixEditor.tsx), [Ra đề mới](../apps/teacher/src/pages/exam/ExamBuilder.tsx), [Sửa đề](../apps/teacher/src/pages/exam/ExamBuilder.tsx), [In đề](../apps/teacher/src/pages/exam/ExamPrint.tsx), [Kết quả đề](../apps/teacher/src/pages/exam/ExamResults.tsx), [Thống kê bài kiểm tra](../apps/teacher/src/pages/exam/ExamStats.tsx)<br/>*Học sinh:* [Làm bài kiểm tra](../apps/learner/src/pages/exam/ExamPage.tsx) | [data/exam](../packages/data/src/exam), [data/export/examStatsXlsx.ts](../packages/data/src/export/examStatsXlsx.ts), [data/import](../packages/data/src/import), [contracts/exam.ts](../packages/contracts/src/exam.ts), [teacher/components/DocFiles.tsx](../apps/teacher/src/components/DocFiles.tsx) | [exam](../supabase/migrations/20261115000001_v2_exam.sql), [exam_essay](../supabase/migrations/20261206000001_v2_exam_essay.sql), [thong_ke_kiem_tra](../supabase/migrations/20270111000001_v2_thong_ke_kiem_tra.sql) | [grade](../supabase/functions/grade), [ai-gateway](../supabase/functions/ai-gateway) | [PHASE6_EXAM](PHASE6_EXAM.md), [DE_TU_TEP](DE_TU_TEP.md), [THONG_KE_KIEM_TRA](THONG_KE_KIEM_TRA.md) | [de-kiem-tra](../e2e/de-kiem-tra.spec.ts), [de-tu-tep](../e2e/de-tu-tep.spec.ts), [thong-ke-kiem-tra](../e2e/thong-ke-kiem-tra.spec.ts) |
 | **Chế độ phòng thi**<br/>Toàn màn hình, nhắc và đếm khi em rời bài, tắt AI, chặn chép và dán. Bật ở đề kiểm tra, bài giao, ôn thi. | *Giáo viên:* [Sửa đề](../apps/teacher/src/pages/exam/ExamBuilder.tsx), [Kết quả đề](../apps/teacher/src/pages/exam/ExamResults.tsx), [Giao bài mới](../apps/teacher/src/pages/assign/NewAssign.tsx), [Kết quả một bài giảng đã giao](../apps/teacher/src/pages/assign/Result.tsx)<br/>*Học sinh:* [Làm bài kiểm tra](../apps/learner/src/pages/exam/ExamPage.tsx) | [data/guard](../packages/data/src/guard), [contracts/guard.ts](../packages/contracts/src/guard.ts), [learner/components/guard](../apps/learner/src/components/guard), [teacher/components/Guard.tsx](../apps/teacher/src/components/Guard.tsx), [ui/awayPass.ts](../packages/ui/src/awayPass.ts) | [phong_thi](../supabase/migrations/20270107000001_v2_phong_thi.sql) | [ai-gateway](../supabase/functions/ai-gateway) | [PHONG_THI](PHONG_THI.md) | [phong-thi](../e2e/phong-thi.spec.ts) |
 | **Bài viết và chấm bài**<br/>Giao đề viết, chụp bài, AI gợi ý chấm, thầy/cô duyệt. | *Giáo viên:* [Bài viết](../apps/teacher/src/pages/assess/WorkTasks.tsx), [Chụp bài cả lớp](../apps/teacher/src/pages/assess/BatchUpload.tsx), [Chấm bài](../apps/teacher/src/pages/assess/Review.tsx), [Chấm một bài](../apps/teacher/src/pages/assess/Review.tsx), [Tiêu chí chấm](../apps/teacher/src/pages/assess/Rubrics.tsx), [Bài nộp & lưu trữ](../apps/teacher/src/pages/assess/Submissions.tsx)<br/>*Học sinh:* [Bài viết](../apps/learner/src/pages/WorkPage.tsx) | [data/assess](../packages/data/src/assess), [data/commentbank](../packages/data/src/commentbank), [data/luutru](../packages/data/src/luutru), [data/workImage.ts](../packages/data/src/workImage.ts), [contracts/assess.ts](../packages/contracts/src/assess.ts) | [assess](../supabase/migrations/20261111000002_v2_assess.sql), [luu_tru](../supabase/migrations/20261205000001_v2_luu_tru.sql) | [ai-grade](../supabase/functions/ai-grade) | [CHAM_BAI](CHAM_BAI.md), [LUU_TRU](LUU_TRU.md), [PHASE4_API](PHASE4_API.md) | [tu-cham](../e2e/tu-cham.spec.ts), [luu-tru](../e2e/luu-tru.spec.ts) |
 | **Hộp nộp bài**<br/>Thu ảnh, PDF, ghi âm; tệp gốc nằm ở Google Drive của trường. | *Giáo viên:* [Hộp nộp bài](../apps/teacher/src/pages/nopbai/NopBai.tsx), [Một hộp nộp bài](../apps/teacher/src/pages/nopbai/HopNopBai.tsx)<br/>*Học sinh:* [Nộp bài](../apps/learner/src/pages/nopbai/NopBai.tsx), [Nộp vào một hộp](../apps/learner/src/pages/nopbai/NopBai.tsx) | [data/nopbai](../packages/data/src/nopbai), [data/gdrive](../packages/data/src/gdrive), [contracts/nopbai.ts](../packages/contracts/src/nopbai.ts) | [nop_bai](../supabase/migrations/20261226000002_v2_nop_bai.sql), [bao_bai_moi_rut_bai](../supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql), [anh_len_drive](../supabase/migrations/20270102000001_v2_anh_len_drive.sql) | [nop-bai](../supabase/functions/nop-bai) | [NOP_BAI](NOP_BAI.md) | [nop-bai](../e2e/nop-bai.spec.ts), [bao-bai-moi](../e2e/bao-bai-moi.spec.ts) |

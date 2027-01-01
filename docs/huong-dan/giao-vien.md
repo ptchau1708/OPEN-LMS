@@ -84,6 +84,7 @@
 |  | Hộp nộp bài | HS gửi ảnh, PDF, ghi âm; tệp nằm ở Google Drive | [19](#hộp-nộp-bài) |
 |  | Bài nộp & lưu trữ | Tải bài làm cả lớp, bảng chấm Excel | [19](#19-bài-nộp--lưu-trữ) |
 |  | Đề kiểm tra | Ra đề từ tệp, ma trận, ngân hàng; in; làm trực tuyến | [17](#17-đề-kiểm-tra) |
+|  | Thống kê kiểm tra | Điểm theo tuần, tháng, học kì, năm học; tải Excel | [17](#thống-kê-bài-kiểm-tra) |
 |  | Tiêu chí chấm | Rubric cho bài viết | [9](#9-tiêu-chí-chấm-rubric) |
 | Lớp và học sinh | Lớp học | Danh sách HS, tổ, mật khẩu HS | [21](#21-lớp-học) |
 |  | Hồ sơ học sinh | Mỗi em nắm được gì, cần gì | [22](#22-hồ-sơ-học-sinh--bản-đồ-kiến-thức) |
@@ -369,11 +370,20 @@ Thầy/cô xem tất cả nhóm cùng lúc, nhắn vào từng nhóm, duyệt / 
 
 1. **Loại bài**: *Bài giảng*, *Gói câu hỏi* (cả bài đọc, mục 6, 7), *Gói HTML5* giao ngay tại đây. *Ôn thi* (mục 8), *Đề kiểm tra* (mục 17),
    *Bài viết* (mục 18), *Hộp nộp bài* (mục 19): bấm vào là mở thẳng trang tạo của loại đó.
-2. **Chọn nội dung**: gõ tên, môn hoặc mạch để tìm. Đặt **Tên hiển thị cho HS** nếu muốn.
+2. **Chọn nội dung**: gõ tên bài, mạch, số bài để tìm (không cần dấu), hoặc dùng các ô lọc ngay bên dưới. Bấm **Xem trước N câu** để biết trong gói có gì. Đặt **Tên hiển thị cho HS** nếu muốn.
 3. **Giao cho ai**: lớp, *Cả lớp* hoặc *Chọn từng em*.
 4. **Thời gian**: *Mở lúc*, *Hạn nộp* (bấm nhanh *Tối nay, Tối mai, 3 ngày, 1 tuần, Không hạn*), **Khi quá hạn nộp**: *Cho nộp muộn* (ghi "muộn") hoặc *Khóa bài*.
    Muốn em làm nghiêm túc như kiểm tra thì bật **Chế độ phòng thi** (mục 17).
 5. **Giao bài**. Dòng báo có nút **Chia sẻ link cho HS** và **Xem bài đã giao**.
+
+**Có rất nhiều bài, chọn thế nào cho nhanh?**
+
+![Lọc bài khi giao](img/gv-53-loc-bai-giao.png)
+
+- App tự chọn sẵn **khối** của lớp. Chọn thêm **môn**, **mạch kiến thức**; số trong ngoặc là còn bao nhiêu bài.
+- **Lọc thêm**: *chưa giao lớp này*, học kì I hay II, ngắn hay dài, bài tôi soạn hay được chia sẻ.
+- **Xếp gợi ý cho lớp** (có sẵn): bài về phần **lớp còn yếu** đứng đầu, bài đã giao xuống cuối. Nhãn dưới tên bài cho biết vì sao, vd *Lớp còn yếu “Phân số” (đạt 48%)*, *Đã giao ngày 12/1*.
+- Tìm không ra mà khối khác có thì app hiện *Còn N bài khớp ở khối khác*. **Bỏ lọc** để xem lại tất cả.
 
 Thấy dòng *N câu chưa gắn kĩ năng* thì bấm **Gắn kĩ năng** để gắn ngay: câu chưa gắn vẫn có điểm nhưng không tính vào **Kiến thức**.
 Gắn xong thì tính cho các lần làm sau đó.
@@ -526,6 +536,21 @@ Cách bật từng loại máy: `docs/PHONG_THI.md`. App báo *cần chạy SQL 
 
 **Nhân bản / giao lớp khác**: mỗi lớp một bản, kết quả tách riêng. Điểm đề cuối kì (lớp 4–5) được gợi ý vào TT27.
 
+### Thống kê bài kiểm tra
+![Thống kê bài kiểm tra](img/gv-51-thong-ke-kiem-tra.png)
+
+**Giao và chấm → Thống kê kiểm tra** (hoặc thẻ *Thống kê* ở trang Đề kiểm tra):
+1. Chọn **đợt**: *Tuần, Tháng, Học kì, Năm học, Tất cả*. Bấm mũi tên để lùi, tiến. Lọc thêm **môn** và **loại bài** (giữa kì, cuối kì, thường xuyên).
+2. **Tổng quan**: điểm trung bình qua các đợt (bấm một cột để xem đợt đó), phổ điểm, **việc nên làm**, phần kiến thức cả lớp yếu. Nút **Giao bài ôn** mở trang giao bài, lọc sẵn đúng phần đó và chọn sẵn các em yếu.
+3. **Từng bài**: trung bình, trung vị, số em mỗi mức, đề dễ hay khó. **Từng em**: đã làm mấy bài, xu hướng, phần yếu nhất, nhận định; xếp *cần hỗ trợ trước* khi cần.
+4. **Câu hỏi**: câu sai nhiều đứng trước. Từ 10 bài trở lên, máy cho biết câu nào phân loại được học sinh, câu nào nên xem lại.
+5. **Xuất Excel**: tải đúng đợt, môn đang chọn, có tám trang gồm bảng điểm từng bài của cả lớp.
+
+- Mỗi em tính **lần làm mới nhất**. Bài còn chờ chấm tự luận thì chưa vào trung bình.
+- Số liệu giữ qua các năm học. Đề **Rút lại** vẫn còn điểm trong thống kê; đề **Xoá** thì mất, nên bài cũ chỉ cần rút lại.
+- Muốn phần kiến thức chính xác thì gắn kĩ năng cho câu (mục 5). Chưa rõ số nào thì bấm *Các số này tính thế nào?* cuối trang.
+- App báo *cần chạy tệp SQL 64* thì nhờ quản trị. Chi tiết: `docs/THONG_KE_KIEM_TRA.md`.
+
 ---
 
 # E. Đánh giá
@@ -672,6 +697,8 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi t
 ## 22. Hồ sơ học sinh & bản đồ kiến thức
 - **Hồ sơ học sinh**: cả lớp chia nhóm *Cần hỗ trợ · Đang tiến bộ · Vững, nên mở rộng*. Bấm một em → hồ sơ đầy đủ:
   tiến độ, kĩ năng, bài làm & kết quả (cả **Kĩ năng đọc**, **Đọc to**), bài viết, thi đua, điểm danh, TT27.
+- **Kiểm tra và hướng hỗ trợ**: điểm từng bài kiểm tra so với trung bình lớp, phần mạnh, phần yếu, xu hướng; xem học kì này, năm học này hoặc từ trước tới nay.
+  App gợi ý việc nên làm, vd ôn lại mạch nào, từ mức nào. Bấm **Giao bộ ôn** là em có ngay bài ôn tới 8 câu đúng phần đó (hạn 3 ngày), hoặc **Chọn gói có sẵn**. Tải Excel để trao đổi với phụ huynh.
 - **Thông tin bổ sung** (quan sát, sức khoẻ, năng khiếu, khen thưởng…): nhập tay, từ Word, hoặc **Nhập thông tin từ Excel**
   cả lớp. Chỉ ghi chép tích **Cho phụ huynh xem** mới hiện cho phụ huynh; HS không xem.
 - **Hỗ trợ đọc** cho từng em: *Hỗ trợ nghe*, *Dễ đọc*, *Đọc bản dễ trước*, *Cách đọc mặc định của em* (mục 7).
@@ -683,6 +710,7 @@ Nhóm *Lớp và học sinh* → **Phân quyền** (GVCN). Mặc định mọi t
 
 ![Bản đồ kiến thức](img/gv-12-ban-do-kien-thuc.png)
 ![Hồ sơ học sinh](img/gv-13-ho-so-hs.png)
+![Kiểm tra và hướng hỗ trợ trong hồ sơ](img/gv-52-ho-so-kiem-tra.png)
 
 ## 23. Vá lỗ hổng
 - Dưới bản đồ, mục **Nhóm cần ôn** gom các em có **chung gốc lỗ hổng** (vd *Quy đồng mẫu số*). Dạy lại theo nhóm nhỏ 10 phút.

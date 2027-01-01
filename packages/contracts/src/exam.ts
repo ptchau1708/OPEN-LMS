@@ -460,7 +460,80 @@ export interface ExamCodePaper {
  * Dịch vụ đề kiểm tra — tách khỏi DataSource: `getExamService(ds)` / hook `useExamService()`.
  * Demo: localStorage (chung kho với DemoDataSource). Supabase: bảng v2.exam_* + RPC exam_* + Edge Function grade (action exam-finalize).
  */
+/* ================= thống kê dài hạn (SQL 64, docs/THONG_KE_KIEM_TRA.md) ================= */
+/** Một câu của đề, đủ để thống kê: không có đề bài, đáp án. */
+export interface ExamStatsQuestion {
+  variant: ExamVariant;
+  slotId: string;
+  no: number;
+  itemId: string;
+  rowId: string;
+  level: ExamLevel;
+  qtype: ExamQType;
+  points: number;
+  /** Mã kĩ năng của câu, kĩ năng chính đứng đầu. */
+  skills?: string[];
+}
+export interface ExamStatsExam {
+  id: string;
+  title: string;
+  subject: SubjectId;
+  grade: Grade;
+  termId?: Tt27TermId;
+  classId: string;
+  className?: string;
+  openAt: string;
+  closeAt: string;
+  durationMin: number;
+  studentIds?: string[];
+  withdrawn?: boolean;
+  rows: { id: string; label: string }[];
+  questions?: ExamStatsQuestion[];
+  essays?: { id: string; points: number; text: string }[];
+  /** Điểm trung bình, số em có điểm của cả lớp (chỉ khi xem một em). */
+  classMean?: number;
+  classDone?: number;
+}
+/** Lần làm mới nhất của một em ở một đề. */
+export interface ExamStatsAttempt {
+  id: string;
+  examId: string;
+  studentId: string;
+  attemptNo: number;
+  variant: ExamVariant;
+  status: ExamAttemptStatus;
+  startedAt: string;
+  deadlineAt: string;
+  submittedAt?: string;
+  score?: number;
+  maxScore?: number;
+  score10?: number;
+  essayPending?: boolean;
+  /** Số câu máy chấm em đã trả lời. */
+  answered?: number;
+  /** Mã ô câu → 0..1. */
+  results?: Record<string, number>;
+  /** Mã câu tự luận dài → điểm thầy/cô cho. */
+  essays?: Record<string, number>;
+}
+export interface ExamStatsStudent {
+  id: string;
+  name: string;
+  joinedAt?: string;
+  /** Em không còn trong lớp nhưng có bài làm. */
+  left?: boolean;
+}
+export interface ExamStatsRaw {
+  exams: ExamStatsExam[];
+  attempts: ExamStatsAttempt[];
+  students: ExamStatsStudent[];
+}
+
 export interface ExamService {
+  /** Dữ liệu thống kê mọi đề đã giao của một lớp (thầy/cô của lớp). */
+  classStats(classId: string): Promise<ExamStatsRaw>;
+  /** Mọi đề của một em qua các năm, kèm điểm trung bình của lớp (hồ sơ học sinh). */
+  pupilStats(studentId: string): Promise<ExamStatsRaw>;
   /** Hồ sơ học sinh: các đề kiểm tra của một em (thầy/cô). */
   studentHistory(studentId: string): Promise<StudentExamResult[]>;
   /* ma trận */

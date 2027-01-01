@@ -41,6 +41,7 @@ const Rubrics = lazy(() => import('./pages/assess/Rubrics'));
 const Tt27 = lazy(() => import('./pages/assess/Tt27'));
 const BehaviorPage = lazy(() => import('./pages/assess/Behavior'));
 const ClassGardenTeacher = lazy(() => import('./pages/rewards/ClassGarden'));
+const ExamStats = lazy(() => import('./pages/exam/ExamStats'));
 const BongHoa = lazy(() => import('./pages/rewards/BongHoa'));
 const Attendance = lazy(() => import('./pages/assess/Attendance'));
 const ExamHome = lazy(() => import('./pages/exam/ExamHome'));
@@ -151,6 +152,7 @@ export function App() {
         <Route path="bong-hoa" element={<Suspense fallback={<Loading />}><BongHoa user={user} /></Suspense>} />
         <Route path="diem-danh" element={<Suspense fallback={<Loading />}><Attendance user={user} /></Suspense>} />
         <Route path="de-kiem-tra" element={<Suspense fallback={<Loading />}><ExamHome user={user} /></Suspense>} />
+        <Route path="de-kiem-tra/thong-ke" element={<Suspense fallback={<Loading />}><ExamStats user={user} /></Suspense>} />
         <Route path="de-kiem-tra/ma-tran/:id" element={<Suspense fallback={<Loading />}><MatrixEditor /></Suspense>} />
         <Route path="de-kiem-tra/tu-tep" element={<Suspense fallback={<Loading />}><ExamFromFile user={user} /></Suspense>} />
         <Route path="de-kiem-tra/ra-de" element={<Suspense fallback={<Loading />}><ExamBuilder user={user} /></Suspense>} />

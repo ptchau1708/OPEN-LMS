@@ -2,14 +2,15 @@
  * Giao bài mới (/giao-bai/moi): chọn loại bài, chọn nội dung, giao cho ai, khi nào.
  * Bài giảng, gói câu hỏi (cả bài đọc), gói HTML5 giao ngay ở đây; ôn thi, đề kiểm tra, bài viết, hộp nộp bài có trang tạo riêng, ô chọn mở thẳng trang đó.
  * ?bai=<id> giao một bài giảng, ?goi=<id> giao một gói câu hỏi, ?lop=<id> chọn sẵn lớp; state.mau: giao lại theo một bài đã giao.
+ * ?loai=qpack&mon=&mach=&hs=a,b: mở từ thống kê kiểm tra, hồ sơ: lọc sẵn đúng phần em yếu, chọn sẵn các em.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import {
-  DEFAULT_ASSIGNMENT_READING, GUARD_OFF, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type GuardSettings, type Item, type LatePolicy, type Profile, type QPackSettings, type TeacherFeature,
+  DEFAULT_ASSIGNMENT_READING, GUARD_OFF, passageWords, qpackDefaultMinutes, qpackSettingsError, QPACK_DEFAULT_SETTINGS, SUBJECTS, type Assignment, type AssignmentReading, type Grade, type GuardSettings, type Item, type LatePolicy, type Profile, type QPackSettings, type SubjectId, type TeacherFeature,
 } from '@openedu/contracts';
-import { GIVEN_LABEL, GUARD_NEED_SQL, givenMatches, guardMissed, useCreateAssignment, useItemsByIds, useLessons, useMyAccess, usePackages, usePassagesForItems, useQPacks, useSaveAssignmentReading, useStudents, type GivenKind } from '@openedu/data';
-import { byFocus, useFocusGrade } from '../../lib/focusGrade';
+import { GIVEN_LABEL, GUARD_NEED_SQL, guardMissed, itemLine, useCreateAssignment, useItemsByIds, useLessons, useMyAccess, usePackages, usePassagesForItems, useQPacks, useSaveAssignmentReading, useStudents, type GivenKind, type PickFilter } from '@openedu/data';
+import { useFocusGrade } from '../../lib/focusGrade';
 import { useClassPick } from '../../lib/assess';
 import { Avatar, Btn, DateInput, ErrorNote, Field, Loading, PageHead, Seg } from '../../components/common';
 import { ReadingModeEditor, readingStudents } from '../../components/ReadingMode';
@@ -17,10 +18,11 @@ import { GuardField } from '../../components/Guard';
 import { ShareLinkDialog } from '../../components/ShareLink';
 import { NoSkillNote } from '../../components/SkillTag';
 import { useSpellItems } from '../../components/SpellingPick';
-import { cx, duePast, dueProblem, toLocalInput } from '../../lib/format';
+import { duePast, dueProblem, toLocalInput } from '../../lib/format';
 import { QPackSettingsFields, qpackSettingsText } from '../qpack/packs';
 import { shareOf } from './given';
 import { KindIcon } from './GivenList';
+import { PickContent, type PickItem } from './PickContent';
 import { LateField } from './report';
 import './giao.css';
 
@@ -49,15 +51,15 @@ export default function NewAssign({ user }: { user: Profile }) {
   const create = useCreateAssignment();
   const [params] = useSearchParams();
   const mau = (useLocation().state as { mau?: Assignment } | null)?.mau;
-  const [kind, setKind] = useState<Kind>(() => (params.get('goi') ? 'qpack' : 'lesson'));
+  const [kind, setKind] = useState<Kind>(() => (params.get('goi') ? 'qpack' : HERE.find((k) => k.id === params.get('loai'))?.id ?? 'lesson'));
   const [targetId, setTargetId] = useState(() => params.get('goi') ?? params.get('bai') ?? '');
   const [qs, setQs] = useState<QPackSettings>(() => ({ ...QPACK_DEFAULT_SETTINGS, ...(mau?.qpack ?? {}) }));
   const [rcfg, setRcfg] = useState<AssignmentReading>(DEFAULT_ASSIGNMENT_READING);
   const saveReading = useSaveAssignmentReading();
-  const [q, setQ] = useState('');
   const [title, setTitle] = useState(mau?.title ?? '');
-  const [all, setAll] = useState(!mau?.studentIds.length);
-  const [picked, setPicked] = useState<string[]>(mau?.studentIds ?? []);
+  const [hs] = useState(() => mau?.studentIds ?? (params.get('hs') ?? '').split(',').filter(Boolean));
+  const [all, setAll] = useState(!hs.length);
+  const [picked, setPicked] = useState<string[]>(hs);
   const [openAt, setOpenAt] = useState(() => toLocalInput(new Date()));
   const [dueAt, setDueAt] = useState(() => at20(3));
   const [late, setLate] = useState<LatePolicy>(mau?.latePolicy ?? 'allow');
@@ -68,15 +70,16 @@ export default function NewAssign({ user }: { user: Profile }) {
   const [share, setShare] = useState(false);
   const focus = useFocusGrade().grade;
   const grade = (cls?.grade ?? focus) as Grade;
+  const [filter, setFilter] = useState<PickFilter>(() => ({ subject: (params.get('mon') ?? '') as SubjectId | '', topic: params.get('mach') ?? '' }));
+  // Chưa chọn khối thì theo khối của lớp; '' là thầy/cô chọn xem mọi khối.
+  const f = { ...filter, grade: filter.grade ?? grade };
 
-  const targets = useMemo(() => (kind === 'lesson'
-    ? byFocus(lessons.data ?? [], grade, (l) => l.grade).map((l) => ({ id: l.id, title: l.title, words: SUBJECTS[l.subject]?.name ?? '', sub: `${SUBJECTS[l.subject]?.name ?? ''} ${l.grade} · ${l.slides.length} trang${l.status === 'draft' ? ' · nháp' : ''}` }))
+  const targets = useMemo<PickItem[]>(() => (kind === 'lesson'
+    ? (lessons.data ?? []).map((l) => ({ id: l.id, title: l.title, subject: l.subject, grade: l.grade, topics: [], count: l.slides.length, mine: l.ownerId === user.id, updatedAt: l.updatedAt, words: SUBJECTS[l.subject]?.name ?? '', sub: `${SUBJECTS[l.subject]?.name ?? ''} ${l.grade} · ${l.slides.length} trang${l.status === 'draft' ? ' · nháp' : ''}` }))
     : kind === 'qpack'
-      ? byFocus(qpacks.data ?? [], grade, (p) => p.grade).map((p) => ({ id: p.id, title: p.title, words: `${p.topics.join(' ')} ${p.note ?? ''}`, sub: `${SUBJECTS[p.subject]?.name ?? ''} ${p.grade} · ${p.itemIds.length} câu · ${p.topics.join(', ')}${p.createdBy && p.createdBy !== user.id && p.createdByName ? ` · của ${p.createdByName}` : ''}` }))
-      : (pkgs.data ?? []).map((p) => ({ id: p.id, title: p.title, words: p.kind, sub: p.kind.toUpperCase() }))), [kind, lessons.data, qpacks.data, pkgs.data, grade, user.id]);
+      ? (qpacks.data ?? []).map((p) => { const other = !!p.createdBy && p.createdBy !== user.id; return { id: p.id, title: p.title, subject: p.subject, grade: p.grade, topics: p.topics, count: p.itemIds.length, mine: !other, ...(p.updatedAt ?? p.createdAt ? { updatedAt: (p.updatedAt ?? p.createdAt)! } : {}), words: `${SUBJECTS[p.subject]?.name ?? ''} ${p.grade} ${p.note ?? ''}`, sub: `${SUBJECTS[p.subject]?.name ?? ''} ${p.grade} · ${p.itemIds.length} câu · ${p.topics.join(', ')}${other && p.createdByName ? ` · của ${p.createdByName}` : ''}` }; })
+      : (pkgs.data ?? []).map((p) => ({ id: p.id, title: p.title, topics: [], mine: true, words: p.kind, sub: p.kind.toUpperCase() }))), [kind, lessons.data, qpacks.data, pkgs.data, user.id]);
   const target = targets.find((t) => t.id === targetId);
-  // Bài đang chọn luôn đứng đầu danh sách, kể cả khi không khớp ô tìm.
-  const found = [...(target ? [target] : []), ...targets.filter((t) => t.id !== targetId && givenMatches(q, t.title, t.sub, t.words))];
   const src = kind === 'lesson' ? lessons : kind === 'qpack' ? qpacks : pkgs;
 
   const pack = kind === 'qpack' ? qpacks.data?.find((p) => p.id === targetId) : undefined;
@@ -101,7 +104,7 @@ export default function NewAssign({ user }: { user: Profile }) {
         onSuccess: (a) => {
           setGuardOff(guardMissed(guard, a.guard));
           setGuard(GUARD_OFF);
-          setMade(a); setTargetId(''); setTitle(''); setQ('');
+          setMade(a); setTargetId(''); setTitle(''); setFilter((x) => ({ ...x, q: '' }));
           // cách đọc lưu riêng (SQL 36); mặc định thì không cần lưu
           if (kind === 'qpack' && hasReading && (rcfg.all.mode !== 'theo-bai' || !rcfg.keepProfile || rcfg.groups.length)) {
             saveReading.mutate({ assignmentId: a.id, cfg: rcfg }, { onSuccess: () => setRcfg(DEFAULT_ASSIGNMENT_READING) });
@@ -134,7 +137,7 @@ export default function NewAssign({ user }: { user: Profile }) {
             <h2>1. Loại bài</h2>
             <div className="gb-kindgrid">
               {HERE.map((k) => (
-                <button key={k.id} type="button" className="gb-kind" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setTargetId(''); setQ(''); }} data-testid={`assign-kind-${k.id}`}>
+                <button key={k.id} type="button" className="gb-kind" aria-pressed={kind === k.id} onClick={() => { if (k.id === kind) return; setKind(k.id); setTargetId(''); setFilter({}); }} data-testid={`assign-kind-${k.id}`}>
                   <KindIcon kind={k.id} /><span><strong>{GIVEN_LABEL[k.id]}</strong><small>{k.hint}</small></span>
                 </button>
               ))}
@@ -147,21 +150,16 @@ export default function NewAssign({ user }: { user: Profile }) {
           </section>
           <section className="tc-card tc-stack">
             <h2>2. Chọn {GIVEN_LABEL[kind].toLowerCase().replace('html5', 'HTML5')}</h2>
-            {targets.length > 5 ? <input className="tc-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, môn, mạch kiến thức…" aria-label="Tìm nội dung" data-testid="assign-find" /> : null}
             {src.error ? <ErrorNote error={src.error} onRetry={() => void src.refetch()} /> : src.isLoading ? <Loading /> : !targets.length ? (
               <p className="tc-small tc-muted">{kind === 'qpack' ? <>Chưa có gói câu hỏi nào. Vào <Link to="/ngan-hang?xem=goi">Ngân hàng câu hỏi</Link> tải câu lên (bật “Lưu thành một gói”) hoặc chọn câu rồi tạo gói.</> : kind === 'lesson' ? <>Thầy/cô chưa có bài giảng nào. <Link to="/bai-giang?tao=1">Soạn bài giảng mới</Link></> : <>Chưa có gói HTML5. Tải gói lên khi soạn <Link to="/bai-giang">Bài giảng</Link> (trang Gói HTML5).</>}</p>
             ) : (
-              <ul className="gb-pick" role="radiogroup" aria-label="Chọn nội dung">
-                {found.map((t) => (
-                  <li key={t.id}><label className={cx(t.id === targetId && 'is-on')} data-testid="assign-target">
-                    <input type="radio" name="noi-dung" checked={t.id === targetId} onChange={() => setTargetId(t.id)} /><span><strong>{t.title}</strong><small>{t.sub}</small></span>
-                  </label></li>
-                ))}
-                {!found.length ? <li className="tc-small tc-muted">Không có bài nào khớp “{q.trim()}”.</li> : null}
-              </ul>
+              <PickContent key={kind} items={targets} targetId={targetId} onPick={setTargetId} f={f} setF={setFilter} classId={classId} grade={grade} unit={kind === 'qpack' ? 'câu' : 'trang'} />
             )}
             {lesson?.status === 'draft' ? <p className="tc-small tc-warn">Bài này còn là nháp. HS vẫn mở được, nhưng nên xuất bản trước khi giao.</p> : null}
             {pack ? <p className="tc-small tc-muted" data-testid="qp-picked">{pack.itemIds.length} câu · mạch: {pack.topics.join(', ')} · <Link to="/ngan-hang?xem=goi">xem / sửa gói</Link></p> : null}
+            {pack && packItems.data ? (
+              <details className="gb-peek" data-testid="assign-peek"><summary>Xem trước {pack.itemIds.length} câu</summary><ol>{pack.itemIds.map((id) => <li key={id}>{packItems.data[id] ? itemLine(packItems.data[id]) : 'Câu không còn trong ngân hàng'}</li>)}</ol></details>
+            ) : null}
             {pack && packItems.data ? <NoSkillNote key={pack.id} me={user} items={Object.values(packItems.data).filter((i): i is Item => !!i)} /> : null}
             {target ? <Field label="Tên hiển thị cho HS"><input className="tc-input" value={title} placeholder={target.title} onChange={(e) => setTitle(e.target.value)} /></Field> : null}
           </section>
@@ -181,7 +179,7 @@ export default function NewAssign({ user }: { user: Profile }) {
         <section className="tc-card tc-stack gb-side">
           <h2>3. Giao cho ai</h2>
           <Field label="Lớp">
-            <select className="tc-input" value={classId} onChange={(e) => { setClassId(e.target.value); setPicked([]); }}>
+            <select className="tc-input" value={classId} onChange={(e) => { setClassId(e.target.value); setPicked([]); setFilter(({ grade: _g, ...x }) => x); }}>
               {classList.map((c) => <option key={c.id} value={c.id}>Lớp {c.name} ({c.studentIds.length} HS)</option>)}
             </select>
           </Field>

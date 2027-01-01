@@ -288,6 +288,7 @@ Các bước chi tiết: [Nối Google Drive](google-drive.md); [Kết nối Goo
 | Nút Rút lại ở trang Giao bài báo cần SQL 51 | Chạy `supabase/migrations/20261229000002_v2_rut_bai_da_giao.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
 | Nút Rút lại ở ôn thi, đề kiểm tra, bài viết báo cần SQL 54; không có số báo khi em làm xong, nộp vào hộp | Chạy **SQL 54** `supabase/migrations/20270101000001_v2_bao_bai_moi_rut_bai.sql` rồi triển khai lại hàm `grade` (`docs/BAO_CAO_BAI_GIAO.md`) |
 | Thầy/cô xoá bài mà học sinh chỉ thấy *Không thấy bài này*, trang Hôm nay không có dòng *Giáo viên đã thu hồi đề* | Chạy **SQL 63** `supabase/migrations/20270110000001_v2_bao_thu_hoi_de.sql` trong SQL Editor (`docs/BAO_CAO_BAI_GIAO.md`) |
+| Thống kê kiểm tra, mục *Kiểm tra và hướng hỗ trợ* trong hồ sơ học sinh báo cần SQL 64 | Chạy **SQL 64** `supabase/migrations/20270111000001_v2_thong_ke_kiem_tra.sql` trong SQL Editor (`docs/THONG_KE_KIEM_TRA.md`) |
 | Thống kê bông hoa báo cần SQL 62 | Chạy **SQL 62** `supabase/migrations/20270109000001_v2_thong_ke_bong_hoa.sql` trong SQL Editor, rồi triển khai lại hàm `grade` (`docs/BONG_HOA.md`) |
 | Chế độ phòng thi báo cần SQL 60 | Chạy **SQL 60** `supabase/migrations/20270107000001_v2_phong_thi.sql` trong SQL Editor (`docs/PHONG_THI.md`) |
 | Thẻ Google Tasks ở Tổng quan không hiện, hoặc báo cần SQL 61 | Chạy **SQL 61** `supabase/migrations/20270108000001_v2_google_tasks_quyen.sql` trong SQL Editor (`docs/GOOGLE_TASKS.md`) |

@@ -12,6 +12,7 @@ import { useRemediate } from '../lib/remediate';
 import { DuelStatsBlock } from '../components/DuelStats';
 import { ExternalActivitiesCard } from '../components/ExternalActivities';
 import { StudentNotesCard } from '../components/StudentNotes';
+import { StudentExamsCard } from '../components/StudentExams';
 import { ReadingSupportCard, StudentResultsCard } from '../components/StudentResults';
 import { ProfileDash } from './ProfileDash';
 
@@ -66,6 +67,7 @@ export default function StudentProfile({ user }: { user: Profile }) {
       </header>
 
       {!parent ? <ProfileDash p={p} /> : null}
+      <StudentExamsCard key={`kt-${s.id}`} student={s} user={user} cls={p.class ?? undefined} />
 
       {parent ? (
         <section className="tc-card tc-parentview" aria-live="polite">

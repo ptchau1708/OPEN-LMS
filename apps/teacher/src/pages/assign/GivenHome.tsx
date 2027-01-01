@@ -7,7 +7,7 @@
 import { useCallback } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import type { ClassInfo, Profile } from '@openedu/contracts';
-import { useStudents } from '@openedu/data';
+import { useMyAccess, useStudents } from '@openedu/data';
 import { Icon } from '@openedu/ui';
 import { Btn, Empty, ErrorNote, Loading, PageHead } from '../../components/common';
 import { ClassPicker, useClassPick } from '../../lib/assess';
@@ -27,6 +27,7 @@ export default function GivenHome({ user }: { user: Profile }) {
   const [sp, setSp] = useSearchParams();
   const put = useCallback((v: Record<string, string>) => setSp((p) => { const n = new URLSearchParams(p); for (const [k, x] of Object.entries(v)) if (x) n.set(k, x); else n.delete(k); return n; }, { replace: true }), [setSp]);
   const students = useStudents(classId || undefined);
+  const { can } = useMyAccess();
   const given = useGivenRows(classId);
   const board = sp.get('xem') === 'bang';
   // Địa chỉ cũ của trang Giao bài: ?goi=, ?bai= mở thẳng phần giao bài mới.
@@ -39,6 +40,7 @@ export default function GivenHome({ user }: { user: Profile }) {
       <div className="tc-tabs gb-tabs" role="tablist" aria-label="Xem bài giao">
         <button type="button" role="tab" aria-selected={!board} onClick={() => put({ xem: '' })} data-testid="given-view-list">Bài đã giao</button>
         <button type="button" role="tab" aria-selected={board} onClick={() => put({ xem: 'bang' })} data-testid="given-view-board">Bảng điểm</button>
+        {can('de-kiem-tra') ? <Link className="gb-tablink" to={`/de-kiem-tra/thong-ke${classId ? `?lop=${encodeURIComponent(classId)}` : ''}`} data-testid="given-exam-stats"><Icon name="chart" size={16} /> Thống kê bài kiểm tra</Link> : null}
       </div>
       <ErrorNote error={given.error ?? students.error} onRetry={() => { given.refetch(); void students.refetch(); }} />
       {given.failed.length ? <div className="tc-alert tc-alert--warn" role="status"><span>Chưa tải được: {given.failed.join(', ')}.</span><Btn size="sm" onClick={given.refetch}>Thử lại</Btn></div> : null}

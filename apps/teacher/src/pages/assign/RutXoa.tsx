@@ -81,7 +81,7 @@ export function removeText(t: PullTarget): string {
     const n = t.box.rounds.length;
     return `Xoá hẳn hộp “${t.title}”${n > 1 ? `, cả ${n} đợt nộp` : ''}${t.box.items ? ` và ${t.box.items} bài đã nộp? Tệp sẽ vào thùng rác Google Drive.` : '?'}${hide}`;
   }
-  if (t.kind === 'exam') return `Xoá hẳn đề “${t.title}”? Không lấy lại được; bài làm và điểm của các em cũng mất theo.${hide}`;
+  if (t.kind === 'exam') return `Xoá hẳn đề “${t.title}”? Không lấy lại được; bài làm và điểm của các em cũng mất theo, cả trong thống kê và hồ sơ.${t.withdrawnAt ? '' : ' Muốn giữ điểm thì bấm Rút lại.'}`;
   if (t.kind === 'onthi') return `Xoá bài giao “${t.title}”? Bài làm của các em vẫn giữ, tính vào luyện tự do.${classesText(t)}${hide}`;
   if (t.kind === 'work') return `Xoá hẳn “${t.title}”? Không lấy lại được; mọi bài các em đã nộp (ảnh, điểm, nhận xét) cũng mất theo.${hide}`;
   return `Xoá hẳn “${t.title}”? Không lấy lại được; ${t.kind === 'qpack' ? 'bài làm và điểm của các em trong gói này cũng mất theo' : 'báo cáo của bài giao cũng mất (tiến độ học vẫn giữ trong hồ sơ em)'}.${hide}`;
